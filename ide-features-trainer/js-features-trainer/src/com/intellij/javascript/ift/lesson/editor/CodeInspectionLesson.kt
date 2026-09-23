@@ -52,7 +52,7 @@ internal class CodeInspectionLesson
           before { caret(editor.document.getLineEndOffset(3) - 11) }
           
           //handle simple alt+enter and alt+enter for the error tooltip 
-          trigger { id -> id == it || id == "com.intellij.codeInsight.daemon.impl.DaemonTooltipWithActionRenderer\$addActionsRow$2"}
+          trigger { id -> id == it || id == "com.intellij.platform.ide.hint.popups.diagnostics.ShowAllTooltipActionsShortcut"}
         }
         task {
           
