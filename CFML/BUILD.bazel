@@ -143,6 +143,7 @@ jvm_library(
         "@community//platform/foldings",
         "@community//platform/platform-api:ide",
         "//dbe/sql/impl",
+        "//dbe/sql/syntax",
         "//dbe/sql/backend-core:database-sql-backend-core",
         "@community//platform/platform-impl:ide-impl",
         "@community//platform/indexing-api:indexing",
