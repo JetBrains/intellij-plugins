@@ -7,7 +7,6 @@ import com.intellij.openapi.module.ModuleManager
 import com.intellij.openapi.options.ShowSettingsUtil
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.projectRoots.Sdk
-import com.intellij.openapi.roots.ProjectRootManager
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.platform.ide.progress.runWithModalProgressBlocking
@@ -16,6 +15,7 @@ import com.intellij.util.text.VersionComparatorUtil
 import org.jetbrains.plugins.ruby.RBundle
 import org.jetbrains.plugins.ruby.ruby.RModuleUtil
 import org.jetbrains.plugins.ruby.ruby.sdk.RubySdkType
+import org.jetbrains.plugins.ruby.ruby.sdk.RubySdkUtil
 import org.jetbrains.plugins.ruby.ruby.sdk.RubyVersionUtil
 import org.jetbrains.plugins.ruby.version.management.SdkRefreshManager
 import training.FeaturesTrainerIcons
@@ -111,5 +111,5 @@ internal class RubyLangSupport : AbstractLangSupport() {
 
   override val sampleFilePath = "src/sandbox.rb"
 
-  override fun isSdkConfigured(project: Project): Boolean = ProjectRootManager.getInstance(project).projectSdk?.sdkType is RubySdkType
+  override fun isSdkConfigured(project: Project): Boolean = RubySdkUtil.findRubySdk(project) != null
 }
