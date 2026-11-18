@@ -13,5 +13,5 @@ public final class OpenRewriteIcons {
   private static @NotNull Icon load(@NotNull String path, int cacheKey, int flags) {
     return IconManager.getInstance().loadRasterizedIcon(path, OpenRewriteIcons.class.getClassLoader(), cacheKey, flags);
   }
-  /** 16x16 */ public static final @NotNull Icon OpenRewrite = load("icons/openRewrite.svg", -1405077816, 2);
+  /** 16x16 */ public static final @NotNull Icon OpenRewrite = load("icons/openRewrite.svg", -1405077816, 66);
 }

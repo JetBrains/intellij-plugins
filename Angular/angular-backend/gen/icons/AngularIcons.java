@@ -14,5 +14,5 @@ public final class AngularIcons {
   private static @NotNull Icon load(@NotNull String path, int cacheKey, int flags) {
     return IconManager.getInstance().loadRasterizedIcon(path, AngularIcons.class.getClassLoader(), cacheKey, flags);
   }
-  /** 16x16 */ public static final @NotNull Icon Angular2 = load("icons/angular2.svg", -856353955, 0);
+  /** 16x16 */ public static final @NotNull Icon Angular2 = load("icons/angular2.svg", -856353955, 64);
 }

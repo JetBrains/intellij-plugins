@@ -14,5 +14,5 @@ public final class AngularJSIcons {
   private static @NotNull Icon load(@NotNull String path, int cacheKey, int flags) {
     return IconManager.getInstance().loadRasterizedIcon(path, AngularJSIcons.class.getClassLoader(), cacheKey, flags);
   }
-  /** 16x16 */ public static final @NotNull Icon AngularJS = load("icons/angularJS.svg", -356291687, 2);
+  /** 16x16 */ public static final @NotNull Icon AngularJS = load("icons/angularJS.svg", -356291687, 66);
 }

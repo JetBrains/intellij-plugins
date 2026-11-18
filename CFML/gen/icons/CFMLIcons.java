@@ -14,7 +14,7 @@ public final class CFMLIcons {
   private static @NotNull Icon load(@NotNull String path, int cacheKey, int flags) {
     return IconManager.getInstance().loadRasterizedIcon(path, CFMLIcons.class.getClassLoader(), cacheKey, flags);
   }
-  /** 16x16 */ public static final @NotNull Icon Cfml = load("icons/cfml.svg", 1686190501, 2);
-  /** 16x16 */ public static final @NotNull Icon Cfunit = load("icons/cfunit.svg", 1454920589, 2);
-  /** 16x16 */ public static final @NotNull Icon Remote_access = load("icons/remote_access.svg", -93798054, 0);
+  /** 16x16 */ public static final @NotNull Icon Cfml = load("icons/cfml.svg", 1686190501, 66);
+  /** 16x16 */ public static final @NotNull Icon Cfunit = load("icons/cfunit.svg", 1454920589, 66);
+  /** 16x16 */ public static final @NotNull Icon Remote_access = load("icons/remote_access.svg", -93798054, 64);
 }

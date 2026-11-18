@@ -13,20 +13,20 @@ public final class FlexIcons {
   private static @NotNull Icon load(@NotNull String path, int cacheKey, int flags) {
     return IconManager.getInstance().loadRasterizedIcon(path, FlexIcons.class.getClassLoader(), cacheKey, flags);
   }
-  private static @NotNull Icon load(@NotNull String expUIPath, @NotNull String path, int cacheKey, int flags) {
-    return IconManager.getInstance().loadRasterizedIcon(path, expUIPath, FlexIcons.class.getClassLoader(), cacheKey, flags);
+  private static @NotNull Icon load(@NotNull String expUIPath, int expUICacheKey, int expUIFlags, @NotNull String path, int cacheKey, int flags) {
+    return IconManager.getInstance().loadRasterizedIcon(path, expUIPath, FlexIcons.class.getClassLoader(), cacheKey, flags, expUICacheKey, expUIFlags);
   }
-  /** 16x16 */ public static final @NotNull Icon Flash_remote_debug = load("images/flash_remote_debug.svg", 1838364291, 0);
-  /** 16x16 */ public static final @NotNull Icon Flash_run_config = load("images/flash_run_config.svg", -185729959, 0);
+  /** 16x16 */ public static final @NotNull Icon Flash_remote_debug = load("images/flash_remote_debug.svg", 1838364291, 64);
+  /** 16x16 */ public static final @NotNull Icon Flash_run_config = load("images/flash_run_config.svg", -185729959, 64);
 
   public static final class Flex {
-    /** 16x16 */ public static final @NotNull Icon Flash_builder = load("images/flex/flash_builder.svg", 913161402, 0);
-    /** 16x16 */ public static final @NotNull Icon Flash_module_closed = load("images/flex/flash_module_closed.svg", 211531465, 2);
-    /** 16x16 */ public static final @NotNull Icon Flexunit = load("images/flex/flexunit.svg", -1307029887, 0);
+    /** 16x16 */ public static final @NotNull Icon Flash_builder = load("images/flex/flash_builder.svg", 913161402, 64);
+    /** 16x16 */ public static final @NotNull Icon Flash_module_closed = load("images/flex/flash_module_closed.svg", 211531465, 66);
+    /** 16x16 */ public static final @NotNull Icon Flexunit = load("images/flex/flexunit.svg", -1307029887, 64);
 
     public static final class Sdk {
-      /** 16x16 */ public static final @NotNull Icon Flex_sdk = load("images/flex/sdk/flex_sdk.svg", 466154479, 0);
-      /** 16x16 */ public static final @NotNull Icon MavenFlex = load("images/expui/build/mavenFlex.svg", "images/flex/sdk/mavenFlex.svg", -1550864337, 0);
+      /** 16x16 */ public static final @NotNull Icon Flex_sdk = load("images/flex/sdk/flex_sdk.svg", 466154479, 64);
+      /** 16x16 */ public static final @NotNull Icon MavenFlex = load("images/expui/build/mavenFlex.svg", -1577520655, 66, "images/flex/sdk/mavenFlex.svg", -1550864337, 64);
     }
   }
 }
