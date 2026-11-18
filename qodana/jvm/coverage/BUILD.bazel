@@ -35,14 +35,16 @@ jvm_library(
     visibility = ["//visibility:public"],
     runtime_deps = [
         # do not sort,
-        "@community//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "@community//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
+        "@community//libraries/kotlinc/kotlin-build-common:libraries-kotlinc-kotlin-build-common",
+        "@community//libraries/kotlinc/kotlin-daemon-client:libraries-kotlinc-kotlin-daemon-client",
         "@community//jps/model-api:model",
     ],
     deps = [
         # do not sort,
         "@lib//:kotlin-stdlib",
-        "@community//libraries/kotlinc/analysis-api:libraries-kotlinc-analysis-api",
-        "@community//libraries/kotlinc/symbol-light-classes:libraries-kotlinc-symbol-light-classes",
+        "@community//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
+        "@community//libraries/kotlinc/kotlin-analysis-api-implementation-light-classes:libraries-kotlinc-kotlin-analysis-api-implementation-light-classes",
         "@community//java/openapi:java",
         "@community//java/java-psi-api:psi",
         "@community//java/java-frontback-psi-api:frontback-psi",
@@ -96,7 +98,6 @@ jvm_library(
     deps = [
         # do not sort,
         "@lib//:kotlin-stdlib",
-        "@community//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
         "@community//libraries/assertj-core",
         "@community//java/openapi:java",
         "@community//platform/analysis-api:analysis",

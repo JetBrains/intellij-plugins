@@ -35,7 +35,7 @@ jvm_library(
         "@community//platform/core-impl",
         "@community//platform/analysis-api:analysis",
         "//contrib/qodana",
-        "@community//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "@community//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
         "@community//plugins/kotlin/references",
     ],
 )
@@ -91,7 +91,7 @@ jvm_library(
         "//contrib/qodana-test-framework:qodana-testFramework",
         "@community//platform/testFramework",
         "//contrib/qodana",
-        "@community//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "@community//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
         "//contrib/qodana:qodana-core-tests_test_lib",
         "@community//libraries/junit4",
         "@community//platform/scratch/plugin",
