@@ -11,7 +11,7 @@ import com.intellij.javascript.tskotlin.core.ModuleKind
 import com.intellij.javascript.tskotlin.core.ModuleResolutionKind
 import com.intellij.javascript.tskotlin.core.ScriptTarget
 import com.intellij.javascript.tskotlin.core.Tristate
-import com.intellij.javascript.tskotlin.core.WorkGroupDispatcher
+import com.intellij.javascript.tskotlin.common.concurrent.WorkGroupDispatcher
 import com.intellij.javascript.tskotlin.tsoptions.ParsedCommandLine
 import com.intellij.javascript.tskotlin.tsoptions.ParsedOptions
 import com.intellij.javascript.tskotlin.tspath.RootedDirectoryPath
