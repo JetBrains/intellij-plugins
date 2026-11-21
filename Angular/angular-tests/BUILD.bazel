@@ -78,6 +78,7 @@ jvm_library(
         "@community//platform/lang-impl",
         "@community//platform/execution-impl",
         "//plugins/JavaScriptLanguage/javascript-backend",
+        "//plugins/JavaScriptLanguage/tests/unitTests/testFramework",
         "@community//xml/impl",
         "//plugins/css/plugin",
         "@community//platform/polySymbols/testFramework",

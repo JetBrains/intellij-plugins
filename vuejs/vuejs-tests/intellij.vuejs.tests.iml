@@ -55,6 +55,7 @@
     <orderEntry type="module" module-name="intellij.javascript.testFramework" scope="TEST" />
     <orderEntry type="module" module-name="intellij.javascript.backend" scope="TEST" />
     <orderEntry type="module" module-name="intellij.javascript.tskotlin" scope="TEST" />
+    <orderEntry type="module" module-name="intellij.javascript.tskotlin.engine" scope="TEST" />
     <orderEntry type="module" module-name="intellij.javascript.eslint" scope="TEST" />
     <orderEntry type="module" module-name="intellij.vuejs.eslint" scope="TEST" />
     <orderEntry type="module" module-name="intellij.platform.analysis.impl" scope="TEST" />

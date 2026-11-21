@@ -12,13 +12,13 @@ import com.intellij.javascript.tskotlin.core.ModuleResolutionKind
 import com.intellij.javascript.tskotlin.core.ScriptTarget
 import com.intellij.javascript.tskotlin.core.Tristate
 import com.intellij.javascript.tskotlin.common.concurrent.WorkGroupDispatcher
+import com.intellij.javascript.tskotlin.engine.TSKotlin7Engine
+import com.intellij.javascript.tskotlin.engine.TSKotlinCompilerHost
 import com.intellij.javascript.tskotlin.tsoptions.ParsedCommandLine
 import com.intellij.javascript.tskotlin.tsoptions.ParsedOptions
 import com.intellij.javascript.tskotlin.common.tspath.RootedDirectoryPath
 import com.intellij.javascript.tskotlin.common.tspath.rootedFilePathFromAbsolute
 import com.intellij.lang.typescript.kolar.KolarTranspilerService
-import com.intellij.lang.typescript.tsc.tskotlin.TSKotlin7Engine
-import com.intellij.lang.typescript.tsc.tskotlin.TSKotlinCompilerHost
 import com.intellij.lang.typescript.tsc.tskotlin.TSKotlinVfsService
 import com.intellij.lang.typescript.tsconfig.TypeScriptConfigService
 import com.intellij.openapi.application.EDT
