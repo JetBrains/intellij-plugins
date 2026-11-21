@@ -8,6 +8,8 @@ import com.intellij.lang.typescript.compiler.TypeScriptService
 import com.intellij.lang.typescript.compiler.languageService.TypeScriptServerServiceImpl
 import com.intellij.lang.typescript.lsp.TypeScriptGoLspClientDescriptor
 import com.intellij.lang.typescript.lsp.TypeScriptGoLspIntegrationProvider
+import com.intellij.lang.typescript.service.TypeScriptServiceFixture
+import com.intellij.lang.typescript.service.TypeScriptServiceInstaller
 import com.intellij.lang.typescript.tsc.TypeScriptServiceTestMixin
 import com.intellij.lang.typescript.tsc.servicePredicateForTsGo
 import com.intellij.lang.typescript.tsc.servicePredicateForTsKotlinLs
@@ -49,9 +51,29 @@ annotation class TestTsNode
 @Target(AnnotationTarget.CLASS)
 annotation class TestTsKotlin
 
+/**
+ * Runs the class also in [Angular2TestCase.TypeScriptServiceKind.TsKotlin5]:
+ * the TSNode server of TypeScript 5.9.3 with the TSKotlin engine `tskotlin5` for the types.
+ * The kind reads a file with the infix `.tskotlin5` first, then the default (TSNode) file.
+ * `## Differences in the IDE tests` of `plugins/JavaScriptLanguage/tskotlin5/README.md` lists the results that differ.
+ */
+@Retention(AnnotationRetention.RUNTIME)
+@Target(AnnotationTarget.CLASS)
+annotation class TestTsKotlin5
+
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.CLASS)
 annotation class TestTsKotlinLs
+
+/**
+ * Runs the class also in [Angular2TestCase.TypeScriptServiceKind.TsKotlin5Ls]:
+ * the TSKotlin language service on the TSKotlin engine `tskotlin5`.
+ * The kind reads a file with the infix `.tskotlin5ls` first, then the `.tskotlin5` file, then the default file.
+ * `## Differences of the language service mode` of `plugins/JavaScriptLanguage/tskotlin5/README.md` lists the results that differ.
+ */
+@Retention(AnnotationRetention.RUNTIME)
+@Target(AnnotationTarget.CLASS)
+annotation class TestTsKotlin5Ls
 
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.CLASS)
@@ -75,6 +97,14 @@ annotation class SkipTsKotlinLs
 
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.FUNCTION)
+annotation class SkipTsKotlin5
+
+@Retention(AnnotationRetention.RUNTIME)
+@Target(AnnotationTarget.FUNCTION)
+annotation class SkipTsKotlin5Ls
+
+@Retention(AnnotationRetention.RUNTIME)
+@Target(AnnotationTarget.FUNCTION)
 annotation class SkipTsGoProxy
 
 @RunWith(com.intellij.testFramework.Parameterized::class)
@@ -87,6 +117,23 @@ abstract class Angular2TestCase(
     TsNode(TestTsNode::class, SkipTsNode::class),
     TsKotlin(TestTsKotlin::class, SkipTsKotlin::class),
     TsKotlinLs(TestTsKotlinLs::class, SkipTsKotlinLs::class),
+
+    /**
+     * The TSNode server of TypeScript 5.9.3 with the Angular plugin runs, and the TSKotlin engine `tskotlin5` gives the types.
+     * The kind reads a file with the `.tskotlin5` infix, and then the default (TSNode) file. It never reads a `.tsgo` file.
+     *
+     * The default files hold the results of the bundled TypeScript 6.0.3.
+     * A `.tskotlin5` file holds a result of the TypeScript 5.9.3 era from before commit `1bf19e9f2ed4e`,
+     * or the actual result of the 5.x engine when it differs from TSNode.
+     */
+    TsKotlin5(TestTsKotlin5::class, SkipTsKotlin5::class),
+
+    /**
+     * The TSKotlin language service runs on the TSKotlin engine `tskotlin5`. No TSNode server runs.
+     * The kind reads a file with the `.tskotlin5ls` infix, then the `.tskotlin5` file, and then the default file.
+     * It never reads a `.tsgo` file.
+     */
+    TsKotlin5Ls(TestTsKotlin5Ls::class, SkipTsKotlin5Ls::class),
     TsGoProxy(TestTsGoProxy::class, SkipTsGoProxy::class),
   }
 
@@ -97,11 +144,13 @@ abstract class Angular2TestCase(
   private val serverPredicate: (TypeScriptService) -> Boolean by lazy(LazyThreadSafetyMode.PUBLICATION) {
     when (serviceKind) {
       TypeScriptServiceKind.None,
-      TypeScriptServiceKind.TsNode -> { service: TypeScriptService ->
+      TypeScriptServiceKind.TsNode,
+      TypeScriptServiceKind.TsKotlin5 -> { service: TypeScriptService ->
         service is Angular2TypeScriptService
       }
       TypeScriptServiceKind.TsKotlin -> servicePredicateForTsGo
-      TypeScriptServiceKind.TsKotlinLs -> servicePredicateForTsKotlinLs
+      TypeScriptServiceKind.TsKotlinLs,
+      TypeScriptServiceKind.TsKotlin5Ls -> servicePredicateForTsKotlinLs
       TypeScriptServiceKind.TsGoProxy -> servicePredicateForTsGo
     }
   }
@@ -129,44 +178,40 @@ abstract class Angular2TestCase(
   override val defaultExtension: String
     get() = "ts"
 
-  override val defaultDirName: String
-    get() {
-      if (usesTsGoTestData) {
-        val tsGoDirName = "$testName.tsgo"
-        if (File("$testDataPath/$tsGoDirName").exists())
-          return tsGoDirName
-      }
-      return testName
+  /**
+   * The infixes of the test data files of [serviceKind], in the order of the lookup.
+   * The list is empty when the kind reads only the default files.
+   */
+  protected val serviceKindInfixes: List<String>
+    get() = when {
+      usesTsGoTestData -> listOf("tsgo")
+      serviceKind == TypeScriptServiceKind.TsKotlin5 -> listOf("tskotlin5")
+      serviceKind == TypeScriptServiceKind.TsKotlin5Ls -> listOf("tskotlin5ls", "tskotlin5")
+      else -> emptyList()
     }
 
-  override fun getDefaultConfigureFileName(extension: String): String {
-    if (usesTsGoTestData) {
-      val tsgoConfigureFileName = "$testName.tsgo.$extension"
-      if (File("$testDataPath/$tsgoConfigureFileName").exists())
-        return tsgoConfigureFileName
-    }
-    return super.getDefaultConfigureFileName(extension)
-  }
+  override val defaultDirName: String
+    get() = serviceKindInfixes.firstNotNullOfOrNull { infix ->
+      "$testName.$infix".takeIf { File("$testDataPath/$it").exists() }
+    } ?: testName
+
+  override fun getDefaultConfigureFileName(extension: String): String =
+    serviceKindInfixes.firstNotNullOfOrNull { infix ->
+      "$testName.$infix.$extension".takeIf { File("$testDataPath/$it").exists() }
+    } ?: super.getDefaultConfigureFileName(extension)
 
   override fun getGoldFileName(forcedGoldFileName: String?, testFileExt: String): String {
     val goldFileName = super.getGoldFileName(forcedGoldFileName, testFileExt)
-    if (usesTsGoTestData) {
-      val lastIndex = goldFileName.lastIndexOf('.')
-      val tsGoGoldFileName = "${goldFileName.substring(0, lastIndex)}.tsgo${goldFileName.substring(lastIndex)}"
-      if (File("$testDataPath/$tsGoGoldFileName").exists())
-        return tsGoGoldFileName
-    }
-    return goldFileName
+    val lastIndex = goldFileName.lastIndexOf('.')
+    return serviceKindInfixes.firstNotNullOfOrNull { infix ->
+      "${goldFileName.substring(0, lastIndex)}.$infix${goldFileName.substring(lastIndex)}"
+        .takeIf { File("$testDataPath/$it").exists() }
+    } ?: goldFileName
   }
 
-  override fun getCodeCompletionExpectedItemsFileNameInfix(prefix: String, suffix: String): String {
-    if (usesTsGoTestData) {
-      val tsGoItemsFileName = "${prefix}.tsgo${suffix}"
-      if (File("$testDataPath/$tsGoItemsFileName").exists())
-        return ".tsgo"
-    }
-    return ""
-  }
+  override fun getCodeCompletionExpectedItemsFileNameInfix(prefix: String, suffix: String): String =
+    serviceKindInfixes.firstOrNull { infix -> File("$testDataPath/${prefix}.$infix${suffix}").exists() }
+      ?.let { ".$it" } ?: ""
 
   override fun setUp() {
     Assume.assumeTrue("Skipping test because of @${serviceKind.skipTestAnnotationClass.simpleName} annotation",
@@ -186,12 +231,23 @@ abstract class Angular2TestCase(
     configureAngularSettingsService(project, testRootDisposable, AngularServiceSettings.AUTO)
     val service = TypeScriptServiceTestMixin.setUpTypeScriptService(
       myFixture,
-      tsKotlin = serviceKind == TypeScriptServiceKind.TsKotlin,
+      explicitServicePathOverride = when (serviceKind) {
+        TypeScriptServiceKind.TsKotlin5 -> TypeScriptServiceInstaller.install(TS_KOTLIN5_SERVER_VERSION)
+        else -> TypeScriptServiceFixture.getExplicitTypeScriptServicePath()
+      },
+      tsKotlin = serviceKind == TypeScriptServiceKind.TsKotlin || serviceKind == TypeScriptServiceKind.TsKotlin5,
+      tsKotlinEngine = when (serviceKind) {
+        TypeScriptServiceKind.TsKotlin, TypeScriptServiceKind.TsKotlinLs -> "tskotlin7"
+        TypeScriptServiceKind.TsKotlin5, TypeScriptServiceKind.TsKotlin5Ls -> "tskotlin5"
+        else -> null
+      },
       servicePredicate = serverPredicate
     )
     thisLogger().info("Using $service for the test")
     when (serviceKind) {
-      TypeScriptServiceKind.TsNode -> {
+      TypeScriptServiceKind.TsNode,
+      TypeScriptServiceKind.TsKotlin5,
+        -> {
         (service as TypeScriptServerServiceImpl).assertProcessStarted()
         runInEdtAndWait {
           waitEmptyServiceQueueForService(service)
@@ -204,6 +260,7 @@ abstract class Angular2TestCase(
                              TypeScriptGoLspClientDescriptor(project))
       }
       TypeScriptServiceKind.TsKotlinLs,
+      TypeScriptServiceKind.TsKotlin5Ls,
       TypeScriptServiceKind.None -> {}
     }
 
@@ -270,11 +327,22 @@ abstract class Angular2TestCase(
   }
 
   companion object {
+    /** The version of the TSNode server of [TypeScriptServiceKind.TsKotlin5]. */
+    private const val TS_KOTLIN5_SERVER_VERSION = "5.9.3"
+
+    /** The test-only system property: a comma list of kind names. When it is set, [data] gives only these kinds. */
+    private const val SERVICE_MODES_PROPERTY = "typescript.test.service.modes"
+
     @com.intellij.testFramework.Parameterized.Parameters(name = "ServiceKind={0}")
     @JvmStatic
     fun data(clazz: Class<*>): Collection<Any> {
+      val selectedKinds = System.getProperty(SERVICE_MODES_PROPERTY)?.takeIf { it.isNotBlank() }
+        ?.split(',')
+        ?.map { it.trim() }
+        ?.toSet()
       return TypeScriptServiceKind.entries
         .filter { clazz.getAnnotation(it.annotationClass.java) != null }
+        .filter { selectedKinds == null || it.name in selectedKinds }
         .map { arrayOf<Any>(it) }
     }
 

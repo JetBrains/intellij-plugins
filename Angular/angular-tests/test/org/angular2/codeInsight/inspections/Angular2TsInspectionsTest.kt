@@ -20,6 +20,8 @@ import org.angular2.SkipTsKotlin
 import org.angular2.TestNoService
 import org.angular2.TestTsGoProxy
 import org.angular2.TestTsKotlin
+import org.angular2.TestTsKotlin5
+import org.angular2.TestTsKotlin5Ls
 import org.angular2.TestTsKotlinLs
 import org.angular2.inspections.AngularInaccessibleSymbolInspection
 import org.angular2.inspections.AngularUncalledSignalLengthPropertyAccessInspection
@@ -34,6 +36,8 @@ import org.junit.Test
 @TestTsGoProxy
 @TestTsKotlin
 @TestTsKotlinLs
+@TestTsKotlin5Ls
+@TestTsKotlin5
 class Angular2TsInspectionsTest : Angular2TestCase("inspections/ts") {
 
   @Test

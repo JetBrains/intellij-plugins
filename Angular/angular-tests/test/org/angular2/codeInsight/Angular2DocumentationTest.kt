@@ -13,6 +13,8 @@ import org.angular2.Angular2TsConfigFile
 import org.angular2.SkipTsKotlinLs
 import org.angular2.TestTsGoProxy
 import org.angular2.TestTsKotlin
+import org.angular2.TestTsKotlin5
+import org.angular2.TestTsKotlin5Ls
 import org.angular2.TestTsKotlinLs
 import org.angular2.TestTsNode
 import org.junit.Test
@@ -22,6 +24,8 @@ import java.io.File
 @TestTsGoProxy
 @TestTsKotlin
 @TestTsKotlinLs
+@TestTsKotlin5Ls
+@TestTsKotlin5
 class Angular2DocumentationTest : Angular2TestCase("documentation") {
 
   @Test
@@ -214,12 +218,8 @@ class Angular2DocumentationTest : Angular2TestCase("documentation") {
   }
 
   private fun CodeInsightTestFixture.calculateFileSuffix(): String {
-    if (usesTsGoTestData) {
-      val expectedFile = InjectedLanguageManager.getInstance(project).getTopLevelFile(file)
-                           .virtualFile.nameWithoutExtension + ".expected.tsgo.html"
-      if (File("$testDataPath/$expectedFile").exists())
-        return ".expected.tsgo"
-    }
-    return ".expected"
+    val fileName = InjectedLanguageManager.getInstance(project).getTopLevelFile(file).virtualFile.nameWithoutExtension
+    return serviceKindInfixes.firstOrNull { infix -> File("$testDataPath/$fileName.expected.$infix.html").exists() }
+             ?.let { ".expected.$it" } ?: ".expected"
   }
 }

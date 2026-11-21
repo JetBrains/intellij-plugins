@@ -56,6 +56,8 @@ import org.angular2.Angular2TsExpectedConfigFiles
 import org.angular2.SkipTsKotlinLs
 import org.angular2.TestTsGoProxy
 import org.angular2.TestTsKotlin
+import org.angular2.TestTsKotlin5
+import org.angular2.TestTsKotlin5Ls
 import org.angular2.TestTsKotlinLs
 import org.angular2.TestTsNode
 import org.angular2.codeInsight.inspections.Angular2ExpressionTypesInspectionTest
@@ -67,6 +69,8 @@ import java.io.IOException
 @TestTsGoProxy
 @TestTsKotlin
 @TestTsKotlinLs
+@TestTsKotlin5Ls
+@TestTsKotlin5
 class Angular2HighlightingTest : Angular2TestCase("highlighting") {
 
   @Test
