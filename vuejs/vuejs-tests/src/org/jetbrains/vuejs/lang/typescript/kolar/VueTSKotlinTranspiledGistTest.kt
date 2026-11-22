@@ -16,8 +16,8 @@ import com.intellij.javascript.tskotlin.tsoptions.ParsedCommandLine
 import com.intellij.javascript.tskotlin.tsoptions.ParsedOptions
 import com.intellij.javascript.tskotlin.common.tspath.RootedDirectoryPath
 import com.intellij.javascript.tskotlin.common.tspath.rootedFilePathFromAbsolute
-import com.intellij.javascript.tskotlin.vfs.ForwardingFS
-import com.intellij.javascript.tskotlin.vfs.FsFile
+import com.intellij.javascript.tskotlin.common.vfs.ForwardingFS
+import com.intellij.javascript.tskotlin.common.vfs.FsFile
 import com.intellij.lang.typescript.tsc.tskotlin.TSKotlinCompilerHost
 import com.intellij.lang.typescript.tsc.tskotlin.TSKotlinFileIndexData
 import com.intellij.lang.typescript.tsc.tskotlin.TSKotlinVfsService
