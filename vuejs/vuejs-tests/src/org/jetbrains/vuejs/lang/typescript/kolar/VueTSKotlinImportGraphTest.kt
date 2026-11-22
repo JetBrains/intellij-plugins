@@ -14,8 +14,8 @@ import com.intellij.javascript.tskotlin.core.Tristate
 import com.intellij.javascript.tskotlin.common.concurrent.WorkGroupDispatcher
 import com.intellij.javascript.tskotlin.tsoptions.ParsedCommandLine
 import com.intellij.javascript.tskotlin.tsoptions.ParsedOptions
-import com.intellij.javascript.tskotlin.tspath.RootedDirectoryPath
-import com.intellij.javascript.tskotlin.tspath.rootedFilePathFromAbsolute
+import com.intellij.javascript.tskotlin.common.tspath.RootedDirectoryPath
+import com.intellij.javascript.tskotlin.common.tspath.rootedFilePathFromAbsolute
 import com.intellij.lang.typescript.kolar.KolarTranspilerService
 import com.intellij.lang.typescript.tsc.tskotlin.TSKotlinCompilerHost
 import com.intellij.lang.typescript.tsc.tskotlin.TSKotlinVfsService
