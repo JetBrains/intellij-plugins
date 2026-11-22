@@ -17,6 +17,7 @@ import com.intellij.javascript.tskotlin.tsoptions.ParsedOptions
 import com.intellij.javascript.tskotlin.common.tspath.RootedDirectoryPath
 import com.intellij.javascript.tskotlin.common.tspath.rootedFilePathFromAbsolute
 import com.intellij.lang.typescript.kolar.KolarTranspilerService
+import com.intellij.lang.typescript.tsc.tskotlin.TSKotlin7Engine
 import com.intellij.lang.typescript.tsc.tskotlin.TSKotlinCompilerHost
 import com.intellij.lang.typescript.tsc.tskotlin.TSKotlinVfsService
 import com.intellij.lang.typescript.tsconfig.TypeScriptConfigService
@@ -148,7 +149,7 @@ class VueTSKotlinImportGraphTest {
 
   private fun createProgram(roots: List<VirtualFile>, moduleDetection: ModuleDetectionKind? = null): Program {
     val root = roots.first().parent
-    val fs = project.service<TSKotlinVfsService>().vfs
+    val fs = project.service<TSKotlinVfsService>().vfs(kolar = true, TSKotlin7Engine.ID)
     val compilerOptions = CompilerOptions(
       noLib = Tristate.True,
       types = emptyList(),

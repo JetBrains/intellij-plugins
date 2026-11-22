@@ -18,6 +18,7 @@ import com.intellij.javascript.tskotlin.common.tspath.RootedDirectoryPath
 import com.intellij.javascript.tskotlin.common.tspath.rootedFilePathFromAbsolute
 import com.intellij.javascript.tskotlin.common.vfs.ForwardingFS
 import com.intellij.javascript.tskotlin.common.vfs.FsFile
+import com.intellij.lang.typescript.tsc.tskotlin.TSKotlin7Engine
 import com.intellij.lang.typescript.tsc.tskotlin.TSKotlinCompilerHost
 import com.intellij.lang.typescript.tsc.tskotlin.TSKotlinFileIndexData
 import com.intellij.lang.typescript.tsc.tskotlin.TSKotlinVfsService
@@ -121,7 +122,7 @@ class VueTSKotlinTranspiledGistTest {
   /** A program with [roots], whose FS counts the reads of each file in [reads]. Its work groups use this thread. */
   private fun createProgram(roots: Collection<VirtualFile>, reads: MutableMap<String, Int>? = null): Program {
     val root = roots.first().parent
-    val fs = object : ForwardingFS(project.service<TSKotlinVfsService>().vfs) {
+    val fs = object : ForwardingFS(project.service<TSKotlinVfsService>().vfs(kolar = true, TSKotlin7Engine.ID)) {
       override fun readFile(file: FsFile): String? {
         reads?.merge(file.path.asString(), 1, Int::plus)
         return file.readFile()
