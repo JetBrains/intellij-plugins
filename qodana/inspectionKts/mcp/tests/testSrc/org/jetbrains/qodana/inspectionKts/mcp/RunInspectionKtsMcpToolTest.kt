@@ -1,6 +1,6 @@
 package org.jetbrains.qodana.inspectionKts.mcp
 
-import com.intellij.mcpserver.McpToolsetTestBase
+import com.intellij.mcpserver.testFramework.McpToolsetTestBase
 import com.intellij.testFramework.junit5.fixture.moduleFixture
 import com.intellij.testFramework.junit5.fixture.sourceRootFixture
 import com.intellij.testFramework.junit5.fixture.virtualFileFixture

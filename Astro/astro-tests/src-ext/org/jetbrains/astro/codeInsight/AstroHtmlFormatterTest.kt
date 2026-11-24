@@ -2,13 +2,13 @@
 package org.jetbrains.astro.codeInsight
 
 import com.intellij.openapi.fileTypes.FileType
-import com.intellij.psi.formatter.HtmlFormatterTest
+import com.intellij.psi.formatter.HtmlFormatterTestCase
 import com.intellij.testFramework.junit5.TestApplication
 import org.jetbrains.astro.lang.AstroFileType
 import org.junit.jupiter.api.Test
 
 @TestApplication
-class AstroHtmlFormatterTest : HtmlFormatterTest() {
+class AstroHtmlFormatterTest : HtmlFormatterTestCase() {
   override fun getFileType(fileName: String): FileType {
     return AstroFileType
   }

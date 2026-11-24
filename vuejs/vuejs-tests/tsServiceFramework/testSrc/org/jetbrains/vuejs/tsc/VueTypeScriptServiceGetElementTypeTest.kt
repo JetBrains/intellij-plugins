@@ -8,7 +8,7 @@ import com.intellij.lang.javascript.psi.JSVariable
 import com.intellij.lang.typescript.compiler.TypeScriptServiceHolder
 import com.intellij.lang.typescript.compiler.languageService.protocol.commands.TypeScriptTypeRequestKind
 import com.intellij.lang.typescript.tsc.TypeScriptCompilerEvaluationFacade
-import com.intellij.lang.typescript.tsc.TypeScriptServiceGetElementTypeTest
+import com.intellij.lang.typescript.tsc.TypeScriptServiceGetElementTypeTestCase
 import com.intellij.lang.typescript.tsc.TypeScriptServiceTestMixin
 import com.intellij.psi.PsiElement
 import com.intellij.testFramework.runInEdtAndWait
@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
 
 class VueTypeScriptServiceGetElementTypeTest :
-  TypeScriptServiceGetElementTypeTest() {
+  TypeScriptServiceGetElementTypeTestCase() {
 
   override fun setUpTypeScriptService() {
     runInEdtAndWait { myFixture.configureVueDependencies(VueTestModule.VUE_3_5_0) }
