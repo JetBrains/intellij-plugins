@@ -159,14 +159,12 @@ jvm_library(
         "//plugins/JavaScriptLanguage/javascript-common",
         "//plugins/JSIntentionPowerPack:javascript-intentions",
         "//plugins/JavaScriptLanguage/javascript-codeinsight",
-        "//plugins/JavaScriptLanguage/tests/unitTests:javascript-tests_test_lib",
         "@community//platform/core-api:core",
         "@community//platform/core-impl",
         "@community//platform/core-ui",
         "@community//platform/lang-api:lang",
         "@community//platform/lang-core",
         "@community//platform/lang-impl",
-        "@community//platform/lang-impl:lang-tests_test_lib",
         "@community//platform/analysis-api:analysis",
         "@community//platform/analysis-impl",
         "@community//platform/code-style-api:codeStyle",
@@ -202,6 +200,7 @@ jvm_library(
         "@community//xml/impl",
         "@community//xml/xml-parser:parser",
         "@community//platform/scratch/plugin",
+        "//contrib/javascript/eslint/testFramework",
     ],
 )
 ### auto-generated section `build intellij.javascript.eslint.tests` end

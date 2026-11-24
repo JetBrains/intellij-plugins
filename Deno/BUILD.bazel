@@ -140,7 +140,11 @@ jvm_library(
     ),
     module_name = "intellij.deno.tests",
     visibility = ["//visibility:public"],
-    runtime_deps = ["@community//platform/main/intellij.platform.monolith.main:monolith-main"],
+    runtime_deps = [
+        # do not sort,
+        "@community//platform/main/intellij.platform.monolith.main:monolith-main",
+        "@community//plugins/jcef/plugin",
+    ],
     deps = [
         # do not sort,
         "@community//platform/analysis-api:analysis",
@@ -169,6 +173,7 @@ jvm_library(
         "@community//libraries/assertj-core",
         "@community//platform/testFramework/junit5",
         "@community//platform/testFramework/junit5/codeInsight",
+        "//contrib/Deno/testFramework",
         "@community//platform/scratch/plugin",
     ],
 )

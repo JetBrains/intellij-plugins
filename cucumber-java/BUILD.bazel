@@ -250,6 +250,9 @@ jvm_library(
         "@community//platform/statistics",
         "@community//libraries/junit4",
         "@community//libraries/junit6",
+        "@community//platform/smRunner/testFramework",
+        "//contrib/cucumber/testFramework",
+        "@community//plugins/gradle/java/testFramework",
         "@community//libraries/junit6-params",
     ],
 )

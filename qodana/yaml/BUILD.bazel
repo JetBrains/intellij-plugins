@@ -85,6 +85,9 @@ jvm_library(
         "@community//platform/main/intellij.platform.monolith.main:monolith-main",
         "@community//json/plugin",
         "@community//plugins/yaml/plugin",
+        "@community//platform/structure-view-impl/plugin",
+        "@community//platform/vcs/plugin",
+        "@community//xml/plugin",
     ],
     deps = [
         # do not sort,

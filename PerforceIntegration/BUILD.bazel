@@ -124,7 +124,6 @@ jvm_library(
         "@community//platform/vcs-impl",
         "@community//platform/testFramework",
         "@community//platform/diff-api:diff",
-        "@community//platform/util:util-tests_test_lib",
         "@community//platform/util:util-ui",
         "@community//platform/vcs-tests:vcs-testFramework",
         "@community//platform/platform-util-io:ide-util-io",

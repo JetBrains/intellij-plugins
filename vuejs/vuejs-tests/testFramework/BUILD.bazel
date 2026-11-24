@@ -1,0 +1,102 @@
+load("@community//build:compiler-options.bzl", "create_kotlinc_options")
+load("@community//build:jps_module.bzl", "jps_module")
+load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+### auto-generated section `build intellij.vuejs.testFramework` start
+create_kotlinc_options(
+    name = "custom_testFramework",
+    opt_in = [
+        "kotlin.uuid.ExperimentalUuidApi",
+        "org.jetbrains.kotlin.utils.addToStdlib.UnsafeCastFunction",
+        "org.jetbrains.kotlin.analysis.api.KaIdeApi",
+        "org.jetbrains.kotlin.analysis.api.KaNonPublicApi",
+    ],
+    x_context_parameters = True,
+)
+
+jvm_library(
+    name = "testFramework",
+    srcs = glob(
+        [
+            "src/**/*.kt",
+            "src/**/*.java",
+            "src/**/*.form",
+        ],
+        allow_empty = True,
+    ),
+    kotlinc_opts = ":custom_testFramework",
+    module_name = "intellij.vuejs.testFramework",
+    visibility = ["//visibility:public"],
+    deps = [
+        # do not sort,
+        "@lib//:kotlin-stdlib",
+        "@community//platform/analysis-api:analysis",
+        "@community//platform/code-style-api:codeStyle",
+        "@community//platform/core-api:core",
+        "@community//platform/editor-ui-api:editor-ui",
+        "@community//platform/polySymbols/backend",
+        "@community//platform/projectModel-api:projectModel",
+        "@community//platform/refactoring",
+        "@community//platform/testFramework",
+        "@community//platform/testFramework/junit5",
+        "@community//platform/testFramework/junit5/codeInsight",
+        "//plugins/css/common",
+        "//plugins/JavaScriptLanguage/javascript-psi-impl",
+        "@community//java/java-runtime:rt",
+        "//plugins/JavaScriptLanguage/javascript-parser",
+        "@community//plugins/htmltools:html-tools",
+        "@community//xml/xml-parser:parser",
+        "@community//xml/xml-analysis-api:analysis",
+        "@community//spellchecker",
+        "@community//platform/indexing-impl",
+        "//plugins/JavaScriptLanguage/testFramework",
+        "//plugins/JavaScriptLanguage/javascript-backend",
+        "//plugins/JavaScriptLanguage/tskotlin",
+        "@community//platform/analysis-impl",
+        "@community//platform/lang-impl",
+        "//plugins/css/common/psi",
+        "//contrib/postcss/paid",
+        "@community//xml/xml-psi-api:psi",
+        "@community//libraries/stream",
+        "@community//libraries/gson",
+        "@community//platform/core-ui",
+        "@community//platform/core-impl",
+        "//plugins/JavaScriptLanguage/web-platform:javascript-web",
+        "@community//platform/lsp",
+        "@community//platform/lang-core",
+        "@community//platform/polySymbols/shared:polySymbols",
+        "@community//platform/polySymbols/web",
+        "@community//platform/polySymbols/testFramework",
+        "@community//xml/testFramework",
+        "//plugins/css/codeinsight/analysis",
+        "//plugins/css/backend",
+        "//plugins/JavaScriptLanguage/javascript-common",
+        "//contrib/vuejs/vuejs-common:common",
+        "//contrib/vuejs/vuejs-backend:backend",
+        "@community//platform/lang-api:lang",
+        "@community//platform/ide-core",
+        "@community//platform/util:util-ui",
+        "//plugins/JavaScriptLanguage/javascript-codeinsight",
+        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
+        "@community//libraries/kotlinx/serialization/core",
+        "@community//libraries/kotlinx/serialization/json",
+        "@community//libraries/junit4",
+        "@community//libraries/assertj-core",
+        "@community//libraries/junit6",
+        "@community//xml/xml-ui-common:ui-common",
+        "@community//xml/xml-analysis-impl:analysis-impl",
+        "@community//xml/impl",
+        "@community//platform/lsp-impl",
+        "@community//platform/lsp/testFramework",
+        "@community//platform/util",
+    ],
+)
+### auto-generated section `build intellij.vuejs.testFramework` end
+
+### auto-generated section `iml intellij.vuejs.testFramework` start
+jps_module(
+    name = "intellij.vuejs.testFramework",
+    resources = False,
+    target = "testFramework",
+)
+### auto-generated section `iml intellij.vuejs.testFramework` end

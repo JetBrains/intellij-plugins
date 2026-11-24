@@ -155,6 +155,7 @@ jvm_library(
         "//contrib/cucumber:gherkin",
         "@community//libraries/junit4",
         "@community//libraries/junit6",
+        "//contrib/cucumber/testFramework",
     ],
 )
 ### auto-generated section `build intellij.gherkin.tests` end

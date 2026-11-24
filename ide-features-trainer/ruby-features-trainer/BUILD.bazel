@@ -81,6 +81,7 @@ jvm_library(
         "@community//plugins/ide-features-trainer:featuresTrainer-tests_test_lib",
         "@community//platform/testFramework/junit5",
         "@community//libraries/junit6",
+        "@community//plugins/ide-features-trainer/testFramework",
         "@community//platform/scratch/plugin",
     ],
 )

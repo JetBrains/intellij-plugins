@@ -30,7 +30,6 @@ jvm_library(
     ],
     deps = [
         # do not sort,
-        "//plugins/JavaScriptLanguage/tests/unitTests:javascript-tests_test_lib",
         "//plugins/JavaScriptLanguage/testFramework",
         "//plugins/uml/impl",
         "//contrib/flex",
@@ -59,12 +58,10 @@ jvm_library(
         "@community//platform/polySymbols/testFramework",
         "//plugins/css/common/psi",
         "//contrib/flex/flex-shared:shared",
-        "@community//platform/util:util-tests_test_lib",
         "@community//platform/editor-ui-ex:editor-ex",
         "//plugins/JSIntentionPowerPack:javascript-intentions",
         "@community//platform/smRunner",
         "@community//platform/testFramework/extensions:testExtensions",
-        "//plugins/uml:diagram-tests_test_lib",
         "@community//plugins/performanceTesting/core:performanceTesting",
         "@community//platform/core-ui",
         "@community//platform/core-impl",
@@ -110,10 +107,11 @@ jvm_library(
         "@community//platform/duplicates-analysis",
         "//platform/duplicates:duplicates-tests_test_lib",
         "//duplicatedetector:duplicatesDetector",
-        "//duplicatedetector:duplicatesDetector-tests_test_lib",
         "//plugins/JavaScriptLanguage/javascript-duplicates-detection:javascript-duplicatesDetection",
         "@community//platform/todo",
         "@community//platform/scratch/plugin",
+        "@community//platform/structuralsearch/testFramework",
+        "//duplicatedetector/testFramework",
     ],
 )
 ### auto-generated section `build intellij.flex.tests` end

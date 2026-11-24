@@ -1,0 +1,59 @@
+load("@community//build:jps_module.bzl", "jps_module")
+load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+### auto-generated section `build intellij.deno.testFramework` start
+jvm_library(
+    name = "testFramework",
+    srcs = glob(
+        [
+            "src/**/*.kt",
+            "src/**/*.java",
+            "src/**/*.form",
+        ],
+        allow_empty = True,
+    ),
+    module_name = "intellij.deno.testFramework",
+    visibility = ["//visibility:public"],
+    deps = [
+        # do not sort,
+        "@lib//:kotlin-stdlib",
+        "@community//platform/analysis-api:analysis",
+        "@community//platform/core-api:core",
+        "@community//platform/editor-ui-api:editor-ui",
+        "@community//platform/platform-impl:ide-impl",
+        "@community//platform/ide-core-impl",
+        "//plugins/JavaScriptLanguage/javascript-backend",
+        "@community//platform/lang-impl",
+        "@community//platform/lang-api:lang",
+        "@community//platform/projectModel-api:projectModel",
+        "@community//platform/testFramework",
+        "@community//platform/polySymbols/testFramework",
+        "//plugins/JavaScriptLanguage/testFramework",
+        "@community//platform/platform-util-io:ide-util-io",
+        "@community//platform/lsp-impl",
+        "@community//platform/backend/workspace",
+        "@community//platform/workspace/storage",
+        "@community//platform/core-impl",
+        "@community//platform/execution",
+        "@community//platform/util:util-ui",
+        "//contrib/Deno:deno",
+        "@community//libraries/junit6",
+        "@community//libraries/assertj-core",
+        "@community//platform/testFramework/junit5",
+        "@community//platform/testFramework/junit5/codeInsight",
+        "@community//platform/lsp",
+        "@community//platform/testFramework/common",
+        "@community//platform/util",
+        "@community//platform/util-rt",
+        "@community//platform/vfs-impl",
+    ],
+)
+### auto-generated section `build intellij.deno.testFramework` end
+
+### auto-generated section `iml intellij.deno.testFramework` start
+jps_module(
+    name = "intellij.deno.testFramework",
+    resources = False,
+    target = "testFramework",
+)
+### auto-generated section `iml intellij.deno.testFramework` end

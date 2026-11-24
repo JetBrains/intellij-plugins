@@ -1,0 +1,69 @@
+load("@community//build:jps_module.bzl", "jps_module")
+load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+### auto-generated section `build intellij.astro.testFramework` start
+jvm_library(
+    name = "testFramework",
+    srcs = glob(
+        [
+            "src/**/*.kt",
+            "src/**/*.java",
+            "src/**/*.form",
+        ],
+        allow_empty = True,
+    ),
+    module_name = "intellij.astro.testFramework",
+    visibility = ["//visibility:public"],
+    deps = [
+        # do not sort,
+        "@lib//:kotlin-stdlib",
+        "@community//platform/analysis-api:analysis",
+        "@community//platform/code-style-api:codeStyle",
+        "@community//platform/core-api:core",
+        "@community//platform/indexing-api:indexing",
+        "@community//platform/projectModel-api:projectModel",
+        "@community//platform/testFramework",
+        "//contrib/Astro:astro",
+        "//plugins/JavaScriptLanguage/javascript-psi-impl",
+        "//plugins/JavaScriptLanguage/testFramework",
+        "//plugins/JavaScriptLanguage/javascript-backend",
+        "//plugins/css/common/psi",
+        "//plugins/JavaScriptLanguage/javascript-parser",
+        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
+        "@community//xml/xml-parser:parser",
+        "@community//xml/xml-psi-api:psi",
+        "@community//platform/lang-impl",
+        "@community//platform/lang-api:lang",
+        "@community//libraries/stream",
+        "@community//platform/core-ui",
+        "@community//platform/core-impl",
+        "@community//xml/xml-analysis-api:analysis",
+        "//plugins/JavaScriptLanguage/web-platform:javascript-web",
+        "@community//platform/polySymbols/shared:polySymbols",
+        "@community//platform/polySymbols/backend",
+        "//contrib/postcss/paid",
+        "@community//platform/lsp",
+        "@community//platform/lsp/testFramework",
+        "@community//platform/polySymbols/testFramework",
+        "@community//xml/testFramework",
+        "//plugins/css/common",
+        "//plugins/JavaScriptLanguage/javascript-codeinsight",
+        "@community//libraries/kotlinx/coroutines/core",
+        "@community//xml/xml-analysis-impl:analysis-impl",
+        "@community//xml/impl",
+        "@community//platform/testFramework/junit5",
+        "@community//platform/testFramework/junit5/codeInsight",
+        "@community//libraries/junit6",
+        "@community//platform/testFramework/common",
+        "@community//platform/util",
+    ],
+)
+### auto-generated section `build intellij.astro.testFramework` end
+
+### auto-generated section `iml intellij.astro.testFramework` start
+jps_module(
+    name = "intellij.astro.testFramework",
+    resources = False,
+    target = "testFramework",
+)
+### auto-generated section `iml intellij.astro.testFramework` end

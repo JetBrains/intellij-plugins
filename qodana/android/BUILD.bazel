@@ -22,6 +22,14 @@ jvm_library(
         "@community//plugins/kotlin/base/pluginTestFramework:kotlin-base-plugin-testFramework",
         "@community//json/plugin",
         "@community//plugins/yaml/plugin",
+        "@community//plugins/groovy-live-templates",
+        "@community//platform/vcs/plugin",
+        "@community//android/android:core",
+        "@community//android/gradle-declarative-lang-ide",
+        "@community//android/gradle-dsl",
+        "@community//android/android-plugin/descriptor",
+        "@community//plugins/properties/plugin",
+        "@community//xml/plugin",
     ],
     deps = [
         # do not sort,
@@ -36,7 +44,7 @@ jvm_library(
         "//contrib/qodana/sarif",
         "//contrib/qodana:qodana-core-tests_test_lib",
         "@community//android/android-common:common",
-        "@community//android/android-test-framework:testFramework_test_lib",
+        "@lib//:studio-platform",
         "@community//platform/scratch/plugin",
     ],
 )

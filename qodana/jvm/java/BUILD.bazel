@@ -86,7 +86,15 @@ jvm_library(
     ),
     associates = ["//contrib/qodana/jvm/java"],
     visibility = ["//visibility:public"],
-    runtime_deps = ["@community//platform/main/intellij.platform.monolith.main:monolith-main"],
+    runtime_deps = [
+        # do not sort,
+        "@community//platform/main/intellij.platform.monolith.main:monolith-main",
+        "@community//aether-dependency-resolver/plugin",
+        "@community//platform/structuralsearch/plugin",
+        "@community//platform/structure-view-impl/plugin",
+        "@community//platform/vcs/plugin",
+        "@community//xml/plugin",
+    ],
     deps = [
         # do not sort,
         "@lib//:kotlin-stdlib",

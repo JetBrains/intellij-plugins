@@ -1,0 +1,35 @@
+load("@community//build:jps_module.bzl", "jps_module")
+load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+### auto-generated section `build intellij.gherkin.testFramework` start
+jvm_library(
+    name = "testFramework",
+    srcs = glob(
+        [
+            "src/**/*.kt",
+            "src/**/*.java",
+            "src/**/*.form",
+        ],
+        allow_empty = True,
+    ),
+    module_name = "intellij.gherkin.testFramework",
+    visibility = ["//visibility:public"],
+    deps = [
+        # do not sort,
+        "@lib//:kotlin-stdlib",
+        "@community//platform/core-api:core",
+        "@community//platform/platform-api:ide",
+        "@community//platform/testFramework",
+        "@community//platform/testFramework/junit5",
+        "@community//libraries/junit6",
+    ],
+)
+### auto-generated section `build intellij.gherkin.testFramework` end
+
+### auto-generated section `iml intellij.gherkin.testFramework` start
+jps_module(
+    name = "intellij.gherkin.testFramework",
+    resources = False,
+    target = "testFramework",
+)
+### auto-generated section `iml intellij.gherkin.testFramework` end

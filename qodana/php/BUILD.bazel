@@ -81,6 +81,11 @@ jvm_library(
         "@community//json/plugin",
         "@community//plugins/yaml/plugin",
         "@community//platform/main/intellij.platform.monolith.main:monolith-main",
+        "@community//aether-dependency-resolver/plugin",
+        "@community//platform/structure-view-impl/plugin",
+        "@community//platform/testRunner/plugin",
+        "@community//platform/vcs/plugin",
+        "@community//xml/plugin",
         "//phpstorm/php:php-impl",
     ],
     deps = [

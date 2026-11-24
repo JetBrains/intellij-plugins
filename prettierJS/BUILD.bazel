@@ -156,7 +156,6 @@ jvm_library(
         "@community//platform/testFramework/junit5/codeInsight",
         "@community//libraries/junit6",
         "//plugins/JavaScriptLanguage/testFramework",
-        "//plugins/JavaScriptLanguage/tests/unitTests:javascript-tests_test_lib",
         "@community//platform/statistics",
         "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
         "@community//platform/statistics/testFramework",
@@ -167,6 +166,7 @@ jvm_library(
         "//contrib/javascript/eslint:eslint-tests_test_lib",
         "//contrib/javascript/eslint",
         "@community//libraries/assertj-core",
+        "//contrib/javascript/eslint/testFramework",
         "@community//platform/scratch/plugin",
     ],
 )

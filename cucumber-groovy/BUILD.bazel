@@ -102,6 +102,9 @@ jvm_library(
         "@community//platform/main/intellij.platform.monolith.main:monolith-main",
         "@community//json/plugin",
         "@community//plugins/yaml/plugin",
+        "@community//aether-dependency-resolver/plugin",
+        "@community//platform/testRunner/plugin",
+        "@community//xml/plugin",
     ],
     deps = [
         # do not sort,

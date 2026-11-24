@@ -191,6 +191,7 @@ jvm_library(
         "@community//platform/lang-api:lang",
         "@community//platform/testRunner",
         "//contrib/js-karma:karma",
+        "//plugins/js-test-common/test/testFramework",
         "@community//platform/scratch/plugin",
     ],
 )

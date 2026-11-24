@@ -79,6 +79,9 @@ jvm_library(
     runtime_deps = [
         # do not sort,
         "@community//platform/main/intellij.platform.monolith.main:monolith-main",
+        "@community//aether-dependency-resolver/plugin",
+        "@community//platform/structure-view-impl/plugin",
+        "@community//xml/plugin",
         "@community//plugins/git4idea/testFramework/plugin:plugin_test_lib",
     ],
     deps = [

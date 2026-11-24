@@ -118,6 +118,9 @@ jvm_library(
         "//ultimate/ultimate-resources:idea-ultimate-customization",
         "@community//platform/problemsView/plugin",
         "@community//platform/main/intellij.platform.monolith.main:monolith-main",
+        "@community//platform/structure-view-impl/plugin",
+        "@community//platform/todo/plugin",
+        "@community//xml/plugin",
     ],
     deps = [
         # do not sort,
@@ -140,7 +143,6 @@ jvm_library(
         "@community//platform/ide-core",
         "//plugins/JavaScriptLanguage/javascript-parser",
         "@community//xml/xml-psi-api:psi",
-        "@community//xml/tests:tests_test_lib",
         "//plugins/JavaScriptLanguage/testFramework",
         "@community//platform/testFramework",
         "@community//platform/testFramework/junit5",

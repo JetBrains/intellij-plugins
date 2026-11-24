@@ -34,7 +34,6 @@ jvm_library(
         "@community//libraries/kotlinx/serialization/json",
         "@community//plugins/mcp-server/mcpserver.plugin",
         "@community//plugins/mcp-server/mcpserver.stdio",
-        "@community//plugins/mcp-server/tests:tests_test_lib",
         "@community//platform/analysis-api:analysis",
         "@community//platform/core-api:core",
         "@community//platform/core-impl",
@@ -49,6 +48,7 @@ jvm_library(
         "//contrib/qodana/inspectionKts/java",
         "//contrib/qodana/inspectionKts/js",
         "//contrib/qodana/inspectionKts/kotlin",
+        "@community//plugins/mcp-server/mcpserver.testFramework",
         "@community//platform/scratch/plugin",
     ],
 )

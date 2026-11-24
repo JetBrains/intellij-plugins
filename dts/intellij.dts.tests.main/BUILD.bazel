@@ -1,0 +1,32 @@
+load("@community//build:jps_module.bzl", "jps_module")
+load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+### auto-generated section `build intellij.dts.tests.main` start
+jvm_library(
+    name = "tests-main_test_lib",
+    testonly = True,
+    srcs = glob(
+        [],
+        allow_empty = True,
+    ),
+    module_name = "intellij.dts.tests.main",
+    resource_strip_prefix = "testResources",
+    resources = glob(
+        ["testResources/**/*"],
+    ),
+    visibility = ["//visibility:public"],
+    runtime_deps = [
+        # do not sort,
+        "@community//platform/bootstrap/coroutine",
+        "//contrib/dts/pp/tests:tests_test_lib",
+        "//contrib/dts/tests:tests_test_lib",
+    ],
+)
+### auto-generated section `build intellij.dts.tests.main` end
+
+### auto-generated section `iml intellij.dts.tests.main` start
+jps_module(
+    name = "intellij.dts.tests.main",
+    target = "tests-main_test_lib",
+)
+### auto-generated section `iml intellij.dts.tests.main` end
