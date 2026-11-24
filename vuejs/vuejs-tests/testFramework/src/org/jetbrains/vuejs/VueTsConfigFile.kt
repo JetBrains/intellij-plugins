@@ -18,7 +18,7 @@ import org.junit.jupiter.api.assertNull
  * Copies the bundled `@vue/content-mapper` package into `node_modules` of the test project.
  * The function refreshes the package directory first, because the persistent VFS of a local test run can keep removed files.
  */
-internal fun copyBundledVueContentMapper(fixture: CodeInsightTestFixture) {
+fun copyBundledVueContentMapper(fixture: CodeInsightTestFixture) {
   val mapperDir = getBundledVueContentMapperDir()!!
   VfsUtil.markDirtyAndRefresh(false, true, true, mapperDir)
   fixture.tempDirFixture.copyAll(mapperDir.toString(), "node_modules/$vueContentMapperPackageName")

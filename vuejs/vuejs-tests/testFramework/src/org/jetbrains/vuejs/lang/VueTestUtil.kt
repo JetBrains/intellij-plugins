@@ -23,7 +23,7 @@ val filterOutAriaAttributes: (LookupElementInfo) -> Boolean = { !it.lookupString
  * `true` for items contributed by the generic JavaScript completion providers - keywords, global symbols,
  * object members, text references in string literals, and so on.
  */
-internal val LookupElementInfo.isGenericJsItem: Boolean
+val LookupElementInfo.isGenericJsItem: Boolean
   get() = lookupElement.getUserData(FusCompletionKeys.LOOKUP_ELEMENT_CONTRIBUTOR) is JSPatternBasedCompletionContributor
 
 val filterOutMostOfGlobalJSSymbolsInVue: (item: LookupElementInfo) -> Boolean = { info ->
@@ -35,7 +35,7 @@ val filterOutMostOfGlobalJSSymbolsInVue: (item: LookupElementInfo) -> Boolean = 
 }
 
 /** Members of `Object.prototype`, which are suggested for any JS/TS object. */
-internal val commonJsProperties = setOf("constructor", "hasOwnProperty", "isPrototypeOf", "propertyIsEnumerable", "toLocaleString",
+val commonJsProperties = setOf("constructor", "hasOwnProperty", "isPrototypeOf", "propertyIsEnumerable", "toLocaleString",
                                         "toString", "valueOf")
 
 val filterOutJsKeywordsGlobalObjectsAndCommonProperties: (item: LookupElementInfo) -> Boolean = { info ->
@@ -57,7 +57,7 @@ private fun getContribPath(): String {
   else homePath
 }
 
-internal fun withRenameUsages(isEnabled: Boolean, action: () -> Unit) {
+fun withRenameUsages(isEnabled: Boolean, action: () -> Unit) {
   val settings = JSRefactoringSettings.getInstance()
   val before = settings.RENAME_SEARCH_FOR_COMPONENT_USAGES
   settings.RENAME_SEARCH_FOR_COMPONENT_USAGES = isEnabled
