@@ -8,7 +8,6 @@
     </content>
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />
-    <orderEntry type="module" module-name="intellij.javascript.tests" scope="TEST" />
     <orderEntry type="module" module-name="intellij.javascript.testFramework" scope="TEST" />
     <orderEntry type="module" module-name="intellij.diagram.impl" scope="TEST" />
     <orderEntry type="module" module-name="intellij.flex" scope="TEST" />
@@ -37,12 +36,10 @@
     <orderEntry type="module" module-name="intellij.platform.polySymbols.testFramework" scope="TEST" />
     <orderEntry type="module" module-name="intellij.css.common.psi" scope="TEST" />
     <orderEntry type="module" module-name="intellij.flex.shared" scope="TEST" />
-    <orderEntry type="module" module-name="intellij.platform.util.tests" scope="TEST" />
     <orderEntry type="module" module-name="intellij.platform.editor.ex" scope="TEST" />
     <orderEntry type="module" module-name="intellij.javascript.intentions" scope="TEST" />
     <orderEntry type="module" module-name="intellij.platform.smRunner" scope="TEST" />
     <orderEntry type="module" module-name="intellij.platform.testExtensions" scope="TEST" />
-    <orderEntry type="module" module-name="intellij.diagram.tests" scope="TEST" />
     <orderEntry type="module" module-name="intellij.performanceTesting" scope="TEST" />
     <orderEntry type="module" module-name="intellij.platform.core.ui" scope="TEST" />
     <orderEntry type="module" module-name="intellij.platform.core.impl" scope="TEST" />
@@ -89,13 +86,14 @@
     <orderEntry type="module" module-name="intellij.platform.duplicates.analysis" scope="TEST" />
     <orderEntry type="module" module-name="intellij.platform.duplicates.tests" scope="TEST" />
     <orderEntry type="module" module-name="intellij.platform.duplicatesDetector" scope="TEST" />
-    <orderEntry type="module" module-name="intellij.platform.duplicatesDetector.tests" scope="TEST" />
     <orderEntry type="module" module-name="intellij.javascript.duplicatesDetection" scope="TEST" />
     <orderEntry type="module" module-name="intellij.platform.monolith.main" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.platform.todo" scope="TEST" />
     <orderEntry type="module" module-name="intellij.platform.scratch.plugin" scope="TEST" />
     <orderEntry type="module" module-name="intellij.json.plugin" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.javascript.tests.flex" scope="RUNTIME" />
+    <orderEntry type="module" module-name="intellij.platform.structuralSearch.testFramework" scope="TEST" />
+    <orderEntry type="module" module-name="intellij.platform.duplicatesDetector.testFramework" scope="TEST" />
     <orderEntry type="module" module-name="intellij.yaml.plugin" scope="RUNTIME" />
   </component>
 </module>

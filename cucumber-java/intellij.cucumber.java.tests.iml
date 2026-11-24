@@ -337,6 +337,9 @@
     <orderEntry type="module" module-name="intellij.libraries.junit6" scope="TEST" />
     <orderEntry type="module" module-name="intellij.platform.monolith.main" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.idea.community.customization" scope="RUNTIME" />
+    <orderEntry type="module" module-name="intellij.platform.smRunner.testFramework" scope="TEST" />
+    <orderEntry type="module" module-name="intellij.gherkin.testFramework" scope="TEST" />
+    <orderEntry type="module" module-name="intellij.gradle.java.testFramework" scope="TEST" />
     <orderEntry type="module" module-name="intellij.libraries.junit6.params" scope="TEST" />
   </component>
 </module>
