@@ -246,6 +246,19 @@ internal class MdxFormattingModelBuilder : TemplateLanguageFormattingModelBuilde
                          private val myJsxPolicy: MdxJsxHtmlPolicy) : TemplateLanguageBlock(blockFactory, settings, node,
                                                                                                             foreignChildren) {
 
+    private val computedTextRange by lazy {
+      val range = myNode.textRange
+      val isListMarker = myNode.elementType in MarkdownTokenTypeSets.LIST_MARKERS
+      if (!isMarkdownListNode(myNode) && !isListMarker) return@lazy range
+
+      val text = myNode.psi.containingFile.viewProvider.document?.immutableCharSequence ?: return@lazy range
+      val start = CharArrayUtil.shiftForward(text, range.startOffset, range.endOffset, " \t")
+      val end = if (isListMarker) CharArrayUtil.shiftBackward(text, start, range.endOffset - 1, " \t") + 1 else range.endOffset
+      if (start < end) TextRange(start, end) else range
+    }
+
+    override fun getTextRange(): TextRange = computedTextRange
+
     override fun getTemplateTextElementType(): IElementType {
       return MdxTokenTypes.EMBEDDED_JS_CONTENT
     }
@@ -269,9 +282,17 @@ internal class MdxFormattingModelBuilder : TemplateLanguageFormattingModelBuilde
 
     private fun getListItemChildIndent(): Indent? {
       val parentItem = myNode.treeParent?.takeIf { it.elementType === MarkdownElementTypes.LIST_ITEM } ?: return null
-      if (getForeignBlockParent() == null) return null
+      val isParagraph = myNode.elementType === MarkdownElementTypes.PARAGRAPH
+      if (!isParagraph && myNode.elementType !in MarkdownTokenTypeSets.LISTS && getForeignBlockParent() == null) return null
       val document = myNode.psi.containingFile.viewProvider.document ?: return null
-      val indent = contentColumn(myNode, document) - contentColumn(parentItem, document)
+      val checkbox = if (isParagraph) parentItem.findChildByType(MarkdownTokenTypes.CHECK_BOX) else null
+      val contentStart = if (checkbox != null && document.getLineNumber(checkbox.startOffset) == document.getLineNumber(myNode.startOffset)) {
+        checkbox
+      }
+      else {
+        myNode
+      }
+      val indent = contentColumn(contentStart, document) - contentColumn(parentItem, document)
       // Paragraphs start after the marker. Apply their offset to continuation lines too.
       return Indent.getIndent(Indent.Type.SPACES, indent.coerceAtLeast(0), false, true)
     }

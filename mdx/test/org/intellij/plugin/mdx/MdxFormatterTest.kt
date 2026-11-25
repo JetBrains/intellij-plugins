@@ -10,13 +10,11 @@ import com.intellij.openapi.editor.actionSystem.EditorTextInsertHandler
 import com.intellij.openapi.editor.ex.EditorEx
 import com.intellij.openapi.ide.CopyPasteManager
 import com.intellij.psi.codeStyle.CodeStyleManager
-import com.intellij.psi.codeStyle.CodeStyleSettings
 import com.intellij.psi.formatter.xml.HtmlCodeStyleSettings
 import com.intellij.psi.tree.IElementType
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.testFramework.TestDataPath
 import org.intellij.plugin.mdx.js.MdxJSLanguage
-import org.intellij.plugin.mdx.lang.MdxLanguage
 import org.intellij.plugin.mdx.lang.parse.MdxElementTypes
 import org.intellij.plugins.markdown.lang.MarkdownElementTypes
 import org.intellij.plugins.markdown.lang.MarkdownLanguage
@@ -46,19 +44,27 @@ class MdxFormatterTest : MdxTestBase() {
     }
   }
 
-  private fun withMarkdownReflowSettings(wrapTextIfLong: Boolean = true, action: () -> Unit) {
+  private fun withMarkdownReflowSettings(
+    wrapTextIfLong: Boolean = true,
+    rightMargin: Int = 20,
+    keepLineBreaks: Boolean = false,
+    action: () -> Unit,
+  ) {
     CodeStyle.doWithTemporarySettings(myFixture.project, CodeStyle.getSettings(myFixture.project)) { settings ->
-      configureMarkdownReflow(settings, wrapTextIfLong)
+      settings.getCommonSettings(MarkdownLanguage.INSTANCE).RIGHT_MARGIN = rightMargin
+      settings.getCustomSettings(MarkdownCustomCodeStyleSettings::class.java).apply {
+        WRAP_TEXT_IF_LONG = wrapTextIfLong
+        KEEP_LINE_BREAKS_INSIDE_TEXT_BLOCKS = keepLineBreaks
+      }
       action()
     }
   }
 
-  private fun configureMarkdownReflow(settings: CodeStyleSettings, wrapTextIfLong: Boolean) {
-    settings.getCommonSettings(MarkdownLanguage.INSTANCE).RIGHT_MARGIN = 20
-    settings.getCommonSettings(MdxLanguage).RIGHT_MARGIN = 20
-    settings.getCustomSettings(MarkdownCustomCodeStyleSettings::class.java).apply {
-      WRAP_TEXT_IF_LONG = wrapTextIfLong
-      KEEP_LINE_BREAKS_INSIDE_TEXT_BLOCKS = false
+  private fun checkMarkdownReformat(source: String, expected: String) {
+    myFixture.configureByText("sample.mdx", source)
+    repeat(2) {
+      reformat()
+      assertEquals("Formatting differs for:\n$source", expected, myFixture.file.text)
     }
   }
 
@@ -152,6 +158,28 @@ class MdxFormatterTest : MdxTestBase() {
     reformat()
 
     assertEquals(source, myFixture.file.text)
+  }
+
+  @Test
+  fun testReflowIndentsWrappedListContinuations() = withMarkdownReflowSettings(rightMargin = 40, keepLineBreaks = true) {
+    checkMarkdownReformat(
+      "- The quick brown fox jumps over the lazy dog and keeps on running far away.\n",
+      "- The quick brown fox jumps over the\n  lazy dog and keeps on running far\n  away.\n",
+    )
+    checkMarkdownReformat(
+      "- outer\n\n    10. The quick brown fox jumps over the lazy dog and keeps on running far away.\n",
+      "- outer\n\n    10. The quick brown fox jumps over\n        the lazy dog and keeps on\n        running far away.\n",
+    )
+  }
+
+  @Test
+  fun testReformatKeepsListContinuationIndentation() = withMarkdownReflowSettings(rightMargin = 40, keepLineBreaks = true) {
+    for ((marker, indent) in listOf("-" to 2, "1." to 3, "10." to 4, "- [ ]" to 2)) {
+      val source = "$marker Line A\n${" ".repeat(indent)}Line B (still inside 1.)\n\nLine C (outside 1.)\n"
+      checkMarkdownReformat(source, source)
+    }
+    val source = "- [ ] First paragraph\n\n    Second paragraph\n    continued\n\nOutside\n"
+    checkMarkdownReformat(source, source)
   }
 
   /** Separate paragraphs in a blockquote must not be folded into one line. */
