@@ -31,6 +31,12 @@ class MdxLineWrapPositionStrategy : GenericLineWrapPositionStrategy() {
     addRule(Rule('{', WrapCondition.BEFORE))
   }
 
+  override fun canUseOffset(document: Document, offset: Int, virtual: Boolean): Boolean {
+    if (virtual) return true
+    val character = document.charsSequence[offset]
+    return character == ' ' || character == '\t'
+  }
+
   override fun calculateWrapPosition(editor: Editor, startOffset: Int, endOffset: Int,
                                      maxPreferredOffset: Int, allowToBeyondMaxPreferredOffset: Boolean,
                                      isSoftWrap: Boolean): Int {
@@ -41,10 +47,11 @@ class MdxLineWrapPositionStrategy : GenericLineWrapPositionStrategy() {
     val highlighter = editor.highlighter as? LexerEditorHighlighter ?: return if (isSoftWrap) position else -1
     val forbiddenStart = classifyForbidden(highlighter, document, position) ?: return position
     if (forbiddenStart == NEVER_WRAP || forbiddenStart <= startOffset) return -1
-    val retry = super.calculateWrapPosition(document, editor.project, startOffset, forbiddenStart,
+    val retryEnd = if (isSoftWrap) forbiddenStart else minOf(endOffset, forbiddenStart + 1)
+    val retry = super.calculateWrapPosition(document, editor.project, startOffset, retryEnd,
                                             minOf(maxPreferredOffset, forbiddenStart),
                                             allowToBeyondMaxPreferredOffset, isSoftWrap)
-    return if (retry > 0) retry else forbiddenStart
+    return if (retry > 0) retry else if (isSoftWrap) forbiddenStart else -1
   }
 
   /**

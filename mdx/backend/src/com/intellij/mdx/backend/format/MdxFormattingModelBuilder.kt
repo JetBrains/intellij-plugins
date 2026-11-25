@@ -50,7 +50,8 @@ internal class MdxFormattingModelBuilder : TemplateLanguageFormattingModelBuilde
 
     val documentModel = FormattingDocumentModelImpl.createOn(node.psi.containingFile)
     val mdxForeignChildren = filterForeignChildren(node, foreignChildren)
-    return MdxBlock(this, codeStyleSettings, node, mdxForeignChildren, MdxJsxHtmlPolicy(codeStyleSettings, documentModel))
+    return MdxBlock(this, codeStyleSettings, node, wrap, alignment, mdxForeignChildren,
+                    MdxJsxHtmlPolicy(codeStyleSettings, documentModel))
   }
 
   private fun isWrapEligibleMarkdownText(node: ASTNode, foreignChildren: List<DataLanguageBlockWrapper>?): Boolean {
@@ -60,15 +61,7 @@ internal class MdxFormattingModelBuilder : TemplateLanguageFormattingModelBuilde
       return false
     }
 
-    var ancestor = node.treeParent
-    while (ancestor != null) {
-      if (ancestor.elementType === MdxElementTypes.MDX_JSX_FLOW_ELEMENT ||
-          ancestor.elementType === MdxElementTypes.MDX_JSX_TEXT_ELEMENT) {
-        return false
-      }
-      ancestor = ancestor.treeParent
-    }
-    return true
+    return !node.isInsideJsx()
   }
 
   override fun createModel(formattingContext: FormattingContext): FormattingModel {
@@ -210,13 +203,12 @@ internal class MdxFormattingModelBuilder : TemplateLanguageFormattingModelBuilde
     override fun isLeaf(): Boolean = false
 
     override fun buildChildren(): List<Block> {
-      val markdownSettings = settings.getCustomSettings(MarkdownCustomCodeStyleSettings::class.java)
-      val wrapping = Wrap.createWrap(
-        if (markdownSettings.WRAP_TEXT_IF_LONG) WrapType.NORMAL else WrapType.NONE,
-        false,
-      )
-      return splitTextForWrapping(node.text).map { range ->
-        MdxTextRangeBlock(node, range.shiftRight(node.startOffset), wrapping)
+      if (!foreignChildren.isNullOrEmpty()) return super.buildChildren()
+
+      val paragraph = (parent as? MdxBlock)?.paragraphWrapping
+      return splitTextForWrapping(node.chars).map { range ->
+        val absoluteRange = range.shiftRight(node.startOffset)
+        MdxTextRangeBlock(node, absoluteRange, paragraph?.before(absoluteRange.startOffset))
       }.toList()
     }
 
@@ -227,7 +219,7 @@ internal class MdxFormattingModelBuilder : TemplateLanguageFormattingModelBuilde
     }
   }
 
-  private class MdxTextRangeBlock(node: ASTNode, private val range: TextRange, wrap: Wrap) : AbstractBlock(node, wrap, null) {
+  private class MdxTextRangeBlock(node: ASTNode, private val range: TextRange, wrap: Wrap?) : AbstractBlock(node, wrap, null) {
     override fun getTextRange(): TextRange = range
 
     override fun buildChildren(): List<Block> = emptyList()
@@ -242,9 +234,30 @@ internal class MdxFormattingModelBuilder : TemplateLanguageFormattingModelBuilde
   private class MdxBlock(blockFactory: TemplateLanguageBlockFactory,
                          settings: CodeStyleSettings,
                          node: ASTNode,
+                         wrap: Wrap?,
+                         alignment: Alignment?,
                          foreignChildren: List<DataLanguageBlockWrapper>?,
-                         private val myJsxPolicy: MdxJsxHtmlPolicy) : TemplateLanguageBlock(blockFactory, settings, node,
-                                                                                                            foreignChildren) {
+                         private val myJsxPolicy: MdxJsxHtmlPolicy) : TemplateLanguageBlock(node, wrap, alignment, blockFactory,
+                                                                                         settings, foreignChildren) {
+
+    val paragraphWrapping by lazy {
+      val markdownSettings = settings.getCustomSettings(MarkdownCustomCodeStyleSettings::class.java)
+      if (myNode.elementType === MarkdownElementTypes.PARAGRAPH && markdownSettings.WRAP_TEXT_IF_LONG && !myNode.isInsideJsx()) {
+        MdxParagraphWrapping(myNode)
+      }
+      else {
+        null
+      }
+    }
+
+    override fun createChildWrap(child: ASTNode): Wrap? {
+      val paragraph = paragraphWrapping ?: return super.createChildWrap(child)
+      return when (child.elementType) {
+        // The word ranges wrap text. Inline MDX can become flow syntax at the start of a line.
+        MarkdownTokenTypes.TEXT, MdxElementTypes.MDX_EXPRESSION, MdxElementTypes.MDX_JSX_TEXT_ELEMENT -> null
+        else -> paragraph.before(child.startOffset)
+      }
+    }
 
     private val computedTextRange by lazy {
       val range = myNode.textRange
@@ -406,11 +419,39 @@ internal class MdxFormattingModelBuilder : TemplateLanguageFormattingModelBuilde
   }
 }
 
-private fun splitTextForWrapping(text: String): Sequence<TextRange> = sequence {
+private class MdxParagraphWrapping(paragraph: ASTNode) {
+  private val text = paragraph.chars
+  private val paragraphStart = paragraph.startOffset
+  private val firstWord = CharArrayUtil.shiftForward(text, 0, PARAGRAPH_WHITESPACE)
+  private val wrap = Wrap.createWrap(WrapType.NORMAL, true)
+
+  fun before(offset: Int): Wrap? {
+    val start = offset - paragraphStart
+    if (start <= firstWord || start >= text.length || text[start - 1] !in PARAGRAPH_WHITESPACE) return null
+
+    val end = CharArrayUtil.shiftForwardUntil(text, start, PARAGRAPH_WHITESPACE)
+    val word = text.subSequence(start, end)
+    val orderedMarker = word.length in 2..10 && word.last() in ".)" && word.dropLast(1).all { it in '0'..'9' }
+    if (orderedMarker || word.all { it.isAsciiPunctuation() }) return null
+    return wrap
+  }
+}
+
+private fun ASTNode.isInsideJsx(): Boolean {
+  return generateSequence(treeParent) { it.treeParent }.any {
+    it.elementType === MdxElementTypes.MDX_JSX_FLOW_ELEMENT || it.elementType === MdxElementTypes.MDX_JSX_TEXT_ELEMENT
+  }
+}
+
+private fun Char.isAsciiPunctuation(): Boolean = this in '!'..'/' || this in ':'..'@' || this in '['..'`' || this in '{'..'~'
+
+private const val PARAGRAPH_WHITESPACE = " \t\n"
+
+private fun splitTextForWrapping(text: CharSequence): Sequence<TextRange> = sequence {
   var start = -1
   var length = -1
   for ((index, char) in text.withIndex()) {
-    if (char == ' ' || char == '\t' || char == '\n') {
+    if (char in PARAGRAPH_WHITESPACE) {
       if (length > 0) {
         yield(TextRange.from(start, length))
       }
