@@ -6,17 +6,19 @@ import org.intellij.markdown.parser.LookaheadText
 import org.intellij.markdown.parser.ProductionHolder
 import org.intellij.markdown.parser.constraints.MarkdownConstraints
 import org.intellij.markdown.parser.constraints.extendsPrev
+import org.intellij.markdown.parser.constraints.getCharsEaten
 import org.intellij.markdown.parser.markerblocks.MarkerBlock
 import org.intellij.markdown.parser.sequentialparsers.SequentialParser
 
-internal class MdxJsxBlockMarkerBlock(myConstraints: MarkdownConstraints,
+internal class MdxJsxBlockMarkerBlock(private val myConstraints: MarkdownConstraints,
                                       ownership: MdxMarkdownOwnership,
                                       productionHolder: ProductionHolder,
                                       blockStartOffset: Int,
-                                      blockStartIndent: Int,
+                                      private val blockStartIndent: Int,
                                       elementIdentity: MdxJsxScanner.ElementIdentity?,
                                       source: CharSequence,
-                                      initialText: String,
+                                      initialText: CharSequence,
+                                      private val continuation: MdxFlowContinuation,
                                       private val jsxSession: MdxJsxScanner.Session = MdxJsxScanner.Session(source, blockStartOffset),
 ) : MdxBlockMarkerBlock(
   MdxJsxMarkdownConstraints(myConstraints, blockStartIndent, elementIdentity, { jsxSession.endOffset }),
@@ -35,6 +37,7 @@ internal class MdxJsxBlockMarkerBlock(myConstraints: MarkdownConstraints,
   private var currentElement: MdxJsxScanner.Element? = null
   private val paragraphs = mutableListOf<MdxFlowParagraph>()
   private var openingParagraphStart: Int? = null
+  private var lineContentStart = blockStartOffset
 
   val bodyEnd: Int?
     get() = currentElement?.elements?.lastOrNull()?.takeIf { it.index == 0 }?.bodyRange?.endOffset
@@ -86,8 +89,7 @@ internal class MdxJsxBlockMarkerBlock(myConstraints: MarkdownConstraints,
 
   private fun hasClosingLineContent(): Boolean {
     val end = bodyEnd ?: return false
-    val start = source.lastIndexOf('\n', currentEndOffset - 1) + 1
-    return start < end && source.subSequence(start, end).isNotBlank()
+    return lineContentStart < end && source.subSequence(lineContentStart, end).isNotBlank()
   }
 
   fun addMarkdownOpacity(range: TextRange) {
@@ -96,6 +98,12 @@ internal class MdxJsxBlockMarkerBlock(myConstraints: MarkdownConstraints,
 
   override fun prepareForLine() {
     suppressSubBlocks = jsxSession.isInJavaScript
+  }
+
+  override fun continuationOffset(): Int? {
+    val element = currentElement ?: return null
+    if (element.termination == MdxJsxScanner.Termination.UNTERMINATED) return null
+    return continuation.afterElement(source, element.range.endOffset, myConstraints, blockStartIndent)
   }
 
   override fun appendLine(candidateEndOffset: Int) {
@@ -122,9 +130,9 @@ internal class MdxJsxBlockMarkerBlock(myConstraints: MarkdownConstraints,
     // A JSX block cannot continue after its Markdown container ends.
     if (!nextConstraints.extendsPrev(markdownConstraints)) return false
     val element = scanElement(candidateEndOffset)
-    return element?.termination?.let { it != MdxJsxScanner.Termination.UNTERMINATED } == true ||
-           nextConstraints.extendsPrev(constraints) ||
-           element != null
+    if (element == null && !nextConstraints.extendsPrev(constraints)) return false
+    lineContentStart = pos.offset + 1 + nextConstraints.getCharsEaten(pos.currentLine)
+    return true
   }
 
   override fun isTerminated(candidateEndOffset: Int): Boolean {

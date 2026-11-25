@@ -90,6 +90,7 @@ open class MdxTemplateDataElementTypeBase : TemplateDataElementType("MDX_TEMPLAT
         if (rootKind != null && templateRootDepth == 0) {
           roots.add(TemplateRoot(TextRange(node.startOffset, node.endOffset), rootKind))
         }
+        if (rootKind == RootKind.EXPRESSION) return
         if (rootKind != null) templateRootDepth++
         val opaque = node.type in OPAQUE_MARKDOWN_ELEMENTS
         if (opaque && opaqueDepth == 0) {

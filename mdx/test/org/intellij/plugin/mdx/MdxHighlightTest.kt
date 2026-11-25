@@ -1,13 +1,53 @@
 package org.intellij.plugin.mdx
 
+import com.intellij.lang.javascript.JSTokenTypes
+import com.intellij.lang.javascript.dialects.TypeScriptJSXLanguageDialect
 import com.intellij.openapi.editor.colors.TextAttributesKey
 import com.intellij.openapi.editor.highlighter.HighlighterIterator
+import com.intellij.psi.injection.InjectedLanguageManager
 import com.intellij.testFramework.TestDataPath
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 @TestDataPath($$"$PROJECT_ROOT/contrib/mdx/testData/highlight")
 class MdxHighlightTest : MdxTestBase() {
+
+  @Test
+  fun testExpressionBeforeFragmentKeepsJsxHighlightingAndFenceInjection() {
+    val text = "export const answer = '';\n\n{answer}<></>\n\n```tsx\nconst value = 1\n```"
+    val tokens = editorHighlightingTokens(text)
+    val highlighter = myFixture.editor.highlighter
+
+    assertEquals(text, tokens.joinToString("") { it.second })
+    assertEquals(JSTokenTypes.XML_START_TAG_LIST, highlighter.createIterator(text.indexOf("<>")).tokenType)
+    assertEquals(JSTokenTypes.XML_END_TAG_LIST, highlighter.createIterator(text.indexOf("</>")).tokenType)
+    assertTsxFenceInjected(text)
+    assertNoPsiErrors()
+  }
+
+  @Test
+  fun testExpressionBeforeInlineJsxKeepsFollowingMarkdown() {
+    val text = "const answer = 'Your order is ready for pickup.';\n\n" +
+               "{answer}<p>Show the pickup code <code>{`riba`}</code> at the counter.</p>\n\n" +
+               "## Header\ntrtrt\n\n```tsx\nconst value = 1\n```"
+    val tokens = editorHighlightingTokens(text)
+
+    assertEquals(text, tokens.joinToString("") { it.second })
+    for (tag in listOf("p", "code")) {
+      assertTrue(keysAt(tokens, text.indexOf("<$tag>") + 1).any { it.contains("XML_TAG_NAME") })
+    }
+    assertTrue(keysAt(tokens, text.indexOf("riba")).any { it.contains("JS.STRING") })
+    assertHasMarkdownHeading("Header", 2)
+    assertTsxFenceInjected(text)
+    assertNoPsiErrors()
+  }
+
+  private fun assertTsxFenceInjected(text: String) {
+    assertOpaqueFenceContains("const value = 1")
+    val file = myFixture.file
+    val injected = InjectedLanguageManager.getInstance(myFixture.project).findInjectedElementAt(file, text.indexOf("value"))
+    assertEquals(TypeScriptJSXLanguageDialect, injected?.containingFile?.language)
+  }
 
     @BeforeEach fun enableHighlightTestInspections() = enableJsxInspections()
 

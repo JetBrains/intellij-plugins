@@ -46,7 +46,7 @@ object MdxFlavourDescriptor : CommonMarkFlavourDescriptor() {
   }
 
   override fun createInlinesLexer(): MarkdownLexer {
-    return myGfmFlavourDescriptor.createInlinesLexer()
+    return MarkdownLexer(MdxInlineLexer())
   }
 }
 
@@ -62,9 +62,10 @@ private class MdxMarkerProcessor(
 ) :
   MarkdownDefaultMarkerProcessor(productionHolder, constraints) {
   private val ownership = MdxMarkdownOwnership(::getMarkerBlockProviders)
+  private val continuation = MdxFlowContinuation()
   private val providers by lazy {
     buildList {
-      add(MdxBlockProvider(ownership))
+      add(MdxBlockProvider(ownership, continuation))
       add(MdxCodeFenceProvider())
       addAll(super.getMarkerBlockProviders())
       removeIf { it is HtmlBlockProvider }
@@ -75,6 +76,10 @@ private class MdxMarkerProcessor(
 
   override fun updateStateInfo(pos: LookaheadText.Position) {
     super.updateStateInfo(pos)
+    val context = continuation.contextAt(pos.offset)
+    if (context != null) {
+      stateInfo = StateInfo(MdxContinuationConstraints(context, pos.offsetInCurrentLine), context.constraints, markersStack)
+    }
     if (pos.offsetInCurrentLine > 0) return
     val constraints = if (pos.offsetInCurrentLine == -1) stateInfo.nextConstraints else stateInfo.currentConstraints
     val fenceOpener = ownership.observeLine(pos, constraints) ?: return
@@ -84,6 +89,11 @@ private class MdxMarkerProcessor(
   }
 
   override fun createNewMarkerBlocks(pos: LookaheadText.Position, productionHolder: ProductionHolder): List<MarkerBlock> {
+    if (continuation.contextAt(pos.offset) != null &&
+        pos.currentLineFromPosition.startsWith("</") &&
+        markersStack.any { it is MdxJsxBlockMarkerBlock }) {
+      return emptyList()
+    }
     val owner = markersStack.lastOrNull() as? MdxJsxBlockMarkerBlock
     val openingStart = owner?.takeOpeningParagraphStart()
     if (openingStart != null) {
@@ -138,7 +148,8 @@ private class MdxMarkerProcessor(
   }
 
   private fun toGfmConstraints(constraints: MarkdownConstraints): MarkdownConstraints {
-    val markdown = if (constraints is MdxJsxMarkdownConstraints) constraints.markdownConstraints() else constraints
+    val owner = (constraints as? MdxContinuationConstraints)?.context?.constraints ?: constraints
+    val markdown = if (owner is MdxJsxMarkdownConstraints) owner.markdownConstraints() else owner
     return if (markdown is MdxMarkdownConstraints) markdown.asGfmConstraints() else markdown
   }
 

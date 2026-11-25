@@ -83,6 +83,12 @@ class MdxScannerPerformanceTest {
   }
 
   @Test
+  fun sameLineFlowSiblingsScaleLinearly() {
+    assertLinearGrowth("flow siblings") { count -> markdownParsingAccesses("{a}<B/>".repeat(count)) }
+    assertLinearGrowth("flow whitespace") { count -> markdownParsingAccesses("{a}" + " ".repeat(count) + "<B/>") }
+  }
+
+  @Test
   fun wrappedFlowParagraphParsingScalesLinearly() {
     for (openingBreak in listOf("", "\n")) {
       assertLinearGrowth("wrapped flow paragraph") { lines ->

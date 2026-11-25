@@ -12,6 +12,60 @@ import org.junit.jupiter.api.Timeout
 @TestApplication
 class MdxBlockProviderTest {
   @Test
+  fun sameLineFlowSiblingsKeepTheirContainer() {
+    for ((prefix, continuation) in listOf("" to "", "- " to "  ", "> " to "> ")) {
+      for (expression in listOf("{answer}", "{\n${continuation}answer\n$continuation}")) {
+        val text = "$prefix$expression<B/>\n\n## After"
+        val nodes = parseMdxNodes(text)
+        val expressionNode = nodes.single { it.type == MdxMarkdownLibElementTypes.MDX_EXPRESSION }
+        val jsx = nodes.single { it.type == MdxMarkdownLibElementTypes.MDX_JSX_FLOW_ELEMENT }
+
+        assertEquals("<B/>", jsx.text(text), text)
+        assertTrue(expressionNode.parent === jsx.parent, text)
+        assertEquals("## After", nodes.single { it.type == MarkdownElementTypes.ATX_2 }.text(text), text)
+      }
+    }
+  }
+
+  @Test
+  fun mixedSuffixesStayInTheParagraph() {
+    for (tail in listOf("{b}", " text", "<B/> text", "<B>text</B>")) {
+      val text = "{a}$tail\ncontinued"
+      val nodes = parseMdxNodes(text)
+
+      assertEquals(listOf(text), nodes.filter { it.type == MarkdownElementTypes.PARAGRAPH }.map { it.text(text) }, text)
+      assertTrue(nodes.any { it.type == MdxMarkdownLibElementTypes.MDX_EXPRESSION && it.text(text) == "{a}" }, text)
+    }
+  }
+
+  @Test
+  fun jsxSiblingsKeepTheirOwnRanges() {
+    for (first in listOf("<A/>", "<A>\n## Inside\n</A>", "<A>\n<Inner>\nbody\n</Inner></A>")) {
+      val text = "$first<B/>\n\n## After"
+      val nodes = parseMdxNodes(text)
+      val roots = nodes.first().children.filter { it.type == MdxMarkdownLibElementTypes.MDX_JSX_FLOW_ELEMENT }
+
+      assertEquals(listOf(first, "<B/>"), roots.map { it.text(text) }, text)
+      assertEquals("## After", nodes.last { it.type == MarkdownElementTypes.ATX_2 }.text(text), text)
+    }
+  }
+
+  @Test
+  fun closingLineKeepsFlowSiblingsInTheirMarkdownContainer() {
+    for ((marker, continuation) in listOf("- " to "  ", "> " to "> ")) {
+      val jsx = "<B>\n${continuation}## Body\n${continuation}</B>"
+      val text = "${marker}{a}$jsx<C/>\n\n## After"
+      val nodes = parseMdxNodes(text)
+      val expression = nodes.single { it.type == MdxMarkdownLibElementTypes.MDX_EXPRESSION }
+      val siblings = nodes.filter { it.type == MdxMarkdownLibElementTypes.MDX_JSX_FLOW_ELEMENT }
+
+      assertEquals(listOf(jsx, "<C/>"), siblings.map { it.text(text) }, text)
+      assertTrue(siblings.all { it.parent === expression.parent }, text)
+      assertEquals(nodes.first(), nodes.last { it.type == MarkdownElementTypes.ATX_2 }.parent, text)
+    }
+  }
+
+  @Test
   fun importAndExportDoNotInterruptParagraphs() {
     val lines = listOf(
       "import these helpers before you start.",

@@ -11,6 +11,15 @@ import org.junit.jupiter.api.Test
 @TestApplication
 class MdxInlineElementParserTest {
   @Test
+  fun adjacentExpressionsKeepExactRangesOutsideCodeSpans() {
+    val text = "`{a}{b}` {c}{d}."
+    val nodes = parseMdxNodes(text)
+
+    assertEquals("`{a}{b}`", nodes.single { it.type == MarkdownElementTypes.CODE_SPAN }.text(text))
+    assertEquals(listOf("{c}", "{d}"), nodes.filter { it.type == MdxMarkdownLibElementTypes.MDX_EXPRESSION }.map { it.text(text) })
+  }
+
+  @Test
   fun nestedInlineElementsOwnTheirMarkdown() {
     val text = "Text <A><B>*one*</B><C>*two*</C></A>"
     val nodes = parseMdxNodes(text)
