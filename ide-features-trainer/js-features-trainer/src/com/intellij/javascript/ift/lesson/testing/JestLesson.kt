@@ -55,7 +55,7 @@ internal class JestLesson
             fileEditorManager.createSplitter(SwingConstants.VERTICAL, window)
             val newWindow = fileEditorManager.getNextWindow(window)
             val sumFile = file.parent.findChild("sum.js")!!
-            fileEditorManager.openFileBlocking(EditorOpenRequest(sumFile, EditorTabActivation.SELECT, newWindow?.tabPlace() ?: inputEventTabPlace()))
+            fileEditorManager.openBlocking(EditorOpenRequest(sumFile, EditorTabActivation.SELECT, newWindow?.tabPlace() ?: inputEventTabPlace()))
             newWindow?.closeFile(file)
             fileEditorManager.currentWindow = window
           }
