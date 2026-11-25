@@ -19,6 +19,7 @@ import com.jetbrains.python.psi.impl.PyBuiltinCache
 import com.jetbrains.python.psi.resolve.PyResolveContext
 import com.jetbrains.python.psi.resolve.RatedResolveResult
 import com.jetbrains.python.psi.types.PyClassLikeType
+import com.jetbrains.python.psi.types.PyExternalType
 import com.jetbrains.python.psi.types.PyType
 import com.jetbrains.python.psi.types.TypeEvalContext
 import java.util.Objects
@@ -29,7 +30,7 @@ internal abstract class PbPythonAbstractType<E : PbElement>(
   val localQn: QualifiedName,
   private val isDefinitionFlag: Boolean,
   pyAnchor: PyElement?,
-) : PyClassLikeType {
+) : PyClassLikeType, PyExternalType {
 
   protected abstract val typeName: String
 
