@@ -3,8 +3,10 @@ package org.intellij.plugin.mdx.highlighting
 import com.intellij.lexer.LexerBase
 import com.intellij.psi.tree.IElementType
 import org.intellij.plugin.mdx.lang.parse.MdxExpressionBoundaryScanner
-import org.intellij.plugin.mdx.lang.parse.MdxTokenTypes
+import org.intellij.plugin.mdx.lang.parse.MdxFlavourDescriptor
 import org.intellij.plugin.mdx.lang.parse.MdxMarkdownLibTokenTypes
+import org.intellij.plugin.mdx.lang.parse.MdxTokenTypes
+import org.intellij.plugins.markdown.lang.MarkdownElementType
 import org.intellij.plugins.markdown.lang.lexer.MarkdownLexerAdapter
 
 /**
@@ -13,7 +15,7 @@ import org.intellij.plugins.markdown.lang.lexer.MarkdownLexerAdapter
  * it instead of flattening it into plain `MARKDOWN_TEXT`.
  */
 internal class MdxInlineHighlightingLexer : LexerBase() {
-  private val delegate = MarkdownLexerAdapter()
+  private val delegate = MdxFlavourDescriptor.createInlinesLexer()
 
   private lateinit var buffer: CharSequence
   private var bufferEnd = 0
@@ -35,8 +37,8 @@ internal class MdxInlineHighlightingLexer : LexerBase() {
     // Emitted tokens must tile [startOffset, endOffset) with no gaps/overlaps or LexerEditorHighlighter
     // rejects the lexer; [cursor] tracks the end of the last emitted token.
     var cursor = startOffset
-    while (delegate.tokenType != null) {
-      val tokenType = delegate.tokenType!!
+    while (delegate.type != null) {
+      val tokenType = MarkdownElementType.platformType(delegate.type)!!
       val tokenStart = delegate.tokenStart
       val tokenEnd = delegate.tokenEnd
       if (tokenStart == cursor && buffer[tokenStart] == '{') {
@@ -48,7 +50,7 @@ internal class MdxInlineHighlightingLexer : LexerBase() {
           addToken(JSX_BLOCK_CONTENT, tokenStart, collapsedEnd)
           cursor = collapsedEnd
           // re-emitted below via the emitStart clip.
-          while (delegate.tokenType != null && delegate.tokenEnd <= collapsedEnd) {
+          while (delegate.type != null && delegate.tokenEnd <= collapsedEnd) {
             delegate.advance()
           }
           continue

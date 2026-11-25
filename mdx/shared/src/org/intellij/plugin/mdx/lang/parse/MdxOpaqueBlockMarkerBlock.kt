@@ -13,8 +13,10 @@ internal class MdxOpaqueBlockMarkerBlock private constructor(
   productionHolder: ProductionHolder,
   blockStartOffset: Int,
   source: CharSequence,
-  initialText: String,
+  initialText: CharSequence,
   private val scanner: Scanner,
+  private val continuation: MdxFlowContinuation? = null,
+  private val blockIndent: Int = 0,
 ) : MdxBlockMarkerBlock(
   myConstraints,
   productionHolder,
@@ -33,6 +35,12 @@ internal class MdxOpaqueBlockMarkerBlock private constructor(
 
   override fun activeProcessingResult(): MarkerBlock.ProcessingResult {
     return MarkerBlock.ProcessingResult.CANCEL
+  }
+
+  override fun continuationOffset(): Int? {
+    if (!::retainedResult.isInitialized) return null
+    val end = retainedResult.boundaryEndOffset ?: return null
+    return continuation?.afterElement(source, end, constraints, blockIndent)
   }
 
   override fun shouldAppendLine(pos: LookaheadText.Position, candidateEndOffset: Int): Boolean {
@@ -133,7 +141,7 @@ internal class MdxOpaqueBlockMarkerBlock private constructor(
     private val expressionEnd: Int,
   ) : ScanResult {
     override val terminated: Boolean
-      get() = boundaryEndOffset == range.endOffset
+      get() = boundaryEndOffset != null
     override val boundaryEndOffset: Int?
       get() = expressionEnd.takeIf { it != -1 }
 
@@ -152,7 +160,7 @@ internal class MdxOpaqueBlockMarkerBlock private constructor(
       productionHolder: ProductionHolder,
       blockStartOffset: Int,
       source: CharSequence,
-      initialText: String,
+      initialText: CharSequence,
     ): MdxOpaqueBlockMarkerBlock {
       return MdxOpaqueBlockMarkerBlock(
         myConstraints,
@@ -169,7 +177,9 @@ internal class MdxOpaqueBlockMarkerBlock private constructor(
       productionHolder: ProductionHolder,
       blockStartOffset: Int,
       source: CharSequence,
-      initialText: String,
+      initialText: CharSequence,
+      continuation: MdxFlowContinuation,
+      blockIndent: Int,
     ): MdxOpaqueBlockMarkerBlock {
       return MdxOpaqueBlockMarkerBlock(
         myConstraints,
@@ -178,6 +188,8 @@ internal class MdxOpaqueBlockMarkerBlock private constructor(
         source,
         initialText,
         ExpressionScanner(blockStartOffset, source),
+        continuation,
+        blockIndent,
       )
     }
   }

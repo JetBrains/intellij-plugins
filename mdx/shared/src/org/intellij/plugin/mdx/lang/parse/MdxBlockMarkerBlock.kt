@@ -43,7 +43,7 @@ internal abstract class MdxBlockMarkerBlock(myConstraints: MarkdownConstraints,
                                             private val productionHolder: ProductionHolder,
                                             protected val blockStartOffset: Int,
                                             protected val source: CharSequence,
-                                            initialText: String) : MarkerBlockImpl(myConstraints, productionHolder.mark()) {
+                                            initialText: CharSequence) : MarkerBlockImpl(myConstraints, productionHolder.mark()) {
   protected val initialProductionCount = productionHolder.production.size
   protected var currentEndOffset = blockStartOffset + initialText.length
     private set
@@ -64,12 +64,18 @@ internal abstract class MdxBlockMarkerBlock(myConstraints: MarkdownConstraints,
     if (finalized) {
       return MarkerBlock.ProcessingResult.DEFAULT
     }
+    val continuation = continuationOffset()
+    if (continuation != null && pos.offset >= continuation) {
+      return MarkerBlock.ProcessingResult.DEFAULT
+    }
     if (pos.offsetInCurrentLine != -1) {
       return activeProcessingResult()
     }
     prepareForLine()
     if (isCurrentBlockTerminated()) {
-      return MarkerBlock.ProcessingResult.DEFAULT
+      if (continuation == null) return MarkerBlock.ProcessingResult.DEFAULT
+      scheduleClose(continuation)
+      return activeProcessingResult()
     }
     val candidateEndOffset = pos.nextLineOrEofOffset
     if (!shouldAppendLine(pos, candidateEndOffset)) {
@@ -78,7 +84,7 @@ internal abstract class MdxBlockMarkerBlock(myConstraints: MarkdownConstraints,
 
     appendLine(candidateEndOffset)
     if (isCurrentBlockTerminated()) {
-      scheduleClose(pos.nextLineOrEofOffset)
+      scheduleClose(continuationOffset() ?: pos.nextLineOrEofOffset)
     }
     return activeProcessingResult()
   }
@@ -92,7 +98,7 @@ internal abstract class MdxBlockMarkerBlock(myConstraints: MarkdownConstraints,
   }
 
   override fun calcNextInterestingOffset(pos: LookaheadText.Position): Int {
-    return pos.nextLineOrEofOffset
+    return continuationOffset()?.takeIf { it > pos.offset } ?: pos.nextLineOrEofOffset
   }
 
   override fun getDefaultNodeType(): IElementType {
@@ -100,6 +106,8 @@ internal abstract class MdxBlockMarkerBlock(myConstraints: MarkdownConstraints,
   }
 
   protected open fun prepareForLine() = Unit
+
+  protected open fun continuationOffset(): Int? = null
 
   protected open fun appendLine(candidateEndOffset: Int) {
     currentEndOffset = candidateEndOffset

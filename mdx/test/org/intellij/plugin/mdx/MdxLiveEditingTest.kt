@@ -309,6 +309,27 @@ class MdxLiveEditingTest : MdxTestBase() {
   }
 
   @Test
+  fun testExpressionSuffixEditsConvergeToTheFreshParse() {
+    val source = "{1}<div>\nbody\n</div><p/>\n\n## Heading"
+    myFixture.configureByText("boundary.mdx", source)
+    val fresh = nestedJsxSignature()
+
+    for (suffix in listOf(" text", "{2}", " ")) {
+      WriteCommandAction.runWriteCommandAction(myFixture.project) {
+        myFixture.editor.document.insertString(3, suffix)
+      }
+      PsiDocumentManager.getInstance(myFixture.project).commitAllDocuments()
+      WriteCommandAction.runWriteCommandAction(myFixture.project) {
+        myFixture.editor.document.deleteString(3, 3 + suffix.length)
+      }
+
+      assertEquals(fresh, nestedJsxSignature())
+      assertHasMarkdownHeading("Heading", 2)
+      assertNoPsiErrors()
+    }
+  }
+
+  @Test
   fun testNoAutoCloseInsideArrowFunctionExpression() {
     // Regression (WEB-78468): typing `>` to complete an `=>` arrow inside a `{…}` attribute expression
     // must NOT be treated as the tag terminator, so no spurious closing tag is inserted -- even when a

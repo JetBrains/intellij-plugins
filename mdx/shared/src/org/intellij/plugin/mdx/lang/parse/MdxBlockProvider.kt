@@ -8,7 +8,10 @@ import org.intellij.markdown.parser.markerblocks.MarkerBlock
 import org.intellij.markdown.parser.markerblocks.MarkerBlockProvider
 import org.intellij.markdown.parser.sequentialparsers.SequentialParser
 
-internal class MdxBlockProvider(private val ownership: MdxMarkdownOwnership) : MarkerBlockProvider<MarkerProcessor.StateInfo> {
+internal class MdxBlockProvider(
+  private val ownership: MdxMarkdownOwnership,
+  private val continuation: MdxFlowContinuation,
+) : MarkerBlockProvider<MarkerProcessor.StateInfo> {
   override fun createMarkerBlocks(pos: LookaheadText.Position,
                                   productionHolder: ProductionHolder,
                                   stateInfo: MarkerProcessor.StateInfo): List<MarkerBlock> {
@@ -16,6 +19,10 @@ internal class MdxBlockProvider(private val ownership: MdxMarkdownOwnership) : M
     val lineText = pos.currentLineFromPosition
     val localText = lineText.subSequence(start.offsetInLine, lineText.length)
     val absoluteStart = pos.offset + start.offsetInLine
+    val context = (stateInfo.currentConstraints as? MdxContinuationConstraints)?.context
+    val constraints = context?.constraints ?: stateInfo.currentConstraints
+    val blockIndent = context?.blockIndent ?: (pos.offsetInCurrentLine + start.offsetInLine)
+    var initialLength = localText.length
     val immediateBlock = when (start.kind) {
       MdxBlockKind.ESM -> {
         val block = MdxEsmScanner.scanBlock(localText, 0)
@@ -30,6 +37,7 @@ internal class MdxBlockProvider(private val ownership: MdxMarkdownOwnership) : M
       MdxBlockKind.JSX -> null
       MdxBlockKind.EXPRESSION -> {
         val expressionEnd = MdxExpressionBoundaryScanner.findExpressionEnd(localText, 0, localText.length)
+        if (expressionEnd != -1) initialLength = expressionEnd
         if (expressionEnd != -1 && localText.subSequence(expressionEnd, localText.length).isBlank()) {
           ImmediateBlock(
             MdxMarkdownLibElementTypes.MDX_EXPRESSION,
@@ -42,7 +50,7 @@ internal class MdxBlockProvider(private val ownership: MdxMarkdownOwnership) : M
     if (immediateBlock != null) {
       return listOf(
         ImmediateMdxBlockMarkerBlock(
-          stateInfo.currentConstraints,
+          constraints,
           productionHolder,
           immediateBlock.type,
           immediateBlock.children,
@@ -51,28 +59,31 @@ internal class MdxBlockProvider(private val ownership: MdxMarkdownOwnership) : M
     }
     val marker = when (start.kind) {
       MdxBlockKind.JSX -> MdxJsxBlockMarkerBlock(
-        stateInfo.currentConstraints,
+        constraints,
         ownership,
         productionHolder,
         absoluteStart,
-        pos.offsetInCurrentLine + start.offsetInLine,
+        blockIndent,
         MdxJsxScanner.openingElementIdentity(localText, 0),
         pos.originalText,
-        localText.toString(),
+        localText.subSequence(0, start.jsxLength ?: localText.length),
+        continuation,
       )
       MdxBlockKind.ESM -> MdxOpaqueBlockMarkerBlock.esm(
-        stateInfo.currentConstraints,
+        constraints,
         productionHolder,
         absoluteStart,
         pos.originalText,
-        localText.toString(),
+        localText,
       )
       MdxBlockKind.EXPRESSION -> MdxOpaqueBlockMarkerBlock.expression(
-        stateInfo.currentConstraints,
+        constraints,
         productionHolder,
         absoluteStart,
         pos.originalText,
-        localText.toString(),
+        localText.subSequence(0, initialLength),
+        continuation,
+        blockIndent,
       )
     }
     return listOf(marker)
@@ -97,27 +108,30 @@ internal class MdxBlockProvider(private val ownership: MdxMarkdownOwnership) : M
     return when {
       constraints.types.isEmpty() && MdxEsmScanner.isLineStart(text, offset) ->
         StartInfo(offset, MdxBlockKind.ESM)
-      text[offset] == '<' && isLineStartJsxBlock(text, offset) ->
-        StartInfo(offset, MdxBlockKind.JSX)
-      text[offset] == '{' ->
+      text[offset] == '<' -> findJsxStart(text, offset, pos.originalText, pos.offset + offset)
+      text[offset] == '{' && continuation.isFlowStart(pos.originalText, pos.offset + offset) ->
         StartInfo(offset, MdxBlockKind.EXPRESSION)
       else -> null
     }
   }
 
-  private fun isLineStartJsxBlock(text: CharSequence, offset: Int): Boolean {
+  private fun findJsxStart(text: CharSequence, offset: Int, source: CharSequence, absoluteStart: Int): StartInfo? {
     if (!MdxJsxScanner.isLineStartJsx(text, offset)) {
-      return false
+      return null
     }
 
     val localText = text.subSequence(offset, text.length)
     val element = MdxJsxScanner.scanJsxElement(localText, 0)
-    return element == null ||
-           element.termination == MdxJsxScanner.Termination.UNTERMINATED ||
-           localText.subSequence(element.range.endOffset, localText.length).isBlank()
+    if (element == null || element.termination == MdxJsxScanner.Termination.UNTERMINATED ||
+        localText.subSequence(element.range.endOffset, localText.length).isBlank()) {
+      return StartInfo(offset, MdxBlockKind.JSX)
+    }
+    if (!continuation.isFlowStart(source, absoluteStart)) return null
+    val length = element.takeIf { it.termination == MdxJsxScanner.Termination.MATCHED }?.range?.endOffset
+    return StartInfo(offset, MdxBlockKind.JSX, length)
   }
 
-  private data class StartInfo(val offsetInLine: Int, val kind: MdxBlockKind)
+  private data class StartInfo(val offsetInLine: Int, val kind: MdxBlockKind, val jsxLength: Int? = null)
 
   private data class ImmediateBlock(val type: org.intellij.markdown.IElementType, val children: List<SequentialParser.Node>)
 }
