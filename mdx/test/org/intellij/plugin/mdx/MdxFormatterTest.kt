@@ -48,10 +48,14 @@ class MdxFormatterTest : MdxTestBase() {
     wrapTextIfLong: Boolean = true,
     rightMargin: Int = 20,
     keepLineBreaks: Boolean = false,
+    wrapLongLines: Boolean = false,
     action: () -> Unit,
   ) {
     CodeStyle.doWithTemporarySettings(myFixture.project, CodeStyle.getSettings(myFixture.project)) { settings ->
-      settings.getCommonSettings(MarkdownLanguage.INSTANCE).RIGHT_MARGIN = rightMargin
+      settings.getCommonSettings(MarkdownLanguage.INSTANCE).apply {
+        RIGHT_MARGIN = rightMargin
+        WRAP_LONG_LINES = wrapLongLines
+      }
       settings.getCustomSettings(MarkdownCustomCodeStyleSettings::class.java).apply {
         WRAP_TEXT_IF_LONG = wrapTextIfLong
         KEEP_LINE_BREAKS_INSIDE_TEXT_BLOCKS = keepLineBreaks
@@ -180,6 +184,49 @@ class MdxFormatterTest : MdxTestBase() {
     }
     val source = "- [ ] First paragraph\n\n    Second paragraph\n    continued\n\nOutside\n"
     checkMarkdownReformat(source, source)
+  }
+
+  @Test
+  fun testParagraphReflowKeepsPunctuationAttached() = withMarkdownReflowSettings(rightMargin = 40) {
+    val prefix = "One two three four five six seven"
+    for (word in listOf("(1234567890)", "12,345,678,901", "app.config.prod.local.json", "formatValue(inputValue)")) {
+      checkMarkdownReformat("$prefix $word\n", "$prefix\n$word\n")
+    }
+    val attached = "One two three four five six"
+    checkMarkdownReformat("$attached formatValue(inputValue)\n", "$attached\nformatValue(inputValue)\n")
+  }
+
+  @Test
+  fun testHardWrapOnReformatKeepsPunctuationAttached() = withMarkdownReflowSettings(
+    wrapTextIfLong = false,
+    rightMargin = 40,
+    keepLineBreaks = true,
+    wrapLongLines = true,
+  ) {
+    val prefix = "One two three four five six seven"
+    for (word in listOf("12345,67890", "app.config.prod.local.json", "formatValue(inputValue)")) {
+      myFixture.configureByText("sample.mdx", "$prefix $word")
+      repeat(2) {
+        reformat()
+        assertEquals(listOf(prefix, word), myFixture.file.text.lines().map { it.trimEnd() })
+      }
+    }
+    val word = "app.config.prod.local.json.package.with.a.very.long.name"
+    checkMarkdownReformat(word, word)
+  }
+
+  @Test
+  fun testHardWrapOnTypingKeepsPunctuationAttached() = withMarkdownReflowSettings(rightMargin = 40) {
+    val prefix = "One two three four five six seven"
+    for (word in listOf("12345,67890", "app.config.prod.local.json", "formatValue(inputValue)")) {
+      myFixture.configureByText("sample.mdx", "")
+      myFixture.editor.settings.apply {
+        setWrapWhenTypingReachesRightMargin(true)
+        setRightMargin(40)
+      }
+      myFixture.type("$prefix $word")
+      assertEquals(listOf(prefix, word), hostDocumentText().lines().map { it.trimEnd() })
+    }
   }
 
   /** Separate paragraphs in a blockquote must not be folded into one line. */
