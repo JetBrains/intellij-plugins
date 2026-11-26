@@ -26,6 +26,7 @@
   <dependencies>
     <plugin id="com.intellij.clion.embedded"/>
     <plugin id="com.intellij.nativeDebug"/>
+    <plugin id="com.intellij.nativeProfiling"/>
     <plugin id="com.jetbrains.plugins.ini4idea"/>
     <module name="intellij.cidr.core"/>
     <module name="intellij.clion.ide.core"/>
