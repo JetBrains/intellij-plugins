@@ -112,39 +112,33 @@ public class PerforceMergeProvider implements MergeProvider {
   public List<VirtualFile> showMergeDialog(List<VirtualFile> files) {
     if (files.isEmpty()) return Collections.emptyList();
     
-    final MultipleFileMergeDialog fileMergeDialog = new PerforceMergeDialog(files);
+    final MultipleFileMergeDialog fileMergeDialog =
+      new MultipleFileMergeDialog(myProject, files, this, new MergeDialogCustomizer(), this::beforeResolve);
     fileMergeDialog.show();
     return fileMergeDialog.getProcessedFiles();
   }
 
-  private class PerforceMergeDialog extends MultipleFileMergeDialog {
-    PerforceMergeDialog(List<VirtualFile> files) {
-      super(myProject, files, PerforceMergeProvider.this, new MergeDialogCustomizer());
-    }
-
-    @Override
-    protected boolean beforeResolve(Collection<VirtualFile> files) {
-      for (Map.Entry<P4Connection, Collection<VirtualFile>> entry : FileGrouper.distributeFilesByConnection(files, myProject).entrySet()) {
-        if (!openForEdit(entry.getKey(), entry.getValue())) {
-          return false;
-        }
-      }
-      return true;
-    }
-
-    private boolean openForEdit(final P4Connection connection, final Collection<VirtualFile> files) {
-      List<P4File> p4Files = ContainerUtil.map(files, P4File::create);
-
-      try {
-        myRunner.editAll(p4Files, -1, false, connection);
-      }
-      catch (VcsException e) {
-        AbstractVcsHelper.getInstance(myProject).showError(e, PerforceBundle.message("message.title.resolve"));
+  private boolean beforeResolve(Collection<VirtualFile> files) {
+    for (Map.Entry<P4Connection, Collection<VirtualFile>> entry : FileGrouper.distributeFilesByConnection(files, myProject).entrySet()) {
+      if (!openForEdit(entry.getKey(), entry.getValue())) {
         return false;
       }
-      VfsUtil.markDirtyAndRefresh(false, false, false, files.toArray(VirtualFile.EMPTY_ARRAY));
-      
-      return true;
     }
+    return true;
+  }
+
+  private boolean openForEdit(final P4Connection connection, final Collection<VirtualFile> files) {
+    List<P4File> p4Files = ContainerUtil.map(files, P4File::create);
+
+    try {
+      myRunner.editAll(p4Files, -1, false, connection);
+    }
+    catch (VcsException e) {
+      AbstractVcsHelper.getInstance(myProject).showError(e, PerforceBundle.message("message.title.resolve"));
+      return false;
+    }
+    VfsUtil.markDirtyAndRefresh(false, false, false, files.toArray(VirtualFile.EMPTY_ARRAY));
+
+    return true;
   }
 }
