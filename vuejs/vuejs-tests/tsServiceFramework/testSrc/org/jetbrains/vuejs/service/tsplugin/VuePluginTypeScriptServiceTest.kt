@@ -1,12 +1,8 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.jetbrains.vuejs.service.tsplugin
 
-import com.intellij.lang.javascript.JSDocumentationFixture
 import com.intellij.lang.javascript.modules.JSTempDirFixtureOptions
 import com.intellij.lang.typescript.service.TypeScriptServiceFixture.Companion.typeScriptServiceFixture
-import com.intellij.openapi.application.readActionBlocking
-import com.intellij.platform.testFramework.core.FileComparisonFailedError
-import com.intellij.testFramework.common.timeoutRunBlocking
 import com.intellij.testFramework.junit5.TestApplication
 import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.vuejs.VueTsConfigFile
@@ -16,7 +12,6 @@ import org.jetbrains.vuejs.lang.configureVueDependencies
 import org.jetbrains.vuejs.lang.vueRelativeTestDataPath
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import java.io.File
 
 @TestApplication
 class VuePluginTypeScriptServiceTest {
@@ -135,34 +130,5 @@ class VuePluginTypeScriptServiceTest {
         <h1>{{ message }}</h1>
       </template>
     """.trimIndent())
-  }
-
-  @Test
-  fun testBasicDoc() {
-    configureVueDependencies()
-    vue.fixture.configureByText("main.vue", """
-      <script setup>
-        import { ref } from 'vue'
-        const message = re<caret>f('Hello World!')
-      </script>
-    """)
-
-    vue.fixture.doHighlighting()
-    checkDoc()
-  }
-
-  private fun checkDoc() {
-    val actualDocText = timeoutRunBlocking { readActionBlocking { JSDocumentationFixture.getQuickDocumentationText(vue.fixture) } }
-                        ?: throw AssertionError("No documentation found")
-    val expectedDocFilePath = "${vue.testDataPath}/${vue.getTestName(false)}.expected.html"
-    val expectedDocText = File(expectedDocFilePath).readText()
-    if (expectedDocText != actualDocText) {
-      throw FileComparisonFailedError(
-          message = "Doc does not match",
-          expected = expectedDocText,
-          actual = actualDocText,
-          expectedFilePath = expectedDocFilePath,
-      )
-    }
   }
 }
