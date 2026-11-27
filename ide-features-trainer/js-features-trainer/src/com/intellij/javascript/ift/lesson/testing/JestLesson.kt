@@ -11,10 +11,11 @@ import com.intellij.javascript.ift.JsLessonsBundle
 import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.editor.LogicalPosition
-import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx
+import com.intellij.openapi.fileEditor.workspace.EditorClosePurpose
 import com.intellij.openapi.fileEditor.workspace.EditorOpenRequest
 import com.intellij.openapi.fileEditor.workspace.EditorTabActivation
-import com.intellij.openapi.fileEditor.workspace.inputEventTabPlace
+import com.intellij.openapi.fileEditor.workspace.ProjectFileEditorManager
+import com.intellij.openapi.fileEditor.workspace.WorkspaceFileEditorManager
 import com.intellij.openapi.keymap.KeymapUtil
 import com.intellij.ui.treeStructure.Tree
 import training.dsl.LessonContext
@@ -47,17 +48,18 @@ internal class JestLesson
         """.trimIndent()))
 
         prepareRuntimeTask(ModalityState.current()) {
-          val fileEditorManager = FileEditorManagerEx.getInstanceEx(project)
-          val window = fileEditorManager.currentWindow!!
+          val fileEditorManager = ProjectFileEditorManager.getInstance(project)
+          val window = WorkspaceFileEditorManager.getInstance(project).currentWindow!!
           val file = window.selectedFile!!
 
           WriteAction.run<Throwable> {
-            fileEditorManager.createSplitter(SwingConstants.VERTICAL, window)
-            val newWindow = fileEditorManager.getNextWindow(window)
-            val sumFile = file.parent.findChild("sum.js")!!
-            fileEditorManager.openBlocking(EditorOpenRequest(sumFile, EditorTabActivation.SELECT, newWindow?.tabPlace() ?: inputEventTabPlace()))
-            newWindow?.closeFile(file)
-            fileEditorManager.currentWindow = window
+            val newWindow = window.split(SwingConstants.VERTICAL, true, null, false)
+            if (newWindow != null) {
+              val sumFile = file.parent.findChild("sum.js")!!
+              fileEditorManager.openBlocking(EditorOpenRequest(sumFile, EditorTabActivation.SELECT, newWindow.tabPlace()))
+            }
+            newWindow?.closeTabs(listOfNotNull(newWindow.getComposite(file)), EditorClosePurpose.PROGRAM)
+            window.setAsCurrentWindow(true)
           }
         }
 
