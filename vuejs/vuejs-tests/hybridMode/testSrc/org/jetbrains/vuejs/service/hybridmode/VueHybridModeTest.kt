@@ -1,5 +1,5 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
-package org.jetbrains.vuejs.service.tsplugin
+package org.jetbrains.vuejs.service.hybridmode
 
 import com.intellij.lang.javascript.modules.JSTempDirFixtureOptions
 import com.intellij.lang.typescript.service.TypeScriptServiceFixture.Companion.typeScriptServiceFixture
@@ -14,8 +14,10 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 @TestApplication
-class VuePluginTypeScriptServiceTest {
-  private val vue by typeScriptServiceFixture(JSTempDirFixtureOptions.forBasePath(vueRelativeTestDataPath() + "/ts-plugin").withExtension("vue"))
+class VueHybridModeTest {
+  private val vue by typeScriptServiceFixture(
+    JSTempDirFixtureOptions.forBasePath(vueRelativeTestDataPath() + "/hybridMode").withExtension("vue")
+  )
 
   private val DEFAULT_VUE_MODULE: VueTestModule = VueTestModule.VUE_3_5_0
 
