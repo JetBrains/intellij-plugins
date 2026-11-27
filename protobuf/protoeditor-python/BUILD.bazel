@@ -97,8 +97,10 @@ jvm_library(
         "@community//python/classic",
         "@community//python:python-community-tests_test_lib",
         "@community//python/python-psi-api:psi",
-        "@community//libraries/junit4",
         "@community//platform/scratch/plugin",
+        "@community//platform/testFramework/junit5",
+        "@community//libraries/junit6",
+        "@community//libraries/assertj-core",
     ],
 )
 ### auto-generated section `build intellij.protoeditor.python.tests` end

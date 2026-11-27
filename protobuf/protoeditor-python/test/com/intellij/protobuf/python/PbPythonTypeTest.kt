@@ -4,6 +4,11 @@ import com.intellij.protobuf.gencodeutils.TypeExpectationMarker
 import com.intellij.protobuf.python.inspection.PbMessagePositionalArgumentsNotAllowedInspection
 import com.intellij.psi.util.PsiUtilCore
 import com.intellij.psi.util.parentOfType
+import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.TestApplication
+import com.jetbrains.python.fixtures.PyTestFixture.Companion.assertType
+import com.jetbrains.python.fixtures.pyTestModuleFixture
+import com.jetbrains.python.fixtures.pyTestProjectFixture
 import com.jetbrains.python.inspections.PyArgumentListInspection
 import com.jetbrains.python.inspections.PyCallingNonCallableInspection
 import com.jetbrains.python.inspections.PyEnumInspection
@@ -16,17 +21,22 @@ import com.jetbrains.python.inspections.PyTypeHintsInspection
 import com.jetbrains.python.inspections.unresolvedReference.PyUnresolvedReferencesInspection
 import com.jetbrains.python.psi.PyExpression
 import com.jetbrains.python.psi.types.TypeEvalContext
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 /**
  * Miscellaneous tests verifying type inference.
  *
  * Checks both inspections and the inferred types of expressions.
  */
-class PbPythonTypeTest : PbPythonTestBase() {
+@TestApplication
+@TestDataPath($$"$PROJECT_ROOT/contrib/protobuf/protoeditor-python/testData")
+class PbPythonTypeTest {
+  private val pb by pbPythonFixture(moduleFixture)
 
-  override fun setUp() {
-    super.setUp()
-    myFixture.enableInspections(
+  @BeforeEach
+  fun setUp() {
+    pb.fixture.enableInspections(
       PyUnresolvedReferencesInspection::class.java,
       PyTypeCheckerInspection::class.java,
       PyArgumentListInspection::class.java,
@@ -43,6 +53,8 @@ class PbPythonTypeTest : PbPythonTestBase() {
   }
 
   companion object {
+    private val projectFixture = pyTestProjectFixture()
+    private val moduleFixture = projectFixture.pyTestModuleFixture()
     private const val HEADER = $$"""
       import $importName
       from $importName import *
@@ -53,7 +65,8 @@ class PbPythonTypeTest : PbPythonTestBase() {
     """
   }
 
-  fun testMessageAttributes() = doTest("""
+  @Test
+  fun testMessageAttributes(): Unit = doTest("""
     msg.<warning descr="'testing.all.SomeMessage (Protobuf Message)' object has no attribute 'nonexistent_field'">nonexistent_field</warning> = 1
     
     # EXPECT-TYPE: int
@@ -62,7 +75,8 @@ class PbPythonTypeTest : PbPythonTestBase() {
     msg.<warning descr="'testing.all.SomeMessage (Protobuf Message)' object has no attribute 'NESTED_ENUM_VALUE_1'">NESTED_ENUM_VALUE_1</warning> = 1
     """)
 
-  fun testMessageConstructor() = doTest($$"""
+  @Test
+  fun testMessageConstructor(): Unit = doTest($$"""
     from datetime import timedelta
     from google.protobuf.any$apiSuffix import Any
     
@@ -75,18 +89,21 @@ class PbPythonTypeTest : PbPythonTestBase() {
     SomeMessage(<warning descr="Expected type 'Iterable[int | str] | None', got 'list[type[testing.all.SomeEnum (Protobuf Enum)]]' instead">repeated_enum_field=[$importName.SomeEnum]</warning>)
     """)
 
-  fun testEnumNotCallable() = doTest("""
+  @Test
+  fun testEnumNotCallable(): Unit = doTest("""
     <warning descr="'Nested_Enum' is not callable">SomeMessage.Nested_Enum()</warning>
     """)
 
-  fun testEnumFields() = doTest("""
+  @Test
+  fun testEnumFields(): Unit = doTest("""
     SomeEnum.<warning descr="Unresolved attribute reference 'nonexistent_field' for class 'testing.all.SomeEnum (Protobuf Enum)'">nonexistent_field</warning>
     
     # EXPECT-TYPE: int
     SomeEnum.<caret>ENUM_VALUE_1
     """)
 
-  fun testRepeatedContainerMethods() = doTest($$"""
+  @Test
+  fun testRepeatedContainerMethods(): Unit = doTest($$"""
     from google.protobuf.any$apiSuffix import Any
     
     msg.repeated_string_field.append("string")
@@ -98,17 +115,20 @@ class PbPythonTypeTest : PbPythonTestBase() {
     msg.repeated_string_field.append(<warning descr="Expected type 'str', got 'Literal[123]' instead">123</warning>)
     """)
 
-  fun testMismatchedMapKeyValueType() = doTest("""
+  @Test
+  fun testMismatchedMapKeyValueType(): Unit = doTest("""
     msg.string_int32_map["key"] = <warning descr="Expected type 'int', got 'Literal[\"not an int\"]' instead">"not an int"</warning>
     msg.string_int32_map[<warning descr="Expected type 'str', got 'Literal[123]' instead">123</warning>] = 456
     """)
 
-  fun testFieldAssignmentTypeMismatch() = doTest("""
+  @Test
+  fun testFieldAssignmentTypeMismatch(): Unit = doTest("""
     scalars.int32_field = <warning descr="Expected type 'int', got 'Literal[\"not an int\"]' instead">"not an int"</warning>
     """)
 
   // TODO: shows 2 identical warnings instead of 1
-  fun testWrapperMessageFieldAssignment() = doTest($$"""
+  @Test
+  fun testWrapperMessageFieldAssignment(): Unit = doTest($$"""
     from google.protobuf.wrappers$apiSuffix import StringValue
 
     wkt.<warning descr="'testing.all.WellKnownTypesMessage (Protobuf Message)' object has no attribute 'string_value_field'">string_value_field</warning> = <warning descr="Expected type 'google.protobuf.StringValue (Protobuf Message)', got 'Literal[\"direct assignment\"]' instead">"direct assignment"</warning>
@@ -130,7 +150,8 @@ class PbPythonTypeTest : PbPythonTestBase() {
   //  msg.int32_enum_map[1] = msg.NESTED_ENUM_VALUE_1
   //  """)
 
-  fun testScalarFields() = doTest("""
+  @Test
+  fun testScalarFields(): Unit = doTest("""
     scalars.double_field = 1.23
     scalars.float_field = -4.56
     scalars.int32_field = -100
@@ -148,16 +169,16 @@ class PbPythonTypeTest : PbPythonTestBase() {
     scalars.bytes_field = b'\xde\xad'
     """)
 
-  private fun doTest(body: String) = runWithGeneratedPb("all.proto") { context ->
+  private fun doTest(body: String) = pb.runWithGeneratedPb("all.proto") { context ->
     val text = (HEADER.trimIndent() + "\n\n" + body.trimIndent())
       .replace($$"$importName", context.importName)
       .replace($$"$apiSuffix", context.apiVersion.suffix)
-    myFixture.configureByText("test.py", text)
+    pb.fixture.configureByText("test.py", text)
 
-    myFixture.checkHighlighting()
+    pb.fixture.checkHighlighting()
 
-    testExpectations(TypeExpectationMarker::parseExpectations) { expectation, lineNumber ->
-      val expr = PsiUtilCore.getElementAtOffset(myFixture.file, myFixture.caretOffset).parentOfType<PyExpression>()
+    pb.testExpectations(TypeExpectationMarker::parseExpectations) { expectation, lineNumber ->
+      val expr = PsiUtilCore.getElementAtOffset(pb.fixture.file, pb.fixture.caretOffset).parentOfType<PyExpression>()
                  ?: error("No Python expression found at line $lineNumber")
 
       val codeAnalysisContext = TypeEvalContext.codeAnalysis(expr.project, expr.containingFile)

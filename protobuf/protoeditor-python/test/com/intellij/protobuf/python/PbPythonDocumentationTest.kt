@@ -10,33 +10,53 @@ import com.intellij.platform.backend.documentation.impl.resolveLinkToTarget
 import com.intellij.protobuf.python.documentation.PbPythonDocumentationLinkHandler
 import com.intellij.protobuf.python.documentation.PbPythonDocumentationTarget
 import com.intellij.protobuf.python.documentation.PbPythonDocumentationTargetProvider
+import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.TestApplication
+import com.jetbrains.python.fixtures.pyTestModuleFixture
+import com.jetbrains.python.fixtures.pyTestProjectFixture
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
+@TestApplication
+@TestDataPath($$"$PROJECT_ROOT/contrib/protobuf/protoeditor-python/testData")
 @TestFor(
   issues = ["PY-92223"],
   classes = [PbPythonDocumentationTargetProvider::class, PbPythonDocumentationTarget::class, PbPythonDocumentationLinkHandler::class]
 )
-class PbPythonDocumentationTest : PbPythonTestBase() {
+class PbPythonDocumentationTest {
+  companion object {
+    private val projectFixture = pyTestProjectFixture()
+    private val moduleFixture = projectFixture.pyTestModuleFixture()
+  }
 
-  fun testMessageCall() = runWithGeneratedPb("all.proto") { context ->
+  private val pb by pbPythonFixture(moduleFixture)
+
+  @Test
+  fun testMessageCall(): Unit = pb.runWithGeneratedPb("all.proto") { context ->
     val html = documentationAt(context, "SomeMessage(<caret>)")
 
     assertContainsAll(html, "message", "SomeMessage", "This text is an example of a multi-line comment.", "all.proto")
   }
 
-  fun testKeywordArgument() = runWithGeneratedPb("all.proto") { context ->
+  @Test
+  fun testKeywordArgument(): Unit = pb.runWithGeneratedPb("all.proto") { context ->
     val html = documentationAt(context, "SomeMessage(some_<caret>enum=None)")
 
     assertContainsAll(html, "some_enum", ">SomeEnum</a>")
-    assertFalse(html, "message" in html)
+    assertFalse("message" in html, html)
   }
 
-  fun testFieldAccess() = runWithGeneratedPb("all.proto") { context ->
+  @Test
+  fun testFieldAccess(): Unit = pb.runWithGeneratedPb("all.proto") { context ->
     val html = documentationAt(context, "SomeMessage().scalar_<caret>types_message")
 
     assertContainsAll(html, "scalar_types_message", ">ScalarTypesMessage</a>")
   }
 
-  fun testFieldAssignmentShowsPythonAndProtoDocumentation() = runWithGeneratedPb("all.proto") { context ->
+  @Test
+  fun testFieldAssignmentShowsPythonAndProtoDocumentation(): Unit = pb.runWithGeneratedPb("all.proto") { context ->
     val html = documentationAt(context, """
       msg = SomeMessage()
       msg.some_<caret>enum = 1
@@ -45,20 +65,23 @@ class PbPythonDocumentationTest : PbPythonTestBase() {
     assertContainsAll(html, "<hr>", "some_enum", ">SomeEnum</a>")
   }
 
-  fun testNestedEnumComment() = runWithGeneratedPb("all.proto") { context ->
+  @Test
+  fun testNestedEnumComment(): Unit = pb.runWithGeneratedPb("all.proto") { context ->
     val html = documentationAt(context, "SomeMessage.Nested_<caret>Enum")
 
     assertContainsAll(html, "enum", "NESTED_ENUM_VALUE_1", "This is an example of a single-line comment")
   }
 
-  fun testOneofFieldsRenderedOnce() = runWithGeneratedPb("all.proto") { context ->
+  @Test
+  fun testOneofFieldsRenderedOnce(): Unit = pb.runWithGeneratedPb("all.proto") { context ->
     val html = documentationAt(context, "SomeMessage(<caret>)")
 
     assertContainsAll(html, "test_oneof")
-    assertEquals(html, 1, Regex("oneof_string").findAll(html).count())
+    assertEquals(1, Regex("oneof_string").findAll(html).count(), html)
   }
 
-  fun testTypeLinkResolvesToReferencedSymbol() = runWithGeneratedPb("all.proto") { context ->
+  @Test
+  fun testTypeLinkResolvesToReferencedSymbol(): Unit = pb.runWithGeneratedPb("all.proto") { context ->
     val target = documentationTargetAt(context, "SomeMessage(some_<caret>enum=None)")
     val html = checkNotNull(computeDocumentationBlocking(target.createPointer())).html
     val link = checkNotNull(Regex("""href=['"](psi_element://[^'"]+)['"]>SomeEnum<""").find(html)) { html }.groupValues[1]
@@ -75,10 +98,10 @@ class PbPythonDocumentationTest : PbPythonTestBase() {
   }
 
   private fun documentationTargetAt(context: GeneratedProtoContext, code: String): DocumentationTarget {
-    myFixture.configureByText("test.py", "from ${context.importName} import SomeMessage\n$code")
+    pb.fixture.configureByText("test.py", "from ${context.importName} import SomeMessage\n$code")
     val targets = runBlockingMaybeCancellable {
       readAction {
-        IdeDocumentationTargetProvider.getInstance(myFixture.project).documentationTargets(myFixture.editor, myFixture.file, myFixture.caretOffset)
+        IdeDocumentationTargetProvider.getInstance(pb.fixture.project).documentationTargets(pb.fixture.editor, pb.fixture.file, pb.fixture.caretOffset)
       }
     }
     return checkNotNull(targets.firstOrNull { it is PbPythonDocumentationTarget }) { "No Protobuf documentation target in $targets" }
@@ -86,7 +109,7 @@ class PbPythonDocumentationTest : PbPythonTestBase() {
 
   private fun assertContainsAll(html: String, vararg expected: String) {
     for (text in expected) {
-      assertTrue("Expected '$text' in:\n$html", text in html)
+      assertTrue(text in html, "Expected '$text' in:\n$html")
     }
   }
 }

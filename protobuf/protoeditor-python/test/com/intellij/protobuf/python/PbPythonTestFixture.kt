@@ -1,7 +1,11 @@
+// Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+@file:JvmName("PbPythonTestFixtures")
+
 package com.intellij.protobuf.python
 
 import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.application.WriteAction
+import com.intellij.openapi.module.Module
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.protobuf.gencodeutils.ExpectationMarkerBase
 import com.intellij.protobuf.ide.settings.BUNDLED_DESCRIPTOR
@@ -9,25 +13,48 @@ import com.intellij.protobuf.ide.settings.PbProjectSettings
 import com.intellij.protobuf.python.PbPythonSourceContext.ApiVersion
 import com.intellij.protobuf.python.PbPythonTestMocks.setupProtobufMocks
 import com.intellij.psi.PsiFile
-import com.jetbrains.python.fixtures.PyTestCase
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture
+import com.intellij.testFramework.junit5.fixture.TestFixture
+import com.intellij.testFramework.runInEdtAndWait
+import com.jetbrains.python.fixtures.PyTestFixture
+import com.jetbrains.python.fixtures.pyTestFixture
+import com.jetbrains.python.fixtures.pyTestModuleFixture
+import org.jetbrains.annotations.TestOnly
 
-abstract class PbPythonTestBase : PyTestCase() {
+/** The test data directory of the Protobuf Python tests. */
+internal val PB_PYTHON_TEST_DATA_PATH: String
+  get() = PathManager.getHomeDir().toString() + "/contrib/protobuf/protoeditor-python/testData/"
 
-  internal data class GeneratedProtoContext(val apiVersion: ApiVersion, val baseName: String) {
-    val importName: String = baseName + apiVersion.suffix
-    val protoFilePath: String = "proto/$baseName.proto"
-    val generatedPyFileName: String = "$importName.py"
-    val generatedPyiFileName: String = "$importName.pyi"
-  }
+/** The names of the generated files of one `.proto` file for one API version. */
+internal data class GeneratedProtoContext(val apiVersion: ApiVersion, val baseName: String) {
+  val importName: String = baseName + apiVersion.suffix
+  val protoFilePath: String = "proto/$baseName.proto"
+  val generatedPyFileName: String = "$importName.py"
+  val generatedPyiFileName: String = "$importName.pyi"
+}
+
+/**
+ * Creates a [PbPythonTestFixture] on the module of [moduleFixture], which comes from [pyTestModuleFixture].
+ *
+ * Declare it as an instance property, so that each test gets its own fixture.
+ */
+@TestOnly
+internal fun pbPythonFixture(moduleFixture: TestFixture<Module>): TestFixture<PbPythonTestFixture> =
+  pyTestFixture("pbPythonFixture", moduleFixture, PB_PYTHON_TEST_DATA_PATH, ::PbPythonTestFixture)
+
+/**
+ * The Protobuf Python test helpers on a [PyTestFixture]. Create it with [pbPythonFixture].
+ *
+ * The setup selects the bundled descriptor in the Protobuf settings of the project, and it adds the mock `google.protobuf`
+ * package to the project.
+ */
+@TestOnly
+internal class PbPythonTestFixture(fixture: CodeInsightTestFixture, testMethodName: String) : PyTestFixture(fixture, testMethodName) {
 
   override fun setUp() {
-    super.setUp()
-    PbProjectSettings.getInstance(myFixture.project).descriptorPath = BUNDLED_DESCRIPTOR
-    setupProtobufMocks(myFixture)
+    PbProjectSettings.getInstance(fixture.project).descriptorPath = BUNDLED_DESCRIPTOR
+    setupProtobufMocks(fixture)
   }
-
-  override fun getTestDataPath(): String =
-    PathManager.getHomeDir().toString() + "/contrib/protobuf/protoeditor-python/testData/"
 
   /**
    * Prepares generated Protobuf and runs [action] for available Protobuf API versions.
@@ -35,7 +62,7 @@ abstract class PbPythonTestBase : PyTestCase() {
    * State for [action]: Generated Python code and `.proto` file are copied to the project.
    * Only one API version is present at a time.
    *
-   * @param protoFile Name of the `.proto` file in [testData][getTestDataPath]`/proto/`
+   * @param protoFile Name of the `.proto` file in [testData][PB_PYTHON_TEST_DATA_PATH]`/proto/`
    * @param requirePyi Whether to run with the `.pyi` stub file only.
    * Otherwise, runs both with and without `.pyi` by default
    * @param action The test logic to execute. Receives [GeneratedProtoContext]
@@ -49,7 +76,7 @@ abstract class PbPythonTestBase : PyTestCase() {
     val sourceOfGeneratedPyFile = "gen/${baseName}${ApiVersion.V2.suffix}.py"
     val sourceOfGeneratedPyiFile = "gen/${baseName}${ApiVersion.V2.suffix}.pyi"
 
-    myFixture.copyDirectoryToProject("proto", "proto")
+    fixture.copyDirectoryToProject("proto", "proto")
 
     for (apiVersion in ApiVersion.entries) {
       val context = GeneratedProtoContext(apiVersion, baseName)
@@ -57,10 +84,10 @@ abstract class PbPythonTestBase : PyTestCase() {
       val withStubVariants = if (requirePyi) listOf(true) else listOf(false, true)
 
       for (withStub in withStubVariants) {
-        myFixture.copyFileToProject(sourceOfGeneratedPyFile, context.generatedPyFileName)
+        fixture.copyFileToProject(sourceOfGeneratedPyFile, context.generatedPyFileName)
 
         if (withStub) {
-          myFixture.copyFileToProject(sourceOfGeneratedPyiFile, context.generatedPyiFileName)
+          fixture.copyFileToProject(sourceOfGeneratedPyiFile, context.generatedPyiFileName)
         }
 
         try {
@@ -83,9 +110,9 @@ abstract class PbPythonTestBase : PyTestCase() {
   /**
    * Loads test file.
    *
-   * State after: [testFile] is pre-configured in [myFixture].
+   * State after: [testFile] is pre-configured in [fixture].
    *
-   * @param testFile Name of the `.py.test` file in [testData][getTestDataPath]`/users/`.
+   * @param testFile Name of the `.py.test` file in [testData][PB_PYTHON_TEST_DATA_PATH]`/users/`.
    * `$importName` will be substituted with the generated `.py` file
    * based on the API version from [context].
    * @param context [GeneratedProtoContext] from [runWithGeneratedPb]
@@ -94,22 +121,22 @@ abstract class PbPythonTestBase : PyTestCase() {
     testFile: String,
     context: GeneratedProtoContext,
   ) {
-    val pythonTextRaw = VfsUtil.loadText(myFixture.copyFileToProject("users/$testFile"))
+    val pythonTextRaw = VfsUtil.loadText(fixture.copyFileToProject("users/$testFile"))
 
     val pythonText = pythonTextRaw
       .replace("${ApiVersion.V2.suffix}.py", "${context.apiVersion.suffix}.py")
       .replace($$"$importName", context.importName)
 
-    myFixture.configureByText("test.py", pythonText)
+    configureTestFile(pythonText)
   }
 
   /**
    * Runs [action] for matching pairs of expectation and caret.
    *
-   * State before: Test file with carets should be pre-configured in [myFixture].
+   * State before: Test file with carets should be pre-configured in [fixture].
    *
    * State for [action]: Test file with a single caret
-   * at the current testing position is pre-configured in [myFixture].
+   * at the current testing position is pre-configured in [fixture].
    *
    * @param expectationParser Parser function that produces expectation markers.
    * See [ExpectationMarkerBase]
@@ -118,29 +145,29 @@ abstract class PbPythonTestBase : PyTestCase() {
    * For debugging, a conditional breakpoint on line number can be set
    */
   // TODO: Ensure tests run all carets and not skip something silently (preferably without hardcoding the counter)
-  protected fun <T : ExpectationMarkerBase> testExpectations(
+  fun <T : ExpectationMarkerBase> testExpectations(
     expectationParser: (PsiFile) -> List<T>,
     action: (T, Int) -> Unit,
-  ) {
-    val file = checkNotNull(myFixture.file) { "Test file is not configured in myFixture. Use configureUser(...)" }
+  ): Unit = runInEdtAndWait {
+    val file = checkNotNull(fixture.file) { "Test file is not configured in fixture. Use configureUser(...)" }
     val expectations = expectationParser(file)
     val errors = mutableListOf<Throwable>()
 
-    val cleanText = myFixture.file.text
-    val caretOffsets = myFixture.editor.caretModel.allCarets.map { it.offset }
-    myFixture.editor.caretModel.removeSecondaryCarets()
+    val cleanText = fixture.file.text
+    val caretOffsets = fixture.editor.caretModel.allCarets.map { it.offset }
+    fixture.editor.caretModel.removeSecondaryCarets()
 
-    var lastStamp = myFixture.editor.document.modificationStamp
+    var lastStamp = fixture.editor.document.modificationStamp
 
     for (expectation in expectations) {
       for (caretOffset in caretOffsets.filter { expectation.textRange.contains(it) }) {
-        if (myFixture.editor.document.modificationStamp != lastStamp) {
-          myFixture.configureByText("test.py", cleanText)
-          lastStamp = myFixture.editor.document.modificationStamp
+        if (fixture.editor.document.modificationStamp != lastStamp) {
+          configureTestFile(cleanText)
+          lastStamp = fixture.editor.document.modificationStamp
         }
 
-        val lineNumber = myFixture.editor.document.getLineNumber(caretOffset) + 1
-        myFixture.editor.caretModel.moveToOffset(caretOffset)
+        val lineNumber = fixture.editor.document.getLineNumber(caretOffset) + 1
+        fixture.editor.caretModel.moveToOffset(caretOffset)
 
         try {
           action(expectation, lineNumber)
@@ -163,8 +190,14 @@ abstract class PbPythonTestBase : PyTestCase() {
     }
   }
 
-  protected fun deleteFileFromProject(path: String) {
-    val file = myFixture.findFileInTempDir(path) ?: return
+  /** Configures [text] as `test.py`. A new file of the disk fixture would get another name, so the old file goes first. */
+  private fun configureTestFile(text: String) {
+    deleteFileFromProject("test.py")
+    fixture.configureFromExistingVirtualFile(fixture.addFileToProject("test.py", text).virtualFile)
+  }
+
+  fun deleteFileFromProject(path: String) {
+    val file = fixture.tempDirFixture.getFile(path) ?: return
     WriteAction.runAndWait<Throwable> {
       file.delete(this)
     }

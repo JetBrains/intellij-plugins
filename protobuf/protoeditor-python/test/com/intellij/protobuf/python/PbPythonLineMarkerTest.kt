@@ -3,6 +3,7 @@ package com.intellij.protobuf.python
 import com.intellij.codeInsight.daemon.LineMarkerInfo
 import com.intellij.codeInsight.navigation.NavigationGutterIconRenderer
 import com.intellij.idea.TestFor
+import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.protobuf.lang.psi.PbEnumDefinition
 import com.intellij.protobuf.lang.psi.PbMessageDefinition
 import com.intellij.protobuf.lang.psi.PbPackageStatement
@@ -10,49 +11,67 @@ import com.intellij.protobuf.python.gutter.PbPythonLineMarkerProvider
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.childrenOfType
 import com.intellij.psi.util.descendantsOfType
+import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.TestApplication
+import com.jetbrains.python.fixtures.pyTestModuleFixture
+import com.jetbrains.python.fixtures.pyTestProjectFixture
 import com.jetbrains.python.psi.PyClass
 import com.jetbrains.python.psi.PyFile
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
+@TestApplication
+@TestDataPath($$"$PROJECT_ROOT/contrib/protobuf/protoeditor-python/testData")
 @TestFor(issues = ["IJPL-64759"], classes = [PbPythonLineMarkerProvider::class])
-class PbPythonLineMarkerTest : PbPythonTestBase() {
+class PbPythonLineMarkerTest {
+  private val pb by pbPythonFixture(moduleFixture)
 
   // A stub marker needs the .pyi file
-  fun testNoMessageLineMarkerWithoutStub() = runWithGeneratedPb("all.proto") { context ->
-    if (myFixture.findFileInTempDir(context.generatedPyiFileName) != null) return@runWithGeneratedPb
-    myFixture.configureByFile(context.protoFilePath)
+  @Test
+  fun testNoMessageLineMarkerWithoutStub(): Unit = pb.runWithGeneratedPb("all.proto") { context ->
+    if (pb.fixture.tempDirFixture.getFile(context.generatedPyiFileName) != null) return@runWithGeneratedPb
+    pb.fixture.configureByFile(context.protoFilePath)
 
-    assertEmpty(collectLineMarkers().filter { it.lineMarkerTooltip == PYTHON_STUB_MARKER_TOOLTIP })
+    val markers = collectLineMarkers()
+    assertThat(runReadActionBlocking { markers.filter { it.lineMarkerTooltip == PYTHON_STUB_MARKER_TOOLTIP } }).isEmpty()
   }
 
   // A file with the generated name, but generated from another .proto file, is not a target
-  fun testPackageStatementIgnoresFileGeneratedFromOtherProto() = runWithGeneratedPb("all.proto") { context ->
-    myFixture.copyFileToProject("gen/import_from_pb2.py", "other/${context.generatedPyFileName}")
+  @Test
+  fun testPackageStatementIgnoresFileGeneratedFromOtherProto(): Unit = pb.runWithGeneratedPb("all.proto") { context ->
+    pb.fixture.copyFileToProject("gen/import_from_pb2.py", "other/${context.generatedPyFileName}")
     try {
-      myFixture.configureByFile(context.protoFilePath)
+      pb.fixture.configureByFile(context.protoFilePath)
 
-      val packageMarkers = collectLineMarkers().filter { it.lineMarkerTooltip == GENERATED_PYTHON_MARKER_TOOLTIP }
+      val markers = collectLineMarkers()
+      val packageMarkers = runReadActionBlocking { markers.filter { it.lineMarkerTooltip == GENERATED_PYTHON_MARKER_TOOLTIP } }
       checkMarker(packageMarkers.singleOrNull(), GENERATED_PYTHON_MARKER_TOOLTIP) { target ->
-        assertEquals(myFixture.findFileInTempDir(context.generatedPyFileName), (target as PyFile).virtualFile)
+        assertEquals(pb.fixture.findFileInTempDir(context.generatedPyFileName), (target as PyFile).virtualFile)
       }
     }
     finally {
-      deleteFileFromProject("other/${context.generatedPyFileName}")
+      pb.deleteFileFromProject("other/${context.generatedPyFileName}")
     }
   }
 
   companion object {
+    private val projectFixture = pyTestProjectFixture()
+    private val moduleFixture = projectFixture.pyTestModuleFixture()
     private val GENERATED_PYTHON_MARKER_TOOLTIP = PbPythonBundle.message("line.marker.generated.python")
     private val PYTHON_STUB_MARKER_TOOLTIP = PbPythonBundle.message("line.marker.python.stub")
   }
 
   // Package statement -> generated .py
-  fun testPackageStatementLineMarker() = runWithGeneratedPb("all.proto") { context ->
-    myFixture.configureByFile(context.protoFilePath)
+  @Test
+  fun testPackageStatementLineMarker(): Unit = pb.runWithGeneratedPb("all.proto") { context ->
+    pb.fixture.configureByFile(context.protoFilePath)
 
-    val packageStmt = myFixture.file.childrenOfType<PbPackageStatement>().firstOrNull()
+    val packageStmt = runReadActionBlocking { pb.fixture.file.childrenOfType<PbPackageStatement>().firstOrNull() }
                       ?: error("Package statement not found in all.proto")
 
-    val packageMarker = collectLineMarkers().find { it.element?.parent == packageStmt }
+    val markers = collectLineMarkers()
+    val packageMarker = runReadActionBlocking { markers.find { it.element?.parent == packageStmt } }
     checkMarker(packageMarker, GENERATED_PYTHON_MARKER_TOOLTIP) { target ->
       val targetFile = target as? PyFile ?: throw AssertionError("Target should be a Python file")
       assertEquals(context.generatedPyFileName, targetFile.name)
@@ -60,46 +79,52 @@ class PbPythonLineMarkerTest : PbPythonTestBase() {
   }
 
   // SomeMessage -> .pyi stub
-  fun testMessageLineMarker() = runWithGeneratedPb("all.proto", requirePyi = true) { context ->
-    myFixture.configureByFile(context.protoFilePath)
+  @Test
+  fun testMessageLineMarker(): Unit = pb.runWithGeneratedPb("all.proto", requirePyi = true) { context ->
+    pb.fixture.configureByFile(context.protoFilePath)
 
-    val message = myFixture.file.descendantsOfType<PbMessageDefinition>()
-                    .find { it.name == "SomeMessage" } ?: error("SomeMessage not found in all.proto")
+    val message = runReadActionBlocking { pb.fixture.file.descendantsOfType<PbMessageDefinition>().find { it.name == "SomeMessage" } }
+                  ?: error("SomeMessage not found in all.proto")
 
-    val messageMarker = collectLineMarkers().find { it.element == message.nameIdentifier }
+    val markers = collectLineMarkers()
+    val messageMarker = runReadActionBlocking { markers.find { it.element == message.nameIdentifier } }
     checkMarker(messageMarker, PYTHON_STUB_MARKER_TOOLTIP) { target ->
       checkClassTarget(target, "SomeMessage", context.generatedPyiFileName)
     }
   }
 
   // Nested_Message -> nested class in .pyi stub
-  fun testNestedMessageLineMarker() = runWithGeneratedPb("all.proto", requirePyi = true) { context ->
-    myFixture.configureByFile(context.protoFilePath)
+  @Test
+  fun testNestedMessageLineMarker(): Unit = pb.runWithGeneratedPb("all.proto", requirePyi = true) { context ->
+    pb.fixture.configureByFile(context.protoFilePath)
 
-    val nestedMessage = myFixture.file.descendantsOfType<PbMessageDefinition>()
-                          .find { it.name == "Nested_Message" } ?: error("Nested_Message not found in all.proto")
+    val nestedMessage = runReadActionBlocking { pb.fixture.file.descendantsOfType<PbMessageDefinition>().find { it.name == "Nested_Message" } }
+                        ?: error("Nested_Message not found in all.proto")
 
-    val nestedMessageMarker = collectLineMarkers().find { it.element == nestedMessage.nameIdentifier }
+    val markers = collectLineMarkers()
+    val nestedMessageMarker = runReadActionBlocking { markers.find { it.element == nestedMessage.nameIdentifier } }
     checkMarker(nestedMessageMarker, PYTHON_STUB_MARKER_TOOLTIP) { target ->
       checkClassTarget(target, "Nested_Message", context.generatedPyiFileName)
     }
   }
 
   // SomeEnum -> .pyi stub
-  fun testEnumLineMarker() = runWithGeneratedPb("all.proto", requirePyi = true) { context ->
-    myFixture.configureByFile(context.protoFilePath)
+  @Test
+  fun testEnumLineMarker(): Unit = pb.runWithGeneratedPb("all.proto", requirePyi = true) { context ->
+    pb.fixture.configureByFile(context.protoFilePath)
 
-    val enumDef = myFixture.file.descendantsOfType<PbEnumDefinition>()
-                    .find { it.name == "SomeEnum" } ?: error("SomeEnum not found in all.proto")
+    val enumDef = runReadActionBlocking { pb.fixture.file.descendantsOfType<PbEnumDefinition>().find { it.name == "SomeEnum" } }
+                  ?: error("SomeEnum not found in all.proto")
 
-    val enumMarker = collectLineMarkers().find { it.element == enumDef.nameIdentifier }
+    val markers = collectLineMarkers()
+    val enumMarker = runReadActionBlocking { markers.find { it.element == enumDef.nameIdentifier } }
     checkMarker(enumMarker, PYTHON_STUB_MARKER_TOOLTIP) { target ->
       checkClassTarget(target, "SomeEnum", context.generatedPyiFileName)
     }
   }
 
   private fun collectLineMarkers(): List<LineMarkerInfo<*>> =
-    myFixture.findAllGutters().mapNotNull {
+    pb.fixture.findAllGutters().mapNotNull {
       (it as? LineMarkerInfo.LineMarkerGutterIconRenderer<*>)?.lineMarkerInfo
     }
 
@@ -110,10 +135,10 @@ class PbPythonLineMarkerTest : PbPythonTestBase() {
   ) {
     marker ?: throw AssertionError("Line marker not found")
 
-    assertEquals(expectedTooltip, marker.lineMarkerTooltip)
+    assertEquals(expectedTooltip, runReadActionBlocking { marker.lineMarkerTooltip })
 
     val handler = marker.navigationHandler
-    val targets = (handler as? NavigationGutterIconRenderer)?.targetElements
+    val targets = runReadActionBlocking { (handler as? NavigationGutterIconRenderer)?.targetElements }
                   ?: throw AssertionError("Unexpected navigation handler: $handler")
 
     assertEquals(1, targets.size)
@@ -121,8 +146,8 @@ class PbPythonLineMarkerTest : PbPythonTestBase() {
   }
 
   private fun checkClassTarget(target: PsiElement, expectedClassName: String, expectedFileName: String) {
-    val targetClass = target.parent as? PyClass ?: throw AssertionError("Target should be a Python class")
-    assertEquals(expectedClassName, targetClass.name)
-    assertEquals(expectedFileName, targetClass.containingFile.name)
+    val targetClass = runReadActionBlocking { target.parent } as? PyClass ?: throw AssertionError("Target should be a Python class")
+    assertEquals(expectedClassName, runReadActionBlocking { targetClass.name })
+    assertEquals(expectedFileName, runReadActionBlocking { targetClass.containingFile.name })
   }
 }
