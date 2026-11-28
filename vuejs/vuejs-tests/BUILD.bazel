@@ -73,6 +73,7 @@ jvm_library(
         "//plugins/JavaScriptLanguage/javascript-backend",
         "//plugins/JavaScriptLanguage/tskotlin",
         "//plugins/JavaScriptLanguage/tskotlin-engine:javascript-tskotlin-engine",
+        "//plugins/JavaScriptLanguage/tskotlin-common-engine:javascript-tskotlin-common-engine",
         "//plugins/JavaScriptLanguage/tskotlin5-engine:javascript-tskotlin5-engine",
         "//contrib/javascript/eslint",
         "//contrib/vuejs/vuejs-eslint:eslint",
