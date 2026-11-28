@@ -13,8 +13,8 @@ import com.intellij.javascript.tskotlin.core.ScriptTarget
 import com.intellij.javascript.tskotlin.core.Tristate
 import com.intellij.javascript.tskotlin.common.concurrent.WorkGroupDispatcher
 import com.intellij.javascript.tskotlin.engine.TSKotlin7Engine
+import com.intellij.javascript.tskotlin.engine.TSKotlin7IndexData
 import com.intellij.javascript.tskotlin.engine.TSKotlinCompilerHost
-import com.intellij.javascript.tskotlin.engine.TSKotlinFileIndexData
 import com.intellij.javascript.tskotlin.tsoptions.ParsedCommandLine
 import com.intellij.javascript.tskotlin.tsoptions.ParsedOptions
 import com.intellij.javascript.tskotlin.common.tspath.RootedDirectoryPath
@@ -70,7 +70,7 @@ class VueTSKotlinTranspiledGistTest {
         assertTrue(parsed.tskotlinIsParsed(), name)
         // The program parses the service script, not the text of the Vue file
         assertNotEquals(VUE_FILES.getValue(name), parsed.text, name)
-        TSKotlinFileIndexData.of(parsed)
+        TSKotlin7IndexData.of(parsed)
       }
     }
     // A script that is not a module gets only the data of an eager file, so each program parses it
@@ -84,7 +84,7 @@ class VueTSKotlinTranspiledGistTest {
         assertEquals(!data.supportsLazyParsing, second.tskotlinIsParsed(), name)
         if (!data.supportsLazyParsing) continue
         assertEquals(0, reads[file.path] ?: 0, name)
-        assertEquals(data, TSKotlinFileIndexData.of(second), name)
+        assertEquals(data, TSKotlin7IndexData.of(second), name)
       }
     }
   }
