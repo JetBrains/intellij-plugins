@@ -10,6 +10,7 @@ import org.angular2.Angular2TestModule.ANGULAR_CORE_20_1_4
 import org.angular2.Angular2TestModule.NGRX_SIGNALS_20_1_0
 import org.angular2.Angular2TestModule.RXJS_7_8_1
 import org.angular2.Angular2TsConfigFile
+import org.angular2.SkipTsKotlin5Ls
 import org.angular2.SkipTsKotlinLs
 import org.angular2.TestTsGoProxy
 import org.angular2.TestTsKotlin
@@ -44,11 +45,12 @@ class Angular2DocumentationTest : Angular2TestCase("documentation") {
   fun testSimpleBananaBox() = doTestWithDeps()
 
   /**
-   * TODO: TSKotlin does not resolve the imports of the Kolar service script of a TypeScript file, for example `./deps/ng_if` here.
+   * TODO: TSKotlin 7.x and 5.x do not resolve the imports of the Kolar service script of a TypeScript file, for example `./deps/ng_if` here.
    *   The program treats a TypeScript file as disk-sourced, so it takes the imports from the IDE index of the original file.
    */
   @Test
   @SkipTsKotlinLs
+  @SkipTsKotlin5Ls
   fun testDirectiveWithMatchingInput() = doTestWithDeps(useConfig = true)
 
   @Test
