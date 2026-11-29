@@ -37,6 +37,7 @@ jvm_library(
         "@community//idea/customization/plugin",
         "//plugins/ultimate-plugin",
         "@community//platform/main/intellij.platform.monolith.main:monolith-main",
+        "//ultimate/ultimate-resources:idea-ultimate-customization",
     ],
     deps = [
         # do not sort,

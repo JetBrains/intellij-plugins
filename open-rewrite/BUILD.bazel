@@ -132,6 +132,8 @@ jvm_library(
         "@community//plugins/properties/properties-common:properties",
         "//plugins/ultimate-plugin",
         "@community//platform/main/intellij.platform.monolith.main:monolith-main",
+        "//contrib/open-rewrite/testFramework",
+        "//contrib/open-rewrite/testFramework/plugin:plugin_test_lib",
         "@community//plugins/yaml/plugin",
     ],
     deps = [

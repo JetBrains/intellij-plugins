@@ -91,6 +91,8 @@ jvm_library(
     runtime_deps = [
         # do not sort,
         "@community//platform/vcs/plugin",
+        "@community//platform/main/intellij.platform.monolith.main:monolith-main",
+        "@community//community-resources:customization",
         "@community//platform/credential-store-impl:credentialStore-impl",
     ],
     deps = [

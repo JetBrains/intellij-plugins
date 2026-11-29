@@ -106,6 +106,17 @@ jvm_library(
     ),
     associates = ["//contrib/prettierJS"],
     visibility = ["//visibility:public"],
+    runtime_deps = [
+        # do not sort,
+        "//ultimate/ultimate-resources:idea-ultimate-customization",
+        "@community//xml/plugin",
+        "@community//platform/testRunner/plugin",
+        "@community//platform/problemsView/plugin",
+        "@community//platform/structure-view-impl/plugin",
+        "@community//platform/vcs/plugin",
+        "//plugins/ultimate-plugin",
+        "@community//platform/structuralsearch/plugin",
+    ],
     deps = [
         # do not sort,
         "//plugins/JavaScriptLanguage/javascript-parser",
