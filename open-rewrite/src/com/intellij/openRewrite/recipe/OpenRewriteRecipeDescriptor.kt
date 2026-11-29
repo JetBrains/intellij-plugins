@@ -1,8 +1,10 @@
 package com.intellij.openRewrite.recipe
 
 import com.intellij.psi.PsiAnchor
+import org.jetbrains.annotations.ApiStatus
 
-internal class OpenRewriteRecipeDescriptor(val name: String,
+@ApiStatus.Internal
+class OpenRewriteRecipeDescriptor(val name: String,
                                            val displayName: String?,
                                            val description: String?,
                                            val isComposite: Boolean,

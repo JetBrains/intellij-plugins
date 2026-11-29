@@ -93,7 +93,7 @@
     <projectService
       serviceInterface="com.intellij.openRewrite.recipe.OpenRewriteRecipeService"
       serviceImplementation="com.intellij.openRewrite.recipe.OpenRewriteRecipeService"
-      testServiceImplementation="com.intellij.openRewrite.recipe.OpenRewriteTestRecipeService"/>
+      open="true"/>
     <additionalLibraryRootsProvider implementation="com.intellij.openRewrite.recipe.OpenRewriteLibraryRootsProvider"/>
     <openRewrite.libraryResolver implementation="com.intellij.openRewrite.recipe.OpenRewriteDefaultLibraryResolver" order="last"/>
     <openRewrite.recipeLibraryContributor implementation="com.intellij.openRewrite.jakarta.JakartaRecipeLibraryContributor"/>

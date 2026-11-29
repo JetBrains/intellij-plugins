@@ -1,0 +1,11 @@
+<idea-plugin>
+  <dependencies>
+    <plugin id="com.intellij.openRewrite"/>
+  </dependencies>
+  <extensions defaultExtensionNs="com.intellij">
+    <projectService
+      serviceInterface="com.intellij.openRewrite.recipe.OpenRewriteRecipeService"
+      serviceImplementation="com.intellij.openRewrite.recipe.OpenRewriteTestRecipeService"
+      overrides="true"/>
+  </extensions>
+</idea-plugin>

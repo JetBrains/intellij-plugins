@@ -110,6 +110,7 @@
     <orderEntry type="module" module-name="intellij.platform.lsp.impl" scope="TEST" />
     <orderEntry type="module" module-name="intellij.platform.scratch.plugin" scope="TEST" />
     <orderEntry type="module" module-name="intellij.vuejs.testFramework" scope="TEST" />
+    <orderEntry type="module" module-name="intellij.platform.problemView.collector" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.javascript.tests.linter" scope="TEST" />
   </component>
 </module>

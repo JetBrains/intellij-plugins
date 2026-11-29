@@ -2,8 +2,10 @@ package com.intellij.openRewrite.recipe
 
 import com.intellij.psi.PsiAnchor
 import com.intellij.psi.SmartTypePointer
+import org.jetbrains.annotations.ApiStatus
 
-internal class OpenRewriteOptionDescriptor(val name: String,
+@ApiStatus.Internal
+class OpenRewriteOptionDescriptor(val name: String,
                                            val typePointer: SmartTypePointer,
                                            val displayName: String?,
                                            val description: String?,

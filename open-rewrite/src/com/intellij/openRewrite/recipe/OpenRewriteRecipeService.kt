@@ -80,6 +80,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.concurrency.asDeferred
 import org.jetbrains.idea.maven.utils.library.RepositoryLibraryDescription
 import org.jetbrains.idea.maven.utils.library.RepositoryLibraryProperties
@@ -98,7 +99,8 @@ private const val OPEN_REWRITE_CORE_MAVEN_ID = "org.openrewrite:rewrite-core"
 private const val OPEN_REWRITE_VERSION: String = "8.16.0"
 private const val OPEN_REWRITE_BOM = "rewrite-bom"
 
-internal open class OpenRewriteRecipeService(private val project: Project, private val coroutineScope: CoroutineScope) : Disposable {
+@ApiStatus.Internal
+open class OpenRewriteRecipeService(private val project: Project, private val coroutineScope: CoroutineScope) : Disposable {
   companion object {
     @JvmStatic
     fun getInstance(project: Project): OpenRewriteRecipeService = project.service()
