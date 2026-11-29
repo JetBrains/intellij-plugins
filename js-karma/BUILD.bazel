@@ -1,39 +1,9 @@
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
-load("@community//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin_module.bzl", "ij_plugin_module")
 load("@rules_jvm//:jvm.bzl", "jvm_library", "resourcegroup")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
-
-### auto-generated section `dev intellij.karma` start
-filegroup(
-    name = "dist_resources",
-    srcs = glob(
-        ["js_reporter/**"],
-    ),
-    visibility = ["//visibility:public"],
-)
-
-dist_plugin(
-    content_modules = {
-        "intellij.javascript.karma.coverage": "//contrib/js-karma/coverage",
-        "intellij.javascript.karma.debug": "//contrib/js-karma/debug",
-    },
-    descriptor = "resources/META-INF/plugin.xml",
-    file_prefixes = {"js_reporter": "contrib/js-karma/js_reporter"},
-    files = {"js_reporter": "//contrib/js-karma:dist_resources"},
-    jars = {"lib/karma.jar": ["intellij.karma"]},
-    main_module = "intellij.karma",
-    mode_refused_content_modules = {
-        "frontend": [
-            "intellij.javascript.karma.coverage",
-            "intellij.javascript.karma.debug",
-        ],
-    },
-    module_labels = {"intellij.karma": "//contrib/js-karma:karma"},
-)
-### auto-generated section `dev intellij.karma` end
 
 # used from com.intellij.javascript.karma.server.KarmaJsSourcesLocator class
 pkg_files(

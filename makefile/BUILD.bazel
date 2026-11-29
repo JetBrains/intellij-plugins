@@ -1,20 +1,6 @@
 load("@community//build:jps_module.bzl", "jps_module")
-load("@community//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
-
-### auto-generated section `dev intellij.makefile` start
-dist_plugin(
-    content_modules = {
-        "intellij.makefile.spellchecker": "//contrib/makefile/spellchecker",
-        "intellij.makefile.terminal": "//contrib/makefile/terminal",
-    },
-    descriptor = "resources/META-INF/plugin.xml",
-    jars = {"lib/makefile.jar": ["intellij.makefile"]},
-    main_module = "intellij.makefile",
-    module_labels = {"intellij.makefile": "//contrib/makefile"},
-)
-### auto-generated section `dev intellij.makefile` end
 
 ### auto-generated section `build intellij.makefile` start
 jvm_library(

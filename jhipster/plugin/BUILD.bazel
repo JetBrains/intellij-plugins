@@ -1,29 +1,6 @@
 load("@community//build:jps_module.bzl", "jps_module")
-load("@community//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
-
-### auto-generated section `dev intellij.jhipster.plugin` start
-dist_plugin(
-    content_modules = {
-        "intellij.jhipster": "//contrib/jhipster",
-        "intellij.jhipster.backend": "//contrib/jhipster/backend",
-        "intellij.jhipster.uml": "//contrib/jhipster/uml",
-        "intellij.jhipster.frontend": "//contrib/jhipster/frontend",
-    },
-    descriptor = "resources/META-INF/plugin.xml",
-    jars = {"lib/jhipster-plugin.jar": ["intellij.jhipster.plugin"]},
-    main_module = "intellij.jhipster.plugin",
-    mode_refused_content_modules = {
-        "frontend": [
-            "intellij.jhipster.backend",
-            "intellij.jhipster.uml",
-        ],
-    },
-    module_jar_paths = {"intellij.jhipster": "lib/intellij.jhipster.jar"},
-    module_labels = {"intellij.jhipster.plugin": "//contrib/jhipster/plugin"},
-)
-### auto-generated section `dev intellij.jhipster.plugin` end
 
 ### auto-generated section `build intellij.jhipster.plugin` start
 jvm_library(

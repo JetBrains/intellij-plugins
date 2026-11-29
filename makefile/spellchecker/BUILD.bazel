@@ -1,10 +1,5 @@
 load("@community//build:jps_module.bzl", "jps_module")
-load("@community//platform/build-scripts/bazel-rules:content_module_jar.bzl", "content_module_jar")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
-
-### auto-generated section `dev intellij.makefile.spellchecker` start
-content_module_jar(module = ":spellchecker")
-### auto-generated section `dev intellij.makefile.spellchecker` end
 
 ### auto-generated section `build intellij.makefile.spellchecker` start
 jvm_library(

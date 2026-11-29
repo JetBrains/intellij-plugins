@@ -1,46 +1,6 @@
 load("@community//build:jps_module.bzl", "jps_module")
-load("@community//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin_module.bzl", "ij_plugin_module")
-
-### auto-generated section `dev intellij.vuejs.plugin` start
-dist_plugin(
-    content_modules = {
-        "intellij.vuejs.prettier": "//contrib/vuejs/vuejs-prettier:prettier",
-        "intellij.vuejs.copyright": "//contrib/vuejs/vuejs-copyright:copyright",
-        "intellij.vuejs.debugger": "//contrib/vuejs/vuejs-debugger:debugger",
-        "intellij.vuejs.markdown": "//contrib/vuejs/vuejs-markdown:markdown",
-        "intellij.vuejs.free": "//contrib/vuejs/vue-free:free",
-        "intellij.vuejs.common": "//contrib/vuejs/vuejs-common:common",
-        "intellij.vuejs.backend": "//contrib/vuejs/vuejs-backend:backend",
-        "intellij.vuejs.eslint": "//contrib/vuejs/vuejs-eslint:eslint",
-        "intellij.vuejs.webpack": "//contrib/vuejs/vuejs-webpack:webpack",
-    },
-    descriptor = "resources/META-INF/plugin.xml",
-    file_prefixes = {
-        "vue-language-tools": "contrib/vuejs/vuejs-backend/vue-language-tools",
-        "vue-service": "contrib/vuejs/vuejs-backend/vue-service",
-    },
-    files = {
-        "vue-language-tools": "//contrib/vuejs/vuejs-backend:dist_resources",
-        "vue-service": "//contrib/vuejs/vuejs-backend:dist_resources",
-    },
-    jars = {"lib/vuejs-plugin.jar": ["intellij.vuejs.plugin"]},
-    main_module = "intellij.vuejs.plugin",
-    mode_refused_content_modules = {
-        "frontend": [
-            "intellij.vuejs.prettier",
-            "intellij.vuejs.debugger",
-            "intellij.vuejs.markdown",
-            "intellij.vuejs.free",
-            "intellij.vuejs.backend",
-            "intellij.vuejs.eslint",
-            "intellij.vuejs.webpack",
-        ],
-    },
-    module_labels = {"intellij.vuejs.plugin": "//contrib/vuejs/vuejs-plugin:plugin"},
-)
-### auto-generated section `dev intellij.vuejs.plugin` end
 
 ### auto-generated section `build intellij.vuejs.plugin` start
 ij_plugin_module(

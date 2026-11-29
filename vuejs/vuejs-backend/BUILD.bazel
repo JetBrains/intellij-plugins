@@ -1,23 +1,7 @@
 load("@community//build:compiler-options.bzl", "create_kotlinc_options")
 load("@community//build:jps_module.bzl", "jps_module")
-load("@community//platform/build-scripts/bazel-rules:content_module_jar.bzl", "content_module_jar")
 load("@rules_jvm//:jvm.bzl", "jvm_library", "resourcegroup")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
-
-### auto-generated section `dev intellij.vuejs.backend` start
-content_module_jar(module = ":backend")
-
-filegroup(
-    name = "dist_resources",
-    srcs = glob(
-        [
-            "vue-language-tools/**",
-            "vue-service/**",
-        ],
-    ),
-    visibility = ["//visibility:public"],
-)
-### auto-generated section `dev intellij.vuejs.backend` end
 
 # used from org.jetbrains.vuejs.lang.typescript.service.lsp.VueLspServerPackageDescriptor class
 pkg_files(

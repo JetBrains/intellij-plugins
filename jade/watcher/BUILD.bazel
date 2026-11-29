@@ -1,10 +1,5 @@
 load("@community//build:jps_module.bzl", "jps_module")
-load("@community//platform/build-scripts/bazel-rules:content_module_jar.bzl", "content_module_jar")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
-
-### auto-generated section `dev intellij.jade.watcher` start
-content_module_jar(module = ":watcher")
-### auto-generated section `dev intellij.jade.watcher` end
 
 ### auto-generated section `build intellij.jade.watcher` start
 jvm_library(

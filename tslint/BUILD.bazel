@@ -1,29 +1,9 @@
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
-load("@community//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin_module.bzl", "ij_plugin_module")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
-
-### auto-generated section `dev intellij.tslint` start
-filegroup(
-    name = "dist_resources",
-    srcs = glob(
-        ["gen/js/**"],
-    ),
-    visibility = ["//visibility:public"],
-)
-
-dist_plugin(
-    descriptor = "resources/META-INF/plugin.xml",
-    file_prefixes = {"js": "contrib/tslint/gen/js"},
-    files = {"js": "//contrib/tslint:dist_resources"},
-    jars = {"lib/tslint.jar": ["intellij.tslint"]},
-    main_module = "intellij.tslint",
-    module_labels = {"intellij.tslint": "//contrib/tslint"},
-)
-### auto-generated section `dev intellij.tslint` end
 
 # used from com.intellij.lang.javascript.linter.tslint.service.TsLintLanguageService class
 pkg_files(

@@ -1,29 +1,6 @@
 load("@community//build:jps_module.bzl", "jps_module")
-load("@community//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
-
-### auto-generated section `dev intellij.protoeditor` start
-dist_plugin(
-    content_modules = {
-        "intellij.protoeditor.core": "//contrib/protobuf/protoeditor-core",
-        "intellij.protoeditor.go": "//contrib/protobuf/protoeditor-go",
-        "intellij.protoeditor.python": "//contrib/protobuf/protoeditor-python",
-        "intellij.protoeditor.jvm": "//contrib/protobuf/protoeditor-jvm",
-    },
-    descriptor = "resources/META-INF/plugin.xml",
-    jars = {"lib/protoeditor.jar": ["intellij.protoeditor"]},
-    main_module = "intellij.protoeditor",
-    mode_refused_content_modules = {
-        "frontend": [
-            "intellij.protoeditor.go",
-            "intellij.protoeditor.python",
-            "intellij.protoeditor.jvm",
-        ],
-    },
-    module_labels = {"intellij.protoeditor": "//contrib/protobuf:protoeditor"},
-)
-### auto-generated section `dev intellij.protoeditor` end
 
 ### auto-generated section `build intellij.protoeditor` start
 jvm_library(

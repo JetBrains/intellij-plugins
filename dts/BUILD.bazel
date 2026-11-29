@@ -1,22 +1,6 @@
 load("@community//build:jps_module.bzl", "jps_module")
-load("@community//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
-
-### auto-generated section `dev intellij.dts` start
-dist_plugin(
-    content_modules = {
-        "intellij.dts.cmake": "//contrib/dts/cmake",
-        "intellij.dts.core": "//contrib/dts/core",
-        "intellij.dts.pp": "//contrib/dts/pp",
-    },
-    descriptor = "resources/META-INF/plugin.xml",
-    jars = {"lib/dts.jar": ["intellij.dts"]},
-    main_module = "intellij.dts",
-    mode_refused_content_modules = {"frontend": ["intellij.dts.cmake"]},
-    module_labels = {"intellij.dts": "//contrib/dts"},
-)
-### auto-generated section `dev intellij.dts` end
 
 ### auto-generated section `build intellij.dts` start
 jvm_library(

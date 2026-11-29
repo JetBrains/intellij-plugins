@@ -1,35 +1,6 @@
 load("@community//build:jps_module.bzl", "jps_module")
-load("@community//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin_module.bzl", "ij_plugin_module")
-
-### auto-generated section `dev intellij.angular.plugin` start
-dist_plugin(
-    content_modules = {
-        "intellij.angular.backend": "//contrib/Angular/angular-backend",
-        "intellij.angular.free": "//contrib/Angular/angular-free",
-        "intellij.angular.tslint": "//contrib/Angular/angular-tslint",
-    },
-    descriptor = "resources/META-INF/plugin.xml",
-    file_prefixes = {
-        "angular-service": "contrib/Angular/angular-backend/gen-resources/angular-service",
-        "ngCli": "contrib/Angular/angular-backend/gen-resources/ngCli",
-    },
-    files = {
-        "angular-service": "//contrib/Angular/angular-backend:dist_resources",
-        "ngCli": "//contrib/Angular/angular-backend:dist_resources",
-    },
-    jars = {"lib/angular-plugin.jar": ["intellij.angular.plugin"]},
-    main_module = "intellij.angular.plugin",
-    mode_refused_content_modules = {
-        "frontend": [
-            "intellij.angular.backend",
-            "intellij.angular.tslint",
-        ],
-    },
-    module_labels = {"intellij.angular.plugin": "//contrib/Angular/angular-plugin"},
-)
-### auto-generated section `dev intellij.angular.plugin` end
 
 ### auto-generated section `build intellij.angular.plugin` start
 ij_plugin_module(

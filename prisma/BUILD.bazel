@@ -1,30 +1,10 @@
 load("@community//build:compiler-options.bzl", "create_kotlinc_options")
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
-load("@community//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin_module.bzl", "ij_plugin_module")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
-
-### auto-generated section `dev intellij.prisma` start
-filegroup(
-    name = "dist_resources",
-    srcs = glob(
-        ["gen-resources/language-server/**"],
-    ),
-    visibility = ["//visibility:public"],
-)
-
-dist_plugin(
-    descriptor = "resources/META-INF/plugin.xml",
-    file_prefixes = {"language-server": "contrib/prisma/gen-resources/language-server"},
-    files = {"language-server": "//contrib/prisma:dist_resources"},
-    jars = {"lib/prisma.jar": ["intellij.prisma"]},
-    main_module = "intellij.prisma",
-    module_labels = {"intellij.prisma": "//contrib/prisma"},
-)
-### auto-generated section `dev intellij.prisma` end
 
 pkg_files(
     name = "language_server_resources",

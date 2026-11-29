@@ -1,10 +1,5 @@
 load("@community//build:jps_module.bzl", "jps_module")
-load("@community//platform/build-scripts/bazel-rules:content_module_jar.bzl", "content_module_jar")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
-
-### auto-generated section `dev intellij.vuejs.debugger` start
-content_module_jar(module = ":debugger")
-### auto-generated section `dev intellij.vuejs.debugger` end
 
 ### auto-generated section `build intellij.vuejs.debugger` start
 jvm_library(

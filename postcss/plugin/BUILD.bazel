@@ -1,21 +1,6 @@
 load("@community//build:jps_module.bzl", "jps_module")
-load("@community//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
-
-### auto-generated section `dev intellij.postcss.plugin` start
-dist_plugin(
-    content_modules = {
-        "intellij.postcss.copyright": "//contrib/postcss/copyright",
-        "intellij.postcss.paid": "//contrib/postcss/paid",
-    },
-    descriptor = "resources/META-INF/plugin.xml",
-    jars = {"lib/postcss-plugin.jar": ["intellij.postcss.plugin"]},
-    main_module = "intellij.postcss.plugin",
-    mode_refused_content_modules = {"frontend": ["intellij.postcss.paid"]},
-    module_labels = {"intellij.postcss.plugin": "//contrib/postcss/plugin"},
-)
-### auto-generated section `dev intellij.postcss.plugin` end
 
 ### auto-generated section `build intellij.postcss.plugin` start
 jvm_library(

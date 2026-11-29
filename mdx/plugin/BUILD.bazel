@@ -1,26 +1,6 @@
 load("@community//build:jps_module.bzl", "jps_module")
-load("@community//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
-
-### auto-generated section `dev intellij.mdx.plugin` start
-dist_plugin(
-    content_modules = {
-        "intellij.mdx": "//contrib/mdx",
-        "intellij.mdx.shared": "//contrib/mdx/shared",
-        "intellij.mdx.react": "//contrib/mdx/react",
-        "intellij.mdx.backend": "//contrib/mdx/backend",
-        "intellij.mdx.frontend": "//contrib/mdx/frontend",
-        "intellij.mdx.frontend.split": "//contrib/mdx/frontend.split",
-    },
-    descriptor = "resources/META-INF/plugin.xml",
-    jars = {"lib/mdx-plugin.jar": ["intellij.mdx.plugin"]},
-    main_module = "intellij.mdx.plugin",
-    mode_refused_content_modules = {"frontend": ["intellij.mdx.backend"]},
-    module_jar_paths = {"intellij.mdx": "lib/intellij.mdx.jar"},
-    module_labels = {"intellij.mdx.plugin": "//contrib/mdx/plugin"},
-)
-### auto-generated section `dev intellij.mdx.plugin` end
 
 ### auto-generated section `build intellij.mdx.plugin` start
 jvm_library(

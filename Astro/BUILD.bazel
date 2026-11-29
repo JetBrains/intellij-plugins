@@ -1,5 +1,4 @@
 load("@community//build:jps_module.bzl", "jps_module")
-load("@community//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin_module.bzl", "ij_plugin_module")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
@@ -21,37 +20,6 @@ pkg_files(
     srcs = glob(["astro-content-mapper/**"]),
     strip_prefix = strip_prefix.from_pkg(),
 )
-
-### auto-generated section `dev intellij.astro` start
-filegroup(
-    name = "dist_resources",
-    srcs = glob(
-        [
-            "astro-content-mapper/**",
-            "astro-language-server/**",
-            "typescript-astro-plugin/**",
-        ],
-    ),
-    visibility = ["//visibility:public"],
-)
-
-dist_plugin(
-    descriptor = "resources/META-INF/plugin.xml",
-    file_prefixes = {
-        "astro-content-mapper": "contrib/Astro/astro-content-mapper",
-        "astro-language-server": "contrib/Astro/astro-language-server",
-        "typescript-astro-plugin": "contrib/Astro/typescript-astro-plugin",
-    },
-    files = {
-        "astro-content-mapper": "//contrib/Astro:dist_resources",
-        "astro-language-server": "//contrib/Astro:dist_resources",
-        "typescript-astro-plugin": "//contrib/Astro:dist_resources",
-    },
-    jars = {"lib/astro.jar": ["intellij.astro"]},
-    main_module = "intellij.astro",
-    module_labels = {"intellij.astro": "//contrib/Astro:astro"},
-)
-### auto-generated section `dev intellij.astro` end
 
 ### auto-generated section `build intellij.astro` start
 ij_plugin_module(

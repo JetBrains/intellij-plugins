@@ -1,32 +1,6 @@
 load("@community//build:jps_module.bzl", "jps_module")
-load("@community//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
-
-### auto-generated section `dev intellij.clion.diagnostics` start
-dist_plugin(
-    content_modules = {
-        "intellij.clion.diagnostics.core": "//contrib/cpp-diagnostics/core",
-        "intellij.clion.diagnostics.cmake": "//contrib/cpp-diagnostics/cmake",
-        "intellij.clion.diagnostics.docker": "//contrib/cpp-diagnostics/docker",
-    },
-    descriptor = "resources/META-INF/plugin.xml",
-    jars = {
-        "lib/clion-diagnostics.jar": [
-            "intellij.clion.diagnostics",
-            "intellij.clion.diagnostics.docker",
-        ],
-    },
-    main_module = "intellij.clion.diagnostics",
-    mode_refused_content_modules = {
-        "frontend": [
-            "intellij.clion.diagnostics.cmake",
-            "intellij.clion.diagnostics.docker",
-        ],
-    },
-    module_labels = {"intellij.clion.diagnostics": "//contrib/cpp-diagnostics:clion-diagnostics"},
-)
-### auto-generated section `dev intellij.clion.diagnostics` end
 
 ### auto-generated section `build intellij.clion.diagnostics` start
 jvm_library(

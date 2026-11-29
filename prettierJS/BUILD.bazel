@@ -1,31 +1,9 @@
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
-load("@community//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin_module.bzl", "ij_plugin_module")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
-
-### auto-generated section `dev intellij.prettierJS` start
-filegroup(
-    name = "dist_resources",
-    srcs = glob(
-        ["gen/prettierLanguageService/**"],
-    ),
-    visibility = ["//visibility:public"],
-)
-
-dist_plugin(
-    content_modules = {"intellij.prettierJS.eslint": "//contrib/prettierJS/prettierJS-eslint:eslint"},
-    descriptor = "resources/META-INF/plugin.xml",
-    file_prefixes = {"prettierLanguageService": "contrib/prettierJS/gen/prettierLanguageService"},
-    files = {"prettierLanguageService": "//contrib/prettierJS:dist_resources"},
-    jars = {"lib/prettierJS.jar": ["intellij.prettierJS"]},
-    main_module = "intellij.prettierJS",
-    mode_refused_content_modules = {"frontend": ["intellij.prettierJS.eslint"]},
-    module_labels = {"intellij.prettierJS": "//contrib/prettierJS"},
-)
-### auto-generated section `dev intellij.prettierJS` end
 
 # used from com.intellij.prettierjs.PrettierUtil class
 pkg_files(

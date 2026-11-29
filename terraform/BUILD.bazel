@@ -1,26 +1,8 @@
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
-load("@community//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin_module.bzl", "ij_plugin_module")
 load("@rules_jvm//:jvm.bzl", "jvm_library", "resourcegroup")
-
-### auto-generated section `dev intellij.terraform` start
-dist_plugin(
-    content_modules = {
-        "intellij.terraform.watchers": "//contrib/terraform/watchers",
-        "intellij.terraform.copyright": "//contrib/terraform/copyright",
-        "intellij.terraform.template": "//contrib/terraform/terraform-template:template",
-    },
-    descriptor = "res/META-INF/plugin.xml",
-    jars = {
-        "lib/terraform.jar": ["intellij.terraform"],
-        "lib/terraform-metadata.jar": ["@ultimate_lib//:terraform-terraform-metadata"],
-    },
-    main_module = "intellij.terraform",
-    module_labels = {"intellij.terraform": "//contrib/terraform"},
-)
-### auto-generated section `dev intellij.terraform` end
 
 ### auto-generated section `build intellij.terraform` start
 ij_plugin_module(

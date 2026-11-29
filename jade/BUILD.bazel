@@ -1,27 +1,7 @@
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
-load("@community//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@rules_jvm//:jvm.bzl", "jvm_library", "resourcegroup")
-
-### auto-generated section `dev intellij.jade` start
-dist_plugin(
-    content_modules = {
-        "intellij.jade.css": "//contrib/jade/css",
-        "intellij.jade.watcher": "//contrib/jade/watcher",
-    },
-    descriptor = "resources/META-INF/plugin.xml",
-    jars = {"lib/jade.jar": ["intellij.jade"]},
-    main_module = "intellij.jade",
-    mode_refused_content_modules = {
-        "frontend": [
-            "intellij.jade.css",
-            "intellij.jade.watcher",
-        ],
-    },
-    module_labels = {"intellij.jade": "//contrib/jade"},
-)
-### auto-generated section `dev intellij.jade` end
 
 ### auto-generated section `build intellij.jade` start
 resourcegroup(

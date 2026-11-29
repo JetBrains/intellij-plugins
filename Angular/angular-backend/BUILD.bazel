@@ -1,22 +1,6 @@
 load("@community//build:jps_module.bzl", "jps_module")
-load("@community//platform/build-scripts/bazel-rules:content_module_jar.bzl", "content_module_jar")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
-
-### auto-generated section `dev intellij.angular.backend` start
-content_module_jar(module = ":angular-backend")
-
-filegroup(
-    name = "dist_resources",
-    srcs = glob(
-        [
-            "gen-resources/angular-service/**",
-            "gen-resources/ngCli/**",
-        ],
-    ),
-    visibility = ["//visibility:public"],
-)
-### auto-generated section `dev intellij.angular.backend` end
 
 # used from org.angular2.cli.SchematicsLoader class
 pkg_files(
