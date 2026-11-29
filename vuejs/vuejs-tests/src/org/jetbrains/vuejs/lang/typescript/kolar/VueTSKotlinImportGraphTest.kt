@@ -59,6 +59,17 @@ class VueTSKotlinImportGraphTest {
 
   @Test
   fun resolvesTheImportsOfAVueFile(): Unit = timeoutRunBlocking(2.minutes) {
+    assertImportsOfAVueFile()
+  }
+
+  /** The graph of a config of the 5.x engine reads a Vue file from its Kolar service script too, as the 5.x programs do. */
+  @Test
+  @RegistryKey("typescript.tskotlin.engine", "tskotlin5")
+  fun resolvesTheImportsOfAVueFileWithTheFiveXEngine(): Unit = timeoutRunBlocking(2.minutes) {
+    assertImportsOfAVueFile()
+  }
+
+  private suspend fun assertImportsOfAVueFile() {
     val files = configure(
       "package.json" to """{"name":"app","dependencies":{"vue":"^3.5.0"}}""",
       "tsconfig.json" to """
