@@ -18,6 +18,7 @@ import com.intellij.testFramework.UsefulTestCase.assertOneElement
 import com.intellij.testFramework.UsefulTestCase.assertSameElements
 import com.intellij.testFramework.UsefulTestCase.assertTrue
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import org.jetbrains.idea.perforce.application.PerforceRepositoryLocation
 import org.jetbrains.idea.perforce.application.PerforceVcs
 import org.jetbrains.idea.perforce.perforce.connections.AbstractP4Connection
@@ -92,6 +93,36 @@ abstract class PerforceIgnoredTest : PerforceTestCase() {
     discardUnversionedCache()
     changeListManager.waitUntilRefreshed()
     assertSameElements(changeListManager.unversionedFiles, a, b, p4ignore, p4config)
+  }
+
+  @Test
+  fun `refresh skips provider checks for known Perforce ignores`() {
+    assertEquals(0, countIgnoreChecksForKnownPerforceIgnores())
+  }
+
+  @Test
+  fun `refresh checks known Perforce ignores when the shortcut is disabled`() {
+    Registry.get("p4.skip.known.ignored.local.files").setValue(false, myTestRootDisposable)
+    assertTrue(countIgnoreChecksForKnownPerforceIgnores() > 0)
+  }
+
+  private fun countIgnoreChecksForKnownPerforceIgnores(): Int {
+    noConfirmations()
+    ignoreFiles(System.lineSeparator() + "*.obj")
+    val ignored = createFileInCommand("Output.obj", "")
+    val unversioned = createFileInCommand("New.cpp", "")
+    refreshChanges()
+    assertEquals(FileStatus.IGNORED, FileStatusManager.getInstance(myProject).getStatus(ignored))
+
+    val checks = AtomicInteger()
+    registerProvider {
+      if (it.name == ignored.name) checks.incrementAndGet()
+      false
+    }
+    plainRefresh()
+    assertTrue(unversioned in changeListManager.unversionedFiles)
+    assertTrue(changeListManager.modifiedWithoutEditing.isEmpty())
+    return checks.get()
   }
 
   @Test
