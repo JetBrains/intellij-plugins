@@ -20,12 +20,13 @@ class GoCoverOutSingleDiscoveryTest(case: Case) : QodanaCoverageDiscoveryTest("G
 
   override fun setUpProject() {
     super.setUpProject()
+    val basePath = project.basePath!!
     GoSdkService.getInstance(project).setSdk(object : GoSdk {
       override fun getIcon(): Icon? = null
       override fun getVersion(): String? = null
-      override fun getHomeUrl(): String = project.basePath!!
+      override fun getHomeUrl(): String = basePath
       override fun getSrcDir(): VirtualFile? =
-        VirtualFileManager.getInstance().refreshAndFindFileByNioPath(Path.of(project.basePath!!).parent.parent)
+        VirtualFileManager.getInstance().refreshAndFindFileByNioPath(Path.of(basePath).parent.parent)
       override fun getExecutable(): VirtualFile? = null
       override fun isValid(): Boolean = false
       override fun getMajorVersion(): GoSdkVersion = GoSdkVersion.GO_1_1
