@@ -81,7 +81,7 @@ public class PerforceChangeProvider implements ChangeProvider {
     mySynchronizer = PerforceNumberNameSynchronizer.getInstance(myProject);
     myUnversionedTracker = new PerforceUnversionedTracker(myProject);
     myDirtyFilesHandler = new PerforceDirtyFilesHandler(myProject, myUnversionedTracker);
-    myReadOnlyFileStateManager = new PerforceReadOnlyFileStateManager(myProject, myDirtyFilesHandler);
+    myReadOnlyFileStateManager = new PerforceReadOnlyFileStateManager(myProject, myDirtyFilesHandler, myUnversionedTracker);
     myShelf = PerforceManager.getInstance(myProject).getShelf();
   }
 
@@ -310,20 +310,15 @@ public class PerforceChangeProvider implements ChangeProvider {
       // Scoped path: dirty scope contains directories — scan the cached writable-file set but
       // pre-filter by dirtyScope.belongsTo() before the expensive isIgnoredFile() call.
       Set<VirtualFile> writableFiles = new HashSet<>();
-      for (VirtualFile root : dirtyScope.getAffectedContentRoots()) {
-        readOnlyFileStateManager.addWritableFiles(root, writableFiles, withIgnored, dirtyScope);
-      }
+      readOnlyFileStateManager.addWritableFiles(dirtyScope.getAffectedContentRoots(), writableFiles, withIgnored, dirtyScope);
       logRefreshDebug("scoped path: %d writable files from dirty scope".formatted(writableFiles.size()));
       return writableFiles;
     }
 
     // Full-scan path: everything is dirty (startup, focus-regain, manual full refresh).
     Stopwatch sw = Stopwatch.createStarted();
-    Collection<VirtualFile> dirtyRoots = dirtyScope.getAffectedContentRoots();
     Set<VirtualFile> writableFiles = new HashSet<>();
-    for (VirtualFile root : dirtyRoots) {
-      readOnlyFileStateManager.addWritableFiles(root, writableFiles, withIgnored);
-    }
+    readOnlyFileStateManager.addWritableFiles(dirtyScope.getAffectedContentRoots(), writableFiles, withIgnored, null);
 
     sw.stop();
     logRefreshDebug("collected %d writable files in %d seconds".formatted(writableFiles.size(), sw.elapsed().toSeconds()));

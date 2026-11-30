@@ -9,6 +9,7 @@ import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Disposer
+import com.intellij.openapi.util.registry.Registry
 import com.intellij.openapi.vcs.FilePath
 import com.intellij.openapi.vcs.FileStatus
 import com.intellij.openapi.vcs.ProjectLevelVcsManager
@@ -32,7 +33,11 @@ import com.intellij.openapi.wm.IdeFrame
 import com.intellij.vcsUtil.VcsUtil
 import kotlin.concurrent.Volatile
 
-class PerforceReadOnlyFileStateManager(private val myProject: Project, private val myDirtyFilesHandler: PerforceDirtyFilesHandler) {
+class PerforceReadOnlyFileStateManager(
+  private val myProject: Project,
+  private val myDirtyFilesHandler: PerforceDirtyFilesHandler,
+  private val myUnversionedTracker: PerforceUnversionedTracker,
+) {
   private val myVcsManager = ProjectLevelVcsManager.getInstance(myProject)
   private val myLock = Any()
   private val myFrameStateListener = object : ApplicationActivationListener {
@@ -59,30 +64,28 @@ class PerforceReadOnlyFileStateManager(private val myProject: Project, private v
     myHasLostFocus = true
   }
 
-  fun addWritableFiles(root: VirtualFile, filesCollection: MutableCollection<VirtualFile>, withIgnored: Boolean) {
-    filesCollection.addWritableFilesFromRoot(root, withIgnored, scopeFilter = null)
-  }
-
   fun addWritableFiles(
-    root: VirtualFile,
+    roots: Collection<VirtualFile>,
     filesCollection: MutableCollection<VirtualFile>,
-    withIgnored: Boolean,
-    scopeFilter: VcsDirtyScope,
-  ) {
-    filesCollection.addWritableFilesFromRoot(root, withIgnored, scopeFilter)
-  }
-
-  private fun MutableCollection<VirtualFile>.addWritableFilesFromRoot(
-    root: VirtualFile,
     withIgnored: Boolean,
     scopeFilter: VcsDirtyScope?,
   ) {
-    val writableFilesUnderRoot = getWritableFilesUnderRoot(root)
     val changeListManager = ChangeListManager.getInstance(myProject)
-
-    for (file in writableFilesUnderRoot) {
-      if (shouldIncludeFile(file, withIgnored, scopeFilter, changeListManager)) {
-        add(file)
+    val ignoredPaths = if (!withIgnored && Registry.`is`("p4.skip.known.ignored.local.files")) {
+      myUnversionedTracker.ignoredFiles.toHashSet()
+    }
+    else {
+      emptySet()
+    }
+    for (root in roots) {
+      for (file in getWritableFilesUnderRoot(root)) {
+        ProgressManager.checkCanceled()
+        val path = if (scopeFilter != null || ignoredPaths.isNotEmpty()) VcsUtil.getFilePath(file) else null
+        if (path != null && scopeFilter?.belongsTo(path) == false) continue
+        if (path != null && path in ignoredPaths && path.isUnderPerforceVcs()) continue
+        if (withIgnored || !changeListManager.isIgnoredFile(file)) {
+          filesCollection.add(file)
+        }
       }
     }
   }
@@ -94,16 +97,6 @@ class PerforceReadOnlyFileStateManager(private val myProject: Project, private v
     }
 
     return initializeWritableFiles(root)
-  }
-
-  private fun shouldIncludeFile(
-    file: VirtualFile,
-    withIgnored: Boolean,
-    scopeFilter: VcsDirtyScope?,
-    changeListManager: ChangeListManager,
-  ): Boolean {
-    if (scopeFilter?.belongsTo(VcsUtil.getFilePath(file)) == false) return false
-    return withIgnored || !changeListManager.isIgnoredFile(file)
   }
 
   private fun initializeWritableFiles(root: VirtualFile): Set<VirtualFile> {

@@ -172,6 +172,8 @@
 
     <registryKey key="p4.ignore.all.potentially.ignored" defaultValue="true"
                  description="Consider all excluded files as ignored and do not check them via native ignores"/>
+    <registryKey key="p4.skip.known.ignored.local.files" defaultValue="true"
+                 description="Skip local files that Perforce has already classified as ignored during a refresh"/>
 
     <registryKey key="p4.use.p4.sync.for.incoming.files" defaultValue="false"
                  description="Use p4 sync to get a list of incoming files during the refresh"/>

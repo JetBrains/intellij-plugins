@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 abstract class PerforceIgnoredTest : PerforceTestCase() {
 
@@ -84,6 +85,36 @@ abstract class PerforceIgnoredTest : PerforceTestCase() {
     discardUnversionedCache()
     changeListManager.waitUntilRefreshed()
     assertThat(changeListManager.unversionedFiles).containsExactlyInAnyOrder(a, b, p4ignore, p4config)
+  }
+
+  @Test
+  fun `refresh skips provider checks for known Perforce ignores`() {
+    assertEquals(0, countIgnoreChecksForKnownPerforceIgnores())
+  }
+
+  @Test
+  fun `refresh checks known Perforce ignores when the shortcut is disabled`() {
+    Registry.get("p4.skip.known.ignored.local.files").setValue(false, myTestRootDisposable)
+    assertTrue(countIgnoreChecksForKnownPerforceIgnores() > 0)
+  }
+
+  private fun countIgnoreChecksForKnownPerforceIgnores(): Int {
+    noConfirmations()
+    ignoreFiles(System.lineSeparator() + "*.obj")
+    val ignored = createFileInCommand("Output.obj", "")
+    val unversioned = createFileInCommand("New.cpp", "")
+    refreshChanges()
+    assertEquals(FileStatus.IGNORED, FileStatusManager.getInstance(myProject).getStatus(ignored))
+
+    val checks = AtomicInteger()
+    registerProvider {
+      if (it.name == ignored.name) checks.incrementAndGet()
+      false
+    }
+    plainRefresh()
+    assertThat(changeListManager.unversionedFiles).contains(unversioned)
+    assertThat(changeListManager.modifiedWithoutEditing).isEmpty()
+    return checks.get()
   }
 
   @Test
