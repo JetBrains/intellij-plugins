@@ -7,7 +7,7 @@ internal class KotlinInspectionKtsDefaultImportsProvider : InspectionKtsDefaultI
   override fun imports(): List<String> {
     val thisPackage = "org.jetbrains.qodana.inspectionKts.kotlin"
     return listOf(
-      "org.jetbrains.kotlin.analysis.api.analyze",
+      "org.jetbrains.kotlin.analysis.api.session.analyze",
       "$thisPackage.getFQN"
     )
   }

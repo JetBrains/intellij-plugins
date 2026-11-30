@@ -29,6 +29,9 @@ private fun templateKotlinInspectionKts(filename: String): String {
 
   @Language("kotlin")
   val imports = """
+    import org.jetbrains.kotlin.analysis.api.expressions.returnType
+    import org.jetbrains.kotlin.analysis.api.symbols.classSymbol
+    import org.jetbrains.kotlin.analysis.api.types.expandedSymbol
     import org.jetbrains.kotlin.psi.KtClass
     import org.jetbrains.kotlin.psi.KtNamedFunction
     import org.jetbrains.kotlin.psi.KtProperty
