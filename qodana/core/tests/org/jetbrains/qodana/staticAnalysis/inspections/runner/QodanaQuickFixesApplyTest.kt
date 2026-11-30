@@ -1,6 +1,8 @@
 package org.jetbrains.qodana.staticAnalysis.inspections.runner
 
 import com.intellij.analysis.AnalysisScope
+import com.intellij.codeInsight.actions.onSave.FormatOnSaveOptions
+import com.intellij.codeInsight.actions.onSave.OptimizeImportsOnSaveOptions
 import com.intellij.codeInspection.GlobalInspectionContext
 import com.intellij.codeInspection.GlobalInspectionTool
 import com.intellij.codeInspection.GlobalSimpleInspectionTool
@@ -11,7 +13,14 @@ import com.intellij.codeInspection.ProblemDescriptor
 import com.intellij.codeInspection.ProblemHighlightType
 import com.intellij.codeInspection.ProblemsHolder
 import com.intellij.codeInspection.QuickFix
+import com.intellij.formatting.service.AsyncDocumentFormattingService
+import com.intellij.formatting.service.AsyncFormattingRequest
+import com.intellij.formatting.service.FormattingService
+import com.intellij.ide.actionsOnSave.impl.ActionsOnSaveFileDocumentManagerListener
+import com.intellij.ide.actionsOnSave.impl.ActionsOnSaveManager
+import com.intellij.ide.highlighter.JavaFileType
 import com.intellij.lang.annotation.ProblemGroup
+import com.intellij.lang.java.JavaLanguage
 import com.intellij.modcommand.ActionContext
 import com.intellij.modcommand.ModCommand
 import com.intellij.modcommand.ModCommandAction
@@ -20,23 +29,45 @@ import com.intellij.modcommand.ModPsiUpdater
 import com.intellij.modcommand.ModUpdateFileText
 import com.intellij.modcommand.Presentation
 import com.intellij.modcommand.PsiUpdateModCommandQuickFix
+import com.intellij.openapi.application.EDT
+import com.intellij.openapi.application.invokeAndWaitIfNeeded
+import com.intellij.openapi.application.writeIntentReadAction
+import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.openapi.command.writeCommandAction
+import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.colors.TextAttributesKey
+import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.TextRange
+import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.psi.PsiBinaryFile
+import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiManager
+import com.intellij.psi.PsiMethod
+import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.testFramework.ExtensionTestUtil
+import com.intellij.testFramework.LoggedErrorProcessor
 import com.intellij.testFramework.TestDataPath
 import com.intellij.util.concurrency.ThreadingAssertions
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.jetbrains.qodana.staticAnalysis.inspections.config.FixesStrategy
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaProfileConfig
 import org.jetbrains.qodana.staticAnalysis.inspections.incorrectFormatting.IncorrectFormattingResultHandlerProviderQodana.Companion.QODANA_ENABLE_NEW_INCORRECT_FORMATTING_OUTPUT_PROPERTY
+import org.jetbrains.qodana.staticAnalysis.sarif.ACTION_ON_SAVE_EP
 import org.jetbrains.qodana.staticAnalysis.sarif.ALLOW_NON_BATCH_FIXES
 import org.jetbrains.qodana.staticAnalysis.testFramework.logRecordsFrom
 import org.jetbrains.qodana.staticAnalysis.testFramework.reinstantiateInspectionRelatedServices
 import org.junit.Test
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.absolutePathString
+import kotlin.io.path.readText
+import kotlin.time.Duration.Companion.seconds
 
 @TestDataPath("\$CONTENT_ROOT/testData/QodanaQuickFixesApplyTest")
 class QodanaQuickFixesApplyTest: QodanaQuickFixesCommonTests(FixesStrategy.APPLY) {
@@ -142,10 +173,313 @@ class QodanaQuickFixesApplyTest: QodanaQuickFixesCommonTests(FixesStrategy.APPLY
     }
   }
 
+  @Test
+  fun testOptimizeImportsRunsAfterSynchronousFormatter() {
+    val formatter = installSameTextFormatter()
+    withFormatAndOptimizeImportsOnSave {
+      runTestWithGlobalSimpleTool(DeleteMethodGlobalSimpleInspectionTool())
+    }
+    assertEquals(1, formatter.calls)
+  }
+
+  /**
+   * Shows the platform bug that the Qodana save of the fixes avoids:
+   * [FileDocumentManager.saveAllDocuments] with a synchronous formatter skips "Optimize imports".
+   * When this test fails, the platform is fixed, and Qodana can save with [FileDocumentManager.saveAllDocuments] again.
+   */
+  @Test
+  fun testPlatformSaveKeepsUnusedImportAfterSynchronousFormatter() {
+    val formatter = installSameTextFormatter()
+    val savedText = withFormatAndOptimizeImportsOnSave {
+      deleteMethodAndSaveAllDocuments(formatSynchronously = true)
+    }
+    assertEquals(1, formatter.calls)
+    assertTrue(savedText.contains(UNUSED_IMPORT))
+  }
+
+  /** The control of [testPlatformSaveKeepsUnusedImportAfterSynchronousFormatter]: without the synchronous flag, the import goes away. */
+  @Test
+  fun testPlatformSaveRemovesUnusedImportAfterAsynchronousFormatter() {
+    val formatter = installSameTextFormatter()
+    val savedText = withFormatAndOptimizeImportsOnSave {
+      deleteMethodAndSaveAllDocuments(formatSynchronously = false)
+    }
+    assertEquals(1, formatter.calls)
+    assertFalse(savedText.contains(UNUSED_IMPORT))
+  }
+
+  @Test
+  fun testActionOnSaveReadsFixedFileFromDisk() {
+    val actionOnSave = DiskReadingActionOnSave()
+    ExtensionTestUtil.maskExtensions(ACTION_ON_SAVE_EP, listOf(actionOnSave) + ACTION_ON_SAVE_EP.extensionList, testRootDisposable)
+    runTest("qodana.recommended")
+    assertEquals(listOf(getTestDataPath("afterFixes/B.java").readText()), actionOnSave.diskTexts)
+  }
+
+  @Test
+  fun testFailedActionOnSaveStopsChainOfDocument() {
+    val failingAction = FailingActionOnSave()
+    val nextAction = RecordingActionOnSave()
+    ExtensionTestUtil.maskExtensions(ACTION_ON_SAVE_EP, listOf(failingAction, nextAction) + ACTION_ON_SAVE_EP.extensionList, testRootDisposable)
+    val error = LoggedErrorProcessor.executeAndReturnLoggedError {
+      runTest("qodana.recommended")
+    }
+    assertEquals(FailingActionOnSave.MESSAGE, error.message)
+    assertEquals(1, failingAction.calls)
+    assertEquals(0, nextAction.calls)
+    assertFalse(fixedFileOnDisk().contains(FailingActionOnSave.PARTIAL_CHANGE))
+  }
+
+  @Test
+  fun testActionOnSaveErrorStopsChainOfDocument() {
+    val failingAction = FailingActionOnSave { NoClassDefFoundError(FailingActionOnSave.MESSAGE) }
+    val nextAction = RecordingActionOnSave()
+    ExtensionTestUtil.maskExtensions(ACTION_ON_SAVE_EP, listOf(failingAction, nextAction) + ACTION_ON_SAVE_EP.extensionList, testRootDisposable)
+    val error = LoggedErrorProcessor.executeAndReturnLoggedError {
+      runTest("qodana.recommended")
+    }
+    assertInstanceOf(error, NoClassDefFoundError::class.java)
+    assertEquals(1, failingAction.calls)
+    assertEquals(0, nextAction.calls)
+    assertFalse(fixedFileOnDisk().contains(FailingActionOnSave.PARTIAL_CHANGE))
+  }
+
+  @Test
+  fun testFailedProcessDocumentsKeepsOtherActionsOnSave() {
+    val failingAction = FailingProcessDocumentsActionOnSave()
+    val nextAction = RecordingActionOnSave()
+    ExtensionTestUtil.maskExtensions(ACTION_ON_SAVE_EP, listOf(failingAction, nextAction) + ACTION_ON_SAVE_EP.extensionList, testRootDisposable)
+    val error = LoggedErrorProcessor.executeAndReturnLoggedError {
+      runTest("qodana.recommended")
+    }
+    assertEquals(FailingActionOnSave.MESSAGE, error.message)
+    assertEquals(1, nextAction.calls)
+  }
+
+  @Test
+  fun testCanceledActionOnSaveStopsOnlyItsChain() {
+    val canceledAction = CanceledActionOnSave()
+    val nextAction = RecordingActionOnSave()
+    ExtensionTestUtil.maskExtensions(ACTION_ON_SAVE_EP, listOf(canceledAction, nextAction) + ACTION_ON_SAVE_EP.extensionList, testRootDisposable)
+    runTest("qodana.recommended")
+    assertEquals(1, canceledAction.calls)
+    assertEquals(0, nextAction.calls)
+  }
+
+  @Test
+  fun testSaveWaitsForActionsOnSaveStartedByOtherCode() {
+    val actionOnSave = SaveAllDocumentsActionOnSave()
+    ExtensionTestUtil.maskExtensions(ACTION_ON_SAVE_EP, listOf(actionOnSave) + ACTION_ON_SAVE_EP.extensionList, testRootDisposable)
+    runTest("qodana.recommended")
+    assertEquals(2, actionOnSave.calls.get())
+    assertTrue(actionOnSave.managerActionFinished)
+  }
+
+  private fun installSameTextFormatter(): SameTextFormatter {
+    val formatter = SameTextFormatter()
+    ExtensionTestUtil.maskExtensions(FormattingService.EP_NAME, listOf(formatter) + FormattingService.EP_NAME.extensionList, testRootDisposable)
+    return formatter
+  }
+
+  private fun <T> withFormatAndOptimizeImportsOnSave(action: () -> T): T {
+    val formatOnSaveOptions = FormatOnSaveOptions.getInstance(project)
+    val optimizeImportsOnSaveOptions = OptimizeImportsOnSaveOptions.getInstance(project)
+    assertTrue(formatOnSaveOptions.isFileTypeSelected(JavaFileType.INSTANCE))
+    assertTrue(optimizeImportsOnSaveOptions.isFileTypeSelected(JavaFileType.INSTANCE))
+    val wasFormatOnSaveEnabled = formatOnSaveOptions.isRunOnSaveEnabled
+    val wasOptimizeImportsOnSaveEnabled = optimizeImportsOnSaveOptions.isRunOnSaveEnabled
+    formatOnSaveOptions.isRunOnSaveEnabled = true
+    optimizeImportsOnSaveOptions.isRunOnSaveEnabled = true
+    try {
+      return action()
+    }
+    finally {
+      formatOnSaveOptions.isRunOnSaveEnabled = wasFormatOnSaveEnabled
+      optimizeImportsOnSaveOptions.isRunOnSaveEnabled = wasOptimizeImportsOnSaveEnabled
+    }
+  }
+
+  /**
+   * Deletes `unusedMethod` from `test-module/Main.java` as the Qodana fix does,
+   * saves through [FileDocumentManager.saveAllDocuments], and waits for the actions on save.
+   *
+   * @return the text of the file on the disk
+   */
+  @Suppress("RAW_RUN_BLOCKING")
+  private fun deleteMethodAndSaveAllDocuments(formatSynchronously: Boolean): String {
+    val path = qodanaConfig.projectPath.resolve("test-module/Main.java")
+    val document = invokeAndWaitIfNeeded {
+      val file = VfsUtil.findFile(path, true)!!
+      val psiFile = PsiManager.getInstance(project).findFile(file)!!
+      WriteCommandAction.runWriteCommandAction(project) {
+        PsiTreeUtil.findChildrenOfType(psiFile, PsiMethod::class.java).single { it.name == "unusedMethod" }.delete()
+      }
+      FileDocumentManager.getInstance().getDocument(file)!!
+    }
+    try {
+      invokeAndWaitIfNeeded {
+        if (formatSynchronously) {
+          document.putUserData(AsyncDocumentFormattingService.FORMAT_DOCUMENT_SYNCHRONOUSLY, true)
+        }
+        PsiDocumentManager.getInstance(project).commitAllDocuments()
+        FileDocumentManager.getInstance().saveAllDocuments()
+      }
+      runBlocking {
+        ActionsOnSaveManager.getInstance(project).awaitPendingActions()
+      }
+    }
+    finally {
+      document.putUserData(AsyncDocumentFormattingService.FORMAT_DOCUMENT_SYNCHRONOUSLY, null)
+    }
+    return path.readText()
+  }
+
+  private fun fixedFileOnDisk(): String = qodanaConfig.projectPath.resolve("test-module/B.java").readText()
+
   private fun withNewIncorrectFormattingOutput(action: () -> Unit) {
     System.setProperty(QODANA_ENABLE_NEW_INCORRECT_FORMATTING_OUTPUT_PROPERTY, "true")
     action()
     System.clearProperty(QODANA_ENABLE_NEW_INCORRECT_FORMATTING_OUTPUT_PROPERTY)
+  }
+}
+
+private const val UNUSED_IMPORT = "import java.util.ArrayList;"
+
+/** Formats a Java file to the same text, as gofmt does with a formatted file. */
+private class SameTextFormatter : AsyncDocumentFormattingService() {
+  @Volatile
+  var calls = 0
+
+  override fun getFeatures(): Set<FormattingService.Feature> = emptySet()
+  override fun canFormat(file: PsiFile): Boolean = file.language == JavaLanguage.INSTANCE
+  override fun getNotificationGroupId(): String = "Test formatting"
+  override fun getName(): String = "Same-text formatter"
+
+  override fun createFormattingTask(request: AsyncFormattingRequest): FormattingTask {
+    val text = request.documentText
+    return object : FormattingTask {
+      override fun cancel(): Boolean = true
+      override fun isRunUnderProgress(): Boolean = true
+      override fun run() {
+        calls++
+        request.onTextReady(text)
+      }
+    }
+  }
+}
+
+/** Deletes the method `unusedMethod`, which is the only user of an import. */
+private class DeleteMethodGlobalSimpleInspectionTool : TestGlobalSimpleInspectionTool() {
+  override fun createFixes(): Array<LocalQuickFix> = arrayOf(DeleteMethodQuickFix())
+}
+
+private class DeleteMethodQuickFix : PsiUpdateModCommandQuickFix() {
+  override fun getFamilyName() = "Delete method"
+
+  override fun applyFix(project: Project, element: PsiElement, updater: ModPsiUpdater) {
+    val method = PsiTreeUtil.findChildrenOfType(element.containingFile, PsiMethod::class.java).single { it.name == "unusedMethod" }
+    method.delete()
+  }
+}
+
+/** Records the text of every processed file on the disk, as an action that uploads or compiles the saved files does. */
+private class DiskReadingActionOnSave : ActionsOnSaveFileDocumentManagerListener.ActionOnSave() {
+  val diskTexts: MutableList<String> = ArrayList()
+
+  override fun isEnabledForProject(project: Project): Boolean = true
+
+  override fun processDocuments(project: Project, documents: Array<Document>) {
+    for (document in documents) {
+      val file = FileDocumentManager.getInstance().getFile(document) ?: continue
+      diskTexts.add(file.toNioPath().readText())
+    }
+  }
+}
+
+/** Changes the document and fails, as an action on save that fails half-way does. */
+private class FailingActionOnSave(
+  private val createFailure: () -> Throwable = { IllegalStateException(MESSAGE) },
+) : ActionsOnSaveFileDocumentManagerListener.DocumentUpdatingActionOnSave() {
+  var calls = 0
+
+  override val presentableName: String = "Failing action"
+  override fun isEnabledForProject(project: Project): Boolean = true
+
+  override suspend fun updateDocument(project: Project, document: Document) {
+    calls++
+    writeCommandAction(project, presentableName) { document.insertString(0, PARTIAL_CHANGE) }
+    throw createFailure()
+  }
+
+  companion object {
+    const val MESSAGE = "Action on save failed"
+    const val PARTIAL_CHANGE = "// partial\n"
+  }
+}
+
+/** Fails in [processDocuments], as an action on save with a broken configuration does. */
+private class FailingProcessDocumentsActionOnSave : ActionsOnSaveFileDocumentManagerListener.ActionOnSave() {
+  override fun isEnabledForProject(project: Project): Boolean = true
+
+  override fun processDocuments(project: Project, documents: Array<Document>) {
+    throw IllegalStateException(FailingActionOnSave.MESSAGE)
+  }
+}
+
+/** Throws a cancellation exception of its own, as an action on save with an internal timeout does. */
+private class CanceledActionOnSave : ActionsOnSaveFileDocumentManagerListener.DocumentUpdatingActionOnSave() {
+  var calls = 0
+
+  override val presentableName: String = "Canceled action"
+  override fun isEnabledForProject(project: Project): Boolean = true
+
+  override suspend fun updateDocument(project: Project, document: Document) {
+    calls++
+    throw CancellationException("Timed out")
+  }
+}
+
+/**
+ * Changes the document and calls [FileDocumentManager.saveAllDocuments] on its first call, as a Go module reload does.
+ * Then [ActionsOnSaveManager] calls it a second time, and the second call takes [MANAGER_ACTION_DURATION].
+ */
+private class SaveAllDocumentsActionOnSave : ActionsOnSaveFileDocumentManagerListener.DocumentUpdatingActionOnSave() {
+  val calls = AtomicInteger()
+
+  @Volatile
+  var managerActionFinished = false
+
+  override val presentableName: String = "Save-all action"
+  override fun isEnabledForProject(project: Project): Boolean = true
+
+  override suspend fun updateDocument(project: Project, document: Document) {
+    if (calls.incrementAndGet() == 1) {
+      writeCommandAction(project, presentableName) { document.insertString(0, CHANGE) }
+      withContext(Dispatchers.EDT) {
+        writeIntentReadAction { FileDocumentManager.getInstance().saveAllDocuments() }
+      }
+    }
+    else {
+      delay(MANAGER_ACTION_DURATION)
+      managerActionFinished = true
+    }
+  }
+
+  companion object {
+    const val CHANGE = "// changed by other code\n"
+    val MANAGER_ACTION_DURATION = 3.seconds
+  }
+}
+
+/** Counts its calls. */
+private class RecordingActionOnSave : ActionsOnSaveFileDocumentManagerListener.DocumentUpdatingActionOnSave() {
+  var calls = 0
+
+  override val presentableName: String = "Recording action"
+  override fun isEnabledForProject(project: Project): Boolean = true
+
+  override suspend fun updateDocument(project: Project, document: Document) {
+    calls++
   }
 }
 
