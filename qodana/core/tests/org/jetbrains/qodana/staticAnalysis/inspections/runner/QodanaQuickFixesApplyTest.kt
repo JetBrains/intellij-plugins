@@ -183,9 +183,9 @@ class QodanaQuickFixesApplyTest: QodanaQuickFixesCommonTests(FixesStrategy.APPLY
   }
 
   /**
-   * Shows the platform bug that the Qodana save of the fixes avoids:
+   * Shows the platform bug IJPL-263501 that the Qodana save of the fixes avoids:
    * [FileDocumentManager.saveAllDocuments] with a synchronous formatter skips "Optimize imports".
-   * When this test fails, the platform is fixed, and Qodana can save with [FileDocumentManager.saveAllDocuments] again.
+   * When this test fails, IJPL-263501 is fixed, and Qodana can save with [FileDocumentManager.saveAllDocuments] again.
    */
   @Test
   fun testPlatformSaveKeepsUnusedImportAfterSynchronousFormatter() {
