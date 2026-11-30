@@ -132,6 +132,9 @@
     <extensionPoint qualifiedName="Perforce.P4ConnectionParametersProvider"
                     interface="org.jetbrains.idea.perforce.perforce.connections.P4ConnectionParametersProvider"
                     dynamic="true"/>
+    <extensionPoint qualifiedName="Perforce.ignoredDirectoryProvider"
+                    interface="org.jetbrains.idea.perforce.application.PerforceIgnoredDirectoryProvider"
+                    dynamic="true"/>
   </extensionPoints>
 
   <extensions defaultExtensionNs="Perforce">
@@ -174,6 +177,8 @@
                  description="Consider all excluded files as ignored and do not check them via native ignores"/>
     <registryKey key="p4.skip.known.ignored.local.files" defaultValue="true"
                  description="Skip local files that Perforce has already classified as ignored during a refresh"/>
+    <registryKey key="p4.skip.provider.ignored.directories" defaultValue="true"
+                 description="Skip files in directories ignored by recursive providers when p4.ignore.all.potentially.ignored is enabled"/>
 
     <registryKey key="p4.use.p4.sync.for.incoming.files" defaultValue="false"
                  description="Use p4 sync to get a list of incoming files during the refresh"/>

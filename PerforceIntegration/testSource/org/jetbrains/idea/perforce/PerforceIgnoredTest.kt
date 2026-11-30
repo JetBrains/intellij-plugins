@@ -14,6 +14,7 @@ import com.intellij.openapi.vcs.changes.unversionedFiles
 import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
 import org.assertj.core.api.Assertions.assertThat
+import org.jetbrains.idea.perforce.application.PerforceIgnoredDirectoryProvider
 import org.jetbrains.idea.perforce.application.PerforceRepositoryLocation
 import org.jetbrains.idea.perforce.application.PerforceVcs
 import org.jetbrains.idea.perforce.perforce.connections.AbstractP4Connection
@@ -118,6 +119,51 @@ abstract class PerforceIgnoredTest : PerforceTestCase() {
   }
 
   @Test
+  fun `refresh checks each directory once for recursive providers`() {
+    noConfirmations()
+    val directory = createDirInCommand(myWorkingCopyDir, "Intermediate")
+    repeat(3) { createFileInCommand(directory, "Output$it.obj", "") }
+    val canReuseDirectoryVerdicts = AtomicBoolean(true)
+    val directoryChecks = AtomicInteger()
+    val fileChecks = AtomicInteger()
+    registerProvider(reuseDirectories = canReuseDirectoryVerdicts::get) {
+      if ("Intermediate" !in it.path.split('/')) return@registerProvider false
+      if (it.isDirectory) directoryChecks.incrementAndGet() else fileChecks.incrementAndGet()
+      true
+    }
+    refreshChanges()
+    directoryChecks.set(0)
+    fileChecks.set(0)
+
+    plainRefresh()
+    assertEquals(1, directoryChecks.get())
+    assertEquals(0, fileChecks.get())
+
+    canReuseDirectoryVerdicts.set(false)
+    directoryChecks.set(0)
+    plainRefresh()
+    assertEquals(0, directoryChecks.get())
+    assertTrue(fileChecks.get() > 0)
+
+    canReuseDirectoryVerdicts.set(true)
+    fileChecks.set(0)
+    Registry.get("p4.skip.provider.ignored.directories").setValue(false, myTestRootDisposable)
+    plainRefresh()
+    assertTrue(fileChecks.get() > 0)
+  }
+
+  @Test
+  fun `refresh checks a tracked file when its provider ignores only the directory`() {
+    val dir = createDirInCommand(myWorkingCopyDir, "Intermediate")
+    val tracked = createAndSubmit(dir, "Tracked.cpp")
+    registerProvider { it.isDirectory && it.name == dir.name }
+
+    editExternally(tracked, "hijacked")
+    plainRefresh()
+    assertThat(changeListManager.modifiedWithoutEditing).containsExactly(tracked)
+  }
+
+  @Test
   fun `refresh reports a tracked file made writable while ignored`() {
     val ignoring = AtomicBoolean(true)
     val tracked = createAndSubmit(myWorkingCopyDir, "Tracked.cpp")
@@ -148,13 +194,20 @@ abstract class PerforceIgnoredTest : PerforceTestCase() {
     setStandardConfirmation("Perforce", VcsConfiguration.StandardConfirmation.REMOVE, VcsShowConfirmationOption.Value.DO_NOTHING_SILENTLY)
   }
 
-  private fun registerProvider(isIgnored: (FilePath) -> Boolean) {
+  private fun registerProvider(reuseDirectories: (() -> Boolean)? = null, isIgnored: (FilePath) -> Boolean) {
     val provider = object : IgnoredFileProvider {
       override fun isIgnoredFile(project: Project, filePath: FilePath): Boolean = isIgnored(filePath)
       override fun getIgnoredFiles(project: Project): Set<IgnoredFileDescriptor> = emptySet()
       override fun getIgnoredGroupDescription(): String = "test"
     }
     IgnoredFileProvider.IGNORE_FILE.point.registerExtension(provider, myTestRootDisposable)
+    if (reuseDirectories != null) {
+      val directoryProvider = object : PerforceIgnoredDirectoryProvider {
+        override fun isApplicable(project: Project): Boolean = reuseDirectories()
+        override fun isIgnoredDirectory(project: Project, directory: FilePath): Boolean = isIgnored(directory)
+      }
+      PerforceIgnoredDirectoryProvider.EP_NAME.point.registerExtension(directoryProvider, myTestRootDisposable)
+    }
   }
 
   private fun plainRefresh() {

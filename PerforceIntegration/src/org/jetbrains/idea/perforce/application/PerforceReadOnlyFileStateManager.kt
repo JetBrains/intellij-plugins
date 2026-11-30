@@ -77,15 +77,63 @@ class PerforceReadOnlyFileStateManager(
     else {
       emptySet()
     }
+    val providerIgnoredDirs = if (!withIgnored &&
+                                  Registry.`is`("p4.ignore.all.potentially.ignored") &&
+                                  Registry.`is`("p4.skip.provider.ignored.directories")) {
+      ProviderIgnoredDirectories.create(myProject)
+    }
+    else {
+      null
+    }
     for (root in roots) {
       for (file in getWritableFilesUnderRoot(root)) {
         ProgressManager.checkCanceled()
-        val path = if (scopeFilter != null || ignoredPaths.isNotEmpty()) VcsUtil.getFilePath(file) else null
-        if (path != null && scopeFilter?.belongsTo(path) == false) continue
-        if (path != null && path in ignoredPaths && path.isUnderPerforceVcs()) continue
-        if (withIgnored || !changeListManager.isIgnoredFile(file)) {
+        val scopedPath = if (scopeFilter != null) {
+          val path = VcsUtil.getFilePath(file)
+          if (!scopeFilter.belongsTo(path)) continue
+          path
+        }
+        else {
+          null
+        }
+        if (withIgnored || !file.isInLocalFileSystem) {
+          filesCollection.add(file)
+          continue
+        }
+        if (providerIgnoredDirs?.isIgnored(file.parent) == true) continue
+        val path = scopedPath ?: VcsUtil.getFilePath(file)
+        if (path in ignoredPaths && path.isUnderPerforceVcs()) continue
+        if (!changeListManager.isIgnoredFile(path)) {
           filesCollection.add(file)
         }
+      }
+    }
+  }
+
+  private class ProviderIgnoredDirectories(
+    private val project: Project,
+    private val providers: List<PerforceIgnoredDirectoryProvider>,
+  ) {
+    private val ignored = HashMap<VirtualFile, Boolean>()
+
+    fun isIgnored(directory: VirtualFile?): Boolean {
+      if (directory == null) return false
+      return ignored.getOrPut(directory) {
+        runReadActionBlocking {
+          val path = VcsUtil.getFilePath(directory)
+          !project.isDisposed && providers.any { it.isIgnoredDirectory(project, path) }
+        }
+      }
+    }
+
+    companion object {
+      fun create(project: Project): ProviderIgnoredDirectories? {
+        val providers = PerforceIgnoredDirectoryProvider.EP_NAME.extensionList
+        if (providers.isEmpty()) return null
+        val activeProviders = runReadActionBlocking {
+          if (project.isDisposed) emptyList() else providers.filter { it.isApplicable(project) }
+        }
+        return if (activeProviders.isEmpty()) null else ProviderIgnoredDirectories(project, activeProviders)
       }
     }
   }
