@@ -210,9 +210,11 @@ class PerforceReadOnlyFileStateManager(private val myProject: Project, private v
           is VFilePropertyChangeEvent -> {
             if (VirtualFile.PROP_WRITABLE == event.propertyName) {
               val isWritable = event.newValue as? Boolean ?: continue
-              event.file.getPathUnderP4Root()?.let { path ->
+              val path = VcsUtil.getFilePath(event.file)
+              if (path.isUnderPerforceVcs()) {
                 val root = myVcsManager.getVcsRootFor(path)
-                afterActions.add(WritableChange(path, root, isWritable, event.file))
+                val recheck = !ChangeListManager.getInstance(myProject).isIgnoredFile(path)
+                afterActions.add(WritableChange(path, root, isWritable, event.file, recheck))
               }
             }
           }
@@ -280,9 +282,12 @@ class PerforceReadOnlyFileStateManager(private val myProject: Project, private v
     val root: VirtualFile?,
     val isWritable: Boolean,
     val file: VirtualFile,
+    val recheck: Boolean,
   ) : VfsAction {
     override fun process(manager: PerforceReadOnlyFileStateManager) {
-      manager.myDirtyFilesHandler.reportRecheck(path)
+      if (recheck) {
+        manager.myDirtyFilesHandler.reportRecheck(path)
+      }
       manager.updateWritableFiles(root, isWritable, file)
     }
   }
@@ -308,8 +313,11 @@ class PerforceReadOnlyFileStateManager(private val myProject: Project, private v
       return false
     }
 
-    myVcsManager.getVcsFor(this)?.let { return it.keyInstanceMethod == PerforceVcs.getKey() }
-    return false
+    return isUnderPerforceVcs()
+  }
+
+  private fun FilePath.isUnderPerforceVcs(): Boolean {
+    return !myProject.isDisposed() && myVcsManager.getVcsFor(this)?.keyInstanceMethod == PerforceVcs.getKey()
   }
 
   companion object {

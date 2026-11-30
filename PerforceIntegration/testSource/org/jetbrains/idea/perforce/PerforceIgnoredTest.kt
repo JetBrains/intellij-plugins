@@ -1,21 +1,30 @@
 package org.jetbrains.idea.perforce
 
+import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.registry.Registry
+import com.intellij.openapi.vcs.FilePath
 import com.intellij.openapi.vcs.FileStatus
 import com.intellij.openapi.vcs.FileStatusManager
 import com.intellij.openapi.vcs.VcsConfiguration
 import com.intellij.openapi.vcs.VcsShowConfirmationOption
+import com.intellij.openapi.vcs.changes.IgnoredFileDescriptor
+import com.intellij.openapi.vcs.changes.IgnoredFileProvider
+import com.intellij.openapi.vcs.changes.VcsDirtyScopeManager
 import com.intellij.openapi.vcs.changes.unversionedFiles
+import com.intellij.openapi.vfs.VfsUtilCore
+import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.testFramework.UsefulTestCase.assertNull
 import com.intellij.testFramework.UsefulTestCase.assertOneElement
 import com.intellij.testFramework.UsefulTestCase.assertSameElements
 import com.intellij.testFramework.UsefulTestCase.assertTrue
+import java.util.concurrent.atomic.AtomicBoolean
 import org.jetbrains.idea.perforce.application.PerforceRepositoryLocation
 import org.jetbrains.idea.perforce.application.PerforceVcs
 import org.jetbrains.idea.perforce.perforce.connections.AbstractP4Connection
 import org.jetbrains.idea.perforce.perforce.connections.P4ConfigFields
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
@@ -83,6 +92,51 @@ abstract class PerforceIgnoredTest : PerforceTestCase() {
     discardUnversionedCache()
     changeListManager.waitUntilRefreshed()
     assertSameElements(changeListManager.unversionedFiles, a, b, p4ignore, p4config)
+  }
+
+  @Test
+  fun `refresh reports a tracked file made writable while ignored`() {
+    val ignoring = AtomicBoolean(true)
+    val tracked = createAndSubmit(myWorkingCopyDir, "Tracked.cpp")
+    registerProvider { ignoring.get() && it.name == tracked.name }
+
+    editExternally(tracked, "hijacked")
+    plainRefresh()
+    assertTrue(changeListManager.modifiedWithoutEditing.isEmpty())
+
+    ignoring.set(false)
+    plainRefresh()
+    assertSameElements(changeListManager.modifiedWithoutEditing, tracked)
+  }
+
+  private fun createAndSubmit(dir: VirtualFile, name: String): VirtualFile {
+    noConfirmations()
+    val file = createFileInCommand(dir, name, "content")
+    addFile(VfsUtilCore.getRelativePath(file, myWorkingCopyDir)!!)
+    submitDefaultList("initial")
+    file.refresh(false, false)
+    refreshChanges()
+    assertFalse(file.isWritable)
+    return file
+  }
+
+  private fun noConfirmations() {
+    setStandardConfirmation("Perforce", VcsConfiguration.StandardConfirmation.ADD, VcsShowConfirmationOption.Value.DO_NOTHING_SILENTLY)
+    setStandardConfirmation("Perforce", VcsConfiguration.StandardConfirmation.REMOVE, VcsShowConfirmationOption.Value.DO_NOTHING_SILENTLY)
+  }
+
+  private fun registerProvider(isIgnored: (FilePath) -> Boolean) {
+    val provider = object : IgnoredFileProvider {
+      override fun isIgnoredFile(project: Project, filePath: FilePath): Boolean = isIgnored(filePath)
+      override fun getIgnoredFiles(project: Project): Set<IgnoredFileDescriptor> = emptySet()
+      override fun getIgnoredGroupDescription(): String = "test"
+    }
+    IgnoredFileProvider.IGNORE_FILE.point.registerExtension(provider, myTestRootDisposable)
+  }
+
+  private fun plainRefresh() {
+    VcsDirtyScopeManager.getInstance(myProject).markEverythingDirty()
+    changeListManager.ensureUpToDate()
   }
 
   @Test
