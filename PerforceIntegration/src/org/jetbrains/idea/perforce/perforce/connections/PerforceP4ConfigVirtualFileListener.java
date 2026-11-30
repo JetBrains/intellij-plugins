@@ -4,13 +4,18 @@ import com.intellij.openapi.Disposable;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.Pair;
+import com.intellij.openapi.util.io.FileUtil;
+import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.openapi.vfs.VirtualFileEvent;
 import com.intellij.openapi.vfs.VirtualFileListener;
 import com.intellij.openapi.vfs.VirtualFileMoveEvent;
 import com.intellij.openapi.vfs.VirtualFilePropertyEvent;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.VisibleForTesting;
 import org.jetbrains.idea.perforce.application.PerforceVcs;
+import org.jetbrains.idea.perforce.perforce.PerforceSettings;
 
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
@@ -26,6 +31,8 @@ public class PerforceP4ConfigVirtualFileListener implements VirtualFileListener 
   private final PerforceConnectionManagerI myConnectionManager;
   private final Project myProject;
   private static final Logger LOG = Logger.getInstance(PerforceP4ConfigVirtualFileListener.class);
+  /** What p4 reads when P4IGNORE is not set. */
+  private static final String DEFAULT_IGNORE_FILES = ".p4ignore;p4ignore.txt";
   private final P4EnvHelper myP4EnvHelper;
 
   public PerforceP4ConfigVirtualFileListener(@NotNull PerforceConnectionManagerI connectionManager,
@@ -95,15 +102,20 @@ public class PerforceP4ConfigVirtualFileListener implements VirtualFileListener 
     return false;
   }
 
-  private boolean isIgnoredFileName(@NotNull String fileName) {
-    if (fileName.equals(myP4EnvHelper.getP4Ignore())) {
+  private boolean isIgnoreFile(@NotNull String fileName, @NotNull String filePath) {
+    String p4Ignore = myP4EnvHelper.getP4Ignore();
+    if (matchesIgnoreSetting(p4Ignore != null ? p4Ignore : DEFAULT_IGNORE_FILES, fileName, filePath)) {
+      return true;
+    }
+
+    if (matchesIgnoreSetting(PerforceSettings.getSettings(myProject).getPathToIgnore(), fileName, filePath)) {
       return true;
     }
 
     PerforceMultipleConnections multipleConnections = myConnectionManager.getMultipleConnectionObject();
     if (multipleConnections != null) {
       for (Pair<VirtualFile, P4ConnectionParameters> parameters : multipleConnections.getAllConnectionParameters()) {
-        if (Objects.equals(parameters.second.getIgnoreFileName(), fileName)) {
+        if (matchesIgnoreSetting(parameters.second.getIgnoreFileName(), fileName, filePath)) {
           return true;
         }
       }
@@ -112,13 +124,49 @@ public class PerforceP4ConfigVirtualFileListener implements VirtualFileListener 
     return false;
   }
 
-  private void processFileEvent(final VirtualFileEvent event) {
-    String fileName = event.getFileName();
-    processFileChanged(fileName);
+  /** Matches a changed path against the semicolon-separated entries in P4IGNORE. */
+  @VisibleForTesting
+  static boolean matchesIgnoreSetting(@Nullable String setting, @NotNull String fileName, @NotNull String filePath) {
+    if (setting == null) return false;
+    for (String entry : StringUtil.tokenize(setting, ";")) {
+      String rule = FileUtil.toSystemIndependentName(entry);
+      if (rule.indexOf('/') >= 0) rule = normalizeRulePath(rule);
+      if (rule.isEmpty()) continue;
+      if (FileUtil.isAbsolute(rule)) {
+        if (FileUtil.pathsEqual(rule, filePath)) return true;
+      }
+      else {
+        String relative = rule;
+        while (relative.startsWith("../")) relative = relative.substring(3);
+        if (relative.isEmpty()) continue;
+        if (relative.indexOf('/') < 0) {
+          if (FileUtil.pathsEqual(relative, fileName)) return true;
+        }
+        else if (filePath.length() > relative.length() &&
+                 filePath.charAt(filePath.length() - relative.length() - 1) == '/' &&
+                 FileUtil.pathsEqual(filePath.substring(filePath.length() - relative.length()), relative)) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
-  private void processFileChanged(@NotNull String fileName) {
-    if (isIgnoredFileName(fileName)) {
+  private static @NotNull String normalizeRulePath(@NotNull String rule) {
+    try {
+      return FileUtil.toSystemIndependentName(Paths.get(rule).normalize().toString());
+    }
+    catch (InvalidPathException e) {
+      return rule;
+    }
+  }
+
+  private void processFileEvent(final VirtualFileEvent event) {
+    processFileChanged(event.getFileName(), event.getFile().getPath());
+  }
+
+  private void processFileChanged(@NotNull String fileName, @NotNull String filePath) {
+    if (isIgnoreFile(fileName, filePath)) {
       LOG.debug("p4ignore file changed");
       PerforceVcs.getInstance(myProject).getOnlineChangeProvider().discardCache();
     }
@@ -138,7 +186,7 @@ public class PerforceP4ConfigVirtualFileListener implements VirtualFileListener 
          Path fileNamePath = path.getFileName();
 
          if (fileNamePath != null) {
-           processFileChanged(fileNamePath.toString());
+           processFileChanged(fileNamePath.toString(), FileUtil.toSystemIndependentName(configPath));
          }
          else {
            LOG.warn("Invalid config path: " + configPath);
