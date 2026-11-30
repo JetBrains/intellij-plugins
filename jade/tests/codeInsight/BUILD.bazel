@@ -15,6 +15,10 @@ jvm_library(
         allow_empty = True,
     ),
     module_name = "intellij.jade.tests.codeInsight",
+    resource_strip_prefix = "testResources",
+    resources = glob(
+        ["testResources/**/*"],
+    ),
     visibility = ["//visibility:public"],
     runtime_deps = [
         # do not sort,
@@ -85,7 +89,6 @@ jvm_library(
 ### auto-generated section `iml intellij.jade.tests.codeInsight` start
 jps_module(
     name = "intellij.jade.tests.codeInsight",
-    resources = False,
     target = "codeInsight_test_lib",
 )
 ### auto-generated section `iml intellij.jade.tests.codeInsight` end
