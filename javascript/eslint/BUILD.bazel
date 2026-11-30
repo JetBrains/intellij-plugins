@@ -127,6 +127,8 @@ jvm_library(
         "//plugins/ultimate-plugin",
         "@community//platform/structuralsearch/plugin",
         "@community//json/networknt.wrapper",
+        "//plugins/JavaScriptDebugger:javascript-debugger",
+        "@community//plugins/jcef/plugin",
         "@community//plugins/yaml/plugin",
     ],
     deps = [
