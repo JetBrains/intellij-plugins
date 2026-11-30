@@ -39,14 +39,15 @@ class GoCoverageInspectionTest: QodanaCoverageInspectionTest("GoCoverageInspecti
 
   override fun setUpProject() {
     super.setUpProject()
+    val basePath = project.basePath!!
     GoSdkService.getInstance(project).setSdk(object : GoSdk {
       override fun getIcon(): Icon? = null
 
       override fun getVersion(): String?  = null
 
-      override fun getHomeUrl(): String = project.basePath!!
+      override fun getHomeUrl(): String = basePath
 
-      override fun getSrcDir(): VirtualFile? = VirtualFileManager.getInstance().refreshAndFindFileByNioPath(Path.of(project.basePath!!).parent)
+      override fun getSrcDir(): VirtualFile? = VirtualFileManager.getInstance().refreshAndFindFileByNioPath(Path.of(basePath).parent)
 
       override fun getExecutable(): VirtualFile? = null
 
