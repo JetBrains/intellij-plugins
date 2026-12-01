@@ -10,6 +10,7 @@ import com.intellij.psi.stubs.IStubElementType
 import com.intellij.psi.util.startOffset
 import org.intellij.prisma.lang.presentation.getPresentation
 import org.intellij.prisma.lang.presentation.icon
+import org.intellij.prisma.lang.prismaDialect
 import org.intellij.prisma.lang.psi.PrismaElementFactory
 import org.intellij.prisma.lang.psi.PrismaElementTypes
 import org.intellij.prisma.lang.psi.PrismaNameIdentifierOwner
@@ -25,7 +26,7 @@ abstract class PrismaNamedElementImpl<S : PrismaNamedStub<*>> : StubBasedPsiElem
   override fun getName(): String? = nameIdentifier?.text
 
   override fun setName(name: String): PsiElement {
-    nameIdentifier?.replace(PrismaElementFactory.createIdentifier(project, name))
+    nameIdentifier?.replace(PrismaElementFactory.createIdentifier(project, name, containingFile.prismaDialect))
     return this
   }
 

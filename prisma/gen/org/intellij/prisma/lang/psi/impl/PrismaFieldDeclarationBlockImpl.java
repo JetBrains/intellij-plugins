@@ -38,4 +38,10 @@ public class PrismaFieldDeclarationBlockImpl extends PrismaBlockMixin implements
     return PsiTreeUtil.getChildrenOfTypeAsList(this, PrismaFieldDeclaration.class);
   }
 
+  @Override
+  @NotNull
+  public List<PrismaMixinInclusion> getMixinInclusionList() {
+    return PsiTreeUtil.getChildrenOfTypeAsList(this, PrismaMixinInclusion.class);
+  }
+
 }

@@ -28,8 +28,20 @@ public class PrismaKeyValueBlockImpl extends PrismaBlockMixin implements PrismaK
 
   @Override
   @NotNull
+  public List<PrismaBlockAttribute> getBlockAttributeList() {
+    return PsiTreeUtil.getChildrenOfTypeAsList(this, PrismaBlockAttribute.class);
+  }
+
+  @Override
+  @NotNull
   public List<PrismaKeyValue> getKeyValueList() {
     return PsiTreeUtil.getChildrenOfTypeAsList(this, PrismaKeyValue.class);
+  }
+
+  @Override
+  @NotNull
+  public List<PrismaMixinInclusion> getMixinInclusionList() {
+    return PsiTreeUtil.getChildrenOfTypeAsList(this, PrismaMixinInclusion.class);
   }
 
 }

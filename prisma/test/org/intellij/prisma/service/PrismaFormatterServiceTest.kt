@@ -59,10 +59,6 @@ class PrismaFormatterServiceTest : PrismaServiceTestBase() {
     doFormatterTest()
   }
 
-  fun testTypeAliasAlignment() {
-    doFormatterTest()
-  }
-
   fun testAlignmentWithDocComments() {
     doFormatterTest()
   }

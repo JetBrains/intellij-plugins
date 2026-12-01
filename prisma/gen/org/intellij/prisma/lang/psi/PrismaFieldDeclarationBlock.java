@@ -13,4 +13,7 @@ public interface PrismaFieldDeclarationBlock extends PrismaBlock {
   @NotNull
   List<PrismaFieldDeclaration> getFieldDeclarationList();
 
+  @NotNull
+  List<PrismaMixinInclusion> getMixinInclusionList();
+
 }

@@ -3,6 +3,7 @@ package org.intellij.prisma.ide.completion.schema
 import com.intellij.codeInsight.completion.CompletionParameters
 import com.intellij.codeInsight.lookup.LookupElementBuilder
 import com.intellij.util.ProcessingContext
+import org.intellij.prisma.ide.schema.PrismaSchemaFakeElement
 import org.intellij.prisma.ide.schema.PrismaSchemaKind
 import org.intellij.prisma.ide.schema.builder.PrismaSchemaElement
 import org.intellij.prisma.lang.PrismaConstants.Keywords
@@ -19,8 +20,11 @@ object PrismaKeywordProvider : PrismaSchemaCompletionProvider() {
     parameters: CompletionParameters,
     context: ProcessingContext
   ): LookupElementBuilder? {
-    if (schemaElement.label in DATASOURCE_KEYWORDS && !parameters.originalFile.prismaDialect.hasDatasources) return null
-    return super.createLookupElement(schemaElement, parameters, context)?.bold()
+    val label = schemaElement.label ?: return null
+    if (label in DATASOURCE_KEYWORDS && !parameters.originalFile.prismaDialect.hasDatasources) return null
+    // A typed prefix opens a generic block, and the insertion makes the block invalid. So the file is the parent.
+    val element = PrismaSchemaFakeElement.createForCompletion(parameters.originalFile, schemaElement)
+    return createLookupElement(label, schemaElement, element).bold()
   }
 }
 

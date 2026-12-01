@@ -1,0 +1,33 @@
+// ---
+datasource db {
+  provider "postgresql"
+  url = env("X")
+}
+// ---
+datasource db {
+  a = 1 2
+  b = env("X") env("Y")
+}
+// ---
+generator client {
+  provider =
+  output = "x"
+}
+// ---
+datasource db
+generator client
+model A {
+  id Int
+}
+// ---
+datasource db {
+  provider = "x"
+  model A {
+    id Int
+  }
+}
+// ---
+generator client {
+  provider = "x" @map("y")
+  @@map("z")
+}

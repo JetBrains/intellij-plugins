@@ -15,19 +15,16 @@ import org.intellij.prisma.lang.psi.PrismaElementTypes
 import org.intellij.prisma.lang.psi.PrismaEntityDeclaration
 import org.intellij.prisma.lang.psi.PrismaFieldAttribute
 import org.intellij.prisma.lang.psi.PrismaFieldAttributeOwner
+import org.intellij.prisma.lang.psi.findAttributeOwnerBefore
 import org.intellij.prisma.lang.psi.skipWhitespacesBackwardWithoutNewLines
 
 fun findAttributeOwner(position: PsiElement?): PrismaFieldAttributeOwner? {
-  if (position is PsiWhiteSpace) {
-    val prev = position.skipWhitespacesBackwardWithoutNewLines()
-    return prev?.parentOfType(true)
+  val owner: PrismaFieldAttributeOwner? = when {
+    position is PsiWhiteSpace -> position.skipWhitespacesBackwardWithoutNewLines()?.parentOfType(true)
+    position.elementType == PrismaElementTypes.IDENTIFIER -> position?.parentOfType()
+    else -> null
   }
-
-  if (position.elementType == PrismaElementTypes.IDENTIFIER) {
-    return position?.parentOfType()
-  }
-
-  return null
+  return owner?.let { findAttributeOwnerBefore(it) } ?: owner
 }
 
 fun collectExistingAttributeNames(declaration: PrismaDeclaration): Set<String> {

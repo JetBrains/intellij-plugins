@@ -23,5 +23,3 @@
     EN
       FR
   }
-
-   type Alias = String

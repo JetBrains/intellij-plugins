@@ -1,0 +1,32 @@
+// ---
+types {
+  Email = String
+}
+// ---
+namespace app {
+  model A {
+    id Int
+  }
+}
+// ---
+model mixin M {
+  id Int
+}
+// ---
+model A {
+  +Base
+  id Int
+}
+// ---
+model A {
+  id String @default(sql`gen_random_uuid()`)
+}
+// ---
+model A {
+  id Int @default(+1)
+  name String @default('x')
+}
+// ---
+policy_select p {
+  target = User
+}

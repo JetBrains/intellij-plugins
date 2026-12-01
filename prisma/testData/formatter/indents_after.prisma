@@ -23,5 +23,3 @@ enum Lang {
   EN
   FR
 }
-
-type Alias = String

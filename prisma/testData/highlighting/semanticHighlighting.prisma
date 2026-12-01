@@ -112,8 +112,6 @@ enum <info descr="PRISMA_TYPE_NAME">TokenType</info> {
     <info descr="PRISMA_FIELD_NAME">API</info>
 }
 
-type <info descr="PRISMA_TYPE_NAME">CUID</info> = <info descr="PRISMA_TYPE_REFERENCE">String</info> <info descr="PRISMA_ATTRIBUTE">@</info><info descr="PRISMA_ATTRIBUTE">id</info> <info descr="PRISMA_ATTRIBUTE">@</info><info descr="PRISMA_ATTRIBUTE">default</info>(<info descr="PRISMA_FUNCTION">cuid</info>())
-
 model <info descr="PRISMA_TYPE_NAME">TypeWithReserved</info> {
     <info descr="PRISMA_FIELD_NAME">generator</info>  <info descr="PRISMA_TYPE_REFERENCE">String</info> <info descr="PRISMA_ATTRIBUTE">@</info><info descr="PRISMA_ATTRIBUTE">id</info>
     <info descr="PRISMA_FIELD_NAME">datasource</info> <info descr="PRISMA_TYPE_REFERENCE">String</info>

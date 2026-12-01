@@ -4,6 +4,7 @@ import com.intellij.codeInsight.completion.CompletionParameters
 import com.intellij.patterns.ElementPattern
 import com.intellij.patterns.PlatformPatterns.psiElement
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.tree.TokenSet
 import com.intellij.psi.util.parentOfType
 import com.intellij.util.ProcessingContext
@@ -17,9 +18,11 @@ import org.intellij.prisma.lang.psi.PrismaDeclaration
 import org.intellij.prisma.lang.psi.PrismaElementTypes.AT
 import org.intellij.prisma.lang.psi.PrismaElementTypes.ATAT
 import org.intellij.prisma.lang.psi.PrismaEnumDeclaration
+import org.intellij.prisma.lang.psi.PrismaEnumDeclarationBlock
 import org.intellij.prisma.lang.psi.PrismaEnumValueDeclaration
 import org.intellij.prisma.lang.psi.PrismaFieldAttribute
 import org.intellij.prisma.lang.psi.PrismaFieldDeclaration
+import org.intellij.prisma.lang.psi.PrismaFieldDeclarationBlock
 import org.intellij.prisma.lang.psi.PrismaModelDeclaration
 import org.intellij.prisma.lang.psi.PrismaPsiPatterns
 
@@ -40,7 +43,16 @@ object PrismaBlockAttributesProvider : PrismaSchemaCompletionProvider() {
           psiElement(PrismaFieldAttribute::class.java),
           psiElement(PrismaBlockAttribute::class.java),
         )
-      )
+      ),
+      // A lone `@name` member is an invalid member error
+      psiElement().withParent(
+        psiElement(PsiErrorElement::class.java).withParent(
+          psiElement().andOr(
+            psiElement(PrismaFieldDeclarationBlock::class.java),
+            psiElement(PrismaEnumDeclarationBlock::class.java),
+          )
+        )
+      ),
     )
       .inside(psiElement().andOr(psiElement(PrismaModelDeclaration::class.java), psiElement(PrismaEnumDeclaration::class.java)))
       .afterLeafSkipping(psiElement().withElementType(TokenSet.create(AT, ATAT)), PrismaPsiPatterns.newLine)

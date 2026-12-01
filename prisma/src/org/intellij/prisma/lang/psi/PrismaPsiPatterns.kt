@@ -6,7 +6,6 @@ import com.intellij.patterns.PatternCondition
 import com.intellij.patterns.PlatformPatterns.psiElement
 import com.intellij.patterns.PsiElementPattern
 import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.TokenType
 import com.intellij.psi.util.elementType
 import com.intellij.psi.util.parentOfType
@@ -19,9 +18,15 @@ import org.intellij.prisma.lang.types.PrismaType
 import org.intellij.prisma.lang.types.unwrapOptionalType
 
 object PrismaPsiPatterns {
+  /**
+   * Accepts the keyword of a generic block at the top level or in a `namespace` block.
+   * An identifier that is not a reserved keyword starts a generic block, so the typed prefix of a keyword is such a block.
+   */
   val topKeyword: PsiElementPattern.Capture<PsiElement> =
-    psiElement(PrismaElementTypes.IDENTIFIER).withParent(
-      psiElement(PsiErrorElement::class.java).withParent(PrismaFile::class.java).afterNewLine()
+    psiElement(PrismaElementTypes.BLOCK_KEYWORD).withParent(
+      psiElement(PrismaGenericBlockDeclaration::class.java).withParent(
+        psiElement().andOr(psiElement(PrismaFile::class.java), psiElement(PrismaNamespaceBlock::class.java))
+      )
     )
 
   /**
@@ -62,10 +67,15 @@ object PrismaPsiPatterns {
         psiElement(PrismaKeyValue::class.java).withName(PrismaConstants.DatasourceFields.SCHEMAS)
       )
 
+  /**
+   * Accepts an element of a field whose type matches [predicate].
+   * A name after a field on the same line parses as the next field, so the field before it counts, see [findAttributeOwnerBefore].
+   */
   fun withFieldType(unwrapOptional: Boolean = false, predicate: (PrismaType, PsiElement) -> Boolean): PsiElementPattern.Capture<PsiElement> {
     return psiElement().with("withFieldType") { element ->
       element
         .parentOfType<PrismaFieldDeclaration>(true)
+        ?.let { findAttributeOwnerBefore(it) as? PrismaFieldDeclaration ?: it }
         ?.type
         ?.let { if (unwrapOptional) it.unwrapOptionalType() else it }
         ?.let { predicate(it, element) }

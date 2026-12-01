@@ -24,19 +24,29 @@ public interface PrismaElementTypes {
   IElementType FIELD_TYPE = new PrismaElementType("FIELD_TYPE");
   IElementType FUNCTION_CALL = new PrismaElementType("FUNCTION_CALL");
   IElementType GENERATOR_DECLARATION = PrismaStubElementTypeFactory.create("GENERATOR_DECLARATION");
+  IElementType GENERIC_BLOCK_DECLARATION = PrismaStubElementTypeFactory.create("GENERIC_BLOCK_DECLARATION");
   IElementType KEY_VALUE = PrismaStubElementTypeFactory.create("KEY_VALUE");
   IElementType KEY_VALUE_BLOCK = new PrismaElementType("KEY_VALUE_BLOCK");
-  IElementType LEGACY_LIST_TYPE = new PrismaElementType("LEGACY_LIST_TYPE");
-  IElementType LEGACY_REQUIRED_TYPE = new PrismaElementType("LEGACY_REQUIRED_TYPE");
   IElementType LIST_TYPE = new PrismaElementType("LIST_TYPE");
   IElementType LITERAL_EXPRESSION = new PrismaElementType("LITERAL_EXPRESSION");
+  IElementType MIXIN_DECLARATION = new PrismaElementType("MIXIN_DECLARATION");
+  IElementType MIXIN_INCLUSION = new PrismaElementType("MIXIN_INCLUSION");
   IElementType MODEL_DECLARATION = PrismaStubElementTypeFactory.create("MODEL_DECLARATION");
   IElementType NAMED_ARGUMENT = new PrismaElementType("NAMED_ARGUMENT");
+  IElementType NAMESPACE_BLOCK = new PrismaElementType("NAMESPACE_BLOCK");
+  IElementType NAMESPACE_DECLARATION = new PrismaElementType("NAMESPACE_DECLARATION");
+  IElementType NULLABLE_ELEMENT_LIST_TYPE = new PrismaElementType("NULLABLE_ELEMENT_LIST_TYPE");
+  IElementType NULLABLE_ELEMENT_OPTIONAL_LIST_TYPE = new PrismaElementType("NULLABLE_ELEMENT_OPTIONAL_LIST_TYPE");
   IElementType NUMERIC_LITERAL_EXPRESSION = new PrismaElementType("NUMERIC_LITERAL_EXPRESSION");
+  IElementType OBJECT_FIELD = new PrismaElementType("OBJECT_FIELD");
+  IElementType OBJECT_LITERAL_EXPRESSION = new PrismaElementType("OBJECT_LITERAL_EXPRESSION");
   IElementType OPTIONAL_TYPE = new PrismaElementType("OPTIONAL_TYPE");
   IElementType PATH_EXPRESSION = new PrismaElementType("PATH_EXPRESSION");
   IElementType SINGLE_TYPE = new PrismaElementType("SINGLE_TYPE");
   IElementType STRING_LITERAL_EXPRESSION = new PrismaElementType("STRING_LITERAL_EXPRESSION");
+  IElementType TAGGED_LITERAL_EXPRESSION = new PrismaElementType("TAGGED_LITERAL_EXPRESSION");
+  IElementType TYPES_BLOCK = new PrismaElementType("TYPES_BLOCK");
+  IElementType TYPES_DECLARATION = new PrismaElementType("TYPES_DECLARATION");
   IElementType TYPE_ALIAS = PrismaStubElementTypeFactory.create("TYPE_ALIAS");
   IElementType TYPE_DECLARATION = PrismaStubElementTypeFactory.create("TYPE_DECLARATION");
   IElementType TYPE_REFERENCE = new PrismaElementType("TYPE_REFERENCE");
@@ -48,6 +58,7 @@ public interface PrismaElementTypes {
   IElementType AT = new PrismaTokenType("@");
   IElementType ATAT = new PrismaTokenType("@@");
   IElementType BLOCK_COMMENT = new PrismaTokenType("BLOCK_COMMENT");
+  IElementType BLOCK_KEYWORD = new PrismaTokenType("block keyword");
   IElementType COLON = new PrismaTokenType(":");
   IElementType COMMA = new PrismaTokenType(",");
   IElementType DATASOURCE = new PrismaTokenType("datasource");
@@ -61,8 +72,11 @@ public interface PrismaElementTypes {
   IElementType LBRACE = new PrismaTokenType("{");
   IElementType LBRACKET = new PrismaTokenType("[");
   IElementType LPAREN = new PrismaTokenType("(");
+  IElementType MIXIN = new PrismaTokenType("mixin");
   IElementType MODEL = new PrismaTokenType("model");
+  IElementType NAMESPACE = new PrismaTokenType("namespace");
   IElementType NUMERIC_LITERAL = new PrismaTokenType("NUMERIC_LITERAL");
+  IElementType PLUS = new PrismaTokenType("+");
   IElementType QUEST = new PrismaTokenType("?");
   IElementType RBRACE = new PrismaTokenType("}");
   IElementType RBRACKET = new PrismaTokenType("]");
@@ -70,6 +84,7 @@ public interface PrismaElementTypes {
   IElementType STRING_LITERAL = new PrismaTokenType("STRING_LITERAL");
   IElementType TRIPLE_COMMENT = new PrismaTokenType("TRIPLE_COMMENT");
   IElementType TYPE = new PrismaTokenType("type");
+  IElementType TYPES = new PrismaTokenType("types");
   IElementType UNSUPPORTED = new PrismaTokenType("Unsupported");
   IElementType VIEW = new PrismaTokenType("view");
 
@@ -112,20 +127,23 @@ public interface PrismaElementTypes {
       else if (type == GENERATOR_DECLARATION) {
         return new PrismaGeneratorDeclarationImpl(node);
       }
+      else if (type == GENERIC_BLOCK_DECLARATION) {
+        return new PrismaGenericBlockDeclarationImpl(node);
+      }
       else if (type == KEY_VALUE) {
         return new PrismaKeyValueImpl(node);
       }
       else if (type == KEY_VALUE_BLOCK) {
         return new PrismaKeyValueBlockImpl(node);
       }
-      else if (type == LEGACY_LIST_TYPE) {
-        return new PrismaLegacyListTypeImpl(node);
-      }
-      else if (type == LEGACY_REQUIRED_TYPE) {
-        return new PrismaLegacyRequiredTypeImpl(node);
-      }
       else if (type == LIST_TYPE) {
         return new PrismaListTypeImpl(node);
+      }
+      else if (type == MIXIN_DECLARATION) {
+        return new PrismaMixinDeclarationImpl(node);
+      }
+      else if (type == MIXIN_INCLUSION) {
+        return new PrismaMixinInclusionImpl(node);
       }
       else if (type == MODEL_DECLARATION) {
         return new PrismaModelDeclarationImpl(node);
@@ -133,8 +151,26 @@ public interface PrismaElementTypes {
       else if (type == NAMED_ARGUMENT) {
         return new PrismaNamedArgumentImpl(node);
       }
+      else if (type == NAMESPACE_BLOCK) {
+        return new PrismaNamespaceBlockImpl(node);
+      }
+      else if (type == NAMESPACE_DECLARATION) {
+        return new PrismaNamespaceDeclarationImpl(node);
+      }
+      else if (type == NULLABLE_ELEMENT_LIST_TYPE) {
+        return new PrismaNullableElementListTypeImpl(node);
+      }
+      else if (type == NULLABLE_ELEMENT_OPTIONAL_LIST_TYPE) {
+        return new PrismaNullableElementOptionalListTypeImpl(node);
+      }
       else if (type == NUMERIC_LITERAL_EXPRESSION) {
         return new PrismaNumericLiteralExpressionImpl(node);
+      }
+      else if (type == OBJECT_FIELD) {
+        return new PrismaObjectFieldImpl(node);
+      }
+      else if (type == OBJECT_LITERAL_EXPRESSION) {
+        return new PrismaObjectLiteralExpressionImpl(node);
       }
       else if (type == OPTIONAL_TYPE) {
         return new PrismaOptionalTypeImpl(node);
@@ -147,6 +183,15 @@ public interface PrismaElementTypes {
       }
       else if (type == STRING_LITERAL_EXPRESSION) {
         return new PrismaStringLiteralExpressionImpl(node);
+      }
+      else if (type == TAGGED_LITERAL_EXPRESSION) {
+        return new PrismaTaggedLiteralExpressionImpl(node);
+      }
+      else if (type == TYPES_BLOCK) {
+        return new PrismaTypesBlockImpl(node);
+      }
+      else if (type == TYPES_DECLARATION) {
+        return new PrismaTypesDeclarationImpl(node);
       }
       else if (type == TYPE_ALIAS) {
         return new PrismaTypeAliasImpl(node);

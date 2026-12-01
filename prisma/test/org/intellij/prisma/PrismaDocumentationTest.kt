@@ -29,10 +29,6 @@ class PrismaDocumentationTest : PrismaTestCase("documentation") {
     doTest()
   }
 
-  fun testKeywordTypeInAlias() {
-    doTest()
-  }
-
   fun testType() {
     doTest()
   }

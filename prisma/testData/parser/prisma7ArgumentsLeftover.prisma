@@ -1,0 +1,12 @@
+model User {
+  id       Int    @default(1 extra String)
+  authorId Int
+  author   User   @relation(fields: [authorId] references: [id])
+  name     String
+  @@index([id other])
+}
+
+enum Role {
+  ADMIN @map("admin" x)
+  USER
+}

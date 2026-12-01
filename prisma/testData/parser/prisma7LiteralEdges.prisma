@@ -1,0 +1,32 @@
+// ---
+model A {
+  a Int @default(1e5)
+  b Int @default(+1)
+  c Float @default(.5)
+  d Int @default(0x1F)
+}
+// ---
+model A {
+  a String @default("abc\
+")
+  b Int
+}
+// ---
+model A {
+  a String @default("a	b")
+}
+// ---
+model A {
+  a String @default('x')
+  b String @default(`x`)
+}
+// ---
+model A {
+  id Int!
+  name String?!
+}
+// ---
+model A {
+  name String @default("abc
+  other String
+}

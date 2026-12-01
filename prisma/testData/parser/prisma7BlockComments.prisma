@@ -1,0 +1,6 @@
+model Event {
+  id Int @id
+  @@index([id /* a
+  */.b])
+  @@index([id /* a */.b])
+}

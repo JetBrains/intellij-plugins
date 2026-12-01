@@ -1,0 +1,38 @@
+model {
+  id Int
+}
+
+model M
+model N {
+  id Int @ id
+  tags [String]
+  name String!
+  n :Int
+  u Unsupported("x")
+  t DateTime upd
+}
+
+datasource db {
+  url =
+    env("X")
+}
+
+generator client {
+  previewFeatures = ["a", "b" next ]
+  output = "out"
+}
+
+type X = String
+
+enum {
+  A @map("a")
+}
+
+namespace n {
+  model mixin Base {
+    id Int
+  }
+  model O {
+    +Base
+  }
+}

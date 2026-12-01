@@ -5,6 +5,7 @@ import org.intellij.prisma.lang.psi.PrismaDatasourceDeclaration
 import org.intellij.prisma.lang.psi.PrismaEnumDeclaration
 import org.intellij.prisma.lang.psi.PrismaEnumValueDeclaration
 import org.intellij.prisma.lang.psi.PrismaFieldDeclaration
+import org.intellij.prisma.lang.psi.PrismaGenericBlockDeclaration
 import org.intellij.prisma.lang.psi.PrismaGeneratorDeclaration
 import org.intellij.prisma.lang.psi.PrismaKeyValue
 import org.intellij.prisma.lang.psi.PrismaModelDeclaration
@@ -15,6 +16,7 @@ import org.intellij.prisma.lang.psi.impl.PrismaDatasourceDeclarationImpl
 import org.intellij.prisma.lang.psi.impl.PrismaEnumDeclarationImpl
 import org.intellij.prisma.lang.psi.impl.PrismaEnumValueDeclarationImpl
 import org.intellij.prisma.lang.psi.impl.PrismaFieldDeclarationImpl
+import org.intellij.prisma.lang.psi.impl.PrismaGenericBlockDeclarationImpl
 import org.intellij.prisma.lang.psi.impl.PrismaGeneratorDeclarationImpl
 import org.intellij.prisma.lang.psi.impl.PrismaKeyValueImpl
 import org.intellij.prisma.lang.psi.impl.PrismaModelDeclarationImpl
@@ -25,6 +27,7 @@ import org.intellij.prisma.lang.psi.stubs.impl.PrismaDatasourceDeclarationStubIm
 import org.intellij.prisma.lang.psi.stubs.impl.PrismaEnumDeclarationStubImpl
 import org.intellij.prisma.lang.psi.stubs.impl.PrismaEnumValueDeclarationStubImpl
 import org.intellij.prisma.lang.psi.stubs.impl.PrismaFieldDeclarationStubImpl
+import org.intellij.prisma.lang.psi.stubs.impl.PrismaGenericBlockDeclarationStubImpl
 import org.intellij.prisma.lang.psi.stubs.impl.PrismaGeneratorDeclarationStubImpl
 import org.intellij.prisma.lang.psi.stubs.impl.PrismaKeyValueStubImpl
 import org.intellij.prisma.lang.psi.stubs.impl.PrismaModelDeclarationStubImpl
@@ -79,6 +82,11 @@ interface PrismaStubElementTypes {
     @JvmField
     val KEY_VALUE = object : PrismaNamedStubElementType<PrismaKeyValueStub, PrismaKeyValue>(
       "KEY_VALUE", ::PrismaKeyValueImpl, ::PrismaKeyValueStubImpl
+    ) {}
+
+    @JvmField
+    val GENERIC_BLOCK_DECLARATION = object : PrismaNamedStubElementType<PrismaGenericBlockDeclarationStub, PrismaGenericBlockDeclaration>(
+      "GENERIC_BLOCK_DECLARATION", ::PrismaGenericBlockDeclarationImpl, ::PrismaGenericBlockDeclarationStubImpl
     ) {}
 
     @JvmField

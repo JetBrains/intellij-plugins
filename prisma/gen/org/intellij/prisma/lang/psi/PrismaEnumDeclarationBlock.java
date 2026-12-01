@@ -13,4 +13,7 @@ public interface PrismaEnumDeclarationBlock extends PrismaBlock {
   @NotNull
   List<PrismaEnumValueDeclaration> getEnumValueDeclarationList();
 
+  @NotNull
+  List<PrismaMixinInclusion> getMixinInclusionList();
+
 }

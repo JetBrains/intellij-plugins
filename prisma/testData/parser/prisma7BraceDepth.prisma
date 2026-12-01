@@ -1,0 +1,37 @@
+// ---
+model A {
+  id Int
+  @@index([id], where: { a: { not: 1 } })
+  type String
+  model String
+  enum String
+}
+// ---
+model A {
+  id Int @default({})
+  view Int
+  datasource Int
+}
+// ---
+model A {
+  data Json @default("{}")
+  type String
+}
+// ---
+namespace app {
+  view A {
+    id Int
+  }
+  view B {
+    id Int
+  }
+}
+// ---
+namespace app {
+  model A {
+    id Int
+  }
+  datasource db {
+    provider = "x"
+  }
+}

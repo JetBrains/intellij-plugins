@@ -14,7 +14,7 @@
   psiPackage='org.intellij.prisma.lang.psi'
   psiImplPackage='org.intellij.prisma.lang.psi.impl'
 
-  elementTypeFactory('KeyValue|(EnumValue|Enum|Field|Generator|Datasource|Type|View|Model)Declaration|TypeAlias')='org.intellij.prisma.lang.psi.stubs.PrismaStubElementTypeFactory.create'
+  elementTypeFactory('KeyValue|(EnumValue|Enum|Field|Generator|Datasource|Type|View|Model|GenericBlock)Declaration|TypeAlias')='org.intellij.prisma.lang.psi.stubs.PrismaStubElementTypeFactory.create'
 
   tokens=[
     MODEL           = 'model'
@@ -25,6 +25,12 @@
     DATASOURCE      = 'datasource'
 
     UNSUPPORTED     = 'Unsupported'
+    NAMESPACE       = 'namespace'
+    TYPES           = 'types'
+    MIXIN           = 'mixin'
+
+    // The keyword of a contract generic block, such as `datasource` or `policy_select`. Only the parser creates it.
+    BLOCK_KEYWORD   = 'block keyword'
 
     LBRACE          = '{'
     RBRACE          = '}'
@@ -40,6 +46,7 @@
     AT              = '@'
     ATAT            = '@@'
     COMMA           = ','
+    PLUS            = '+'
 
     STRING_LITERAL  = 'regexp:\"([^\\\"\r\n]|\\[^\r\n])*\"?'
     NUMERIC_LITERAL = 'regexp:-?\d+(\.\d+)?'
@@ -51,7 +58,7 @@
     BLOCK_COMMENT      = 'regexp:/\*([^*]|\*+[^*/])*(\*+/)?'
   ]
 
-  extends('FunctionCall|ArrayExpression|LiteralExpression|PathExpression')=Expression
+  extends('FunctionCall|ArrayExpression|LiteralExpression|PathExpression|TaggedLiteralExpression|ObjectLiteralExpression')=Expression
 
   implements('(Model|Type|View|Enum|Datasource|Generator)Declaration|TypeAlias')='org.intellij.prisma.lang.psi.PrismaDeclaration'
   implements('(Model|Type|View|Enum)Declaration|TypeAlias')='org.intellij.prisma.lang.psi.PrismaEntityDeclaration'
@@ -69,150 +76,268 @@
   extends('(Named|Value)Argument')=Argument
   extends('(Numeric|String)LiteralExpression')=LiteralExpression
 
-  extends('UnsupportedOptionalListType|ListType|OptionalType|LegacyRequiredType|LegacyListType|SingleType')=FieldType
+  extends('NullableElementOptionalListType|NullableElementListType|UnsupportedOptionalListType|ListType|OptionalType|SingleType')=FieldType
 
   implements('FieldDeclaration')='org.intellij.prisma.lang.psi.PrismaTypeOwner'
   implements('FieldDeclaration|EnumValueDeclaration')='org.intellij.prisma.lang.psi.PrismaFieldAttributeOwner'
 }
 
-Schema ::= Declaration*
+/* One grammar for Prisma 7 and Prisma 8, in the shape of the Prisma 8 parser.
+   Reference: packages/1-framework/2-authoring/psl-parser/src/parse.ts in prisma/orm.
+   The tokens carry the dialect. The Prisma 7 lexer gives keyword tokens at the top level, and the contract lexer gives identifiers.
+   <<keyword "MODEL">> accepts the MODEL token or the identifier `model`, so the parser never reads the directive.
+   `view`, `datasource`, and `generator` are token-only keywords: in a contract they open a generic block.
+   A Prisma 8 construct in a Prisma 7 file parses. PrismaDialectAnnotator reports it, so the rules have no dialect guard.
+   The one difference is the line rule. A declaration that a Prisma 7 keyword token opens is line-bound, as in the Prisma 7 parser:
+   the value of an entry, the name of an attribute, the type of a field, and each argument stay on the line of their member.
+   <<memberLineEnd>> reports the line break and ends the part, and <<onMemberLine>> stops an optional part.
+   The Prisma 7 lexer has no `+` token, so `+Mixin` in a Prisma 7 file is a bad character with a native error.
+   The Prisma 1 forms are errors: the top-level alias `type X = T`, `:` after a field name, `[T]`, and `T!`. */
+Schema ::= <<lineBoundDeclaration Declaration>>*
 
 private Declaration ::=
-    ModelDeclaration
+    AnyMixinDeclaration
+    | ModelDeclaration
+    | NamespaceDeclaration
+    | TypeDeclaration
+    | TypesDeclaration
     | EnumDeclaration
     | ViewDeclaration
     | DatasourceDeclaration
     | GeneratorDeclaration
-    | TypeAlias
-    | TypeDeclaration
-    {
-        pin=1
-        recoverWhile=Declaration_recover
-    }
-private Declaration_recover ::= !TopLevelKeywords
-private TopLevelKeywords ::= MODEL | TYPE | VIEW | ENUM | GENERATOR | DATASOURCE
+    | GenericBlockDeclaration
+    | <<consumeInvalid "parser.unsupported.declaration">>
 
-ModelDeclaration ::= MODEL Identifier FieldDeclarationBlock {
+ModelDeclaration ::= <<keyword "MODEL">> Identifier FieldBody {
   mixin="org.intellij.prisma.lang.psi.impl.PrismaTableEntityDeclarationMixin<org.intellij.prisma.lang.psi.stubs.PrismaModelDeclarationStub>"
   implements="com.intellij.psi.StubBasedPsiElement<org.intellij.prisma.lang.psi.stubs.PrismaModelDeclarationStub>"
   stubClass="org.intellij.prisma.lang.psi.stubs.PrismaModelDeclarationStub"
 }
-TypeDeclaration ::= TYPE Identifier FieldDeclarationBlock {
+TypeDeclaration ::= <<keyword "TYPE">> Identifier FieldBody {
   mixin="org.intellij.prisma.lang.psi.impl.PrismaTableEntityDeclarationMixin<org.intellij.prisma.lang.psi.stubs.PrismaTypeDeclarationStub>"
   implements="com.intellij.psi.StubBasedPsiElement<org.intellij.prisma.lang.psi.stubs.PrismaTypeDeclarationStub>"
   stubClass="org.intellij.prisma.lang.psi.stubs.PrismaTypeDeclarationStub"
 }
-ViewDeclaration ::= VIEW Identifier FieldDeclarationBlock {
+/* As in the `prisma-7` grammar of the Prisma 8 parser, a `view` body reads as model fields. */
+ViewDeclaration ::= VIEW Identifier FieldBody {
   mixin="org.intellij.prisma.lang.psi.impl.PrismaTableEntityDeclarationMixin<org.intellij.prisma.lang.psi.stubs.PrismaViewDeclarationStub>"
   implements="com.intellij.psi.StubBasedPsiElement<org.intellij.prisma.lang.psi.stubs.PrismaViewDeclarationStub>"
   stubClass="org.intellij.prisma.lang.psi.stubs.PrismaViewDeclarationStub"
 }
 
-FieldDeclarationBlock ::= '{' FieldDeclarationBlockItem* '}' {
-}
+/* Without `{`, the Prisma 8 parser reports the declaration and skips to the end of the line or to `}`. */
+private FieldBody ::= FieldDeclarationBlock | <<missingBlock>>
+private EnumBody ::= EnumDeclarationBlock | <<missingBlock>>
+private KeyValueBody ::= KeyValueBlock | <<missingBlock>>
+private NamespaceBody ::= NamespaceBlock | <<missingBlock>>
+private TypesBody ::= TypesBlock | <<missingBlock>>
 
-private FieldDeclarationBlockItem ::=
-    FieldDeclaration
-    | BlockAttribute
-    | <<consumeWithError '@' "parser.unexpected.field.attr">>
-    {
-        consumeTokenMethod="consumeTokenFast"
-    }
-
-FieldDeclaration ::= IDENTIFIER ':'? FieldType? FieldAttribute* {
-    mixin="org.intellij.prisma.lang.psi.impl.PrismaFieldDeclarationMixin"
-    implements="com.intellij.psi.StubBasedPsiElement<org.intellij.prisma.lang.psi.stubs.PrismaFieldDeclarationStub>"
+/* A mixin `keyword mixin Name { … }` declares members for blocks of its keyword; its body is the body of that keyword.
+   A mixin cannot be declared for `namespace`, `types`, or `mixin`; the Prisma 8 parser reports it and still reads the body. */
+private AnyMixinDeclaration ::=
+    ModelMixin
+    | TypeMixin
+    | EnumMixin
+    | NamespaceMixin
+    | TypesMixin
+    | MixinDeclaration
+ModelMixin ::= <<mixinHeader "MODEL">> MixinName FieldBody { elementType=MixinDeclaration pin=1 }
+TypeMixin ::= <<mixinHeader "TYPE">> MixinName FieldBody { elementType=MixinDeclaration pin=1 }
+EnumMixin ::= <<mixinHeader "ENUM">> MixinName EnumBody { elementType=MixinDeclaration pin=1 }
+NamespaceMixin ::= <<mixinHeader "NAMESPACE">> [MixinNameIdentifier] NamespaceBody { elementType=MixinDeclaration pin=1 }
+TypesMixin ::= <<mixinHeader "TYPES">> [MixinNameIdentifier] TypesBody { elementType=MixinDeclaration pin=1 }
+/* A mixin for a generic block keyword. */
+MixinDeclaration ::= <<blockMixinHeader>> MixinName KeyValueBody {
+    mixin="org.intellij.prisma.lang.psi.impl.PrismaMixinDeclarationMixin"
+    implements="org.intellij.prisma.lang.psi.PrismaNameIdentifierOwner"
     pin=1
-    recoverWhile=UntilNewLine_recover
-    methods=[getNativeType]
+}
+private MixinName ::= MixinNameIdentifier | <<emptyError "parser.mixin.name.expected">>
+/* The name stays on the line of `mixin`, unless `{` follows it. */
+private MixinNameIdentifier ::= (!<<isNewLine>> | &(IDENTIFIER '{')) IDENTIFIER
+
+/* `+Name` or `+ns.Name` includes the members of a mixin. The name stays on the line of `+`. */
+MixinInclusion ::= '+' (!<<isNewLine>> IDENTIFIER <<qualifiedNameTail>> | <<emptyError "parser.mixin.inclusion.name.expected">>) {
+    pin=1
 }
 
-EnumDeclaration ::= ENUM Identifier EnumDeclarationBlock {
+/* A namespace holds declarations. It cannot nest, and the name `__unspecified__` is reserved;
+   the Prisma 8 parser reports both and still parses the block. */
+NamespaceDeclaration ::= <<keyword "NAMESPACE">> NamespaceName NamespaceBody {
+    mixin="org.intellij.prisma.lang.psi.impl.PrismaNamespaceDeclarationMixin"
+    implements="org.intellij.prisma.lang.psi.PrismaNameIdentifierOwner"
+    pin=1
+}
+private NamespaceName ::= [<<atText "__unspecified__">> <<emptyError "parser.reserved.namespace">>] IDENTIFIER
+NamespaceBlock ::= '{' NamespaceMember* '}' {
+    pin=1
+}
+/* As in the Prisma 8 parser, a mixin header comes first, so `namespace mixin X {}` is a mixin error, not a nested namespace. */
+private NamespaceMember ::= !'}' (AnyMixinDeclaration | NestedNamespace | NestedTypes | Declaration)
+/* As in the Prisma 8 parser, a nested namespace gets only the nesting error, also with the reserved name. */
+private NestedNamespace ::= <<atKeyword "NAMESPACE">> <<emptyError "parser.nested.namespace">> NestedNamespaceDeclaration
+NestedNamespaceDeclaration ::= <<keyword "NAMESPACE">> IDENTIFIER NamespaceBody {
+    elementType=NamespaceDeclaration
+    pin=1
+}
+private NestedTypes ::= <<atKeyword "TYPES">> <<emptyError "parser.types.in.namespace">> TypesDeclaration
+
+/* `types { Name = Type @attr }` declares named types. The block has no name and belongs at the top level.
+   A named type uses the type alias PSI and its stub. */
+TypesDeclaration ::= <<keyword "TYPES">> TypesBody {
+    pin=1
+}
+TypesBlock ::= '{' TypesMember* '}' {
+    pin=1
+}
+private TypesMember ::= !'}' (
+    TypeAlias
+    | <<consumeInvalid "parser.invalid.types.member">>
+)
+/* As in the Prisma 8 parser, a named type can have no base type, as in `Bar =`. */
+TypeAlias ::= IDENTIFIER ('=' | <<emptyError "parser.expected.eq">>) TypeAnnotation? FieldAttribute* {
+    mixin="org.intellij.prisma.lang.psi.impl.PrismaTypeAliasMixin"
+    implements="com.intellij.psi.StubBasedPsiElement<org.intellij.prisma.lang.psi.stubs.PrismaTypeAliasStub>"
+    pin=1
+}
+
+/* `enum` members are `NAME`, `NAME = value`, or `NAME @attr`. A missing name is allowed before `{`.
+   In a line-bound declaration, a name at the end of the header line is also the name, so a half-typed `enum Name` keeps it. */
+EnumDeclaration ::= <<keyword "ENUM">> [IDENTIFIER (&'{' | <<headerLineEnd>>)] EnumBody {
     mixin="org.intellij.prisma.lang.psi.impl.PrismaEnumDeclarationMixin"
     implements="com.intellij.psi.StubBasedPsiElement<org.intellij.prisma.lang.psi.stubs.PrismaEnumDeclarationStub>"
     pin=1
 }
-EnumDeclarationBlock ::= '{' (EnumValueDeclaration | BlockAttribute)* '}' {
+EnumDeclarationBlock ::= '{' EnumMember* '}' {
     pin=1
 }
-EnumValueDeclaration ::= Identifier FieldAttribute* {
+private EnumMember ::= !'}' (
+    MixinInclusion
+    | BlockAttribute
+    | EnumValueDeclaration
+    | <<consumeInvalid "parser.invalid.block.entry">>
+)
+EnumValueDeclaration ::= IDENTIFIER KeyValueAssignment? FieldAttribute* {
     mixin="org.intellij.prisma.lang.psi.impl.PrismaEnumValueDeclarationMixin"
     implements="com.intellij.psi.StubBasedPsiElement<org.intellij.prisma.lang.psi.stubs.PrismaEnumValueDeclarationStub>"
     pin=1
-    recoverWhile=UntilNewLine_recover
 }
 
-DatasourceDeclaration ::= DATASOURCE Identifier KeyValueBlock {
+DatasourceDeclaration ::= DATASOURCE Identifier KeyValueBody {
     mixin="org.intellij.prisma.lang.psi.impl.PrismaKeyValueDeclarationMixin<org.intellij.prisma.lang.psi.stubs.PrismaDatasourceDeclarationStub>"
     implements="com.intellij.psi.StubBasedPsiElement<org.intellij.prisma.lang.psi.stubs.PrismaDatasourceDeclarationStub>"
     stubClass="org.intellij.prisma.lang.psi.stubs.PrismaDatasourceDeclarationStub"
     pin=1
 }
-GeneratorDeclaration ::= GENERATOR Identifier KeyValueBlock {
+GeneratorDeclaration ::= GENERATOR Identifier KeyValueBody {
     mixin="org.intellij.prisma.lang.psi.impl.PrismaKeyValueDeclarationMixin<org.intellij.prisma.lang.psi.stubs.PrismaGeneratorDeclarationStub>"
     implements="com.intellij.psi.StubBasedPsiElement<org.intellij.prisma.lang.psi.stubs.PrismaGeneratorDeclarationStub>"
     stubClass="org.intellij.prisma.lang.psi.stubs.PrismaGeneratorDeclarationStub"
     pin=1
 }
 
-KeyValueBlock ::= '{' KeyValue* '}' {
+/* A block with any other keyword. The database packs define these keywords at run time. */
+GenericBlockDeclaration ::= <<blockKeyword>> [IDENTIFIER &'{'] KeyValueBody {
+    mixin="org.intellij.prisma.lang.psi.impl.PrismaDeclarationMixin<org.intellij.prisma.lang.psi.stubs.PrismaGenericBlockDeclarationStub>"
+    implements=["org.intellij.prisma.lang.psi.PrismaDeclaration" "com.intellij.psi.StubBasedPsiElement<org.intellij.prisma.lang.psi.stubs.PrismaGenericBlockDeclarationStub>"]
+    stubClass="org.intellij.prisma.lang.psi.stubs.PrismaGenericBlockDeclarationStub"
     pin=1
 }
-KeyValue ::= Identifier '=' Expression {
+
+KeyValueBlock ::= '{' KeyValueMember* '}' {
+    pin=1
+}
+private KeyValueMember ::= !'}' (
+    MixinInclusion
+    | BlockAttribute
+    | KeyValue
+    | <<consumeInvalid "parser.invalid.block.entry">>
+)
+/* A key without a value is allowed. */
+KeyValue ::= IDENTIFIER KeyValueAssignment? {
     mixin="org.intellij.prisma.lang.psi.impl.PrismaKeyValueMixin"
     implements="com.intellij.psi.StubBasedPsiElement<org.intellij.prisma.lang.psi.stubs.PrismaKeyValueStub>"
     pin=1
-    recoverWhile=UntilNewLine_recover
+}
+/* As `parseKeyValue` of the Prisma 8 parser, a value that is not closed consumes the rest of its line.
+   The Expression alternative only gives the owners the `getExpression` accessor; it fails when the first one fails. */
+private KeyValueAssignment ::= '=' (<<memberLineEnd "parser.value.expected">> | <<withLeftover Expression "parser.unexpected.in.value">> | Expression) {
+    pin=1
 }
 
-TypeAlias ::= TYPE Identifier '=' FieldType FieldAttribute* {
-    mixin="org.intellij.prisma.lang.psi.impl.PrismaTypeAliasMixin"
-    implements="com.intellij.psi.StubBasedPsiElement<org.intellij.prisma.lang.psi.stubs.PrismaTypeAliasStub>"
-    pin=3
+FieldDeclarationBlock ::= '{' FieldMember* '}' {
+    pin=1
+}
+private FieldMember ::= !'}' (
+    MixinInclusion
+    | BlockAttribute
+    | FieldDeclaration
+    | <<consumeInvalid "parser.invalid.model.member">>
+)
+
+FieldDeclaration ::= IDENTIFIER TypeAnnotation FieldAttribute* {
+    mixin="org.intellij.prisma.lang.psi.impl.PrismaFieldDeclarationMixin"
+    implements="com.intellij.psi.StubBasedPsiElement<org.intellij.prisma.lang.psi.stubs.PrismaFieldDeclarationStub>"
+    pin=1
+    methods=[getNativeType]
 }
 
 /* Types */
+/* A type may be optional (`T?`), a list (`T[]`), have nullable elements (`T?[]`), or both (`T?[]?`). */
+private TypeAnnotation ::= <<memberLineEnd "parser.field.type.expected">> | FieldType <<consumeWithError '?' "parser.unexpected.question">>*
 FieldType ::=
-    UnsupportedOptionalListType
+    NullableElementOptionalListType
+    | NullableElementListType
+    | UnsupportedOptionalListType
     | ListType
     | OptionalType
-    | LegacyRequiredType
-    | LegacyListType
     | SingleType
     {
         implements="org.intellij.prisma.lang.psi.PrismaTypeSignature"
         mixin="org.intellij.prisma.lang.psi.impl.PrismaFieldTypeMixin"
         methods=[getTypeReference]
     }
-
-UnsupportedType ::= UNSUPPORTED '(' STRING_LITERAL ')' {
-    pin=1
-    recoverWhile=UnsupportedType_recover
-    methods=[identifier="UNSUPPORTED"]
-}
-private UnsupportedType_recover ::= !(')' | '}' | '@' | '@@' | IDENTIFIER | '?' | '[' | ']' | TopLevelKeywords)
-
-TypeReference ::= UnsupportedType | Identifier {
-    mixin="org.intellij.prisma.lang.psi.impl.PrismaTypeReferenceMixin"
-    implements="org.intellij.prisma.lang.psi.PrismaReferenceElement"
-}
+NullableElementOptionalListType ::= TypeReference '?' '[' ']' '?'
+NullableElementListType ::= TypeReference '?' '[' ']'
 UnsupportedOptionalListType ::= TypeReference '[' ']' '?'
 ListType ::= TypeReference '[' ']'
 OptionalType ::= TypeReference '?'
-LegacyRequiredType ::= TypeReference '!'
-LegacyListType ::= '[' TypeReference ']'
 SingleType ::= TypeReference
 
-/* Attributes */
-BlockAttribute ::= '@@' !<<isWhiteSpace>> PathExpression ArgumentsList? {
-    pin=1
+/* A qualified name `Name`, `space:Name`, `ns.Name`, or `space:ns.Name`, with optional type arguments, as in `Vector(1536)`.
+   A qualified type gets no native reference; the server resolves it. */
+TypeReference ::= UnsupportedType | IDENTIFIER <<qualifiedNameTail>> TypeArguments? {
+    mixin="org.intellij.prisma.lang.psi.impl.PrismaTypeReferenceMixin"
+    implements="org.intellij.prisma.lang.psi.PrismaReferenceElement"
 }
-FieldAttribute ::= '@' !<<isWhiteSpace>> PathExpression ArgumentsList? {
+/* The UNSUPPORTED token comes first, so Grammar-Kit sees the token of the `identifier` accessor. */
+UnsupportedType ::= (UNSUPPORTED | <<keyword "UNSUPPORTED">>) '(' STRING_LITERAL ')' {
     pin=1
+    methods=[identifier="UNSUPPORTED"]
 }
 
+/* As `parseTypeAnnotation` of the Prisma 8 parser, type arguments that are not closed consume the rest of their line.
+   The ArgumentsList alternative only gives the owner the `getArgumentsList` accessor; it fails when the first one fails. */
+private TypeArguments ::= <<withLeftover ArgumentsList "parser.unexpected.in.type.arguments">> | ArgumentsList
+
+/* Attributes */
+BlockAttribute ::= '@@' AttributeName AttributeArguments? {
+    pin=1
+}
+FieldAttribute ::= '@' AttributeName AttributeArguments? {
+    pin=1
+}
+/* As `parseAttribute` of the Prisma 8 parser, attribute arguments that are not closed consume the rest of their line.
+   The ArgumentsList alternative only gives the owners the `getArgumentsList` accessor; it fails when the first one fails. */
+private AttributeArguments ::= <<withLeftover ArgumentsList "parser.unexpected.in.attribute.arguments">> | ArgumentsList
+/* An attribute name is a qualified name, and whitespace can follow `@`, as in the Prisma 8 parser.
+   `attributeName` always succeeds. The PathExpression alternative only gives the attributes the `getPathExpression` accessor. */
+private AttributeName ::= <<attributeName>> | PathExpression
+
 /* Arguments */
-ArgumentsList ::= '(' [Argument (',' Argument)*] ','? ')' {
+/* As `parseParenArgs` of the Prisma 8 parser, a list keeps the arguments before the first one that fails. */
+ArgumentsList ::= '(' [<<onMemberLine>> Argument (',' <<onMemberLine>> Argument)*] [<<onMemberLine>> ','] (<<memberLineEnd "parser.expected.rparen">> | ')') {
+    pin=1
     mixin="org.intellij.prisma.lang.psi.impl.PrismaArgumentsListMixin"
     methods=[
         Arguments="Argument"
@@ -220,7 +345,7 @@ ArgumentsList ::= '(' [Argument (',' Argument)*] ','? ')' {
     ]
 }
 Argument ::= NamedArgument | ValueArgument
-NamedArgument ::= Identifier ':' Expression {
+NamedArgument ::= Identifier ':' (<<memberLineEnd "parser.value.expected">> | Expression) {
     pin=2
     mixin="org.intellij.prisma.lang.psi.impl.PrismaNamedArgumentMixin"
     implements="org.intellij.prisma.lang.psi.PrismaReferenceElement"
@@ -232,37 +357,56 @@ ValueArgument ::= Expression {
 
 /* Expressions */
 Expression ::=
-    FunctionCall
+    TaggedLiteralExpression
+    | ObjectLiteralExpression
+    | FunctionCall
     | ArrayExpression
     | LiteralExpression
     | PathExpression
 
+/* An object literal `{ key: value, … }`. A key is an identifier or a string, and a trailing comma is allowed.
+   As in the Prisma 8 parser, a missing comma before the next key is an error, and the parser goes on. */
+ObjectLiteralExpression ::= '{' ObjectLiteralEntry* '}' {
+    pin=1
+}
+private ObjectLiteralEntry ::= ObjectField [',' | <<missingCommaBeforeKey>>]
+ObjectField ::= (IDENTIFIER | ObjectFieldStringKey) ':' Expression {
+    pin=1
+}
+/* A string key gets the checks of a string expression, as in the Prisma 8 parser. */
+private ObjectFieldStringKey ::= [<<atBacktickString>> <<emptyError "parser.backtick.requires.tag">>] UnterminatedString STRING_LITERAL
+
+/* A tag and a string: sql`…`, tag"…", or ns.tag`…`. */
+TaggedLiteralExpression ::= IDENTIFIER ('.' IDENTIFIER)? UnterminatedString STRING_LITERAL
+
 FunctionCall ::= PathExpression ArgumentsList {
     implements="org.intellij.prisma.lang.psi.PrismaArgumentsOwner"
 }
-ArrayExpression ::= '[' [Expression (',' Expression)* ','?] ']' {
+ArrayExpression ::= '[' [<<onMemberLine>> Expression (',' <<onMemberLine>> Expression)* [<<onMemberLine>> ',']] (<<memberLineEnd "parser.expected.rbracket">> | ']') {
     pin=1
 }
 LiteralExpression ::= StringLiteralExpression | NumericLiteralExpression {
     implements="com.intellij.psi.PsiLiteralValue"
 }
-StringLiteralExpression ::= STRING_LITERAL {
+/* A backtick string must follow a tag. The Prisma 8 parser reports it and keeps the string. */
+StringLiteralExpression ::= [<<atBacktickString>> <<emptyError "parser.backtick.requires.tag">>] UnterminatedString STRING_LITERAL {
     mixin="org.intellij.prisma.lang.psi.impl.PrismaStringLiteralExpressionMixin"
 }
+/* An unterminated string is an error before the string, as in the Prisma 8 parser. Consumes nothing. */
+private UnterminatedString ::= [<<atUnterminatedString>> <<emptyError "parser.unterminated.string">>]
 NumericLiteralExpression ::= NUMERIC_LITERAL {
     mixin="PrismaNumericLiteralExpressionMixin"
 }
 
-PathExpression ::= !<<isNewLine>> Path PathMemberAccess* {
+/* An expression can start on the next line, as in the Prisma 8 parser. */
+PathExpression ::= Path PathMemberAccess* {
     mixin="org.intellij.prisma.lang.psi.impl.PrismaPathExpressionMixin"
     implements="org.intellij.prisma.lang.psi.PrismaQualifiedReferenceElement"
 }
 
 /* Path */
 Path ::= Identifier { elementType=PathExpression }
-left PathMemberAccess ::= '.' Identifier? { elementType=PathExpression }
+/* A path segment stays on its line, and a `.` needs a name after it, as in the Prisma 8 parser. */
+left PathMemberAccess ::= !<<isNewLine>> '.' <<pathMemberName>> { elementType=PathExpression }
 
 private Identifier ::= IDENTIFIER
-
-/* Utils */
-private UntilNewLine_recover ::= !<<isNewLine>>
