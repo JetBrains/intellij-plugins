@@ -35,10 +35,56 @@ class PrismaContractTest {
   }
 
   @Test
+  fun testKeywordsInNamespace(): Unit = timeoutRunBlocking {
+    assertThat(complete("// use prisma-8\nnamespace auth {\n  <caret>\n}"))
+      .contains("model", "enum", "type")
+      .doesNotContain("datasource", "generator")
+    assertThat(complete("// use prisma-8\nnamespace auth {\n  mo<caret>\n}")).contains("model")
+  }
+
+  @Test
   fun testNoNativeTypeAttributes(): Unit = timeoutRunBlocking {
     addDatasource()
     assertThat(complete("model M {\n  id String <caret>\n}")).contains("@db")
-    assertThat(complete("// use prisma-8\nmodel M {\n  id String <caret>\n}")).doesNotContain("@db")
+    assertThat(complete("// use prisma-8\nmodel M {\n  id String <caret>\n}")).contains("@id").doesNotContain("@db")
+  }
+
+  @Test
+  fun testFieldAttributesAfterName(): Unit = timeoutRunBlocking {
+    // In a contract, a name after the field type parses as the next field on the same line
+    assertThat(complete("model M {\n  t String un<caret>\n}")).contains("@unique")
+    assertThat(complete("// use prisma-8\nmodel M {\n  t String un<caret>\n}")).contains("@unique")
+    assertThat(complete("// use prisma-8\nmodel M {\n  t String @id <caret>\n}")).contains("@map").doesNotContain("@id")
+  }
+
+  @Test
+  fun testFieldAttributesBeforeNextField(): Unit = timeoutRunBlocking {
+    // A field type can be on the next line, so the name takes the next field name as its type
+    assertThat(complete("// use prisma-8\nmodel M {\n  t String un<caret>\n  name String\n}")).contains("@unique")
+    assertThat(complete("// use prisma-8\nmodel M {\n  t String <caret>\n  name String\n}")).contains("@unique")
+  }
+
+  @Test
+  fun testEnumValueAttributesAfterName(): Unit = timeoutRunBlocking {
+    assertThat(complete("enum E {\n  A <caret>\n}")).contains("@map")
+    assertThat(complete("// use prisma-8\nenum E {\n  A <caret>\n}")).contains("@map")
+    assertThat(complete("// use prisma-8\nenum E {\n  A <caret>\n  B\n}")).contains("@map")
+  }
+
+  @Test
+  fun testAttributesInMixin(): Unit = timeoutRunBlocking {
+    // A mixin offers the attributes of the declaration kind of its keyword
+    assertThat(complete("// use prisma-8\nmodel mixin Timestamps {\n  createdAt DateTime <caret>\n}")).contains("@map", "@default", "@unique")
+    assertThat(complete("// use prisma-8\nmodel mixin Timestamps {\n  createdAt DateTime @map(\"c\") <caret>\n}")).contains("@unique").doesNotContain("@map")
+    assertThat(complete("// use prisma-8\nmodel mixin Timestamps {\n  createdAt DateTime\n  @@<caret>\n}")).contains("@@index")
+    assertThat(complete("// use prisma-8\ntype mixin Geo {\n  lat Float <caret>\n}")).contains("@map", "@default").doesNotContain("@unique")
+    assertThat(complete("// use prisma-8\nenum mixin Common {\n  A <caret>\n}")).contains("@map")
+  }
+
+  @Test
+  fun testNoFieldAttributesOnNewLine(): Unit = timeoutRunBlocking {
+    assertThat(complete("// use prisma-8\nmodel M {\n  t String\n  <caret>\n}")).doesNotContain("@unique", "@map")
+    assertThat(complete("// use prisma-8\nmodel M {\n  t String\n  <caret>\n  name String\n}")).doesNotContain("@unique", "@map")
   }
 
   @Test

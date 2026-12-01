@@ -23,6 +23,7 @@ import org.intellij.prisma.lang.psi.PrismaEnumValueDeclaration
 import org.intellij.prisma.lang.psi.PrismaFieldAttribute
 import org.intellij.prisma.lang.psi.PrismaFieldDeclaration
 import org.intellij.prisma.lang.psi.PrismaFieldDeclarationBlock
+import org.intellij.prisma.lang.psi.PrismaMixinDeclaration
 import org.intellij.prisma.lang.psi.PrismaModelDeclaration
 import org.intellij.prisma.lang.psi.PrismaPsiPatterns
 
@@ -54,14 +55,16 @@ object PrismaBlockAttributesProvider : PrismaSchemaCompletionProvider() {
         )
       ),
     )
-      .inside(psiElement().andOr(psiElement(PrismaModelDeclaration::class.java), psiElement(PrismaEnumDeclaration::class.java)))
+      .and(PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java, PrismaEnumDeclaration::class.java))
       .afterLeafSkipping(psiElement().withElementType(TokenSet.create(AT, ATAT)), PrismaPsiPatterns.newLine)
 
   override fun collectSchemaElements(
     parameters: CompletionParameters,
     context: ProcessingContext
   ): Collection<PrismaSchemaElement> {
-    val declaration = parameters.originalPosition?.parentOfType<PrismaDeclaration>() ?: return emptyList()
+    // A member of a contract mixin has no containing declaration
+    val position = parameters.originalPosition
+    val declaration = position?.parentOfType<PrismaDeclaration>() ?: position?.parentOfType<PrismaMixinDeclaration>() ?: return emptyList()
     val excluded = mutableSetOf<String>()
     val existingAttributes = collectExistingAttributeNames(declaration)
     excluded.addAll(existingAttributes) // skip already used block attributes

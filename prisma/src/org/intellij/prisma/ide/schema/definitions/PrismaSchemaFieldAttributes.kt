@@ -1,7 +1,6 @@
 package org.intellij.prisma.ide.schema.definitions
 
 import com.intellij.codeInsight.completion.util.ParenthesesInsertHandler
-import com.intellij.patterns.PlatformPatterns.psiElement
 import com.intellij.patterns.StandardPatterns
 import org.intellij.prisma.ide.completion.PrismaInsertHandler
 import org.intellij.prisma.ide.schema.PrismaSchemaKind
@@ -28,7 +27,7 @@ val PRISMA_SCHEMA_FIELD_ATTRIBUTES = schema {
     element {
       label = FieldAttributes.ID
       documentation = "Defines a single-field ID on the model."
-      pattern = PrismaPsiPatterns.insideEntityDeclaration(psiElement(PrismaModelDeclaration::class.java))
+      pattern = PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java)
 
       param {
         label = ParameterNames.MAP
@@ -44,7 +43,7 @@ val PRISMA_SCHEMA_FIELD_ATTRIBUTES = schema {
     element {
       label = FieldAttributes.UNIQUE
       documentation = "Defines a unique constraint for this field."
-      pattern = PrismaPsiPatterns.insideEntityDeclaration(psiElement(PrismaModelDeclaration::class.java))
+      pattern = PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java)
 
       param {
         label = ParameterNames.MAP
@@ -73,7 +72,7 @@ val PRISMA_SCHEMA_FIELD_ATTRIBUTES = schema {
       label = FieldAttributes.DEFAULT
       insertHandler = ParenthesesInsertHandler.WITH_PARAMETERS
       documentation = "Defines a default value for this field. `@default` takes an expression as an argument."
-      pattern = PrismaPsiPatterns.insideEntityDeclaration(psiElement(PrismaTableEntityDeclaration::class.java))
+      pattern = PrismaPsiPatterns.insideEntityDeclaration(PrismaTableEntityDeclaration::class.java)
 
       param {
         label = ParameterNames.EXPRESSION
@@ -145,7 +144,7 @@ val PRISMA_SCHEMA_FIELD_ATTRIBUTES = schema {
       insertHandler = ParenthesesInsertHandler.WITH_PARAMETERS
       documentation =
         "Defines a connection between two models. [Learn more](https://pris.ly/d/relation-attribute)."
-      pattern = PrismaPsiPatterns.insideEntityDeclaration(psiElement(PrismaModelDeclaration::class.java))
+      pattern = PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java)
 
       param {
         label = ParameterNames.NAME
@@ -196,21 +195,21 @@ val PRISMA_SCHEMA_FIELD_ATTRIBUTES = schema {
     element {
       label = FieldAttributes.UPDATED_AT
       documentation = "Automatically stores the time when a record was last updated."
-      pattern = PrismaPsiPatterns.insideEntityDeclaration(psiElement(PrismaModelDeclaration::class.java))
+      pattern = PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java)
     }
 
     element {
       label = FieldAttributes.IGNORE
       documentation =
         "A field with an `@ignore` attribute can be kept in sync with the database schema using Prisma Migrate and Introspection, but won't be exposed in Prisma Client."
-      pattern = PrismaPsiPatterns.insideEntityDeclaration(psiElement(PrismaModelDeclaration::class.java))
+      pattern = PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java)
     }
 
     element {
       label = FieldAttributes.SHARD_KEY
       documentation = "The `@shardKey` attribute is only compatible with [PlanetScale](https://planetscale.com/) databases. It enables you to define a [shard key](https://planetscale.com/docs/vitess/sharding) on multiple fields of your model."
       pattern = StandardPatterns.and(
-        PrismaPsiPatterns.insideEntityDeclaration(psiElement(PrismaModelDeclaration::class.java)),
+        PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java),
         PrismaPsiPatterns.withFieldType { type, _ -> type is PrismaPrimitiveType },
       )
       datasources = EnumSet.of(MYSQL)
@@ -226,7 +225,7 @@ val PRISMA_SCHEMA_FIELD_ATTRIBUTES = schema {
           "Defines a native database type that should be used for this field. See https://www.prisma.io/docs/concepts/components/prisma-schema/data-model#native-types-mapping."
         insertHandler = PrismaInsertHandler.QUALIFIED_NAME
         datasources = PrismaDatasourceProviderType.except(SQLITE)
-        pattern = PrismaPsiPatterns.insideEntityDeclaration(psiElement(PrismaModelDeclaration::class.java))
+        pattern = PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java)
       }
     }
   }

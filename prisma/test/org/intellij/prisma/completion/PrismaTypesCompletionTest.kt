@@ -54,6 +54,22 @@ class PrismaTypesCompletionTest {
   }
 
   @Test
+  fun testContractNamedTypeInTypesBlock(): Unit = timeoutRunBlocking {
+    val lookupElements = prisma.getLookupElements(
+      """
+                // use prisma-8
+                types {
+                  Foo = String
+                }
+                model M {
+                  f <caret>
+                }
+            """.trimIndent(),
+    )
+    assertThat(lookupElements.strings).contains("Foo", "M")
+  }
+
+  @Test
   fun testNoDecimalInMongo(): Unit = timeoutRunBlocking {
     val lookupElements = prisma.getLookupElements(
       """

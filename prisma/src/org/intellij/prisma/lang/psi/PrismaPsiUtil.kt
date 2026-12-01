@@ -3,6 +3,7 @@ package org.intellij.prisma.lang.psi
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.PsiWhiteSpace
+import com.intellij.psi.tree.TokenSet
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.util.elementType
 import org.intellij.prisma.ide.schema.types.PrismaDatasourceProviderType
@@ -26,6 +27,20 @@ val PrismaQualifiedReferenceElement.leftmostQualifier: PsiElement
     return result
   }
 
+
+/**
+ * The declaration kind whose members a contract mixin declares: a `model mixin` declares model members.
+ * `null` for a mixin of a generic block keyword.
+ */
+val PrismaMixinDeclaration.memberDeclarationClass: Class<out PrismaEntityDeclaration>?
+  get() = when (node.findChildByType(MIXIN_KEYWORDS)?.elementType) {
+    PrismaElementTypes.MODEL -> PrismaModelDeclaration::class.java
+    PrismaElementTypes.TYPE -> PrismaTypeDeclaration::class.java
+    PrismaElementTypes.ENUM -> PrismaEnumDeclaration::class.java
+    else -> null
+  }
+
+private val MIXIN_KEYWORDS = TokenSet.create(PrismaElementTypes.MODEL, PrismaElementTypes.TYPE, PrismaElementTypes.ENUM)
 
 val PsiElement.isKeyword: Boolean
   get() = elementType in PRISMA_KEYWORDS
