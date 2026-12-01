@@ -2,8 +2,6 @@ package org.jetbrains.astro.service
 
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.command.WriteCommandAction
-import com.intellij.platform.lsp.tests.checkLspHighlighting
-import com.intellij.platform.lsp.tests.waitForDiagnosticsFromLspServer
 import com.intellij.testFramework.fixtures.impl.CodeInsightTestFixtureImpl
 import com.intellij.testFramework.junit5.TestApplication
 import org.jetbrains.astro.AstroFixture
@@ -36,7 +34,8 @@ abstract class AstroServiceHighlightingTestBase(
   @Test
   fun testHighlightingUpdatesAfterRemovingDeclaration() {
     astro.doConfiguredTest {
-      checkLspHighlighting()
+      // The TypeScript service consumes the diagnostics of the server. Do not use `checkLspHighlighting` here.
+      checkHighlighting()
 
       val document = getDocument(file)
 
@@ -48,13 +47,7 @@ abstract class AstroServiceHighlightingTestBase(
         document.deleteString(lineStart, lineEnd)
       }
 
-      waitForDiagnosticsFromLspServer(project, file.virtualFile)
-
-      // Using doHighlighting() instead of checkLspHighlightingForData() intentionally:
-      // checkLspHighlightingForData() retries up to 3 times on failure, which masks the bug
-      // where Volar's multi-phase publishDiagnostics leaves stale data in the cache.
-      // doHighlighting() runs once without retry, so it fails if the diagnostics restart
-      // mechanism in AstroLspTypeScriptService is broken.
+      // The highlighting pass waits for the diagnostics of the changed document. It runs once, without a retry.
       val errors = doHighlighting(HighlightSeverity.ERROR)
       assertTrue(errors.any { it.description?.contains("greet") == true }, "Expected an error on 'greet' after removing its declaration, but got: $errors")
     }
