@@ -6,6 +6,8 @@ import com.intellij.psi.FileViewProvider
 import com.intellij.psi.PsiElement
 import com.intellij.psi.ResolveState
 import com.intellij.psi.scope.PsiScopeProcessor
+import com.intellij.psi.util.CachedValueProvider.Result
+import com.intellij.psi.util.CachedValuesManager
 import com.intellij.psi.util.childrenOfType
 import org.intellij.prisma.lang.PrismaFileType
 import org.intellij.prisma.lang.PrismaLanguage
@@ -23,8 +25,12 @@ class PrismaFile(viewProvider: FileViewProvider) : PsiFileBase(viewProvider, Pri
     get() = childrenOfType()
 
   private val entityDeclarations: List<PrismaEntityDeclaration>
-    get() = childrenOfType()
+    get() = CachedValuesManager.getCachedValue(this) { Result.create(collectEntityDeclarations(this), this) }
 
+  /**
+   * Processes each entity declaration of the file, also inside a `namespace` and a `types` block.
+   * Namespaces are transparent for the native resolve; the server validates the namespace rules.
+   */
   override fun processDeclarations(
     processor: PsiScopeProcessor,
     state: ResolveState,
@@ -37,4 +43,18 @@ class PrismaFile(viewProvider: FileViewProvider) : PsiFileBase(viewProvider, Pri
 
     return super.processDeclarations(processor, state, lastParent, place)
   }
+}
+
+private fun collectEntityDeclarations(
+  parent: PsiElement,
+  result: MutableList<PrismaEntityDeclaration> = mutableListOf(),
+): List<PrismaEntityDeclaration> {
+  for (child in parent.children) {
+    when (child) {
+      is PrismaEntityDeclaration -> result.add(child)
+      is PrismaNamespaceDeclaration -> child.namespaceBlock?.let { collectEntityDeclarations(it, result) }
+      is PrismaTypesDeclaration -> child.typesBlock?.let { collectEntityDeclarations(it, result) }
+    }
+  }
+  return result
 }

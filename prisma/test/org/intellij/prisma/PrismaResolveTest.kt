@@ -11,6 +11,7 @@ import kotlinx.coroutines.withContext
 import org.intellij.prisma.lang.psi.PrismaNamedElement
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 private const val CARET = "<caret>"
@@ -118,6 +119,25 @@ class PrismaResolveTest {
         """.trimIndent())
   }
 
+  /**
+   * An argument list keeps the arguments before a missing comma, so their references resolve.
+   */
+  @Test
+  fun testRelationFieldsBeforeMissingComma(): Unit = timeoutRunBlocking {
+    checkLocalResolve("""
+            model Post {
+              id       Int    @id @default(autoincrement())
+              author   User   @relation(fields: [auth<caret>orId] references: [id])
+              <target>authorId Int
+            }
+
+            model User {
+              id    Int    @id @default(autoincrement())
+              posts Post[]
+            }
+        """.trimIndent())
+  }
+
   @Test
   fun testBlockAttributeUniqueCompositeType(): Unit = timeoutRunBlocking {
     checkLocalResolve("""
@@ -215,6 +235,49 @@ class PrismaResolveTest {
     withContext(Dispatchers.EDT) {
       prisma.fixture.checkGotoDeclaration(fromSignature, declarationSignature)
     }
+  }
+
+  @Test
+  fun testContractQualifiedTypeHasNoReference(): Unit = timeoutRunBlocking {
+    prisma.fixture.configureByText("schema.prisma", "// use prisma-8\nmodel User {\n  id Int\n}\nmodel Post {\n  author auth.Us<caret>er\n}")
+    val reference = readAction { prisma.fixture.file.findReferenceAt(prisma.fixture.caretOffset) }
+    assertNull(reference)
+  }
+
+  @Test
+  fun testContractNamedTypeInTypesBlock(): Unit = timeoutRunBlocking {
+    checkLocalResolve(
+      """
+        // use prisma-8
+        types {
+          <target>Foo = String
+        }
+
+        model A {
+          id Int @id
+          f  F<caret>oo
+        }
+      """.trimIndent()
+    )
+  }
+
+  @Test
+  fun testContractModelInNamespace(): Unit = timeoutRunBlocking {
+    checkLocalResolve(
+      """
+        // use prisma-8
+        namespace app {
+          model <target>User {
+            id Int @id
+          }
+        }
+
+        model Post {
+          id     Int @id
+          author Us<caret>er
+        }
+      """.trimIndent()
+    )
   }
 
   private suspend fun checkLocalResolve(source: String): PrismaNamedElement {
