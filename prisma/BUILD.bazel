@@ -170,6 +170,7 @@ jvm_library(
         "@community//platform/testFramework",
         "//plugins/JavaScriptLanguage/testFramework",
         "@community//platform/lsp/testFramework",
+        "@community//platform/lsp",
         "//ultimate/ultimate-resources:idea-ultimate-customization",
         "//plugins/JavaScriptLanguage/web-platform:javascript-web",
         "@community//platform/polySymbols/shared:polySymbols",

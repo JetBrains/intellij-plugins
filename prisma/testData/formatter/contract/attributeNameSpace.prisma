@@ -1,0 +1,6 @@
+// use prisma-8
+model M {
+  id Int @ id @ default(1)
+  name String @ db.Text
+  @@ map("m")
+}

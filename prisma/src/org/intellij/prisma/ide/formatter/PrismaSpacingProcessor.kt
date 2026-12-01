@@ -1,3 +1,4 @@
+// Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.intellij.prisma.ide.formatter
 
 import com.intellij.formatting.ASTBlock
@@ -5,176 +6,209 @@ import com.intellij.formatting.Block
 import com.intellij.formatting.Spacing
 import com.intellij.formatting.SpacingBuilder
 import com.intellij.lang.ASTNode
-import com.intellij.psi.PsiWhiteSpace
+import com.intellij.openapi.util.text.StringUtil
 import com.intellij.psi.TokenType.WHITE_SPACE
-import com.intellij.psi.formatter.FormatterUtil
 import com.intellij.psi.formatter.common.AbstractBlock
-import com.intellij.psi.tree.IElementType
+import com.intellij.psi.tree.TokenSet
+import org.intellij.prisma.lang.PrismaDialect
 import org.intellij.prisma.lang.psi.PRISMA_BLOCKS
-import org.intellij.prisma.lang.psi.PRISMA_BLOCK_DECLARATIONS
 import org.intellij.prisma.lang.psi.PRISMA_COMMENTS
 import org.intellij.prisma.lang.psi.PRISMA_KEYWORDS
-import org.intellij.prisma.lang.psi.PRISMA_TOP_ELEMENTS
 import org.intellij.prisma.lang.psi.PRISMA_TYPES
 import org.intellij.prisma.lang.psi.PrismaElementTypes.ARGUMENTS_LIST
 import org.intellij.prisma.lang.psi.PrismaElementTypes.AT
 import org.intellij.prisma.lang.psi.PrismaElementTypes.ATAT
 import org.intellij.prisma.lang.psi.PrismaElementTypes.BLOCK_ATTRIBUTE
+import org.intellij.prisma.lang.psi.PrismaElementTypes.BLOCK_KEYWORD
 import org.intellij.prisma.lang.psi.PrismaElementTypes.COLON
 import org.intellij.prisma.lang.psi.PrismaElementTypes.COMMA
+import org.intellij.prisma.lang.psi.PrismaElementTypes.DATASOURCE_DECLARATION
+import org.intellij.prisma.lang.psi.PrismaElementTypes.DOT
+import org.intellij.prisma.lang.psi.PrismaElementTypes.ENUM_DECLARATION
 import org.intellij.prisma.lang.psi.PrismaElementTypes.ENUM_VALUE_DECLARATION
 import org.intellij.prisma.lang.psi.PrismaElementTypes.EQ
 import org.intellij.prisma.lang.psi.PrismaElementTypes.FIELD_ATTRIBUTE
-import org.intellij.prisma.lang.psi.PrismaElementTypes.FIELD_DECLARATION
+import org.intellij.prisma.lang.psi.PrismaElementTypes.GENERATOR_DECLARATION
+import org.intellij.prisma.lang.psi.PrismaElementTypes.GENERIC_BLOCK_DECLARATION
 import org.intellij.prisma.lang.psi.PrismaElementTypes.IDENTIFIER
-import org.intellij.prisma.lang.psi.PrismaElementTypes.KEY_VALUE
 import org.intellij.prisma.lang.psi.PrismaElementTypes.LBRACE
 import org.intellij.prisma.lang.psi.PrismaElementTypes.LBRACKET
 import org.intellij.prisma.lang.psi.PrismaElementTypes.LPAREN
+import org.intellij.prisma.lang.psi.PrismaElementTypes.MIXIN_DECLARATION
+import org.intellij.prisma.lang.psi.PrismaElementTypes.MIXIN_INCLUSION
+import org.intellij.prisma.lang.psi.PrismaElementTypes.MODEL_DECLARATION
 import org.intellij.prisma.lang.psi.PrismaElementTypes.NAMED_ARGUMENT
+import org.intellij.prisma.lang.psi.PrismaElementTypes.NAMESPACE_DECLARATION
+import org.intellij.prisma.lang.psi.PrismaElementTypes.OBJECT_FIELD
+import org.intellij.prisma.lang.psi.PrismaElementTypes.OBJECT_LITERAL_EXPRESSION
 import org.intellij.prisma.lang.psi.PrismaElementTypes.PATH_EXPRESSION
+import org.intellij.prisma.lang.psi.PrismaElementTypes.PLUS
 import org.intellij.prisma.lang.psi.PrismaElementTypes.QUEST
 import org.intellij.prisma.lang.psi.PrismaElementTypes.RBRACE
 import org.intellij.prisma.lang.psi.PrismaElementTypes.RBRACKET
 import org.intellij.prisma.lang.psi.PrismaElementTypes.RPAREN
+import org.intellij.prisma.lang.psi.PrismaElementTypes.STRING_LITERAL
+import org.intellij.prisma.lang.psi.PrismaElementTypes.TAGGED_LITERAL_EXPRESSION
+import org.intellij.prisma.lang.psi.PrismaElementTypes.TYPES_DECLARATION
+import org.intellij.prisma.lang.psi.PrismaElementTypes.TYPE_DECLARATION
 import org.intellij.prisma.lang.psi.PrismaElementTypes.TYPE_REFERENCE
 import org.intellij.prisma.lang.psi.PrismaElementTypes.UNSUPPORTED
+import org.intellij.prisma.lang.psi.PrismaElementTypes.VIEW_DECLARATION
 import org.intellij.prisma.lang.psi.PrismaFileElementType
-import org.intellij.prisma.lang.psi.skipWhitespacesBackwardWithoutNewLines
 import com.intellij.psi.tree.TokenSet.create as ts
 
-private val ONE_LINE_SPACE_DECLARATIONS = ts(FIELD_DECLARATION, KEY_VALUE, ENUM_VALUE_DECLARATION)
+/**
+ * The member regions: the file, a namespace, and the bodies of the blocks.
+ */
+private val REGIONS = TokenSet.orSet(PRISMA_BLOCKS, ts(PrismaFileElementType))
 
+private val NESTED_BLOCKS = ts(
+  MODEL_DECLARATION, TYPE_DECLARATION, VIEW_DECLARATION, ENUM_DECLARATION, GENERIC_BLOCK_DECLARATION,
+  NAMESPACE_DECLARATION, TYPES_DECLARATION, MIXIN_DECLARATION, DATASOURCE_DECLARATION, GENERATOR_DECLARATION,
+)
+
+private enum class MemberCategory { REGULAR, BLOCK_ATTRIBUTE, NESTED_BLOCK }
+
+/**
+ * The spacing of both dialects. The reference is the Prisma 8 formatter (psl-parser/src/format/emit.ts in prisma/orm).
+ * Each member goes on its own line, and a blank line in the source stays as one blank line.
+ * A blank line goes before a nested block and before a block attribute after a regular member.
+ * A member right after its leading comment gets no blank line, and a same-line comment stays after one space.
+ *
+ * Prisma 7 differs from the reference in four rules of [PrismaDialect].
+ * The Prisma 7 language server formats so, and the native formatter matches it:
+ * - [PrismaDialect.formatsAsPrisma8] is `false`, so a field attribute after a comment inside a member stays on its line.
+ *   In Prisma 8, the attribute goes on its own line.
+ * - [PrismaDialect.alwaysBlankLineBetweenTopLevelDeclarations] is `false`, so a top-level declaration gets a blank line only from the source.
+ * - [PrismaDialect.keepsBlankLineBetweenBlockAttributes] is `false`, so block attributes form one group without blank lines.
+ * - [PrismaDialect.keepsBlankLineAfterLeadingComment] is `true`, so a blank line between a comment and the regular member after it stays.
+ */
 class PrismaSpacingProcessor(private val block: AbstractBlock, context: PrismaFormatBlockContext) {
   private val parent = block.node
+  private val dialect = context.dialect
 
   private val spacingBuilder = SpacingBuilder(context.commonSettings)
-    .afterInside(PRISMA_TOP_ELEMENTS, PrismaFileElementType).lines(1, 1)
-    .withinPair(LBRACE, RBRACE).lines(1, 0)
-    .withinPair(LPAREN, RPAREN).noSpace()
-    .withinPair(LBRACKET, RBRACKET).noSpace()
-    .after(ts(AT, ATAT)).noSpace()
-    .before(COMMA).noSpace()
-    .after(COMMA).spaces(1, 1)
-    .around(EQ).spaces(1, 1)
-    .between(FIELD_DECLARATION, FIELD_DECLARATION).lines(1, 1)
-    .between(FIELD_DECLARATION, BLOCK_ATTRIBUTE).lines(2, 1)
-    .between(ENUM_VALUE_DECLARATION, BLOCK_ATTRIBUTE).lines(2, 1)
-    .between(BLOCK_ATTRIBUTE, BLOCK_ATTRIBUTE).lines(1, 0)
-    .between(ENUM_VALUE_DECLARATION, ENUM_VALUE_DECLARATION).lines(1, 1)
-    .between(KEY_VALUE, KEY_VALUE).lines(1, 1)
-    .between(IDENTIFIER, PRISMA_TYPES).spaces(1, 1)
-    .between(PRISMA_TYPES, FIELD_ATTRIBUTE).spaces(1, 1)
-    .betweenInside(IDENTIFIER, FIELD_ATTRIBUTE, ENUM_VALUE_DECLARATION).spaces(1, 1)
-    .between(FIELD_ATTRIBUTE, FIELD_ATTRIBUTE).spaces(1, 1)
-    .between(TYPE_REFERENCE, ts(QUEST, LBRACKET)).noSpace()
-    .between(PATH_EXPRESSION, ARGUMENTS_LIST).noSpace()
-    .between(UNSUPPORTED, LPAREN).noSpace()
-    .beforeInside(COLON, NAMED_ARGUMENT).noSpace()
-    .afterInside(COLON, NAMED_ARGUMENT).spaces(1, 1)
-    .between(PRISMA_COMMENTS, ONE_LINE_SPACE_DECLARATIONS).lines(1, 1)
-    .between(ONE_LINE_SPACE_DECLARATIONS, PRISMA_COMMENTS).lines(1, 1)
-    .between(PRISMA_COMMENTS, BLOCK_ATTRIBUTE).lines(1, 0)
-    .between(BLOCK_ATTRIBUTE, PRISMA_COMMENTS).lines(1, 0)
-    .after(PRISMA_KEYWORDS).spaces(1, 1)
-    .between(IDENTIFIER, PRISMA_BLOCKS).spaces(1, 1)
+    .betweenInside(IDENTIFIER, STRING_LITERAL, TAGGED_LITERAL_EXPRESSION).none()
+    .aroundInside(DOT, TAGGED_LITERAL_EXPRESSION).none()
+    .aroundInside(DOT, PATH_EXPRESSION).none()
+    .aroundInside(ts(DOT, COLON), TYPE_REFERENCE).none()
+    .aroundInside(ts(DOT, COLON), MIXIN_INCLUSION).none()
+    .betweenInside(IDENTIFIER, ARGUMENTS_LIST, TYPE_REFERENCE).none()
+    .afterInside(PLUS, MIXIN_INCLUSION).none()
+    .between(TYPE_REFERENCE, ts(QUEST, LBRACKET)).none()
+    .between(QUEST, LBRACKET).none()
+    .between(RBRACKET, QUEST).none()
+    .betweenInside(LBRACE, RBRACE, OBJECT_LITERAL_EXPRESSION).none()
+    .afterInside(LBRACE, OBJECT_LITERAL_EXPRESSION).spaces(1)
+    .beforeInside(RBRACE, OBJECT_LITERAL_EXPRESSION).spaces(1)
+    .beforeInside(COLON, OBJECT_FIELD).none()
+    .afterInside(COLON, OBJECT_FIELD).spaces(1)
+    .beforeInside(COLON, NAMED_ARGUMENT).none()
+    .afterInside(COLON, NAMED_ARGUMENT).spaces(1)
+    .withinPair(LPAREN, RPAREN).none()
+    .withinPair(LBRACKET, RBRACKET).none()
+    .after(ts(AT, ATAT)).none()
+    .before(COMMA).none()
+    .after(COMMA).spaces(1)
+    .around(EQ).spaces(1)
+    .between(PATH_EXPRESSION, ARGUMENTS_LIST).none()
+    .after(TokenSet.orSet(PRISMA_KEYWORDS, ts(BLOCK_KEYWORD))).spaces(1)
+    .between(IDENTIFIER, PRISMA_BLOCKS).spaces(1)
+    .between(ts(IDENTIFIER), PRISMA_TYPES).spaces(1)
+    .between(TokenSet.orSet(PRISMA_TYPES, ts(IDENTIFIER, FIELD_ATTRIBUTE)), ts(FIELD_ATTRIBUTE)).spaces(1)
+    .betweenInside(IDENTIFIER, FIELD_ATTRIBUTE, ENUM_VALUE_DECLARATION).spaces(1)
+    .between(UNSUPPORTED, LPAREN).none()
 
   fun createSpacing(child1: Block?, child2: Block): Spacing? {
-    val parentType = parent.elementType
-    if (parentType == PrismaFileElementType && child1 == null) {
-      return none()
+    if (parent.elementType == PrismaFileElementType && child1 == null) return lineFeeds(0)
+    if (child1 is PrismaAnchorBlock) return none()
+    if (child2 is PrismaAnchorBlock) return one()
+
+    val node1 = (child1 as? ASTBlock)?.node
+    val node2 = (child2 as? ASTBlock)?.node
+    if (node1 != null && node2 != null && parent.elementType in REGIONS) {
+      regionSpacing(node1, node2)?.let { return it }
     }
-
-    if (child1 is PrismaAnchorBlock) {
-      return none()
+    if (dialect.formatsAsPrisma8 && node2 != null && node2.elementType == FIELD_ATTRIBUTE && hasCommentBefore(node2)) {
+      return lineFeeds(1)
     }
-    if (child2 is PrismaAnchorBlock) {
-      return one()
-    }
-
-    if (child1 is ASTBlock && child2 is ASTBlock) {
-      val node1 = child1.node
-      val node2 = child2.node
-
-      if (node1 != null && node2 != null) {
-        val type1 = node1.elementType
-        val type2 = node2.elementType
-
-        // spaces between a declaration and a trailing comment
-        if (type1 in PRISMA_BLOCK_DECLARATIONS && type2 in PRISMA_COMMENTS && isTrailingComment(node2)) {
-          return if (child1.subBlocks.lastOrNull() is PrismaAnchorBlock) {
-            none()
-          }
-          else {
-            one()
-          }
-
-        }
-
-        if (type1 in PRISMA_COMMENTS && isTrailingComment(node1)) {
-          val spacing = createSpacingAfterTrailingComment(node1, node2, type2)
-          if (spacing != null) {
-            return spacing
-          }
-        }
-      }
-    }
-
     return spacingBuilder.getSpacing(block, child1, child2)
   }
 
-  private fun one(): Spacing? = Spacing.createSpacing(1, 1, 0, false, 0)
-
-  private fun none(): Spacing? = Spacing.createSpacing(0, 0, 0, false, 0)
-
-  private fun createSpacingAfterTrailingComment(
-    node1: ASTNode?,
-    node2: ASTNode?,
-    type2: IElementType
-  ): Spacing? {
-    val prevMeaningfulNode = FormatterUtil.getPrevious(node1, WHITE_SPACE, *PRISMA_COMMENTS.types)
-    val nextMeaningfulNode = FormatterUtil.getNext(node2, WHITE_SPACE, *PRISMA_COMMENTS.types)
-    val prevMeaningfulType = prevMeaningfulNode?.elementType
-    val nextMeaningfulType = nextMeaningfulNode?.elementType
-
-    if (type2 in PRISMA_COMMENTS || type2 == BLOCK_ATTRIBUTE) {
-      // between groups of field declarations and block attribute declarations
-      if (prevMeaningfulType in ONE_LINE_SPACE_DECLARATIONS && (nextMeaningfulType == BLOCK_ATTRIBUTE || type2 == BLOCK_ATTRIBUTE)) {
-        return Spacing.createSpacing(0, 0, 2, false, 1)
-      }
-      // comment after trailing comment inside block attributes list
-      if (prevMeaningfulType == BLOCK_ATTRIBUTE && nextMeaningfulType == BLOCK_ATTRIBUTE) {
-        return Spacing.createSpacing(0, 0, 1, false, 0)
-      }
-      // comment after trailing comment in groups of fields, enum values or key values
-      if (nextMeaningfulType in ONE_LINE_SPACE_DECLARATIONS) {
-        return Spacing.createSpacing(0, 0, 1, false, 1)
-      }
+  private fun regionSpacing(node1: ASTNode, node2: ASTNode): Spacing? {
+    val type2 = node2.elementType
+    if (type2 in PRISMA_COMMENTS && !startsLine(node2)) {
+      // A same-line comment trails the previous member, `{`, or `}`, after one space.
+      // PrismaTrailingSpacesFormatProcessor drops the alignment padding before it.
+      return one()
     }
-    return null
+    if (type2 == RBRACE) return lineFeeds(1)
+    if (node1.elementType == LBRACE) return lineFeeds(1)
+
+    val previous = generateSequence(node2.treePrev) { it.treePrev }.filter { it.elementType != WHITE_SPACE && !isHeaderComment(it) }
+    val sawContent = previous.firstOrNull()?.let { it.elementType != LBRACE } == true
+    val ledByComment = previous.firstOrNull()?.let { it.elementType in PRISMA_COMMENTS && startsLine(it) } == true
+    val lastMember = previous.takeWhile { it.elementType != LBRACE }.firstOrNull { it.elementType !in PRISMA_COMMENTS }?.let { category(it) }
+    val lastWasRegular = lastMember != null && lastMember != MemberCategory.BLOCK_ATTRIBUTE
+    val nextMember = if (type2 in PRISMA_COMMENTS) leadingMemberAfter(node2) else category(node2)
+    val betweenBlockAttributes = lastMember == MemberCategory.BLOCK_ATTRIBUTE && nextMember == MemberCategory.BLOCK_ATTRIBUTE
+    val blankInSource = (node2.treePrev?.takeIf { it.elementType == WHITE_SPACE }?.let { StringUtil.countNewLines(it.chars) } ?: 0) >= 2
+    val keptBlank = blankInSource && sawContent && (dialect.keepsBlankLineBetweenBlockAttributes || !betweenBlockAttributes)
+
+    fun blankWanted(category: MemberCategory?): Boolean = when {
+      !sawContent || category == null -> false
+      category == MemberCategory.NESTED_BLOCK ->
+        dialect.alwaysBlankLineBetweenTopLevelDeclarations || parent.elementType != PrismaFileElementType
+      else -> category == MemberCategory.BLOCK_ATTRIBUTE && lastWasRegular
+    }
+
+    val blank = if (type2 in PRISMA_COMMENTS) {
+      keptBlank || !ledByComment && blankWanted(nextMember)
+    }
+    else {
+      val keptAfterComment = dialect.keepsBlankLineAfterLeadingComment && nextMember != MemberCategory.BLOCK_ATTRIBUTE
+      (!ledByComment || keptAfterComment) && keptBlank || !ledByComment && blankWanted(nextMember)
+    }
+    return lineFeeds(if (blank) 2 else 1)
   }
 
-  private fun isTrailingComment(node: ASTNode): Boolean = node
-    .takeIf { node.elementType in PRISMA_COMMENTS }
-    .let { it?.psi.skipWhitespacesBackwardWithoutNewLines() !is PsiWhiteSpace }
+  /**
+   * `true` for a comment on the line of `{`. The comment belongs to the block header, so it is not block content.
+   */
+  private fun isHeaderComment(node: ASTNode): Boolean =
+    node.elementType in PRISMA_COMMENTS && !startsLine(node) &&
+    generateSequence(node.treePrev) { it.treePrev }.firstOrNull { it.elementType != WHITE_SPACE }?.elementType == LBRACE
 
-  private fun SpacingBuilder.RuleBuilder.lines(
-    minLF: Int,
-    keepBlankLines: Int,
-    keepLineBreaks: Boolean = false,
-  ): SpacingBuilder {
-    return spacing(0, 0, minLF, keepLineBreaks, keepBlankLines)
+  private fun hasCommentBefore(node: ASTNode): Boolean =
+    generateSequence(node.treePrev) { it.treePrev }.any { it.elementType in PRISMA_COMMENTS }
+
+  private fun leadingMemberAfter(comment: ASTNode): MemberCategory? =
+    generateSequence(comment.treeNext) { it.treeNext }
+      .firstOrNull { it.elementType != WHITE_SPACE && it.elementType !in PRISMA_COMMENTS }
+      ?.takeIf { it.elementType != RBRACE }
+      ?.let { category(it) }
+
+  private fun category(node: ASTNode): MemberCategory = when (node.elementType) {
+    in NESTED_BLOCKS -> MemberCategory.NESTED_BLOCK
+    BLOCK_ATTRIBUTE -> MemberCategory.BLOCK_ATTRIBUTE
+    else -> MemberCategory.REGULAR
   }
 
-  private fun SpacingBuilder.RuleBuilder.spaces(
-    minSpaces: Int,
-    maxSpaces: Int,
-    keepLineBreaks: Boolean = false
-  ): SpacingBuilder {
-    return spacing(minSpaces, maxSpaces, 0, keepLineBreaks, 0)
+  /**
+   * `true` when only whitespace with a line break, or the start of the region, comes before [node] in the source.
+   */
+  private fun startsLine(node: ASTNode): Boolean {
+    val prev = node.treePrev ?: return true
+    return prev.elementType == WHITE_SPACE && (StringUtil.containsLineBreak(prev.chars) || prev.treePrev == null)
   }
 
-  private fun SpacingBuilder.RuleBuilder.noSpace(): SpacingBuilder {
-    return spacing(0, 0, 0, false, 0)
-  }
+  private fun one(): Spacing = Spacing.createSpacing(1, 1, 0, false, 0)
+
+  private fun none(): Spacing = Spacing.createSpacing(0, 0, 0, false, 0)
+
+  private fun lineFeeds(count: Int): Spacing = Spacing.createSpacing(0, 0, count, false, 0)
+
+  private fun SpacingBuilder.RuleBuilder.spaces(count: Int): SpacingBuilder = spacing(count, count, 0, false, 0)
+
+  private fun SpacingBuilder.RuleBuilder.none(): SpacingBuilder = spacing(0, 0, 0, false, 0)
 }

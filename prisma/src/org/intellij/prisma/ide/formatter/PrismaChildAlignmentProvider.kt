@@ -2,8 +2,11 @@ package org.intellij.prisma.ide.formatter
 
 import com.intellij.formatting.Alignment
 import com.intellij.openapi.util.text.StringUtil
+import com.intellij.psi.PsiComment
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiWhiteSpace
+import com.intellij.psi.util.PsiTreeUtil
+import org.intellij.prisma.lang.PrismaDialect
 import org.intellij.prisma.lang.psi.PrismaBlock
 import org.intellij.prisma.lang.psi.PrismaEnumValueDeclaration
 import org.intellij.prisma.lang.psi.PrismaFieldDeclaration
@@ -17,9 +20,12 @@ class PrismaChildAlignmentProvider(private val map: Map<PsiElement, PrismaChildA
   companion object {
     private val EMPTY = PrismaChildAlignmentProvider(emptyMap())
 
-    fun forElement(element: PsiElement): PrismaChildAlignmentProvider {
+    fun forElement(element: PsiElement, dialect: PrismaDialect): PrismaChildAlignmentProvider {
       if (element !is PrismaBlock) {
         return EMPTY
+      }
+      if (dialect.formatsAsPrisma8) {
+        return forContractBlock(element)
       }
 
       val builder = PrismaChildAlignmentBuilder()
@@ -57,6 +63,23 @@ class PrismaChildAlignmentProvider(private val map: Map<PsiElement, PrismaChildA
         prev = child
       }
 
+      return builder.build()
+    }
+
+    /**
+     * The Prisma 8 formatter aligns all field rows of a block, also across blank lines and comments.
+     * It skips a field with a comment at any depth, and it aligns no other members (psl-parser/src/format/emit.ts in prisma/orm).
+     */
+    private fun forContractBlock(element: PrismaBlock): PrismaChildAlignmentProvider {
+      val builder = PrismaChildAlignmentBuilder()
+      for (child in element.children) {
+        if (child !is PrismaFieldDeclaration || PsiTreeUtil.findChildOfType(child, PsiComment::class.java) != null) continue
+        builder.addToGroup(child)
+        builder.alignByType()
+        if (child.fieldAttributeList.isNotEmpty()) {
+          builder.alignByAttribute()
+        }
+      }
       return builder.build()
     }
 

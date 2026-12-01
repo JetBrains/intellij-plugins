@@ -1,0 +1,38 @@
+// use prisma-8
+view ActiveUsers {
+  id
+  Int
+  email
+  String
+}
+
+enum Role {
+  USER @map("user")
+  ADMIN
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  USER @map("user")
+  ADMIN @map("admin")
+}
+
+model User {
+  id   Int  @id @default(autoincrement())
+  role Role @default(USER)
+
+  @@map("users")
+}

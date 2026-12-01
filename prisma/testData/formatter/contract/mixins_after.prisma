@@ -1,0 +1,88 @@
+// use prisma-8
+model mixin Timestamps {
+  createdAt DateTime @default(now())
+  id        Int      @id
+
+  @@index([createdAt])
+}
+
+type mixin Geo {
+  lat       Float
+  longitude Float
+}
+
+enum mixin BaseRoles {
+  ADMIN @map("admin")
+  USER
+}
+
+policy_select mixin OwnerRead {
+  roles = [authenticated]
+
+  @@map("owner")
+}
+
+namespace auth {
+  model mixin Timestamps {
+    createdAt DateTime
+  }
+
+  model User {
+    id Int
+  }
+}
+
+/// Shared times.
+model mixin Timestamps { // header
+  // body
+  createdAt DateTime // trailing
+} // closing
+
+model N {
+  count Int   @default(+1)
+  ratio Float @default(+1.5)
+}
+
+policy P {
+  limit = +10
+}
+
+model User {
+  id   Int    @id
+  +auth.Timestamps
+  name String
+}
+
+model User {
+  identifier Int    @id
+  +Timestamps
+  n          String @unique
+}
+
+type Address {
+  +Geo
+  street String
+}
+
+enum Role {
+  +auth.BaseRoles
+  GUEST
+}
+
+policy P {
+  +Shared
+  k = 1
+}
+
+model mixin Audited {
+  +Timestamps
+  actor String
+}
+
+model User {
+  id Int
+
+  +Timestamps // times
+
+  @@map("users")
+}
