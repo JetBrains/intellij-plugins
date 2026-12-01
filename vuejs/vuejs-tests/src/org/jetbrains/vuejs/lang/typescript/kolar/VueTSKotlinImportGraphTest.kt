@@ -26,7 +26,6 @@ import com.intellij.openapi.application.readAction
 import com.intellij.openapi.components.service
 import com.intellij.openapi.progress.runBlockingMaybeCancellable
 import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.openapi.vfs.newvfs.ManagingFS
 import com.intellij.platform.testFramework.junit5.codeInsight.fixture.codeInsightFixture
 import com.intellij.testFramework.IndexingTestUtil
 import com.intellij.testFramework.common.timeoutRunBlocking
@@ -39,7 +38,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -89,11 +87,7 @@ class VueTSKotlinImportGraphTest {
       val imports = TypeScriptConfigService.Provider.parseConfigFile(project, files.getValue("tsconfig.json"))!!.configImportResolveStructure
       imports.startCaching()
       try {
-        listOf("main.ts", "App.vue").associateWith { name ->
-          val record = imports.getOutEdges(files.getValue(name))
-          assertNotNull(record, "The TSKotlin resolver gives no record of $name")
-          (record!![0] until record.size).map { record[it] }.filter { it > 0 }.mapNotNull { ManagingFS.getInstance().findFileById(it) }.toSet()
-        }
+        listOf("main.ts", "App.vue").associateWith { name -> buildSet { imports.getOutFiles(files.getValue(name)) { add(it) } } }
       }
       finally {
         imports.stopCaching()
