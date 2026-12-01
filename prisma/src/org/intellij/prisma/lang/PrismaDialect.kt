@@ -12,7 +12,10 @@ import org.intellij.prisma.lang.psi.PrismaFile
  * Every other file is [PRISMA_7].
  *
  * A feature that behaves differently in a contract asks [PsiFile.prismaDialect] for the rule.
- * Without the PSI, other code asks [prismaDialectOf].
+ * Without the PSI, the lexer reads the directive, and other code asks [prismaDialectOf].
+ * The parser reads the dialect from the tokens: the Prisma 7 lexer gives keyword tokens, and the contract lexer gives identifiers.
+ * So one grammar parses both dialects, and a change of the directive relexes and reparses the whole file.
+ * One [PrismaLanguage] serves both dialects. A dialect language would need a new view provider when the directive changes.
  */
 enum class PrismaDialect(
   /** `datasource` and `generator` blocks, their fields, and the native type attributes such as `@db.VarChar` exist. */
