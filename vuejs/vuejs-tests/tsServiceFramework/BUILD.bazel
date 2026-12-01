@@ -38,6 +38,13 @@ jvm_library(
         "//plugins/ultimate-plugin",
         "@community//platform/main/intellij.platform.monolith.main:monolith-main",
         "//ultimate/ultimate-resources:idea-ultimate-customization",
+        "@community//xml/plugin",
+        "@community//platform/testRunner/plugin",
+        "@community//platform/structure-view-impl/plugin",
+        "@community//platform/problemsView/plugin",
+        "@community//platform/problemsView/collector",
+        "@community//platform/vcs/plugin",
+        "@community//platform/structuralsearch/plugin",
     ],
     deps = [
         # do not sort,
