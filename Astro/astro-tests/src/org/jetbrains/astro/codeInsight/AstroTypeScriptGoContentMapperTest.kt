@@ -1,5 +1,5 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
-package org.jetbrains.astro.service
+package org.jetbrains.astro.codeInsight
 
 import com.intellij.javascript.testFramework.web.WebFrameworkTestModule
 import com.intellij.lang.typescript.lsp.TypeScriptGoLspService
@@ -27,6 +27,8 @@ import org.jetbrains.astro.AstroTestMode
 import org.jetbrains.astro.AstroTestModule
 import org.jetbrains.astro.AstroTypeScriptGoConfigurator
 import org.jetbrains.astro.copyBundledAstroContentMapper
+import org.jetbrains.astro.service.AstroActivationHelper
+import org.jetbrains.astro.service.AstroLspIntegrationProvider
 import org.jetbrains.astro.service.settings.AstroServiceMode
 import org.jetbrains.astro.service.settings.getAstroServiceSettings
 import org.junit.jupiter.api.Assertions.assertEquals
