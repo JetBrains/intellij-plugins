@@ -25,21 +25,21 @@ class PrismaCompletionContributor : CompletionContributor() {
   init {
     extend(CompletionType.BASIC, PrismaKeywordProvider)
     extend(CompletionType.BASIC, PrismaPrimitiveTypeProvider)
-    extend(CompletionType.BASIC, PrismaDatasourceFieldsProvider, prisma7Only = true)
-    extend(CompletionType.BASIC, PrismaGeneratorFieldsProvider, prisma7Only = true)
+    extend(CompletionType.BASIC, PrismaDatasourceFieldsProvider, needsDatasources = true)
+    extend(CompletionType.BASIC, PrismaGeneratorFieldsProvider, needsDatasources = true)
     extend(CompletionType.BASIC, PrismaBlockAttributesProvider)
     extend(CompletionType.BASIC, PrismaFieldAttributesProvider)
     extend(CompletionType.BASIC, PrismaParametersProvider)
     extend(CompletionType.BASIC, PrismaValuesProvider)
     extend(CompletionType.BASIC, PrismaOperatorClassProvider)
-    extend(CompletionType.BASIC, PrismaNativeTypeProvider, prisma7Only = true)
+    extend(CompletionType.BASIC, PrismaNativeTypeProvider, needsDatasources = true)
   }
 
   /**
-   * @param prisma7Only `true` hides the [provider] in a Prisma 8 contract.
+   * @param needsDatasources `true` hides the [provider] in a dialect without `datasource` and `generator` blocks.
    */
-  private fun extend(type: CompletionType, provider: PrismaCompletionProvider, prisma7Only: Boolean = false) {
-    val pattern = if (prisma7Only) psiElement().and(provider.pattern).andNot(PrismaPsiPatterns.inPrismaContract) else provider.pattern
+  private fun extend(type: CompletionType, provider: PrismaCompletionProvider, needsDatasources: Boolean = false) {
+    val pattern = if (needsDatasources) psiElement().and(provider.pattern).and(PrismaPsiPatterns.inDialectWithDatasources) else provider.pattern
     extend(type, pattern, provider)
   }
 
