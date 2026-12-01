@@ -1,0 +1,42 @@
+// use prisma-8
+// ---
+model A {
+  a Int[
+  b Int
+}
+// ---
+model A {
+  a Int[][]
+  b Int[ ]
+}
+// ---
+model A {
+  a Int?[
+  b Int[?]
+}
+// ---
+model A {
+  a space:
+  b a.b:c
+  c a..b
+}
+// ---
+model A {
+  a Int??
+  b Int []
+  c Int ?
+}
+// ---
+model A {
+  a Vector(3)(4)
+  b Int(
+}
+// ---
+model A {
+  a Unsupported
+  b Unsupported("x
+  c Int
+}
+// ---
+model A {
+  a Vector(

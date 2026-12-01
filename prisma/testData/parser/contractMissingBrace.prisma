@@ -1,0 +1,10 @@
+// use prisma-8
+datasource db
+model A
+foo bar baz
+namespace app
+enum E
+types
+model B {
+  id Int
+}

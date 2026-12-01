@@ -1,0 +1,28 @@
+// use prisma-8
+// ---
+model A {
+  id Int
+}
+// ---
+﻿model A {}
+model B {}
+// ---
+model A {}
+
+model B {}
+// ---
+model Café {
+  id Int
+}
+// ---
+model A {
+  id​Int
+}
+// ---
+model A {
+  id　Int
+}
+// ---
+model A {
+   id Int
+}

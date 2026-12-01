@@ -1,0 +1,15 @@
+// use prisma-8
+model {
+}
+
+model A {
+  id
+  = 1
+  name String
+}
+
+oops
+
+type T {
+  x Int
+}

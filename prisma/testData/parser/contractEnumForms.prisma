@@ -1,0 +1,14 @@
+// use prisma-8
+enum {
+  A
+}
+
+enum E {
+  123
+  OK
+}
+
+enum Role {
+  model
+  enum
+}

@@ -1,0 +1,26 @@
+// use prisma-8
+// ---
+model A {
+  id Int @default({ a: 1
+  name String
+}
+model B {}
+// ---
+model A {
+  id Int @default({ a: { b: 1 }
+}
+model B {}
+// ---
+policy_select p {
+  options = { dims: 1
+}
+model B {}
+// ---
+policy_select p {
+  options = { dims: 1,
+  other = 2
+}
+model B {}
+// ---
+model A {
+  id Int @default({

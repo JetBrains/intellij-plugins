@@ -50,10 +50,205 @@ class PrismaParserTest {
   fun testPrisma7Recovery() = parsing.doTest(true, false)
 
   @Test
+  fun testContractModel() = parsing.doTest(true, true)
+
+  @Test
+  fun testContractErrors() = parsing.doTest(true, false)
+
+  @Test
+  fun testContractPrismaNextDirective() = parsing.doTest(true, true)
+
+  @Test
+  fun testContractGenericBlocks() = parsing.doTest(true, false)
+
+  @Test
+  fun testContractEnum() = parsing.doTest(true, true)
+
+  @Test
+  fun testContractNamespace() = parsing.doTest(true, false)
+
+  @Test
+  fun testContractTypes() = parsing.doTest(true, false)
+
+  @Test
+  fun testContractQualifiedTypes() = parsing.doTest(true, false)
+
+  @Test
+  fun testContractTypeAnnotations() = parsing.doTest(true, false)
+
+  @Test
+  fun testContractTaggedLiterals() = parsing.doTest(true, false)
+
+  @Test
+  fun testContractObjectLiterals() = parsing.doTest(true, false)
+
+  @Test
+  fun testContractMixins() = parsing.doTest(true, false)
+
+  @Test
+  fun testContractMultilineExpressions() = parsing.doTest(true, true)
+
+  @Test
+  fun testContractReferencePostgres() = parsing.doTest(true, true)
+
+  @Test
+  fun testContractReferenceMongo() = parsing.doTest(true, true)
+
+  @Test
+  fun testContractReferenceRc21Dates() = parsing.doTest(true, true)
+
+  @Test
+  fun testContractTypesInvalidMember() = parsing.doTest(true, false)
+
+  @Test
+  fun testContractGenericBlockForms() = parsing.doTest(true, false)
+
+  @Test
+  fun testContractEnumForms() = parsing.doTest(true, false)
+
+  @Test
+  fun testContractNullableListTrailingQuestion() = parsing.doTest(true, false)
+
+  @Test
+  fun testContractTaggedLiteralTrivia() = parsing.doTest(true, true)
+
+  @Test
+  fun testContractObjectLiteralNoColon() = parsing.doTest(true, false)
+
+  @Test
+  fun testContractMixinNames() = parsing.doTest(true, true)
+
+  @Test
+  fun testContractMixinErrors() = parsing.doTest(true, false)
+
+  @Test
+  fun testContractAttributeNames() = parsing.doTest(true, false)
+
+  @Test
+  fun testContractPathNewLine() = parsing.doTest(true, false)
+
+  @Test
+  fun testContractUnterminatedStrings() = parsing.doTest(true, false)
+
+  @Test
+  fun testContractObjectLiteralStringKeys() = parsing.doTest(true, false)
+
+  @Test
+  fun testContractMissingBrace() = parsing.doTest(true, false)
+
+  @Test
+  fun testContractMixinInNamespace() = parsing.doTest(true, false)
+
+  @Test
+  fun testContractNestedReservedNamespace() = parsing.doTest(true, false)
+
+  @Test
+  fun testContractTypesNoBaseType() = parsing.doTest(true, true)
+
+  /**
+   * As in the Prisma 8 parser, an argument list keeps the arguments before the first one that fails.
+   * An unclosed list of an attribute or a type consumes the rest of its line, so the next member parses.
+   */
+  @Test
+  fun testContractArgumentsLeftover() = parsing.doTest(true, false)
+
+  @Test
   fun testPrisma7ArgumentsLeftover() = parsing.doTest(true, false)
+
+  /**
+   * As in the Prisma 8 parser, a block comment that spans lines is a line break, so a path does not continue after it.
+   */
+  @Test
+  fun testContractBlockComments() = parsing.doTest(true, false)
 
   @Test
   fun testPrisma7BlockComments() = parsing.doTest(true, false)
+
+  /**
+   * As in the Prisma 8 parser, a block without `}` takes the next declaration as members, and the `}` of that declaration closes it.
+   * Known defect: at the end of the file, the error is a list of expected tokens, not an unterminated block error at the `{`.
+   * In a namespace, that list names the Prisma 7 keywords `datasource`, `generator` and `view`.
+   */
+  @Test
+  fun testContractUnclosedBlocks() = doCasesTest()
+
+  /**
+   * As in the Prisma 8 parser, a line that does not start a declaration is an unsupported declaration, also in a namespace.
+   */
+  @Test
+  fun testContractTopLevelInvalid() = doCasesTest()
+
+  /**
+   * As in the Prisma 8 parser, text between the name and `{` makes the block header invalid, and the body lines become declarations.
+   */
+  @Test
+  fun testContractHeaderJunk() = doCasesTest()
+
+  /**
+   * As in the Prisma 8 parser, an `@`, an open argument list or a `=` at the end of a line takes the next line.
+   * Known defect: an open argument list also gets a list of expected tokens, in addition to the unexpected token error.
+   */
+  @Test
+  fun testContractLineEndOpeners() = doCasesTest()
+
+  /**
+   * As in the Prisma 8 parser, an unclosed object literal can take the `}` of its block.
+   */
+  @Test
+  fun testContractUnclosedObjects() = doCasesTest()
+
+  /**
+   * As in the Prisma 8 parser, an attribute without a name is an error, and a block attribute can share a line with a field.
+   */
+  @Test
+  fun testContractAttributeEdges() = doCasesTest()
+
+  /**
+   * A list type without `]` is an error. The Prisma 8 parser accepts it.
+   * Known defect: `Unsupported` without `(` is an error, and `Unsupported("x` gets no unterminated string error.
+   * The Prisma 8 parser reads `Unsupported` as a type name.
+   */
+  @Test
+  fun testContractTypeEdges() = doCasesTest()
+
+  /**
+   * An empty argument between two arguments and a named argument without a value are errors. The Prisma 8 parser accepts them.
+   * As in the Prisma 8 parser, `(,)` and a trailing comma in an array are not errors.
+   */
+  @Test
+  fun testContractArgumentEdges() = doCasesTest()
+
+  /**
+   * As in the Prisma 8 parser, a backslash continues a string on the next line, and an unterminated backtick string ends before a `}` line.
+   */
+  @Test
+  fun testContractLiteralEdges() = doCasesTest()
+
+  /**
+   * As in the Prisma 8 parser, a mixin name must be on the line of the `mixin` keyword, unless `{` follows it.
+   */
+  @Test
+  fun testContractMixinEdges() = doCasesTest()
+
+  /**
+   * As in the Prisma 8 parser, a namespace holds declarations only, and a nested namespace is an error.
+   */
+  @Test
+  fun testContractNamespaceEdges() = doCasesTest()
+
+  /**
+   * Unlike the Prisma 8 parser, an unterminated block comment runs to the end of the file.
+   * Known defect: an unterminated block comment or doc comment gets no error of its own.
+   */
+  @Test
+  fun testContractCommentEdges() = doCasesTest()
+
+  /**
+   * As in the Prisma 8 parser, a whitespace character other than a space or a tab is an error.
+   * Unlike the Prisma 8 parser, a line separator at the start of a line makes the full line an invalid member.
+   */
+  @Test
+  fun testContractWhitespaceEdges() = doCasesTest()
 
   /**
    * A block without `}` takes the next declaration as members, as in a Prisma 8 file.

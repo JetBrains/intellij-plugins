@@ -1,0 +1,32 @@
+// use prisma-8
+// ---
+model A {
+  a Int @default(,)
+  b Int @default(1,,2)
+  c Int @default([1,2,])
+  d Int @default([,])
+}
+// ---
+model A {
+  a Int @relation(fields: )
+  b Int @relation(fields:, references: [id])
+  c Int @x("a": 1)
+  d Int @x(a: b: 1)
+}
+// ---
+model A {
+  a Int @x(1 2)
+  b Int @x((1))
+  c Int @x(a.b(c).d)
+}
+// ---
+model A {
+  a Int @x()()
+  b Int @x(]
+}
+// ---
+model A {
+  a Int @x(})
+  b Int
+}
+model B {}

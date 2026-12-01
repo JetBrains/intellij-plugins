@@ -1,0 +1,13 @@
+// use prisma-8
+datasource db {
+  url = // see env
+    env("DATABASE_URL")
+}
+
+model M {
+  a Int
+  b Int
+
+  @@index([a, // note on a
+    b])
+}

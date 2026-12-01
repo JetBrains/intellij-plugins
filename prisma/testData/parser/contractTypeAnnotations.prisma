@@ -1,0 +1,13 @@
+// use prisma-8
+types {
+  Embedding = Vector(1536)
+}
+
+model Doc {
+  id        Char(36)       @id
+  vectors   Vector(1536)[]?
+  labels    String?[]
+  maybe     String?[]?
+  legacy    Unsupported("circle")
+  twice     String??
+}

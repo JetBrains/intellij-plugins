@@ -1,0 +1,61 @@
+// use prisma-8
+model ExtraTokens {
+  id   Int @default(1 extra String)
+  name String
+}
+
+model MissingComma {
+  authorId Int
+  author   User   @relation(fields: [authorId] references: [id])
+  title    String
+}
+
+model BlockAttributeInArguments {
+  id Int @default(1 @@map("x"))
+}
+
+model NestedList {
+  id   Int @default(fn([1 +a], 2))
+  name String
+}
+
+model TypeArguments {
+  embedding Vector(1 extra Int) @unique
+  name      String
+}
+
+model UnclosedTypeArgumentsAtLineEnd {
+  embedding Vector(1536
+  name      String
+}
+
+model UnclosedAttributeAtLineEnd {
+  id   String @default(cuid(
+  name String
+}
+
+model UnclosedBeforeBrace { id Int @default(1 }
+
+model ClosedLists {
+  id   Int    @id @default(autoincrement())
+  tags String @default(fn(1, [2, 3],))
+  @@index([id], map: "i")
+}
+
+model BlockAttribute {
+  id Int
+  @@index([id other])
+  name String
+}
+
+policy P {
+  @@map("p" other)
+  k = 1
+  v = fn(1 extra)
+  w = 2
+}
+
+enum Role {
+  ADMIN @map("admin" x)
+  USER
+}

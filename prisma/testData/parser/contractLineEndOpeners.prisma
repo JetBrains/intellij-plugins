@@ -1,0 +1,69 @@
+// use prisma-8
+// ---
+model A {
+  id Int @
+  name String
+}
+// ---
+model A {
+  id Int
+  @@
+  name String
+}
+// ---
+model A {
+  id Int @default(
+  name String
+}
+// ---
+model A {
+  v Vector(
+  name String
+}
+// ---
+model A {
+  id Int
+  @@index([id,
+  name String
+}
+// ---
+model A {
+  author User @relation(fields:
+  name String
+}
+// ---
+model A {
+  author User @relation(fields: [a],
+  name String
+}
+// ---
+policy_select p {
+  target =
+  roles = [a]
+}
+// ---
+policy_select p {
+  roles = [a,
+  using = 1
+}
+// ---
+types {
+  Email =
+  Name = String
+}
+// ---
+enum E {
+  A =
+  B
+}
+// ---
+model A {
+  id
+  name String
+}
+// ---
+model A {
+  id Int
+  +
+  name String
+}

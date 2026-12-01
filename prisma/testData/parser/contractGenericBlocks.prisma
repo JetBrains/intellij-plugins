@@ -1,0 +1,23 @@
+// use prisma-8
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+policy_select read_own {
+  table = User
+  roles = [authenticated]
+  bare
+  @@map("x")
+  "entry" = 1
+}
+
+client {
+  enabled = true
+  empty =
+}
+
+oops
+model User {
+  id Int
+}

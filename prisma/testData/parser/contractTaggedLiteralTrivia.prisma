@@ -1,0 +1,14 @@
+// use prisma-8
+generator g {
+  x = sql`a`
+}
+
+model T {
+  a String @default(sql `x`)
+  b String @default(sql
+    `x`)
+  c String @default(sql // raw
+    `x`)
+  d String @default(postgis . geometry"x")
+  e String @x([sql`a`, t"b"])
+}

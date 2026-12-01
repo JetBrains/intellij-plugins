@@ -1,0 +1,56 @@
+// use prisma-8
+// ---
+model A {
+  a String @default("abc\
+}")
+  b Int
+}
+// ---
+model A {
+  a String @default('abc\
+')
+}
+// ---
+model A {
+  a String @default(sql`abc)
+}
+model B {
+  id Int
+}
+// ---
+model A {
+  a String @default(sql`abc)
+}
+model B {
+  b String @default(sql`x`)
+}
+// ---
+model A {
+  a String @default(sql`abc)
+  b Int
+// ---
+policy_select p {
+  options = { "a: 1 }
+  other = 2
+}
+// ---
+policy_select p {
+  a = a.b.c"x"
+  b = sql
+    "x"
+  c = true"x"
+}
+// ---
+enum E {
+  NaN
+  Infinity
+}
+// ---
+model A {
+  NaN Int
+  a Float @default(-Infinity)
+  b Float @default(NaN)
+  c Float @default(1.)
+  d Float @default(1e3)
+  e a-1
+}

@@ -1,0 +1,46 @@
+// use prisma-8
+// ---
+model A {
+  id Int @}
+model B {}
+// ---
+model A {
+  id Int @@}
+model B {}
+// ---
+model A {
+  id Int @
+// ---
+model A {
+  id Int @@
+// ---
+model A {
+  a Int @1
+  b Int @a:
+  c Int @a.b:c
+  d Int @.x
+  e Int @"x"
+}
+// ---
+model A {
+  id Int @@id
+  name String @@map("a") @id
+}
+// ---
+model A {
+  @@map("a") id Int
+}
+// ---
+model A {
+  id Int @id @
+}
+// ---
+model A {
+  id Int
+  @@
+}
+// ---
+model A {
+  id Int @id(
+}
+model B {}

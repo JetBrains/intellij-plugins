@@ -1,0 +1,19 @@
+// use prisma-8
+
+/// A user
+model User {
+  id         Int      @id @default(autoincrement())
+  model      String?  @unique
+  tags       String[]
+  scores     Float[]?
+  naïve-name String   @map('naive')
+  posts      Post[]
+
+  @@index([model], map: "idx")
+}
+
+// A composite type
+type Address {
+  street String
+  zip    Int @default(+1)
+}

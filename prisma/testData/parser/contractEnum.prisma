@@ -1,0 +1,14 @@
+// use prisma-8
+enum Role {
+  USER
+  ADMIN @map("admin")
+  GUEST = "guest" @map("g")
+
+  @@type("pg/text@1")
+}
+
+enum Inline { A B C }
+
+model User {
+  role Role
+}

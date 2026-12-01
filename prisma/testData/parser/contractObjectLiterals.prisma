@@ -1,0 +1,11 @@
+// use prisma-8
+model Doc {
+  id   Int    @default(json({ a: 1, "b": [true, false], nested: { c: sql`x` }, }))
+  meta Json   @default({})
+  bad  Json   @default({ a: 1 b: 2 })
+  open Json   @default({ a: })
+}
+
+extension pgvector {
+  options = { dims: 1536 }
+}

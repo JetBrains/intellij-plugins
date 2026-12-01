@@ -1,0 +1,156 @@
+Case 1
+PRISMA_FILE
+  PsiComment(DOUBLE_COMMENT)('// use prisma-8')
+  PsiWhiteSpace('\n')
+  PrismaModelDeclarationImpl(MODEL_DECLARATION)
+    PsiElement(model)('model')
+    PsiWhiteSpace(' ')
+    PsiElement(IDENTIFIER)('A')
+    PsiWhiteSpace(' ')
+    PrismaFieldDeclarationBlockImpl(FIELD_DECLARATION_BLOCK)
+      PsiElement({)('{')
+      PsiWhiteSpace('\n  ')
+      PrismaFieldDeclarationImpl(FIELD_DECLARATION)
+        PsiElement(IDENTIFIER)('id')
+        PsiErrorElement:<field type> expected, got ' '
+          <empty list>
+      PsiErrorElement:Invalid model member declaration
+        PsiElement(BAD_CHARACTER)(' ')
+        PsiElement(IDENTIFIER)('Int')
+      PsiWhiteSpace('\n')
+      PsiElement(})('}')
+
+Case 2
+PRISMA_FILE
+  PsiComment(DOUBLE_COMMENT)('// use prisma-8')
+  PsiWhiteSpace('\n')
+  PsiErrorElement:Unsupported top-level declaration
+    PsiElement(BAD_CHARACTER)('﻿')
+    PsiElement(IDENTIFIER)('model')
+    PsiWhiteSpace(' ')
+    PsiElement(IDENTIFIER)('A')
+    PsiWhiteSpace(' ')
+    PsiElement({)('{')
+  PsiErrorElement:Unsupported top-level declaration
+    PsiElement(})('}')
+  PsiWhiteSpace('\n')
+  PrismaModelDeclarationImpl(MODEL_DECLARATION)
+    PsiElement(model)('model')
+    PsiWhiteSpace(' ')
+    PsiElement(IDENTIFIER)('B')
+    PsiWhiteSpace(' ')
+    PrismaFieldDeclarationBlockImpl(FIELD_DECLARATION_BLOCK)
+      PsiElement({)('{')
+      PsiElement(})('}')
+
+Case 3
+PRISMA_FILE
+  PsiComment(DOUBLE_COMMENT)('// use prisma-8')
+  PsiWhiteSpace('\n')
+  PrismaModelDeclarationImpl(MODEL_DECLARATION)
+    PsiElement(model)('model')
+    PsiWhiteSpace(' ')
+    PsiElement(IDENTIFIER)('A')
+    PsiWhiteSpace(' ')
+    PrismaFieldDeclarationBlockImpl(FIELD_DECLARATION_BLOCK)
+      PsiElement({)('{')
+      PsiElement(})('}')
+  PsiWhiteSpace('\n')
+  PsiErrorElement:Unsupported top-level declaration
+    PsiElement(BAD_CHARACTER)('')
+  PsiWhiteSpace('\n')
+  PrismaModelDeclarationImpl(MODEL_DECLARATION)
+    PsiElement(model)('model')
+    PsiWhiteSpace(' ')
+    PsiElement(IDENTIFIER)('B')
+    PsiWhiteSpace(' ')
+    PrismaFieldDeclarationBlockImpl(FIELD_DECLARATION_BLOCK)
+      PsiElement({)('{')
+      PsiElement(})('}')
+
+Case 4
+PRISMA_FILE
+  PsiComment(DOUBLE_COMMENT)('// use prisma-8')
+  PsiWhiteSpace('\n')
+  PrismaModelDeclarationImpl(MODEL_DECLARATION)
+    PsiElement(model)('model')
+    PsiWhiteSpace(' ')
+    PsiElement(IDENTIFIER)('Cafe')
+    PsiErrorElement:Expected "{" to open the block
+      PsiElement(BAD_CHARACTER)('́')
+      PsiWhiteSpace(' ')
+      PsiElement({)('{')
+  PsiWhiteSpace('\n  ')
+  PrismaGenericBlockDeclarationImpl(GENERIC_BLOCK_DECLARATION)
+    PsiElement(block keyword)('id')
+    PsiWhiteSpace(' ')
+    PsiErrorElement:Expected "{" to open the block
+      PsiElement(IDENTIFIER)('Int')
+  PsiWhiteSpace('\n')
+  PsiErrorElement:Unsupported top-level declaration
+    PsiElement(})('}')
+
+Case 5
+PRISMA_FILE
+  PsiComment(DOUBLE_COMMENT)('// use prisma-8')
+  PsiWhiteSpace('\n')
+  PrismaModelDeclarationImpl(MODEL_DECLARATION)
+    PsiElement(model)('model')
+    PsiWhiteSpace(' ')
+    PsiElement(IDENTIFIER)('A')
+    PsiWhiteSpace(' ')
+    PrismaFieldDeclarationBlockImpl(FIELD_DECLARATION_BLOCK)
+      PsiElement({)('{')
+      PsiWhiteSpace('\n  ')
+      PrismaFieldDeclarationImpl(FIELD_DECLARATION)
+        PsiElement(IDENTIFIER)('id')
+        PsiErrorElement:<field type> expected, got '​'
+          <empty list>
+      PsiErrorElement:Invalid model member declaration
+        PsiElement(BAD_CHARACTER)('​')
+        PsiElement(IDENTIFIER)('Int')
+      PsiWhiteSpace('\n')
+      PsiElement(})('}')
+
+Case 6
+PRISMA_FILE
+  PsiComment(DOUBLE_COMMENT)('// use prisma-8')
+  PsiWhiteSpace('\n')
+  PrismaModelDeclarationImpl(MODEL_DECLARATION)
+    PsiElement(model)('model')
+    PsiWhiteSpace(' ')
+    PsiElement(IDENTIFIER)('A')
+    PsiWhiteSpace(' ')
+    PrismaFieldDeclarationBlockImpl(FIELD_DECLARATION_BLOCK)
+      PsiElement({)('{')
+      PsiWhiteSpace('\n  ')
+      PrismaFieldDeclarationImpl(FIELD_DECLARATION)
+        PsiElement(IDENTIFIER)('id')
+        PsiErrorElement:<field type> expected, got '　'
+          <empty list>
+      PsiErrorElement:Invalid model member declaration
+        PsiElement(BAD_CHARACTER)('　')
+        PsiElement(IDENTIFIER)('Int')
+      PsiWhiteSpace('\n')
+      PsiElement(})('}')
+
+Case 7
+PRISMA_FILE
+  PsiComment(DOUBLE_COMMENT)('// use prisma-8')
+  PsiWhiteSpace('\n')
+  PrismaModelDeclarationImpl(MODEL_DECLARATION)
+    PsiElement(model)('model')
+    PsiWhiteSpace(' ')
+    PsiElement(IDENTIFIER)('A')
+    PsiWhiteSpace(' ')
+    PrismaFieldDeclarationBlockImpl(FIELD_DECLARATION_BLOCK)
+      PsiElement({)('{')
+      PsiWhiteSpace('\n')
+      PsiErrorElement:Invalid model member declaration
+        PsiElement(BAD_CHARACTER)(' ')
+        PsiWhiteSpace('  ')
+        PsiElement(IDENTIFIER)('id')
+        PsiWhiteSpace(' ')
+        PsiElement(IDENTIFIER)('Int')
+      PsiWhiteSpace('\n')
+      PsiElement(})('}')

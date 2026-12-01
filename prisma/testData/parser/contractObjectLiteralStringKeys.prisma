@@ -1,0 +1,4 @@
+// use prisma-8
+policy p {
+  a = { `k`: 1, "ok": 2, 'q': 3 }
+}

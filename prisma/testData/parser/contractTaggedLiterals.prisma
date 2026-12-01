@@ -1,0 +1,15 @@
+// use prisma-8
+model Doc {
+  id      Int    @default(sql`gen_random_uuid()`)
+  shape   Raw(sql`circle`)
+  point   Point  @default(postgis.geometry "POINT(0 0)")
+  quoted  String @default(tag'x')
+  plain   String @default(`untagged`)
+  body    String @default(sql`
+    SELECT 1
+  `)
+}
+
+policy_select read_own {
+  using = sql`auth.uid() = user_id`
+}

@@ -1,0 +1,43 @@
+// use prisma-8
+// ---
+model A {
+  id Int /* open
+  name String
+}
+// ---
+model A {
+  id Int
+}
+/** open
+model B {}
+// ---
+model A {
+  id Int /// doc
+  name String
+}
+// ---
+model A {
+  id /* c */ Int @default(/* c */ 1)
+  b Int @x(1, // c
+    2)
+}
+// ---
+model A {
+  id Int @db/* c */.X
+}
+// ---
+/** a b */
+model A {}
+// ---
+/** ab */
+model A {}
+// ---
+/** ab */
+model A {}
+// ---
+/** ab */
+model A {}
+// ---
+/** a
+ * b */
+model A {}

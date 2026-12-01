@@ -1,0 +1,39 @@
+// use prisma-8
+// ---
+}
+model A {
+  id Int
+}
+// ---
+model A {
+  id Int
+}
+}
+model B {}
+// ---
+@@map("x")
+model A {}
+// ---
+@id
+model A {}
+// ---
+"s"
+model A {}
+// ---
++Base
+model A {}
+// ---
+123
+model A {}
+// ---
+= 1
+model A {}
+// ---
+§ model A {}
+// ---
+namespace app {
+  @@map("x")
+  123
+  "s"
+  model A {}
+}

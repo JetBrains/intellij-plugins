@@ -1,0 +1,30 @@
+// use prisma-8
+model mixin Timestamps {
+  createdAt DateTime @default(now())
+  +auth.Audit
+}
+
+enum mixin Common {
+  UNKNOWN
+}
+
+policy_select mixin OwnRow {
+  using = sql`true`
+}
+
+model User {
+  id Int +Timestamps
+  +ns.Shared
+  +
+}
+
+enum Role {
+  +Common
+  USER
+}
+
+namespace mixin Bad {
+}
+
+model mixin {
+}
