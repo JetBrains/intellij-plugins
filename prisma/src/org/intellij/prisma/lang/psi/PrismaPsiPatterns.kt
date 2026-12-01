@@ -89,13 +89,17 @@ object PrismaPsiPatterns {
     }
   }
 
-  fun insideEntityDeclaration(declarationPattern: PsiElementPattern.Capture<out PsiElement>): PsiElementPattern.Capture<out PsiElement> {
+  /**
+   * Accepts an element in a declaration of one of [declarationClasses].
+   * In a contract mixin, the declaration kind of the mixin keyword counts: a `model mixin` declares model members.
+   */
+  fun insideEntityDeclaration(vararg declarationClasses: Class<out PrismaEntityDeclaration>): PsiElementPattern.Capture<out PsiElement> {
     return psiElement().with("insideEntityDeclaration") { element, context ->
-      val declaration =
-        context?.get(PRISMA_ENTITY_DECLARATION)
-        ?: element.parentOfType()
+      val declarationClass =
+        (context?.get(PRISMA_ENTITY_DECLARATION) ?: element.parentOfType<PrismaEntityDeclaration>())?.javaClass
+        ?: element.parentOfType<PrismaMixinDeclaration>()?.memberDeclarationClass
         ?: return@with false
-      declarationPattern.accepts(declaration, context)
+      declarationClasses.any { it.isAssignableFrom(declarationClass) }
     }
   }
 }

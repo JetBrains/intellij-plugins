@@ -1,5 +1,6 @@
 package org.intellij.prisma.completion
 
+import org.assertj.core.api.Assertions.assertThat
 import org.intellij.prisma.lang.PrismaConstants
 
 class PrismaTypesCompletionTest : PrismaCompletionTestBase("completion/types") {
@@ -42,6 +43,21 @@ class PrismaTypesCompletionTest : PrismaCompletionTestBase("completion/types") {
       "Lang"
     )
     assertContainsElements(lookupElements.strings, "User", "Lang", "Ty", "M")
+  }
+
+  fun testContractNamedTypeInTypesBlock() {
+    val lookupElements = getLookupElements(
+      """
+                // use prisma-8
+                types {
+                  Foo = String
+                }
+                model M {
+                  f <caret>
+                }
+            """.trimIndent(),
+    )
+    assertThat(lookupElements.strings).contains("Foo", "M")
   }
 
   fun testNoDecimalInMongo() {

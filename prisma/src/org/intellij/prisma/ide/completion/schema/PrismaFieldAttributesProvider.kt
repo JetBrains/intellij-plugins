@@ -5,6 +5,7 @@ import com.intellij.patterns.ElementPattern
 import com.intellij.patterns.PlatformPatterns.psiElement
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiErrorElement
+import com.intellij.psi.util.parentOfType
 import com.intellij.util.ProcessingContext
 import org.intellij.prisma.ide.completion.collectExistingAttributeNames
 import org.intellij.prisma.ide.completion.findAttributeOwner
@@ -21,6 +22,7 @@ import org.intellij.prisma.lang.psi.PrismaFieldAttribute
 import org.intellij.prisma.lang.psi.PrismaFieldAttributeOwner
 import org.intellij.prisma.lang.psi.PrismaFieldDeclaration
 import org.intellij.prisma.lang.psi.PrismaFieldType
+import org.intellij.prisma.lang.psi.PrismaMixinDeclaration
 import org.intellij.prisma.lang.psi.PrismaPathExpression
 import org.intellij.prisma.lang.psi.PrismaTypeDeclaration
 import org.intellij.prisma.lang.psi.afterSiblingNewLinesAware
@@ -59,7 +61,7 @@ object PrismaFieldAttributesProvider : PrismaSchemaCompletionProvider() {
             )
           )
       )
-    ).inside(psiElement(PrismaEntityDeclaration::class.java))
+    ).inside(psiElement().andOr(psiElement(PrismaEntityDeclaration::class.java), psiElement(PrismaMixinDeclaration::class.java)))
 
 
   override fun collectSchemaElements(
@@ -67,7 +69,8 @@ object PrismaFieldAttributesProvider : PrismaSchemaCompletionProvider() {
     context: ProcessingContext
   ): Collection<PrismaSchemaElement> {
     val attributeOwner = findAttributeOwner(parameters.originalPosition) ?: return emptyList()
-    val containingDeclaration = attributeOwner.containingDeclaration ?: return emptyList()
+    // A member of a contract mixin has no containing declaration
+    val containingDeclaration = attributeOwner.containingDeclaration ?: attributeOwner.parentOfType<PrismaMixinDeclaration>() ?: return emptyList()
 
     val excluded = mutableSetOf<String>()
 

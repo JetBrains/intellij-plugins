@@ -27,7 +27,10 @@ fun findAttributeOwner(position: PsiElement?): PrismaFieldAttributeOwner? {
   return owner?.let { findAttributeOwnerBefore(it) } ?: owner
 }
 
-fun collectExistingAttributeNames(declaration: PrismaDeclaration): Set<String> {
+/**
+ * The attribute names in [declaration], a declaration or a contract mixin.
+ */
+fun collectExistingAttributeNames(declaration: PsiElement): Set<String> {
   val attributes = PsiTreeUtil.findChildrenOfAnyType(
     declaration,
     PrismaBlockAttribute::class.java,

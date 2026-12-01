@@ -1,6 +1,5 @@
 package org.intellij.prisma.ide.schema.definitions
 
-import com.intellij.patterns.PlatformPatterns.psiElement
 import org.intellij.prisma.ide.completion.PrismaInsertHandler
 import org.intellij.prisma.ide.schema.PrismaSchemaKind
 import org.intellij.prisma.ide.schema.builder.PrismaSchemaParameterLocation
@@ -25,8 +24,7 @@ val PRISMA_SCHEMA_BLOCK_ATTRIBUTES = schema {
       label = BlockAttributes.MAP
       insertHandler = PrismaInsertHandler.PARENS_QUOTED_ARGUMENT
       documentation = "Maps a model name from the Prisma schema to a different table name."
-      pattern = PrismaPsiPatterns.insideEntityDeclaration(
-        psiElement().andOr(psiElement(PrismaModelDeclaration::class.java), psiElement(PrismaEnumDeclaration::class.java)))
+      pattern = PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java, PrismaEnumDeclaration::class.java)
 
       param {
         label = ParameterNames.NAME
@@ -40,7 +38,7 @@ val PRISMA_SCHEMA_BLOCK_ATTRIBUTES = schema {
       label = BlockAttributes.ID
       insertHandler = PrismaInsertHandler.PARENS_LIST_ARGUMENT
       documentation = "Defines a multi-field ID on the model."
-      pattern = PrismaPsiPatterns.insideEntityDeclaration(psiElement(PrismaModelDeclaration::class.java))
+      pattern = PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java)
 
       param {
         label = ParameterNames.FIELDS
@@ -69,7 +67,7 @@ val PRISMA_SCHEMA_BLOCK_ATTRIBUTES = schema {
       label = BlockAttributes.UNIQUE
       insertHandler = PrismaInsertHandler.PARENS_LIST_ARGUMENT
       documentation = "Defines a compound unique constraint for the specified fields."
-      pattern = PrismaPsiPatterns.insideEntityDeclaration(psiElement(PrismaModelDeclaration::class.java))
+      pattern = PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java)
 
       param {
         label = ParameterNames.FIELDS
@@ -98,7 +96,7 @@ val PRISMA_SCHEMA_BLOCK_ATTRIBUTES = schema {
       label = BlockAttributes.INDEX
       insertHandler = PrismaInsertHandler.PARENS_LIST_ARGUMENT
       documentation = "Defines an index on the model."
-      pattern = PrismaPsiPatterns.insideEntityDeclaration(psiElement(PrismaModelDeclaration::class.java))
+      pattern = PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java)
 
       param {
         label = ParameterNames.FIELDS
@@ -144,7 +142,7 @@ val PRISMA_SCHEMA_BLOCK_ATTRIBUTES = schema {
       insertHandler = PrismaInsertHandler.PARENS_LIST_ARGUMENT
       documentation = "Defines a full-text index on the model."
       datasources = EnumSet.of(MYSQL, MONGODB)
-      pattern = PrismaPsiPatterns.insideEntityDeclaration(psiElement(PrismaModelDeclaration::class.java))
+      pattern = PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java)
 
       param {
         label = ParameterNames.FIELDS
@@ -164,14 +162,14 @@ val PRISMA_SCHEMA_BLOCK_ATTRIBUTES = schema {
       label = BlockAttributes.IGNORE
       documentation =
         "A model with an `@@ignore` attribute can be kept in sync with the database schema using Prisma Migrate and Introspection, but won't be exposed in Prisma Client."
-      pattern = PrismaPsiPatterns.insideEntityDeclaration(psiElement(PrismaModelDeclaration::class.java))
+      pattern = PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java)
     }
 
     element {
       label = BlockAttributes.SCHEMA
       insertHandler = PrismaInsertHandler.PARENS_QUOTED_ARGUMENT
       documentation = "Designate which schema this belongs to. [Learn more](https://pris.ly/d/multi-schema-configuration)"
-      pattern = PrismaPsiPatterns.insideEntityDeclaration(psiElement(PrismaModelDeclaration::class.java))
+      pattern = PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java)
       datasources = EnumSet.of(POSTGRESQL, COCKROACHDB, SQLSERVER)
 
       param {
@@ -189,7 +187,7 @@ val PRISMA_SCHEMA_BLOCK_ATTRIBUTES = schema {
     element {
       label = BlockAttributes.SHARD_KEY
       documentation = "The `@@shardKey` attribute is only compatible with [PlanetScale](https://planetscale.com/) databases. It enables you to define a [shard key](https://planetscale.com/docs/vitess/sharding) on multiple fields of your model."
-      pattern = PrismaPsiPatterns.insideEntityDeclaration(psiElement(PrismaModelDeclaration::class.java))
+      pattern = PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java)
       insertHandler = PrismaInsertHandler.PARENS_LIST_ARGUMENT
       datasources = EnumSet.of(MYSQL)
 
