@@ -10,7 +10,9 @@ import com.intellij.lang.typescript.compiler.languageService.protocol.commands.T
 import com.intellij.lang.typescript.tsc.TypeScriptCompilerEvaluationFacade
 import com.intellij.lang.typescript.tsc.TypeScriptServiceGetElementTypeTestCase
 import com.intellij.lang.typescript.tsc.TypeScriptServiceTestMixin
+import com.intellij.platform.lsp.testFramework.awaitFileOpenedByLspServer
 import com.intellij.psi.PsiElement
+import com.intellij.testFramework.common.timeoutRunBlocking
 import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.vuejs.lang.VueTestModule
 import org.jetbrains.vuejs.lang.configureVueDependencies
@@ -32,6 +34,11 @@ class VueTypeScriptServiceGetElementTypeTest :
       it is VuePluginTypeScriptService
       && it.runtime == VueServiceRuntime(VueLanguageToolsVersion.DEFAULT)
     }
+  }
+
+  override fun waitForLspServerToOpenFile() {
+    val virtualFile = inReadAction { file.virtualFile }
+    timeoutRunBlocking { awaitFileOpenedByLspServer(project, virtualFile) }
   }
 
   override fun calculateType(element: PsiElement, typeRequestKind: TypeScriptTypeRequestKind): JSType? {
