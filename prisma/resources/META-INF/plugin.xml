@@ -78,6 +78,8 @@
         <colorSettingsPage implementation="org.intellij.prisma.ide.highlighting.PrismaColorSettingsPage"/>
         <annotator language="Prisma"
                    implementationClass="org.intellij.prisma.ide.highlighting.PrismaHighlightingAnnotator"/>
+        <annotator language="Prisma"
+                   implementationClass="org.intellij.prisma.ide.highlighting.PrismaDialectAnnotator"/>
 
         <!-- Editor -->
         <lang.commenter language="Prisma"

@@ -1,0 +1,38 @@
+// use prisma-8
+<info descr="PRISMA_KEYWORD">modle</info> <info descr="PRISMA_TYPE_NAME">User</info> {
+  <info descr="PRISMA_FIELD_NAME">name</info> = "x"
+}
+
+<info descr="PRISMA_KEYWORD">namespace</info> app {
+  <info descr="PRISMA_KEYWORD">model</info> <info descr="PRISMA_TYPE_NAME">Post</info> {
+    <info descr="PRISMA_FIELD_NAME">id</info> <info descr="PRISMA_TYPE_REFERENCE">Int</info>
+  }
+}
+
+<info descr="PRISMA_KEYWORD">types</info> {
+  <info descr="PRISMA_TYPE_NAME">Email</info> = <info descr="PRISMA_TYPE_REFERENCE">String</info>
+}
+
+<info descr="PRISMA_KEYWORD">model</info> <info descr="PRISMA_KEYWORD">mixin</info> <info descr="PRISMA_TYPE_NAME">Base</info> {
+  <info descr="PRISMA_FIELD_NAME">id</info> <info descr="PRISMA_TYPE_REFERENCE">Int</info>
+}
+
+<info descr="PRISMA_KEYWORD">model</info> <info descr="PRISMA_TYPE_NAME">A</info> {
+  +<info descr="PRISMA_TYPE_REFERENCE">Base</info>
+  <info descr="PRISMA_FIELD_NAME">a</info> <info descr="PRISMA_TYPE_REFERENCE">auth</info>.<info descr="PRISMA_TYPE_REFERENCE">User</info>
+  <info descr="PRISMA_FIELD_NAME">b</info> <info descr="PRISMA_TYPE_REFERENCE">space</info>:<info descr="PRISMA_TYPE_REFERENCE">User</info>
+  <info descr="PRISMA_FIELD_NAME">c</info> <info descr="PRISMA_TYPE_REFERENCE">Vector</info>(3)
+  <info descr="PRISMA_FIELD_NAME">d</info> <info descr="PRISMA_TYPE_REFERENCE">String</info>?[]
+  <info descr="PRISMA_FIELD_NAME">e</info> <info descr="PRISMA_TYPE_REFERENCE">String</info>?[]?
+  <info descr="PRISMA_FIELD_NAME">f</info> <info descr="PRISMA_TYPE_REFERENCE">String</info> <info descr="PRISMA_ATTRIBUTE">@</info><info descr="PRISMA_ATTRIBUTE">default</info>(<info descr="PRISMA_FUNCTION">sql</info>`now()`)
+  <info descr="PRISMA_FIELD_NAME">g</info> <info descr="PRISMA_TYPE_REFERENCE">Json</info> <info descr="PRISMA_ATTRIBUTE">@</info><info descr="PRISMA_ATTRIBUTE">default</info>({ <info descr="PRISMA_PARAMETER">a</info>: 1 })
+  <info descr="PRISMA_FIELD_NAME">h</info> <info descr="PRISMA_TYPE_REFERENCE">Int</info> <info descr="PRISMA_ATTRIBUTE">@</info> <info descr="PRISMA_ATTRIBUTE">id</info>
+}
+
+<info descr="PRISMA_KEYWORD">enum</info> <info descr="PRISMA_TYPE_NAME">Role</info> {
+  <info descr="PRISMA_FIELD_NAME">A</info> = 1
+}
+
+<info descr="PRISMA_KEYWORD">datasource</info> <info descr="PRISMA_TYPE_NAME">db</info> {
+  <info descr="PRISMA_FIELD_NAME">provider</info>
+}

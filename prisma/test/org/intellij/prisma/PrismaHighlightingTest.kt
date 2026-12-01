@@ -25,6 +25,14 @@ class PrismaHighlightingTest : PrismaTestCase("highlighting") {
     doTest()
   }
 
+  fun testPrisma7RejectsPrisma8Syntax() {
+    doTest()
+  }
+
+  fun testContractHasNoDialectErrors() {
+    doTest()
+  }
+
   private fun doTest() {
     myFixture.configureByFile(getTestFileName())
     myFixture.checkHighlighting(false, true, false)
