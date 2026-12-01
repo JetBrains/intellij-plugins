@@ -12,6 +12,31 @@ class PrismaHighlightingTest {
     doTest()
   }
 
+  @Test
+  fun testContractKeywords() {
+    doTest()
+  }
+
+  @Test
+  fun testContractGenericBlock() {
+    doTest()
+  }
+
+  @Test
+  fun testContractNamespace() {
+    doTest()
+  }
+
+  @Test
+  fun testContractTaggedLiteral() {
+    doTest()
+  }
+
+  @Test
+  fun testContractMixin() {
+    doTest()
+  }
+
   private fun doTest() {
     prisma.fixture.configureByFile(prisma.getTestFileName())
     prisma.fixture.checkHighlighting(false, true, false)

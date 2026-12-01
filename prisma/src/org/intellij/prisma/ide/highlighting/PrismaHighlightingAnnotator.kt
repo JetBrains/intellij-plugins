@@ -8,18 +8,25 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.editor.colors.TextAttributesKey
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.elementType
+import org.intellij.prisma.lang.prismaDialect
+import org.intellij.prisma.lang.psi.PRISMA_KEYWORDS
 import org.intellij.prisma.lang.psi.PrismaBlockAttribute
 import org.intellij.prisma.lang.psi.PrismaDeclaration
 import org.intellij.prisma.lang.psi.PrismaElementTypes.AT
 import org.intellij.prisma.lang.psi.PrismaElementTypes.ATAT
+import org.intellij.prisma.lang.psi.PrismaElementTypes.BLOCK_KEYWORD
 import org.intellij.prisma.lang.psi.PrismaElementTypes.IDENTIFIER
 import org.intellij.prisma.lang.psi.PrismaEnumValueDeclaration
 import org.intellij.prisma.lang.psi.PrismaFieldAttribute
 import org.intellij.prisma.lang.psi.PrismaFieldDeclaration
 import org.intellij.prisma.lang.psi.PrismaFunctionCall
 import org.intellij.prisma.lang.psi.PrismaKeyValue
+import org.intellij.prisma.lang.psi.PrismaMixinDeclaration
+import org.intellij.prisma.lang.psi.PrismaMixinInclusion
 import org.intellij.prisma.lang.psi.PrismaNamedArgument
+import org.intellij.prisma.lang.psi.PrismaObjectField
 import org.intellij.prisma.lang.psi.PrismaPathExpression
+import org.intellij.prisma.lang.psi.PrismaTaggedLiteralExpression
 import org.intellij.prisma.lang.psi.PrismaTypeReference
 import org.intellij.prisma.lang.psi.findTopmostPathParent
 import org.intellij.prisma.lang.psi.isFieldExpression
@@ -29,6 +36,9 @@ class PrismaHighlightingAnnotator : Annotator {
     when (element.elementType) {
       IDENTIFIER -> highlightIdentifier(holder, element)
       AT, ATAT -> newAnnotation(holder, element, PrismaColors.ATTRIBUTE)
+      // The contract lexer has no keyword tokens, so the syntax highlighter shows a contract keyword as an identifier.
+      // A Prisma 7 file has no generic block, so its block keyword is an error, not a keyword.
+      BLOCK_KEYWORD, in PRISMA_KEYWORDS -> if (!element.containingFile.prismaDialect.hasKeywordTokens) newAnnotation(holder, element, PrismaColors.KEYWORD)
     }
   }
 
@@ -36,13 +46,16 @@ class PrismaHighlightingAnnotator : Annotator {
     val parent = element.parent ?: return
 
     when (parent) {
-      is PrismaDeclaration -> newAnnotation(holder, element, PrismaColors.TYPE_NAME)
+      is PrismaDeclaration, is PrismaMixinDeclaration -> newAnnotation(holder, element, PrismaColors.TYPE_NAME)
+      is PrismaMixinInclusion -> newAnnotation(holder, element, PrismaColors.TYPE_REFERENCE)
       is PrismaFieldDeclaration -> newAnnotation(holder, element, PrismaColors.FIELD_NAME)
       is PrismaTypeReference -> newAnnotation(holder, element, PrismaColors.TYPE_REFERENCE)
       is PrismaNamedArgument -> newAnnotation(holder, element, PrismaColors.PARAMETER)
+      is PrismaObjectField -> newAnnotation(holder, element, PrismaColors.PARAMETER)
       is PrismaKeyValue -> newAnnotation(holder, element, PrismaColors.FIELD_NAME)
       is PrismaEnumValueDeclaration -> newAnnotation(holder, element, PrismaColors.FIELD_NAME)
       is PrismaPathExpression -> highlightPathExpression(parent, holder, element)
+      is PrismaTaggedLiteralExpression -> newAnnotation(holder, element, PrismaColors.FUNCTION)
     }
   }
 

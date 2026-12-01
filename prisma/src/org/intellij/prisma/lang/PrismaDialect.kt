@@ -18,16 +18,20 @@ import org.intellij.prisma.lang.psi.PrismaFile
  * One [PrismaLanguage] serves both dialects. A dialect language would need a new view provider when the directive changes.
  */
 enum class PrismaDialect(
+  /** The lexer gives keywords their own tokens. A Prisma 8 keyword is an identifier, so the annotator colors it. */
+  val hasKeywordTokens: Boolean,
   /** `datasource` and `generator` blocks, their fields, and the native type attributes such as `@db.VarChar` exist. */
   val hasDatasources: Boolean,
   /** The Prisma 7 language server serves the file: its diagnostics and its formatter apply. */
   val isServedByPrisma7Server: Boolean,
 ) {
   PRISMA_7(
+    hasKeywordTokens = true,
     hasDatasources = true,
     isServedByPrisma7Server = true,
   ),
   PRISMA_8(
+    hasKeywordTokens = false,
     hasDatasources = false,
     isServedByPrisma7Server = false,
   ),

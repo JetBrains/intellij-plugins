@@ -1,0 +1,8 @@
+// use prisma-8
+<info descr="PRISMA_KEYWORD">model</info> <info descr="PRISMA_KEYWORD">mixin</info> <info descr="PRISMA_TYPE_NAME">Timestamps</info> {
+  <info descr="PRISMA_FIELD_NAME">createdAt</info> <info descr="PRISMA_TYPE_REFERENCE">DateTime</info>
+}
+
+<info descr="PRISMA_KEYWORD">model</info> <info descr="PRISMA_TYPE_NAME">User</info> {
+  +<info descr="PRISMA_TYPE_REFERENCE">Timestamps</info>
+}

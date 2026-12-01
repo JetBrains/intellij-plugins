@@ -1,0 +1,4 @@
+// use prisma-8
+<info descr="PRISMA_KEYWORD">model</info> <info descr="PRISMA_TYPE_NAME">Doc</info> {
+  <info descr="PRISMA_FIELD_NAME">id</info> <info descr="PRISMA_TYPE_REFERENCE">Int</info> <info descr="PRISMA_ATTRIBUTE">@</info><info descr="PRISMA_ATTRIBUTE">default</info>(<info descr="PRISMA_FUNCTION">sql</info>`now()`)
+}
