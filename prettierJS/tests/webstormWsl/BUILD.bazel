@@ -26,6 +26,9 @@ jvm_library(
         "@community//platform/problemsView/plugin",
         "@community//platform/structure-view-impl/plugin",
         "@community//platform/vcs/plugin",
+        "@community//platform/platform-impl/eel:ide-impl-wsl",
+        "//platform/ijent/wsl",
+        "//platform/ijent/execFileProvider",
     ],
     deps = [
         # do not sort,

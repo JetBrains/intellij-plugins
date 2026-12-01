@@ -51,6 +51,9 @@
     <orderEntry type="module" module-name="intellij.platform.structureView.plugin" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.platform.vcs.plugin" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.platform.scratch.plugin" scope="TEST" />
+    <orderEntry type="module" module-name="intellij.platform.ide.impl.wsl" scope="RUNTIME" />
+    <orderEntry type="module" module-name="intellij.platform.ijent.wsl" scope="RUNTIME" />
+    <orderEntry type="module" module-name="intellij.platform.ijent.execFileProvider" scope="RUNTIME" />
   </component>
   <component name="TestModuleProperties" production-module="intellij.prettierJS" />
 </module>
