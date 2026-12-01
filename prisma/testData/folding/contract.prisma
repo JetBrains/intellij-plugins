@@ -1,0 +1,18 @@
+// use prisma-8
+types <fold text='{...}'>{
+  Email = String
+}</fold>
+
+namespace auth <fold text='{...}'>{
+  model User <fold text='{...}'>{
+    id Int
+  }</fold>
+}</fold>
+
+model mixin Timestamps <fold text='{...}'>{
+  createdAt DateTime
+}</fold>
+
+policy_select own <fold text='{...}'>{
+  using = sql`true`
+}</fold>

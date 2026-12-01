@@ -8,6 +8,9 @@ import com.intellij.openapi.editor.Editor
 import com.intellij.psi.PsiFile
 import org.intellij.prisma.lang.psi.PrismaDeclaration
 import org.intellij.prisma.lang.psi.PrismaMemberDeclaration
+import org.intellij.prisma.lang.psi.PrismaMixinDeclaration
+import org.intellij.prisma.lang.psi.PrismaNamespaceDeclaration
+import org.intellij.prisma.lang.psi.PrismaTypesDeclaration
 
 
 class PrismaStructureViewModel(psiFile: PsiFile, editor: Editor?) :
@@ -23,6 +26,9 @@ class PrismaStructureViewModel(psiFile: PsiFile, editor: Editor?) :
   }
 
   override fun getSuitableClasses(): Array<Class<*>> {
-    return arrayOf(PrismaDeclaration::class.java, PrismaMemberDeclaration::class.java)
+    return arrayOf(
+      PrismaDeclaration::class.java, PrismaMemberDeclaration::class.java,
+      PrismaNamespaceDeclaration::class.java, PrismaTypesDeclaration::class.java, PrismaMixinDeclaration::class.java,
+    )
   }
 }

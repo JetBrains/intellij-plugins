@@ -13,6 +13,11 @@ class PrismaFoldingTest {
     doTest()
   }
 
+  @Test
+  fun testContract() {
+    doTest()
+  }
+
   private fun doTest() {
     prisma.fixture.testFolding("${prisma.testDataPath}/${prisma.getTestFileName()}")
   }
