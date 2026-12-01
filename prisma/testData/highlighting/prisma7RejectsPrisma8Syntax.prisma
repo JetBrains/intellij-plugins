@@ -1,0 +1,46 @@
+<error descr="Prisma 8 syntax. Add \"// use prisma-8\" as the first line to make the file a contract">modle</error> <info descr="PRISMA_TYPE_NAME">User</info> {
+  <info descr="PRISMA_FIELD_NAME">name</info> = "x"
+}
+
+<error descr="Prisma 8 syntax. Add \"// use prisma-8\" as the first line to make the file a contract">namespace</error> app {
+  model <info descr="PRISMA_TYPE_NAME">Post</info> {
+    <info descr="PRISMA_FIELD_NAME">id</info> <info descr="PRISMA_TYPE_REFERENCE">Int</info>
+  }
+}
+
+<error descr="Prisma 8 syntax. Add \"// use prisma-8\" as the first line to make the file a contract">types</error> {
+  <info descr="PRISMA_TYPE_NAME">Email</info> = <info descr="PRISMA_TYPE_REFERENCE">String</info>
+}
+
+model <error descr="Prisma 8 syntax. Add \"// use prisma-8\" as the first line to make the file a contract">mixin</error> <info descr="PRISMA_TYPE_NAME">Base</info> {
+  <info descr="PRISMA_FIELD_NAME">id</info> <info descr="PRISMA_TYPE_REFERENCE">Int</info>
+}
+
+model <info descr="PRISMA_TYPE_NAME">A</info> {
+  <error descr="Invalid model member declaration">+Base</error>
+  <info descr="PRISMA_FIELD_NAME">a</info> <error descr="Prisma 8 syntax. Add \"// use prisma-8\" as the first line to make the file a contract"><info descr="PRISMA_TYPE_REFERENCE">auth</info>.<info descr="PRISMA_TYPE_REFERENCE">User</info></error>
+  <info descr="PRISMA_FIELD_NAME">b</info> <error descr="Prisma 8 syntax. Add \"// use prisma-8\" as the first line to make the file a contract"><info descr="PRISMA_TYPE_REFERENCE">space</info>:<info descr="PRISMA_TYPE_REFERENCE">User</info></error>
+  <info descr="PRISMA_FIELD_NAME">c</info> <error descr="Prisma 8 syntax. Add \"// use prisma-8\" as the first line to make the file a contract"><info descr="PRISMA_TYPE_REFERENCE">Vector</info>(3)</error>
+  <info descr="PRISMA_FIELD_NAME">d</info> <error descr="Prisma 8 syntax. Add \"// use prisma-8\" as the first line to make the file a contract"><info descr="PRISMA_TYPE_REFERENCE">String</info>?[]</error>
+  <info descr="PRISMA_FIELD_NAME">e</info> <error descr="Prisma 8 syntax. Add \"// use prisma-8\" as the first line to make the file a contract"><info descr="PRISMA_TYPE_REFERENCE">String</info>?[]?</error>
+  <info descr="PRISMA_FIELD_NAME">f</info> <info descr="PRISMA_TYPE_REFERENCE">String</info> <info descr="PRISMA_ATTRIBUTE">@</info><info descr="PRISMA_ATTRIBUTE">default</info>(<error descr="Prisma 8 syntax. Add \"// use prisma-8\" as the first line to make the file a contract"><info descr="PRISMA_FUNCTION">sql</info>"now()"</error>)
+  <info descr="PRISMA_FIELD_NAME">g</info> <info descr="PRISMA_TYPE_REFERENCE">Json</info> <info descr="PRISMA_ATTRIBUTE">@</info><info descr="PRISMA_ATTRIBUTE">default</info>(<error descr="Prisma 8 syntax. Add \"// use prisma-8\" as the first line to make the file a contract">{ <info descr="PRISMA_PARAMETER">a</info>: 1 }</error>)
+  <info descr="PRISMA_FIELD_NAME">h</info> <info descr="PRISMA_TYPE_REFERENCE">Int</info> <info descr="PRISMA_ATTRIBUTE">@</info> <info descr="PRISMA_ATTRIBUTE">id</info>
+}
+
+enum <info descr="PRISMA_TYPE_NAME">Role</info> {
+  <info descr="PRISMA_FIELD_NAME">A</info> <error descr="Prisma 8 syntax. Add \"// use prisma-8\" as the first line to make the file a contract">=</error> 1
+}
+
+datasource <info descr="PRISMA_TYPE_NAME">db</info> {
+  <error descr="Prisma 8 syntax. Add \"// use prisma-8\" as the first line to make the file a contract"><info descr="PRISMA_FIELD_NAME">provider</info></error>
+}
+
+<error descr="Enum name expected">enum</error> {
+  <info descr="PRISMA_FIELD_NAME">B</info> <error descr="A member of a Prisma 7 declaration starts on its own line"><info descr="PRISMA_FIELD_NAME">C</info></error>
+}
+
+model <info descr="PRISMA_TYPE_NAME">D</info> {
+  <info descr="PRISMA_FIELD_NAME">a</info> <info descr="PRISMA_TYPE_REFERENCE">Int</info> <error descr="A member of a Prisma 7 declaration starts on its own line"><info descr="PRISMA_FIELD_NAME">b</info> <info descr="PRISMA_TYPE_REFERENCE">Int</info></error>
+  <info descr="PRISMA_FIELD_NAME">c</info> <info descr="PRISMA_TYPE_REFERENCE">Int</info> <info descr="PRISMA_FIELD_NAME">upd</info><EOLError descr="Field type expected"></EOLError>
+}

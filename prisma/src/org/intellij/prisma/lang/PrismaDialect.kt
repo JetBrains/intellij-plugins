@@ -22,17 +22,27 @@ enum class PrismaDialect(
   val hasKeywordTokens: Boolean,
   /** `datasource` and `generator` blocks, their fields, and the native type attributes such as `@db.VarChar` exist. */
   val hasDatasources: Boolean,
+  /**
+   * The Prisma 8 constructs exist: a generic block, `namespace`, `types`, a mixin, a mixin inclusion, a qualified type, type arguments,
+   * `T?[]`, a tagged literal, an object literal, an enum value with a value, and a key without a value.
+   * An enum can have no name, and a member can start on the line of the member before it.
+   * A Prisma 7 file reports each of them, see `PrismaDialectAnnotator`.
+   * A space or a tab after `@` is not in the list: the Prisma 7 parser accepts it too.
+   */
+  val hasPrisma8Syntax: Boolean,
   /** The Prisma 7 language server serves the file: its diagnostics and its formatter apply. */
   val isServedByPrisma7Server: Boolean,
 ) {
   PRISMA_7(
     hasKeywordTokens = true,
     hasDatasources = true,
+    hasPrisma8Syntax = false,
     isServedByPrisma7Server = true,
   ),
   PRISMA_8(
     hasKeywordTokens = false,
     hasDatasources = false,
+    hasPrisma8Syntax = true,
     isServedByPrisma7Server = false,
   ),
 }
