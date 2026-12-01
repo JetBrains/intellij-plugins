@@ -1,0 +1,17 @@
+// use prisma-8
+namespace auth {
+  model User {
+    id Int
+  }
+
+  enum Role { USER }
+
+  namespace inner {
+    model Nested {
+      id Int
+    }
+  }
+}
+
+namespace __unspecified__ {
+}

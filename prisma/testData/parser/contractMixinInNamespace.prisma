@@ -1,0 +1,12 @@
+// use prisma-8
+namespace app {
+  namespace mixin X {
+    model A {
+      id Int
+    }
+  }
+
+  types mixin Y {
+    Email = String
+  }
+}

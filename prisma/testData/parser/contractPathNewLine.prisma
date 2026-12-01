@@ -1,0 +1,15 @@
+// use prisma-8
+policy p {
+  target = auth
+  .other = true
+  roles  = [auth.
+  ]
+  open   = auth.
+  deep   = a.b.c
+}
+
+model M {
+  a Int
+  @@index([a
+  .b])
+}

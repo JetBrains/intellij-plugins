@@ -1,0 +1,215 @@
+// use prisma-8
+
+// =============================================================================
+//  Prisma 8 PSL reference contract: MongoDB
+// =============================================================================
+//
+//  MongoDB-only syntax that cannot share a file with a PostgreSQL contract.
+//  Use it with a config that imports defineConfig from "@prisma/orm-mongo/config".
+//
+//  Prisma 7 has no MongoDB connector, so "old" here means Prisma 6.
+//  Absent on purpose: @default(auto()), @db.ObjectId, @updatedAt, @default,
+//  @db.*, field(sort: Desc), @@fulltext.
+// =============================================================================
+
+
+types {
+  TouchedAt = Date @onUpdate(now())
+  Handle    = String
+}
+
+
+// -----------------------------------------------------------------------------
+//  Enums: members are values of the @@type codec
+// -----------------------------------------------------------------------------
+
+enum Role {
+  @@type("mongo/string@1")
+  Member = "member"
+  Editor = "editor"
+  Admin  = "admin"
+}
+
+enum Level {
+  @@type("mongo/int32@1")
+  Low  = 1
+  High = 10
+}
+
+enum Ratio {
+  @@type("mongo/double@1")
+  Unknown = NaN
+  Half    = 0.5
+  Whole   = 1.0
+}
+
+enum mixin Moderation {
+  Pending  = "pending"
+  Approved = "approved"
+}
+
+enum ReviewState {
+  @@type("mongo/string@1")
+  +Moderation
+  Rejected = "rejected"
+}
+
+
+// -----------------------------------------------------------------------------
+//  Value objects (embedded documents)
+// -----------------------------------------------------------------------------
+
+type Badge {
+  label String
+  level Level
+}
+
+type Address {
+  street  String
+  city    String
+  zip     String?
+  country String
+  geo     Json?
+}
+
+
+// -----------------------------------------------------------------------------
+//  Mixins
+// -----------------------------------------------------------------------------
+
+model mixin Timestamps {
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt @map("updated_at")
+}
+
+
+// -----------------------------------------------------------------------------
+//  Every MongoDB scalar type, ids, lists, generated values
+// -----------------------------------------------------------------------------
+
+/// Every MongoDB scalar type.
+model Scalars {
+  id         ObjectId    @id @map("_id")
+  text       String
+  int32      Int32
+  int64      Int64
+  int64Num   Int64Number
+  double     Double
+  decimal    Decimal128
+  flag       Bool
+  at         Date
+  ref        ObjectId
+  blob       Binary
+  json       Json
+  anything   Bson
+  handle     Handle
+  ratio      Ratio
+  review     ReviewState
+
+  @@map("scalars")
+}
+
+model User {
+  id        ObjectId  @id @map("_id")
+  email     String    @unique
+  tenantId  String
+  name      String    @map("n")
+  role      Role
+  levels    Level[]
+  roles     Role[]?
+  tags      String[]
+  aliases   String[]?
+  badge     Badge
+  badges    Badge[]
+  address   Address?
+  metadata  Json
+  expiresAt Date
+  status    String
+  title     String
+  body      String
+  location  Json?
+  seenAt    Date      @onCreate(now())
+  touchedAt TouchedAt
+  +Timestamps
+
+  posts     Post[]
+
+  // Compound unique with collation
+  @@unique([tenantId, email], collationLocale: "en", collationStrength: 2)
+  // Sort direction
+  @@index([sort(name, Desc), tenantId])
+  // Wildcard over one path (the whole-document form is on Event)
+  @@index([wildcard(metadata)])
+  // TTL and sparse
+  @@index([expiresAt], expireAfterSeconds: 3600, sparse: true)
+  // Partial filter (a JSON string)
+  @@index([status], filter: "{\"status\": \"active\"}")
+  // Index key types
+  @@index([location], type: "2dsphere")
+  @@index([tenantId], type: "hashed")
+  @@index([title], type: -1)
+  // Full collation option set
+  @@index([name], collationLocale: "fr", collationStrength: 3, collationCaseLevel: true, collationCaseFirst: "upper", collationNumericOrdering: true, collationAlternate: "shifted", collationMaxVariable: "punct", collationBackwards: false, collationNormalization: true)
+  // One text index per collection, with weights and language options
+  @@textIndex([title, body], weights: { title: 10, body: 1 }, language: "english", languageOverride: "lang")
+  @@map("users")
+}
+
+/// Wildcard over the whole document, narrowed by a projection.
+model Event {
+  id      ObjectId @id @map("_id")
+  payload Json
+
+  @@index([wildcard()], exclude: ["payload.internal"])
+  @@map("events")
+}
+
+/// Ids of other types.
+model Account {
+  id    String @id @map("_id")
+  email String
+
+  @@map("accounts")
+}
+
+model Counter {
+  id    Int32 @id @map("_id")
+  count Int32
+
+  @@map("counters")
+}
+
+
+// -----------------------------------------------------------------------------
+//  Relations and polymorphism
+// -----------------------------------------------------------------------------
+
+model Post {
+  id       ObjectId @id @map("_id")
+  title    String
+  content  String
+  kind     String
+  authorId ObjectId
+  author   User     @relation(fields: [authorId], references: [id])
+
+  @@discriminator(kind)
+  @@index([authorId])
+  @@index([sort(title, Asc)])
+  @@map("posts")
+}
+
+/// Variants share the base's collection; no @@map.
+model Article {
+  summary String
+
+  @@base(Post, "article")
+  @@unique([summary])
+}
+
+model Tutorial {
+  difficulty String
+  duration   Int32
+
+  @@base(Post, "tutorial")
+  @@index([duration], filter: "{\"kind\": \"tutorial\"}")
+}

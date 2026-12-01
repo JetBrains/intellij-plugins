@@ -1,0 +1,39 @@
+// use prisma-8
+// ---
+model A extends B {
+  id Int
+}
+model C {}
+// ---
+model 123 {
+  id Int
+}
+model C {}
+// ---
+model A B {}
+model C {}
+// ---
+enum E X {
+  RED
+}
+model C {}
+// ---
+policy_select a b {
+  target = User
+}
+model C {}
+// ---
+types X {
+  Email = String
+}
+model C {}
+// ---
+namespace a b {
+  model A {}
+}
+model C {}
+// ---
+namespace a.b {
+  model A {}
+}
+model C {}

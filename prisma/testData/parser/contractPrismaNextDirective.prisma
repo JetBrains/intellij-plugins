@@ -1,0 +1,6 @@
+
+
+  // use prisma-next
+model M {
+  id Int
+}

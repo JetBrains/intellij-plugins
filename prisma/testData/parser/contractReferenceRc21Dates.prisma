@@ -1,0 +1,133 @@
+// use prisma-8
+
+// =============================================================================
+//  Prisma 8 PSL reference contract: rc.21 additions (PostgreSQL)
+// =============================================================================
+//
+//  Syntax that is on Prisma's main branch (8.0.0-rc.21, not released yet on
+//  29 Oct 2026). rc.20 refuses most of this file.
+//
+//  rc.21 also removes, with no alias:
+//    Timestamptz(p)  -> TimestamptzTemporal(p)   or DateTime(as: temporal)
+//    Timestamp(p)    -> TimestampTemporal(p)
+//    Interval(p)     -> IntervalParts(p)         or Duration(as: parts)
+//    temporal.createdAt(), temporal.updatedAt() and the other lowercase
+//    field presets -> temporal.CreatedAt / temporal.UpdatedAt, or a type
+//    plus @onCreate / @onUpdate
+//
+//  And changes meaning: bare DateTime is TimestamptzJsDate(3), Date is
+//  DateString, Time is TimeString.
+// =============================================================================
+
+
+types {
+  Stamp = DateTime @onCreate(now()) @onUpdate(now())
+}
+
+// A PostgreSQL extension the database must have, in the enclosing schema
+extension pg_trgm {}
+
+namespace extras {
+  extension hstore {}
+}
+
+
+// -----------------------------------------------------------------------------
+//  Convenience date and time types: DateTime, Date, Time, Duration
+//  Arguments are bare names, written by name or by position.
+// -----------------------------------------------------------------------------
+
+model ConvenienceTypes {
+  id     Int      @id @default(autoincrement())
+
+  // DateTime(as: jsDate | temporal | string, storage: timestamptz | timestamp, precision: n)
+  dt1    DateTime
+  dt2    DateTime(as: temporal)
+  dt3    DateTime(as: string, precision: 6)
+  dt4    DateTime(storage: timestamp)
+  dt5    DateTime(temporal, timestamp)
+  dt6    DateTime(as: jsDate, storage: timestamptz, precision: 3)
+
+  // Date(as: string | temporal)
+  d1     Date
+  d2     Date(as: temporal)
+
+  // Time(as: string | temporal, storage: time | timetz, precision: n)
+  t1     Time
+  t2     Time(precision: 0)
+  t3     Time(as: temporal, precision: 3)
+  t4     Time(storage: timetz)
+
+  // Duration(as: string | parts, precision: n)
+  du1    Duration
+  du2    Duration(as: parts)
+
+  @@map("convenience_types")
+}
+
+
+// -----------------------------------------------------------------------------
+//  Explicit date and time types
+// -----------------------------------------------------------------------------
+
+model ExplicitTypes {
+  id     Int                    @id @default(autoincrement())
+  a      TimestamptzTemporal(3)
+  b      TimestamptzJsDate(3)
+  c      TimestamptzString(6)
+  d      TimestampTemporal
+  e      TimestampJsDate(3)
+  f      TimestampInstant(6)
+  g      TimestampString
+  h      DateTemporal
+  i      DateString
+  j      TimeTemporal(3)
+  k      TimeString
+  l      Timetz
+  m      IntervalParts(6)
+  n      IntervalString
+
+  @@map("explicit_types")
+}
+
+
+// -----------------------------------------------------------------------------
+//  Defaults on the new types
+// -----------------------------------------------------------------------------
+
+model NewDefaults {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now()) @onCreate(now())
+  updatedAt Stamp
+  fixedAt   DateTime @default(timestamptz`2024-01-01T00:00:00.123Z`)
+  day       Date     @default(date`2024-02-29`)
+  opensAt   Time     @default(time`09:30:00`)
+  ttl       Duration @default(interval`P1D`)
+  balance   Money    @default(-1234.5)
+  objectId  Oid      @default(42)
+  doc       Xml?
+  created   temporal.CreatedAt
+  touched   temporal.UpdatedAt
+
+  @@map("new_defaults")
+}
+
+
+// -----------------------------------------------------------------------------
+//  Identifier type aliases and sql.* constructors
+// -----------------------------------------------------------------------------
+
+model Identifiers {
+  id      Ulid           @id @onCreate(ulid())
+  ulid    sql.Ulid       @onCreate(ulid())
+  uuidTxt sql.UuidString @onCreate(uuid(7))
+  nano    sql.Nanoid     @onCreate(nanoid())
+  cuid    sql.Cuid2      @onCreate(cuid(2))
+  ksuid   sql.Ksuid      @onCreate(ksuid())
+  name    sql.String(64)
+  code    sql.Char(36)
+  // A foreign key column uses the alias without a generator
+  ownerId Ulid?
+
+  @@map("identifiers")
+}

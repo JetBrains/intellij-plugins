@@ -1,0 +1,21 @@
+// use prisma-8
+model User {
+  mixin Int
+  other mixin
+  mixin mixin
+}
+
+policy P {
+  mixin = mixin
+}
+
+model M {
+  id Int @default(mixin)
+
+  @@index([mixin], map: mixin)
+}
+
+model mixin
+Timestamps {
+  createdAt DateTime
+}

@@ -1,0 +1,8 @@
+// use prisma-8
+policy p {
+  a = "abc
+  b = 'x\'
+  c = sql"open
+  d = "a\\"
+  e = 'ok'
+}

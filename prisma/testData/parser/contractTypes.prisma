@@ -1,0 +1,17 @@
+// use prisma-8
+types {
+  Email = String @unique
+  Tags  = String[]
+  S = Unsupported("GEOSPATIAL")
+  Bad String
+}
+
+namespace auth {
+  types {
+    Id = Int
+  }
+}
+
+model User {
+  email Email
+}

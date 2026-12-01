@@ -1,0 +1,9 @@
+// use prisma-8
+model M {
+  id    Int    @ id
+  space String @ns:x
+  deep  String @a.b.c
+  open  String @db.
+  next  Int    @
+  @@ map("m")
+}

@@ -1,0 +1,211 @@
+Case 1
+PRISMA_FILE
+  PsiComment(DOUBLE_COMMENT)('// use prisma-8')
+  PsiWhiteSpace('\n')
+  PsiErrorElement:Unsupported top-level declaration
+    PsiElement(})('}')
+  PsiWhiteSpace('\n')
+  PrismaModelDeclarationImpl(MODEL_DECLARATION)
+    PsiElement(model)('model')
+    PsiWhiteSpace(' ')
+    PsiElement(IDENTIFIER)('A')
+    PsiWhiteSpace(' ')
+    PrismaFieldDeclarationBlockImpl(FIELD_DECLARATION_BLOCK)
+      PsiElement({)('{')
+      PsiWhiteSpace('\n  ')
+      PrismaFieldDeclarationImpl(FIELD_DECLARATION)
+        PsiElement(IDENTIFIER)('id')
+        PsiWhiteSpace(' ')
+        PrismaSingleTypeImpl(SINGLE_TYPE)
+          PrismaTypeReferenceImpl(TYPE_REFERENCE)
+            PsiElement(IDENTIFIER)('Int')
+      PsiWhiteSpace('\n')
+      PsiElement(})('}')
+
+Case 2
+PRISMA_FILE
+  PsiComment(DOUBLE_COMMENT)('// use prisma-8')
+  PsiWhiteSpace('\n')
+  PrismaModelDeclarationImpl(MODEL_DECLARATION)
+    PsiElement(model)('model')
+    PsiWhiteSpace(' ')
+    PsiElement(IDENTIFIER)('A')
+    PsiWhiteSpace(' ')
+    PrismaFieldDeclarationBlockImpl(FIELD_DECLARATION_BLOCK)
+      PsiElement({)('{')
+      PsiWhiteSpace('\n  ')
+      PrismaFieldDeclarationImpl(FIELD_DECLARATION)
+        PsiElement(IDENTIFIER)('id')
+        PsiWhiteSpace(' ')
+        PrismaSingleTypeImpl(SINGLE_TYPE)
+          PrismaTypeReferenceImpl(TYPE_REFERENCE)
+            PsiElement(IDENTIFIER)('Int')
+      PsiWhiteSpace('\n')
+      PsiElement(})('}')
+  PsiWhiteSpace('\n')
+  PsiErrorElement:Unsupported top-level declaration
+    PsiElement(})('}')
+  PsiWhiteSpace('\n')
+  PrismaModelDeclarationImpl(MODEL_DECLARATION)
+    PsiElement(model)('model')
+    PsiWhiteSpace(' ')
+    PsiElement(IDENTIFIER)('B')
+    PsiWhiteSpace(' ')
+    PrismaFieldDeclarationBlockImpl(FIELD_DECLARATION_BLOCK)
+      PsiElement({)('{')
+      PsiElement(})('}')
+
+Case 3
+PRISMA_FILE
+  PsiComment(DOUBLE_COMMENT)('// use prisma-8')
+  PsiWhiteSpace('\n')
+  PsiErrorElement:Unsupported top-level declaration
+    PsiElement(@@)('@@')
+    PsiElement(IDENTIFIER)('map')
+    PsiElement(()('(')
+    PsiElement(STRING_LITERAL)('"x"')
+    PsiElement())(')')
+  PsiWhiteSpace('\n')
+  PrismaModelDeclarationImpl(MODEL_DECLARATION)
+    PsiElement(model)('model')
+    PsiWhiteSpace(' ')
+    PsiElement(IDENTIFIER)('A')
+    PsiWhiteSpace(' ')
+    PrismaFieldDeclarationBlockImpl(FIELD_DECLARATION_BLOCK)
+      PsiElement({)('{')
+      PsiElement(})('}')
+
+Case 4
+PRISMA_FILE
+  PsiComment(DOUBLE_COMMENT)('// use prisma-8')
+  PsiWhiteSpace('\n')
+  PsiErrorElement:Unsupported top-level declaration
+    PsiElement(@)('@')
+    PsiElement(IDENTIFIER)('id')
+  PsiWhiteSpace('\n')
+  PrismaModelDeclarationImpl(MODEL_DECLARATION)
+    PsiElement(model)('model')
+    PsiWhiteSpace(' ')
+    PsiElement(IDENTIFIER)('A')
+    PsiWhiteSpace(' ')
+    PrismaFieldDeclarationBlockImpl(FIELD_DECLARATION_BLOCK)
+      PsiElement({)('{')
+      PsiElement(})('}')
+
+Case 5
+PRISMA_FILE
+  PsiComment(DOUBLE_COMMENT)('// use prisma-8')
+  PsiWhiteSpace('\n')
+  PsiErrorElement:Unsupported top-level declaration
+    PsiElement(STRING_LITERAL)('"s"')
+  PsiWhiteSpace('\n')
+  PrismaModelDeclarationImpl(MODEL_DECLARATION)
+    PsiElement(model)('model')
+    PsiWhiteSpace(' ')
+    PsiElement(IDENTIFIER)('A')
+    PsiWhiteSpace(' ')
+    PrismaFieldDeclarationBlockImpl(FIELD_DECLARATION_BLOCK)
+      PsiElement({)('{')
+      PsiElement(})('}')
+
+Case 6
+PRISMA_FILE
+  PsiComment(DOUBLE_COMMENT)('// use prisma-8')
+  PsiWhiteSpace('\n')
+  PsiErrorElement:Unsupported top-level declaration
+    PsiElement(+)('+')
+    PsiElement(IDENTIFIER)('Base')
+  PsiWhiteSpace('\n')
+  PrismaModelDeclarationImpl(MODEL_DECLARATION)
+    PsiElement(model)('model')
+    PsiWhiteSpace(' ')
+    PsiElement(IDENTIFIER)('A')
+    PsiWhiteSpace(' ')
+    PrismaFieldDeclarationBlockImpl(FIELD_DECLARATION_BLOCK)
+      PsiElement({)('{')
+      PsiElement(})('}')
+
+Case 7
+PRISMA_FILE
+  PsiComment(DOUBLE_COMMENT)('// use prisma-8')
+  PsiWhiteSpace('\n')
+  PsiErrorElement:Unsupported top-level declaration
+    PsiElement(NUMERIC_LITERAL)('123')
+  PsiWhiteSpace('\n')
+  PrismaModelDeclarationImpl(MODEL_DECLARATION)
+    PsiElement(model)('model')
+    PsiWhiteSpace(' ')
+    PsiElement(IDENTIFIER)('A')
+    PsiWhiteSpace(' ')
+    PrismaFieldDeclarationBlockImpl(FIELD_DECLARATION_BLOCK)
+      PsiElement({)('{')
+      PsiElement(})('}')
+
+Case 8
+PRISMA_FILE
+  PsiComment(DOUBLE_COMMENT)('// use prisma-8')
+  PsiWhiteSpace('\n')
+  PsiErrorElement:Unsupported top-level declaration
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    PsiElement(NUMERIC_LITERAL)('1')
+  PsiWhiteSpace('\n')
+  PrismaModelDeclarationImpl(MODEL_DECLARATION)
+    PsiElement(model)('model')
+    PsiWhiteSpace(' ')
+    PsiElement(IDENTIFIER)('A')
+    PsiWhiteSpace(' ')
+    PrismaFieldDeclarationBlockImpl(FIELD_DECLARATION_BLOCK)
+      PsiElement({)('{')
+      PsiElement(})('}')
+
+Case 9
+PRISMA_FILE
+  PsiComment(DOUBLE_COMMENT)('// use prisma-8')
+  PsiWhiteSpace('\n')
+  PsiErrorElement:Unsupported top-level declaration
+    PsiElement(BAD_CHARACTER)('§')
+    PsiWhiteSpace(' ')
+    PsiElement(IDENTIFIER)('model')
+    PsiWhiteSpace(' ')
+    PsiElement(IDENTIFIER)('A')
+    PsiWhiteSpace(' ')
+    PsiElement({)('{')
+  PsiErrorElement:Unsupported top-level declaration
+    PsiElement(})('}')
+
+Case 10
+PRISMA_FILE
+  PsiComment(DOUBLE_COMMENT)('// use prisma-8')
+  PsiWhiteSpace('\n')
+  PrismaNamespaceDeclarationImpl(NAMESPACE_DECLARATION)
+    PsiElement(namespace)('namespace')
+    PsiWhiteSpace(' ')
+    PsiElement(IDENTIFIER)('app')
+    PsiWhiteSpace(' ')
+    PrismaNamespaceBlockImpl(NAMESPACE_BLOCK)
+      PsiElement({)('{')
+      PsiWhiteSpace('\n  ')
+      PsiErrorElement:Unsupported top-level declaration
+        PsiElement(@@)('@@')
+        PsiElement(IDENTIFIER)('map')
+        PsiElement(()('(')
+        PsiElement(STRING_LITERAL)('"x"')
+        PsiElement())(')')
+      PsiWhiteSpace('\n  ')
+      PsiErrorElement:Unsupported top-level declaration
+        PsiElement(NUMERIC_LITERAL)('123')
+      PsiWhiteSpace('\n  ')
+      PsiErrorElement:Unsupported top-level declaration
+        PsiElement(STRING_LITERAL)('"s"')
+      PsiWhiteSpace('\n  ')
+      PrismaModelDeclarationImpl(MODEL_DECLARATION)
+        PsiElement(model)('model')
+        PsiWhiteSpace(' ')
+        PsiElement(IDENTIFIER)('A')
+        PsiWhiteSpace(' ')
+        PrismaFieldDeclarationBlockImpl(FIELD_DECLARATION_BLOCK)
+          PsiElement({)('{')
+          PsiElement(})('}')
+      PsiWhiteSpace('\n')
+      PsiElement(})('}')

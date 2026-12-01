@@ -1,0 +1,742 @@
+// use prisma-8
+
+// =============================================================================
+//  Prisma 8 PSL reference contract: PostgreSQL
+// =============================================================================
+//
+//  A syntax and highlighting test file. It aims to use every construct a
+//  Prisma 8 PostgreSQL contract can hold, plus every Prisma 7 construct that
+//  is still valid.
+//
+//  Targets: @prisma/orm-postgres 8.0.0-rc.20 (released) and rc.21 (main,
+//  29 Oct 2026). Only type names valid in both are used. The date types that
+//  rc.21 renames live in reference-rc21-dates.prisma instead.
+//
+//  Needs prisma.config.ts with the pgvector and Supabase packs in
+//  `extensions` (see the config file next to this one).
+//
+//  Removed Prisma 7 syntax is deliberately absent: generator, datasource,
+//  view, @db.*, @updatedAt, dbgenerated(), @default(uuid()), @@schema,
+//  Unsupported(), implicit many-to-many, @@map on enum.
+// =============================================================================
+
+
+// -----------------------------------------------------------------------------
+//  1. Named types (aliases). Top level only; several blocks are allowed.
+// -----------------------------------------------------------------------------
+
+types {
+  Email     = String
+  ShortName = VarChar(35)
+  CountryCode = Char(2)
+  Money2    = Numeric(12, 2)
+  Slug      = VarChar(64) @default("")
+  // An alias may carry @default, @onCreate and @onUpdate (rc.20)
+  Stamp     = TimestamptzString(3) @onCreate(now()) @onUpdate(now())
+  // An alias of an extension type
+  Embedding = pgvector.Vector(1536)
+}
+
+types {
+  Ipv4      = Inet
+}
+
+
+// -----------------------------------------------------------------------------
+//  2. Enums
+// -----------------------------------------------------------------------------
+
+/// Members without values: the member name is stored, the type is inferred (text).
+enum Visibility {
+  PUBLIC
+  UNLISTED
+  PRIVATE
+}
+
+/// Text enum with explicit stored values and an explicit codec.
+enum Priority {
+  @@type("pg/text@1")
+  Low    = "low"
+  High   = "high"
+  Urgent = "urgent"
+}
+
+/// Integer enum: values are bare numbers.
+enum Severity {
+  @@type("pg/int4@1")
+  Minor    = 1
+  Major    = 2
+  Critical = 3
+}
+
+/// Enum mixin: shared members, included with +Name.
+enum mixin BaseRoles {
+  Admin  = "admin"
+  Member = "member"
+}
+
+enum Role {
+  @@type("pg/text@1")
+  +BaseRoles
+  Guest = "guest"
+}
+
+/// A PostgreSQL enum type. Every member needs a value; @@map names the type.
+native_enum AccountState {
+  ACTIVE    = "active"
+  SUSPENDED = "suspended"
+  CLOSED    = "closed"
+
+  @@map("account_state")
+}
+
+
+// -----------------------------------------------------------------------------
+//  3. Value objects (composite types) and type mixins
+// -----------------------------------------------------------------------------
+
+type mixin GeoPoint {
+  lat Float
+  lng Float?
+}
+
+type Address {
+  street  String
+  +GeoPoint
+  city    String
+  zip     String?
+  country CountryCode
+}
+
+/// A value object holding another value object and an enum.
+type Contact {
+  label    String
+  email    Email
+  address  Address?
+  priority Priority
+}
+
+
+// -----------------------------------------------------------------------------
+//  4. Model mixins
+// -----------------------------------------------------------------------------
+
+/// Shared fields and an attribute that names only the mixin's own fields.
+model mixin Timestamps {
+  createdAt DateTime @default(now())
+  updatedAt TimestamptzString(3) @onCreate(now()) @onUpdate(now())
+
+  @@index([createdAt])
+}
+
+model mixin SoftDelete {
+  deletedAt TimestamptzString(3)?
+}
+
+
+// -----------------------------------------------------------------------------
+//  5. Core models: keys, uniques, @map / @@map, doc comments
+// -----------------------------------------------------------------------------
+
+/// A user account.
+/// Doc comments can span several lines.
+model User {
+  /// Primary key with a named constraint.
+  id          Int          @id(map: "user_pkey") @default(autoincrement())
+  email       Email        @unique(map: "user_email_key")
+  handle      ShortName    @unique
+  displayName String       @map("display_name")
+  role        Role         @default(Member)
+  roles       Role[]
+  visibility  Visibility   @default(PUBLIC)
+  state       pg.enum(AccountState) @default("active")
+  address     Address?
+  contacts    Contact[]
+  +Timestamps
+  +SoftDelete
+
+  posts       Post[]       @relation("Authored")
+  edited      Post[]       @relation("Edited")
+  profile     Profile?
+  comments    Comment[]
+
+  @@map("user")
+}
+
+/// One-to-one: the foreign key side carries @unique.
+model Profile {
+  id     Int    @id @default(autoincrement())
+  bio    String?
+  userId Int    @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@map("profile")
+}
+
+
+// -----------------------------------------------------------------------------
+//  6. Every scalar type name valid in rc.20 and rc.21
+// -----------------------------------------------------------------------------
+
+model ScalarShowcase {
+  id            Uuid               @id @onCreate(uuid())
+
+  // Text
+  text          String
+  varchar       VarChar(255)
+  varcharAny    VarChar
+  char          Char(10)
+  charOne       Char
+
+  // Numbers
+  small         SmallInt
+  int           Int
+  big           BigInt
+  bigAsNumber   BigIntNumber
+  unbounded     UnboundedInt
+  real          Real
+  float         Float
+  decimal       Decimal
+  numeric       Numeric(10, 2)
+  numericP      Numeric(8)
+
+  // Other scalars
+  flag          Boolean
+  uuid          Uuid
+  ip            Inet
+  bits          Bit(8)
+  varbits       VarBit(64)
+  json          Json
+  jsonb         Jsonb
+  bytes         Bytes
+
+  // Date and time names shared by rc.20 and rc.21
+  // (DateTime, Date and Time change meaning in rc.21; see the rc.21 file)
+  moment        DateTime
+  day           Date
+  clock         Time
+  momentText    TimestamptzString(3)
+  localText     TimestampString(6)
+  momentJs      TimestamptzJsDate(3)
+  dayText       DateString
+  clockText     TimeString(0)
+  clockZoned    Timetz(3)
+
+  // Any other database type
+  path          Raw(sql`ltree`)
+  area          Raw(sql`circle`)?
+  domainList    Raw(sql`"MyTag"[]`)?
+
+  // Extension type, positional and named argument
+  embedding     Embedding?
+  embedding2    pgvector.Vector(length: 768)?
+
+  // Type alias, enum, native enum, value object
+  alias         ShortName
+  severity      Severity
+  account       pg.enum(AccountState)?
+  home          Address
+
+  @@map("scalar_showcase")
+}
+
+
+// -----------------------------------------------------------------------------
+//  7. Optional and list modifiers
+// -----------------------------------------------------------------------------
+
+model ListShowcase {
+  id         Int        @id @default(autoincrement())
+  required   String
+  optional   String?
+  tags       String[]
+  tagsNulls  String?[]
+  tagsOpt    String[]?
+  tagsBoth   String?[]?
+  scores     Int[]      @default([1, 2, 3])
+  docs       Jsonb[]    @default([json`{}`, json`[]`])
+  levels     Severity[]
+  states     pg.enum(AccountState)[]
+  places     Address[]
+  aliases    ShortName[]
+
+  @@map("list_showcase")
+}
+
+
+// -----------------------------------------------------------------------------
+//  8. Database defaults (@default)
+// -----------------------------------------------------------------------------
+
+model DefaultShowcase {
+  id          Int                  @id @default(autoincrement())
+
+  // Plain literals
+  name        String               @default("anonymous")
+  quoted      String               @default("say \"hi\" and \\ bye")
+  code        CountryCode          @default("PL")
+  active      Boolean              @default(true)
+  archived    Boolean              @default(false)
+  count       Int                  @default(100000)
+  negative    Int                  @default(-1)
+  small       SmallInt             @default(100)
+  huge        BigInt               @default(9007199254740993)
+  price       Numeric(10, 2)       @default(1.50)
+  rate        Decimal              @default(0.125)
+  ratio       Float                @default(1.5)
+  notANumber  Float                @default(NaN)
+  ceiling     Float                @default(Infinity)
+  floor       Float                @default(-Infinity)
+  priority    Priority             @default(Low)
+  severity    Severity             @default(Major)
+  state       pg.enum(AccountState) @default("suspended")
+
+  // Database functions
+  createdAt   DateTime             @default(now())
+
+  // Tagged literals: the tag names the column's PostgreSQL type
+  meta        Jsonb                @default(json`{ "plan": "free", "seats": 1 }`)
+  list        Jsonb                @default(json`[1, 2, 3]`)
+  instant     TimestamptzString(3) @default(timestamptz`2024-01-01T01:00:00.500+01:00`)
+  local       TimestampString(3)   @default(timestamp`2024-01-01 12:34:56.500`)
+  day         DateString           @default(date`0044-03-15 BC`)
+  clock       TimeString           @default(time`12:34`)
+  zoned       Timetz               @default(timetz`12:34:56+02`)
+  payload     Bytes                @default(bytea`\x010203`)
+
+  // Any SQL expression
+  token       Uuid                 @default(sql`gen_random_uuid()`)
+  expiresAt   DateTime             @default(sql`(now() + '7 days'::interval)`)
+  ttl         Raw(sql`interval`)   @default(sql`'1 day'::interval`)
+  slug        String               @default(sql`
+    lower(
+      'post-' || md5(random()::text)
+    )
+  `)
+
+  // From an alias
+  handle      Slug
+
+  @@map("default_showcase")
+}
+
+
+// -----------------------------------------------------------------------------
+//  9. Client-generated values (@onCreate / @onUpdate)
+// -----------------------------------------------------------------------------
+
+model GeneratedShowcase {
+  id        Uuid                 @id @onCreate(uuid(7))
+  v4        Uuid                 @onCreate(uuid())
+  v4b       String               @onCreate(uuid(4))
+  cuid      String               @onCreate(cuid(2))
+  ulid      Char(26)             @onCreate(ulid())
+  ksuid     Char(27)             @onCreate(ksuid())
+  nano      Char(21)             @onCreate(nanoid())
+  nano12    VarChar(12)          @onCreate(nanoid(12))
+  createdAt TimestamptzString(3) @onCreate(now())
+  touchedAt TimestamptzString(3) @onUpdate(now())
+  updatedAt TimestamptzString(3) @onCreate(now()) @onUpdate(now())
+  bothAt    DateTime             @default(now()) @onCreate(now())
+  stamped   Stamp
+  createdBy temporal.CreatedAt
+  updatedBy temporal.UpdatedAt
+
+  @@map("generated_showcase")
+}
+
+
+// -----------------------------------------------------------------------------
+//  10. Relations
+// -----------------------------------------------------------------------------
+
+/// Two relations between the same models, told apart by name.
+model Post {
+  id         Int        @id @default(autoincrement())
+  title      String
+  subtitle   String?
+  body       String
+  slug       Slug       @unique
+  status     Priority   @default(Low)
+  visibility Visibility @default(PUBLIC)
+  meta       Jsonb      @default(json`{}`)
+  authorId   Int
+  editorId   Int?
+  categoryId Int        @default(1)
+  +Timestamps
+
+  author     User       @relation("Authored", fields: [authorId], references: [id], onDelete: Cascade)
+  editor     User?      @relation(name: "Edited", fields: [editorId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  category   Category   @relation(fields: [categoryId], references: [id], onDelete: SetDefault, map: "post_category_fkey", index: false)
+  tags       Tag[]
+  comments   Comment[]
+
+  // Indexes and constraints, see section 11
+  @@index([authorId])
+  @@index([editorId], where: sql`"editorId" IS NOT NULL`, name: "post_editor_set")
+  @@index(expression: sql`lower("title")`, name: "post_title_lower")
+  @@index([slug], unique: true, where: sql`"status" <> 'low'`, name: "post_slug_live")
+  @@index([slug], type: "hash", name: "post_slug_hash")
+  @@index([meta], type: "gin", name: "post_meta_gin")
+  @@index([createdAt], type: "brin", options: { pages_per_range: "32" }, name: "post_created_brin")
+  @@index([categoryId], map: "post_category_idx")
+  @@fullTextIndex(title, name: "post_title_search")
+  @@fullTextIndex([title, body], name: "post_search_two_groups")
+  @@fullTextIndex([[title, subtitle], body], language: "german", name: "post_search_de")
+  @@fullTextIndex([body], where: sql`"status" = 'high'`, map: "post_body_fts")
+  @@check(expression: sql`char_length("body") > 0`, name: "post_body_not_empty")
+  @@unique([authorId, title], map: "post_author_title_key")
+  @@map("post")
+}
+
+model Category {
+  id    Int    @id @default(autoincrement())
+  name  String @unique
+  posts Post[]
+
+  @@map("category")
+}
+
+/// Many-to-many: list fields on both sides plus an explicit join model.
+model Tag {
+  id    Int    @id @default(autoincrement())
+  label String @unique
+  posts Post[]
+
+  @@map("tag")
+}
+
+model PostTag {
+  postId Int  @map("A")
+  tagId  Int  @map("B")
+  post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag    Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId], map: "post_tag_pkey")
+  @@map("_PostToTag")
+}
+
+/// @relation(index:) points at the index that backs the foreign key.
+model Comment {
+  id        Int     @id @default(autoincrement())
+  body      String
+  postId    Int
+  authorId  Int
+  hidden    Boolean @default(false)
+  post      Post    @relation(fields: [postId], references: [id], onDelete: Cascade, index: "comment_post_visible")
+  author    User    @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([postId], where: sql`NOT "hidden"`, name: "comment_post_visible")
+  @@index([authorId])
+  @@map("comment")
+}
+
+/// Self-relation.
+model Employee {
+  id        Int        @id @default(autoincrement())
+  name      String
+  managerId Int?
+  manager   Employee?  @relation("Management", fields: [managerId], references: [id], onDelete: SetNull)
+  reports   Employee[] @relation("Management")
+
+  @@index([managerId])
+  @@map("employee")
+}
+
+/// Composite primary key and a composite foreign key.
+model Tenant {
+  id      Int          @id
+  name    String
+  members TenantUser[]
+
+  @@map("tenant")
+}
+
+model TenantUser {
+  tenantId Int
+  userId   Int
+  tenant   Tenant  @relation(fields: [tenantId], references: [id])
+  orders   Order[]
+
+  @@id([tenantId, userId])
+  @@map("tenant_user")
+}
+
+model Order {
+  id         Int        @id @default(autoincrement())
+  tenantId   Int
+  customerId Int
+  total      Money2
+  customer   TenantUser @relation(fields: [tenantId, customerId], references: [tenantId, userId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([tenantId, customerId])
+  @@check(expression: sql`"total" >= 0`, name: "order_total_positive")
+  @@check(expression: sql`"customerId" > 0`, map: "order_customer_positive")
+  @@map("order")
+}
+
+
+// -----------------------------------------------------------------------------
+//  11. Polymorphism: base models and variants
+// -----------------------------------------------------------------------------
+
+model Task {
+  id     Int      @id @default(autoincrement())
+  title  String
+  type   String
+  status Priority @default(Low)
+
+  @@discriminator(type)
+  @@map("task")
+}
+
+/// Variant without @@map: its fields are columns of the base table.
+model Bug {
+  severity     Severity
+  stepsToRepro String?
+
+  @@base(Task, "bug")
+}
+
+/// Variant with @@map: a table of its own, joined by the primary key.
+model Feature {
+  targetRelease String?
+
+  @@base(Task, "feature")
+  @@map("feature")
+}
+
+
+// -----------------------------------------------------------------------------
+//  12. Namespaces (PostgreSQL schemas)
+// -----------------------------------------------------------------------------
+
+namespace billing {
+  native_enum InvoiceStatus {
+    DRAFT = "draft"
+    SENT  = "sent"
+    PAID  = "paid"
+
+    @@map("invoice_status")
+  }
+
+  model Invoice {
+    id        Int                   @id @default(autoincrement())
+    status    pg.enum(InvoiceStatus) @default("draft")
+    total     Money2
+    ownerId   Int
+    // Unqualified names fall back to the top level
+    owner     User                  @relation(fields: [ownerId], references: [id])
+    lines     InvoiceLine[]
+
+    @@map("invoice")
+  }
+
+  model mixin Audited {
+    auditedAt TimestamptzString(3)?
+    auditedBy String?
+  }
+}
+
+// The same namespace can be opened again
+namespace billing {
+  model InvoiceLine {
+    id        Int     @id @default(autoincrement())
+    invoiceId Int
+    amount    Money2
+    invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+    @@map("invoice_line")
+  }
+}
+
+namespace work {
+  model Job {
+    id   Int    @id @default(autoincrement())
+    kind String
+
+    @@discriminator(kind)
+    @@map("job")
+  }
+
+  model Build {
+    commit String
+
+    @@base(Job, "build")
+  }
+}
+
+namespace ops {
+  /// Variant whose base is in another namespace; it needs @@map.
+  model Deploy {
+    environment String
+
+    @@base(work.Job, "deploy")
+    @@map("deploy")
+  }
+
+  /// Qualified names: a native enum and a mixin from another namespace.
+  model Payout {
+    id     Int                            @id @default(autoincrement())
+    status pg.enum(billing.InvoiceStatus)
+    owner  public.User                    @relation(fields: [ownerId], references: [id])
+    ownerId Int
+    +billing.Audited
+
+    @@map("payout")
+  }
+}
+
+
+// -----------------------------------------------------------------------------
+//  13. Row-level security: @@rls, policies, roles, policy mixins
+// -----------------------------------------------------------------------------
+
+namespace app {
+  model Document {
+    id      Uuid   @id @onCreate(uuid())
+    ownerId Uuid
+    title   String
+
+    @@rls
+    @@map("document")
+  }
+
+  model Note {
+    id      Int    @id @default(autoincrement())
+    ownerId Uuid
+    body    String
+
+    @@rls
+    @@map("note")
+  }
+
+  // A policy mixin holds settings shared by several policies
+  policy_select mixin OwnerRead {
+    roles = [app_user]
+    using = sql`"ownerId" = current_setting('app.user_id')::uuid`
+  }
+
+  policy_select document_owner_read {
+    target = Document
+    +OwnerRead
+  }
+
+  policy_select note_owner_read {
+    target = Note
+    +OwnerRead
+  }
+
+  policy_insert document_owner_insert {
+    target    = Document
+    roles     = [app_user]
+    withCheck = sql`"ownerId" = current_setting('app.user_id')::uuid`
+  }
+
+  policy_update document_owner_write {
+    target     = Document
+    roles      = [app_user, public]
+    using      = sql`
+      "ownerId" = current_setting('app.user_id')::uuid
+        OR current_setting('app.role') = 'admin'
+    `
+    withCheck  = sql`"ownerId" = current_setting('app.user_id')::uuid`
+    permissive = false
+  }
+
+  policy_delete document_owner_delete {
+    target = Document
+    roles  = [app_user]
+    using  = sql`"ownerId" = current_setting('app.user_id')::uuid`
+  }
+
+  policy_all note_admin_all {
+    target    = Note
+    roles     = [app_admin]
+    using     = sql`true`
+    withCheck = sql`true`
+
+    @@map("note_admin_all")
+  }
+}
+
+// Roles Prisma should create; `unbound` means "in no schema"
+namespace unbound {
+  role app_user {}
+  role app_admin {}
+}
+
+
+// -----------------------------------------------------------------------------
+//  14. References into an extension pack's contract (Supabase)
+// -----------------------------------------------------------------------------
+
+model Membership {
+  id     Uuid                   @id @default(sql`gen_random_uuid()`)
+  userId Uuid                   @unique
+  user   supabase:auth.AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("membership")
+}
+
+
+// -----------------------------------------------------------------------------
+//  15. @@control
+// -----------------------------------------------------------------------------
+
+model ManagedTable {
+  id Int @id
+  @@control(managed)
+  @@map("managed_table")
+}
+
+model ToleratedTable {
+  id Int @id
+  @@control(tolerated)
+  @@map("tolerated_table")
+}
+
+model ExternalTable {
+  id Int @id
+  @@control(external)
+  @@map("external_table")
+}
+
+model ObservedTable {
+  id      Int    @id @default(autoincrement())
+  message String
+  @@control(observed)
+  @@map("observed_table")
+}
+
+
+// -----------------------------------------------------------------------------
+//  16. Lexer edge cases
+// -----------------------------------------------------------------------------
+
+model LexerEdgeCases {
+  id     Int    @id
+  email  String
+  note   String
+  // A comment between a tag and its literal
+  token  Uuid   @default(sql // generated by the database
+    `gen_random_uuid()`)
+  // A tag can take a double- or single-quoted string too
+  token2 Uuid   @default(sql"gen_random_uuid()")
+  token3 Uuid   @default(sql'gen_random_uuid()')
+  // Single-quoted plain strings, with the usual escapes
+  label  String @default('it\'s "quoted" A')
+
+  // Escapes in a backtick body: \` and \\
+  @@check(expression: sql`"email" <> 'x\`y'`, name: "edge_no_backtick")
+  @@check(expression: sql`"email" !~ '\s'`, name: "edge_no_space")
+  // ${ is plain text inside a body, not interpolation
+  @@check(expression: sql`"note" <> '${placeholder}'`, name: "edge_no_placeholder")
+  // Tabs, a SQL line comment and blank lines inside a multi-line body
+  @@check(expression: sql`
+		"id" > 0  -- positive
+
+			AND "id" < 1000000
+	`, name: "edge_id_range")
+  @@map("lexer_edge_cases")
+}

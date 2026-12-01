@@ -1,0 +1,21 @@
+// use prisma-8
+view ActiveUsers {
+  id Int
+}
+
+generator client {
+  provider = "prisma-client"
+}
+
+datasource db {
+  provider = "postgresql" @map("x")
+}
+
+namespace app {
+  policy_select own {
+    using = sql`true`
+  }
+}
+
+namespace {
+}

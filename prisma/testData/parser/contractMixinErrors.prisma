@@ -1,0 +1,12 @@
+// use prisma-8
+types mixin X {
+  Email = String
+}
+
+mixin Lost {
+}
+
+model User {
+  +
+  id Int
+}

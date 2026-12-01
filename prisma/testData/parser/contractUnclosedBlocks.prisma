@@ -1,0 +1,66 @@
+// use prisma-8
+// ---
+model A {
+  id Int
+model B {
+  id Int
+}
+// ---
+model A {
+  id Int
+enum E {
+  RED
+}
+// ---
+enum E {
+  RED
+model A {
+  id Int
+}
+// ---
+policy_select p {
+  target = User
+model A {
+  id Int
+}
+// ---
+namespace app {
+  model A {
+    id Int
+  }
+model B {
+  id Int
+}
+// ---
+types {
+  Email = String
+model A {
+  id Int
+}
+// ---
+model mixin M {
+  id Int
+model A {
+  id Int
+}
+// ---
+model A {
+  id Int
+// ---
+enum E {
+  RED
+// ---
+policy_select p {
+  target = User
+// ---
+namespace app {
+  model A {
+    id Int
+  }
+// ---
+types {
+  Email = String
+// ---
+model mixin M {
+// ---
+model A {

@@ -1,0 +1,10 @@
+// use prisma-8
+model Profile {
+  user      supabase:auth.AuthUser
+  createdAt temporal.CreatedAt
+  owner     space:User?
+  tags      ns.Tag[]
+  bad       a.b.c
+  missing   auth.
+  broken    a:b:c
+}

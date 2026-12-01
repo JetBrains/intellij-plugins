@@ -1,0 +1,23 @@
+// use prisma-8
+/* A comment that belongs to no declaration. */
+
+/**
+ * A documented enum.
+ */
+enum Kind {
+  A /* first */
+  B
+}
+
+model Event {
+  /* the key */
+  id   Int  @id /* between */ @default(autoincrement())
+  kind Kind /* trailing */
+  tags String[] @default([1, /* inside */ 2])
+}
+
+p x {
+  target = auth /* a
+  */.other = true
+  same   = auth /* a */.other
+}

@@ -1,0 +1,44 @@
+// use prisma-8
+// ---
+model mixin X
+model A {}
+// ---
+model mixin
+// ---
+mixin mixin X {}
+// ---
+policy_select mixin {
+  target = User
+}
+// ---
+model mixin
+X
+{
+  id Int
+}
+// ---
+enum mixin
+model User {
+  id Int
+}
+// ---
+model A {
+  +a.b.c
+  +a:
+  +a:b.c
+}
+// ---
+types {
+  +X
+  Email = String
+}
+// ---
+model A {
+  id Int
+  +}
+// ---
+model A {
+  + Base
+  +Base +Other
+  +Base id Int
+}
