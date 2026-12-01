@@ -1,0 +1,8 @@
+// use prisma-8
+<info descr="PRISMA_KEYWORD">datasource</info> <info descr="PRISMA_TYPE_NAME">db</info> {
+  <info descr="PRISMA_FIELD_NAME">provider</info> = "postgresql"
+}
+
+<info descr="PRISMA_KEYWORD">client</info> {
+  <info descr="PRISMA_FIELD_NAME">enabled</info>
+}

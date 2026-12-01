@@ -5,6 +5,26 @@ class PrismaHighlightingTest : PrismaTestCase("highlighting") {
     doTest()
   }
 
+  fun testContractKeywords() {
+    doTest()
+  }
+
+  fun testContractGenericBlock() {
+    doTest()
+  }
+
+  fun testContractNamespace() {
+    doTest()
+  }
+
+  fun testContractTaggedLiteral() {
+    doTest()
+  }
+
+  fun testContractMixin() {
+    doTest()
+  }
+
   private fun doTest() {
     myFixture.configureByFile(getTestFileName())
     myFixture.checkHighlighting(false, true, false)

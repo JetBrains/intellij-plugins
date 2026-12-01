@@ -1,0 +1,8 @@
+// use prisma-8
+<info descr="PRISMA_KEYWORD">model</info> <info descr="PRISMA_TYPE_NAME">User</info> {
+  <info descr="PRISMA_FIELD_NAME">model</info> <info descr="PRISMA_TYPE_REFERENCE">String</info>
+}
+
+<info descr="PRISMA_KEYWORD">type</info> <info descr="PRISMA_TYPE_NAME">Address</info> {
+  <info descr="PRISMA_FIELD_NAME">zip</info> <info descr="PRISMA_TYPE_REFERENCE">Int</info>
+}
