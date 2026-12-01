@@ -28,6 +28,12 @@ public class PrismaTypeReferenceImpl extends PrismaTypeReferenceMixin implements
 
   @Override
   @Nullable
+  public PrismaArgumentsList getArgumentsList() {
+    return PsiTreeUtil.getChildOfType(this, PrismaArgumentsList.class);
+  }
+
+  @Override
+  @Nullable
   public PrismaUnsupportedType getUnsupportedType() {
     return PsiTreeUtil.getChildOfType(this, PrismaUnsupportedType.class);
   }

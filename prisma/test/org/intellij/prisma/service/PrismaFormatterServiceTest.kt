@@ -80,11 +80,6 @@ class PrismaFormatterServiceTest {
   }
 
   @Test
-  fun testTypeAliasAlignment() {
-    doFormatterTest()
-  }
-
-  @Test
   fun testAlignmentWithDocComments() {
     doFormatterTest()
   }

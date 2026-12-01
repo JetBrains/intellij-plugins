@@ -5,9 +5,9 @@ import java.util.List;
 import org.jetbrains.annotations.*;
 import com.intellij.psi.PsiElement;
 
-public interface PrismaLegacyListType extends PrismaFieldType {
+public interface PrismaTypesDeclaration extends PrismaElement {
 
-  @NotNull
-  PrismaTypeReference getTypeReference();
+  @Nullable
+  PrismaTypesBlock getTypesBlock();
 
 }

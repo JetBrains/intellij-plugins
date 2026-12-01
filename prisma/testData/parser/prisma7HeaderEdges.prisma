@@ -1,0 +1,62 @@
+// ---
+modelUser {
+  id Int
+}
+model C {}
+// ---
+model {
+  id Int
+}
+model C {}
+// ---
+model A x {
+  id Int
+}
+model C {}
+// ---
+model A { id Int }
+model B {
+  id Int
+}
+// ---
+model A {
+  id Int
+} model B {
+  id Int
+}
+// ---
+model A {
+  id Int
+}junk
+model C {}
+// ---
+datasource {
+  provider = "postgresql"
+}
+model C {}
+// ---
+enum {
+  A
+}
+model C {}
+// ---
+view {
+  id Int
+}
+model C {}
+// ---
+type {
+  id Int
+}
+model C {}
+// ---
+enum Lang
+// ---
+enum Lang
+model C {}
+// ---
+enum Lang junk
+model C {}
+// ---
+enum
+model C {}

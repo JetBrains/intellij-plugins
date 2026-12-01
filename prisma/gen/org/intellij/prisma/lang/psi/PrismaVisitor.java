@@ -5,6 +5,7 @@ import org.jetbrains.annotations.*;
 import com.intellij.psi.PsiElementVisitor;
 import com.intellij.psi.StubBasedPsiElement;
 import org.intellij.prisma.lang.psi.stubs.PrismaKeyValueStub;
+import org.intellij.prisma.lang.psi.stubs.PrismaGenericBlockDeclarationStub;
 import org.intellij.prisma.lang.psi.stubs.PrismaViewDeclarationStub;
 import org.intellij.prisma.lang.psi.stubs.PrismaEnumValueDeclarationStub;
 import org.intellij.prisma.lang.psi.stubs.PrismaFieldDeclarationStub;
@@ -90,6 +91,11 @@ public class PrismaVisitor extends PsiElementVisitor {
     // visitKeyValueDeclaration(o);
   }
 
+  public void visitGenericBlockDeclaration(@NotNull PrismaGenericBlockDeclaration o) {
+    visitDeclaration(o);
+    // visitStubBasedPsiElement(o);
+  }
+
   public void visitKeyValue(@NotNull PrismaKeyValue o) {
     visitStubBasedPsiElement(o);
     // visitMemberDeclaration(o);
@@ -99,14 +105,6 @@ public class PrismaVisitor extends PsiElementVisitor {
     visitBlock(o);
   }
 
-  public void visitLegacyListType(@NotNull PrismaLegacyListType o) {
-    visitFieldType(o);
-  }
-
-  public void visitLegacyRequiredType(@NotNull PrismaLegacyRequiredType o) {
-    visitFieldType(o);
-  }
-
   public void visitListType(@NotNull PrismaListType o) {
     visitFieldType(o);
   }
@@ -114,6 +112,14 @@ public class PrismaVisitor extends PsiElementVisitor {
   public void visitLiteralExpression(@NotNull PrismaLiteralExpression o) {
     visitExpression(o);
     // visitPsiLiteralValue(o);
+  }
+
+  public void visitMixinDeclaration(@NotNull PrismaMixinDeclaration o) {
+    visitNameIdentifierOwner(o);
+  }
+
+  public void visitMixinInclusion(@NotNull PrismaMixinInclusion o) {
+    visitElement(o);
   }
 
   public void visitModelDeclaration(@NotNull PrismaModelDeclaration o) {
@@ -128,8 +134,32 @@ public class PrismaVisitor extends PsiElementVisitor {
     // visitReferenceElement(o);
   }
 
+  public void visitNamespaceBlock(@NotNull PrismaNamespaceBlock o) {
+    visitBlock(o);
+  }
+
+  public void visitNamespaceDeclaration(@NotNull PrismaNamespaceDeclaration o) {
+    visitNameIdentifierOwner(o);
+  }
+
+  public void visitNullableElementListType(@NotNull PrismaNullableElementListType o) {
+    visitFieldType(o);
+  }
+
+  public void visitNullableElementOptionalListType(@NotNull PrismaNullableElementOptionalListType o) {
+    visitFieldType(o);
+  }
+
   public void visitNumericLiteralExpression(@NotNull PrismaNumericLiteralExpression o) {
     visitLiteralExpression(o);
+  }
+
+  public void visitObjectField(@NotNull PrismaObjectField o) {
+    visitElement(o);
+  }
+
+  public void visitObjectLiteralExpression(@NotNull PrismaObjectLiteralExpression o) {
+    visitExpression(o);
   }
 
   public void visitOptionalType(@NotNull PrismaOptionalType o) {
@@ -149,6 +179,10 @@ public class PrismaVisitor extends PsiElementVisitor {
     visitLiteralExpression(o);
   }
 
+  public void visitTaggedLiteralExpression(@NotNull PrismaTaggedLiteralExpression o) {
+    visitExpression(o);
+  }
+
   public void visitTypeAlias(@NotNull PrismaTypeAlias o) {
     visitStubBasedPsiElement(o);
     // visitDeclaration(o);
@@ -164,6 +198,14 @@ public class PrismaVisitor extends PsiElementVisitor {
 
   public void visitTypeReference(@NotNull PrismaTypeReference o) {
     visitReferenceElement(o);
+  }
+
+  public void visitTypesBlock(@NotNull PrismaTypesBlock o) {
+    visitBlock(o);
+  }
+
+  public void visitTypesDeclaration(@NotNull PrismaTypesDeclaration o) {
+    visitElement(o);
   }
 
   public void visitUnsupportedOptionalListType(@NotNull PrismaUnsupportedOptionalListType o) {
@@ -194,6 +236,14 @@ public class PrismaVisitor extends PsiElementVisitor {
   }
 
   public void visitBlock(@NotNull PrismaBlock o) {
+    visitElement(o);
+  }
+
+  public void visitDeclaration(@NotNull PrismaDeclaration o) {
+    visitElement(o);
+  }
+
+  public void visitNameIdentifierOwner(@NotNull PrismaNameIdentifierOwner o) {
     visitElement(o);
   }
 

@@ -9,6 +9,9 @@ import org.intellij.prisma.lang.psi.stubs.PrismaEnumValueDeclarationStub;
 
 public interface PrismaEnumValueDeclaration extends StubBasedPsiElement<PrismaEnumValueDeclarationStub>, PrismaMemberDeclaration, PrismaFieldAttributeOwner {
 
+  @Nullable
+  PrismaExpression getExpression();
+
   @NotNull
   List<PrismaFieldAttribute> getFieldAttributeList();
 

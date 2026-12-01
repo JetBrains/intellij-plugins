@@ -8,6 +8,9 @@ import com.intellij.psi.PsiElement;
 public interface PrismaTypeReference extends PrismaReferenceElement {
 
   @Nullable
+  PrismaArgumentsList getArgumentsList();
+
+  @Nullable
   PrismaUnsupportedType getUnsupportedType();
 
   @Nullable

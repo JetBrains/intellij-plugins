@@ -1,0 +1,35 @@
+// ---
+model A {
+  Unsupported Int
+  a Unsupported
+}
+// ---
+enum E {
+  Unsupported
+}
+// ---
+model Unsupported {
+  id Int
+}
+// ---
+model A {
+  a Unsupported(
+  b Int
+}
+// ---
+model A {
+  a Unsupported("x
+  b Int
+}
+// ---
+model A {
+  a Unsupported("x")?
+  b Unsupported("x")[]
+  c Unsupported ("x")
+  d Unsupported(x)
+  e Unsupported(1)
+}
+// ---
+model A {
+  id Int @default(Unsupported)
+}

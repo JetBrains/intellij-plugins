@@ -37,11 +37,31 @@ public class PrismaParser implements PsiParser, LightPsiParser {
 
   public static final TokenSet[] EXTENDS_SETS_ = new TokenSet[] {
     create_token_set_(ARGUMENT, NAMED_ARGUMENT, VALUE_ARGUMENT),
-    create_token_set_(FIELD_TYPE, LEGACY_LIST_TYPE, LEGACY_REQUIRED_TYPE, LIST_TYPE,
+    create_token_set_(FIELD_TYPE, LIST_TYPE, NULLABLE_ELEMENT_LIST_TYPE, NULLABLE_ELEMENT_OPTIONAL_LIST_TYPE,
       OPTIONAL_TYPE, SINGLE_TYPE, UNSUPPORTED_OPTIONAL_LIST_TYPE),
     create_token_set_(ARRAY_EXPRESSION, EXPRESSION, FUNCTION_CALL, LITERAL_EXPRESSION,
-      NUMERIC_LITERAL_EXPRESSION, PATH_EXPRESSION, STRING_LITERAL_EXPRESSION),
+      NUMERIC_LITERAL_EXPRESSION, OBJECT_LITERAL_EXPRESSION, PATH_EXPRESSION, STRING_LITERAL_EXPRESSION,
+      TAGGED_LITERAL_EXPRESSION),
   };
+
+  /* ********************************************************** */
+  // ModelMixin
+  //     | TypeMixin
+  //     | EnumMixin
+  //     | NamespaceMixin
+  //     | TypesMixin
+  //     | MixinDeclaration
+  static boolean AnyMixinDeclaration(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "AnyMixinDeclaration")) return false;
+    boolean r;
+    r = ModelMixin(b, l + 1);
+    if (!r) r = TypeMixin(b, l + 1);
+    if (!r) r = EnumMixin(b, l + 1);
+    if (!r) r = NamespaceMixin(b, l + 1);
+    if (!r) r = TypesMixin(b, l + 1);
+    if (!r) r = MixinDeclaration(b, l + 1);
+    return r;
+  }
 
   /* ********************************************************** */
   // NamedArgument | ValueArgument
@@ -56,69 +76,94 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // '(' [Argument (',' Argument)*] ','? ')'
+  // '(' [<<onMemberLine>> Argument (',' <<onMemberLine>> Argument)*] [<<onMemberLine>> ','] (<<memberLineEnd "parser.expected.rparen">> | ')')
   public static boolean ArgumentsList(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "ArgumentsList")) return false;
     if (!nextTokenIs(b, LPAREN)) return false;
-    boolean r;
-    Marker m = enter_section_(b);
+    boolean r, p;
+    Marker m = enter_section_(b, l, _NONE_, ARGUMENTS_LIST, null);
     r = consumeToken(b, LPAREN);
-    r = r && ArgumentsList_1(b, l + 1);
-    r = r && ArgumentsList_2(b, l + 1);
-    r = r && consumeToken(b, RPAREN);
-    exit_section_(b, m, ARGUMENTS_LIST, r);
-    return r;
+    p = r; // pin = 1
+    r = r && report_error_(b, ArgumentsList_1(b, l + 1));
+    r = p && report_error_(b, ArgumentsList_2(b, l + 1)) && r;
+    r = p && ArgumentsList_3(b, l + 1) && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
   }
 
-  // [Argument (',' Argument)*]
+  // [<<onMemberLine>> Argument (',' <<onMemberLine>> Argument)*]
   private static boolean ArgumentsList_1(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "ArgumentsList_1")) return false;
     ArgumentsList_1_0(b, l + 1);
     return true;
   }
 
-  // Argument (',' Argument)*
+  // <<onMemberLine>> Argument (',' <<onMemberLine>> Argument)*
   private static boolean ArgumentsList_1_0(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "ArgumentsList_1_0")) return false;
     boolean r;
     Marker m = enter_section_(b);
-    r = Argument(b, l + 1);
-    r = r && ArgumentsList_1_0_1(b, l + 1);
+    r = onMemberLine(b, l + 1);
+    r = r && Argument(b, l + 1);
+    r = r && ArgumentsList_1_0_2(b, l + 1);
     exit_section_(b, m, null, r);
     return r;
   }
 
-  // (',' Argument)*
-  private static boolean ArgumentsList_1_0_1(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "ArgumentsList_1_0_1")) return false;
+  // (',' <<onMemberLine>> Argument)*
+  private static boolean ArgumentsList_1_0_2(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "ArgumentsList_1_0_2")) return false;
     while (true) {
       int c = current_position_(b);
-      if (!ArgumentsList_1_0_1_0(b, l + 1)) break;
-      if (!empty_element_parsed_guard_(b, "ArgumentsList_1_0_1", c)) break;
+      if (!ArgumentsList_1_0_2_0(b, l + 1)) break;
+      if (!empty_element_parsed_guard_(b, "ArgumentsList_1_0_2", c)) break;
     }
     return true;
   }
 
-  // ',' Argument
-  private static boolean ArgumentsList_1_0_1_0(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "ArgumentsList_1_0_1_0")) return false;
+  // ',' <<onMemberLine>> Argument
+  private static boolean ArgumentsList_1_0_2_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "ArgumentsList_1_0_2_0")) return false;
     boolean r;
     Marker m = enter_section_(b);
     r = consumeToken(b, COMMA);
+    r = r && onMemberLine(b, l + 1);
     r = r && Argument(b, l + 1);
     exit_section_(b, m, null, r);
     return r;
   }
 
-  // ','?
+  // [<<onMemberLine>> ',']
   private static boolean ArgumentsList_2(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "ArgumentsList_2")) return false;
-    consumeToken(b, COMMA);
+    ArgumentsList_2_0(b, l + 1);
     return true;
   }
 
+  // <<onMemberLine>> ','
+  private static boolean ArgumentsList_2_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "ArgumentsList_2_0")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = onMemberLine(b, l + 1);
+    r = r && consumeToken(b, COMMA);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // <<memberLineEnd "parser.expected.rparen">> | ')'
+  private static boolean ArgumentsList_3(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "ArgumentsList_3")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = memberLineEnd(b, l + 1, "parser.expected.rparen");
+    if (!r) r = consumeToken(b, RPAREN);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
   /* ********************************************************** */
-  // '[' [Expression (',' Expression)* ','?] ']'
+  // '[' [<<onMemberLine>> Expression (',' <<onMemberLine>> Expression)* [<<onMemberLine>> ',']] (<<memberLineEnd "parser.expected.rbracket">> | ']')
   public static boolean ArrayExpression(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "ArrayExpression")) return false;
     if (!nextTokenIs(b, LBRACKET)) return false;
@@ -127,61 +172,109 @@ public class PrismaParser implements PsiParser, LightPsiParser {
     r = consumeToken(b, LBRACKET);
     p = r; // pin = 1
     r = r && report_error_(b, ArrayExpression_1(b, l + 1));
-    r = p && consumeToken(b, RBRACKET) && r;
+    r = p && ArrayExpression_2(b, l + 1) && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
 
-  // [Expression (',' Expression)* ','?]
+  // [<<onMemberLine>> Expression (',' <<onMemberLine>> Expression)* [<<onMemberLine>> ',']]
   private static boolean ArrayExpression_1(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "ArrayExpression_1")) return false;
     ArrayExpression_1_0(b, l + 1);
     return true;
   }
 
-  // Expression (',' Expression)* ','?
+  // <<onMemberLine>> Expression (',' <<onMemberLine>> Expression)* [<<onMemberLine>> ',']
   private static boolean ArrayExpression_1_0(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "ArrayExpression_1_0")) return false;
     boolean r;
     Marker m = enter_section_(b);
-    r = Expression(b, l + 1);
-    r = r && ArrayExpression_1_0_1(b, l + 1);
+    r = onMemberLine(b, l + 1);
+    r = r && Expression(b, l + 1);
     r = r && ArrayExpression_1_0_2(b, l + 1);
+    r = r && ArrayExpression_1_0_3(b, l + 1);
     exit_section_(b, m, null, r);
     return r;
   }
 
-  // (',' Expression)*
-  private static boolean ArrayExpression_1_0_1(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "ArrayExpression_1_0_1")) return false;
+  // (',' <<onMemberLine>> Expression)*
+  private static boolean ArrayExpression_1_0_2(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "ArrayExpression_1_0_2")) return false;
     while (true) {
       int c = current_position_(b);
-      if (!ArrayExpression_1_0_1_0(b, l + 1)) break;
-      if (!empty_element_parsed_guard_(b, "ArrayExpression_1_0_1", c)) break;
+      if (!ArrayExpression_1_0_2_0(b, l + 1)) break;
+      if (!empty_element_parsed_guard_(b, "ArrayExpression_1_0_2", c)) break;
     }
     return true;
   }
 
-  // ',' Expression
-  private static boolean ArrayExpression_1_0_1_0(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "ArrayExpression_1_0_1_0")) return false;
+  // ',' <<onMemberLine>> Expression
+  private static boolean ArrayExpression_1_0_2_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "ArrayExpression_1_0_2_0")) return false;
     boolean r;
     Marker m = enter_section_(b);
     r = consumeToken(b, COMMA);
+    r = r && onMemberLine(b, l + 1);
     r = r && Expression(b, l + 1);
     exit_section_(b, m, null, r);
     return r;
   }
 
-  // ','?
-  private static boolean ArrayExpression_1_0_2(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "ArrayExpression_1_0_2")) return false;
-    consumeToken(b, COMMA);
+  // [<<onMemberLine>> ',']
+  private static boolean ArrayExpression_1_0_3(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "ArrayExpression_1_0_3")) return false;
+    ArrayExpression_1_0_3_0(b, l + 1);
     return true;
   }
 
+  // <<onMemberLine>> ','
+  private static boolean ArrayExpression_1_0_3_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "ArrayExpression_1_0_3_0")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = onMemberLine(b, l + 1);
+    r = r && consumeToken(b, COMMA);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // <<memberLineEnd "parser.expected.rbracket">> | ']'
+  private static boolean ArrayExpression_2(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "ArrayExpression_2")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = memberLineEnd(b, l + 1, "parser.expected.rbracket");
+    if (!r) r = consumeToken(b, RBRACKET);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
   /* ********************************************************** */
-  // '@@' !<<isWhiteSpace>> PathExpression ArgumentsList?
+  // <<withLeftover ArgumentsList "parser.unexpected.in.attribute.arguments">> | ArgumentsList
+  static boolean AttributeArguments(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "AttributeArguments")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = withLeftover(b, l + 1, PrismaParser::ArgumentsList, "parser.unexpected.in.attribute.arguments");
+    if (!r) r = ArgumentsList(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // <<attributeName>> | PathExpression
+  static boolean AttributeName(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "AttributeName")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = attributeName(b, l + 1);
+    if (!r) r = PathExpression(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // '@@' AttributeName AttributeArguments?
   public static boolean BlockAttribute(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "BlockAttribute")) return false;
     if (!nextTokenIs(b, ATAT)) return false;
@@ -189,32 +282,21 @@ public class PrismaParser implements PsiParser, LightPsiParser {
     Marker m = enter_section_(b, l, _NONE_, BLOCK_ATTRIBUTE, null);
     r = consumeToken(b, ATAT);
     p = r; // pin = 1
-    r = r && report_error_(b, BlockAttribute_1(b, l + 1));
-    r = p && report_error_(b, PathExpression(b, l + 1)) && r;
-    r = p && BlockAttribute_3(b, l + 1) && r;
+    r = r && report_error_(b, AttributeName(b, l + 1));
+    r = p && BlockAttribute_2(b, l + 1) && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
 
-  // !<<isWhiteSpace>>
-  private static boolean BlockAttribute_1(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "BlockAttribute_1")) return false;
-    boolean r;
-    Marker m = enter_section_(b, l, _NOT_);
-    r = !isWhiteSpace(b, l + 1);
-    exit_section_(b, l, m, r, false, null);
-    return r;
-  }
-
-  // ArgumentsList?
-  private static boolean BlockAttribute_3(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "BlockAttribute_3")) return false;
-    ArgumentsList(b, l + 1);
+  // AttributeArguments?
+  private static boolean BlockAttribute_2(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "BlockAttribute_2")) return false;
+    AttributeArguments(b, l + 1);
     return true;
   }
 
   /* ********************************************************** */
-  // DATASOURCE Identifier KeyValueBlock
+  // DATASOURCE Identifier KeyValueBody
   public static boolean DatasourceDeclaration(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "DatasourceDeclaration")) return false;
     if (!nextTokenIs(b, DATASOURCE)) return false;
@@ -223,62 +305,109 @@ public class PrismaParser implements PsiParser, LightPsiParser {
     r = consumeToken(b, DATASOURCE);
     p = r; // pin = 1
     r = r && report_error_(b, Identifier(b, l + 1));
-    r = p && KeyValueBlock(b, l + 1) && r;
+    r = p && KeyValueBody(b, l + 1) && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
 
   /* ********************************************************** */
-  // ModelDeclaration
+  // AnyMixinDeclaration
+  //     | ModelDeclaration
+  //     | NamespaceDeclaration
+  //     | TypeDeclaration
+  //     | TypesDeclaration
   //     | EnumDeclaration
   //     | ViewDeclaration
   //     | DatasourceDeclaration
   //     | GeneratorDeclaration
-  //     | TypeAlias
-  //     | TypeDeclaration
+  //     | GenericBlockDeclaration
+  //     | <<consumeInvalid "parser.unsupported.declaration">>
   static boolean Declaration(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "Declaration")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_);
-    r = ModelDeclaration(b, l + 1);
+    Marker m = enter_section_(b);
+    r = AnyMixinDeclaration(b, l + 1);
+    if (!r) r = ModelDeclaration(b, l + 1);
+    if (!r) r = NamespaceDeclaration(b, l + 1);
+    if (!r) r = TypeDeclaration(b, l + 1);
+    if (!r) r = TypesDeclaration(b, l + 1);
     if (!r) r = EnumDeclaration(b, l + 1);
     if (!r) r = ViewDeclaration(b, l + 1);
     if (!r) r = DatasourceDeclaration(b, l + 1);
     if (!r) r = GeneratorDeclaration(b, l + 1);
-    if (!r) r = TypeAlias(b, l + 1);
-    if (!r) r = TypeDeclaration(b, l + 1);
-    exit_section_(b, l, m, r, false, PrismaParser::Declaration_recover);
+    if (!r) r = GenericBlockDeclaration(b, l + 1);
+    if (!r) r = consumeInvalid(b, l + 1, "parser.unsupported.declaration");
+    exit_section_(b, m, null, r);
     return r;
   }
 
   /* ********************************************************** */
-  // !TopLevelKeywords
-  static boolean Declaration_recover(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "Declaration_recover")) return false;
+  // EnumDeclarationBlock | <<missingBlock>>
+  static boolean EnumBody(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "EnumBody")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NOT_);
-    r = !TopLevelKeywords(b, l + 1);
+    Marker m = enter_section_(b);
+    r = EnumDeclarationBlock(b, l + 1);
+    if (!r) r = missingBlock(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // <<keyword "ENUM">> [IDENTIFIER (&'{' | <<headerLineEnd>>)] EnumBody
+  public static boolean EnumDeclaration(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "EnumDeclaration")) return false;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _NONE_, ENUM_DECLARATION, "<enum declaration>");
+    r = keyword(b, l + 1, "ENUM");
+    p = r; // pin = 1
+    r = r && report_error_(b, EnumDeclaration_1(b, l + 1));
+    r = p && EnumBody(b, l + 1) && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
+  }
+
+  // [IDENTIFIER (&'{' | <<headerLineEnd>>)]
+  private static boolean EnumDeclaration_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "EnumDeclaration_1")) return false;
+    EnumDeclaration_1_0(b, l + 1);
+    return true;
+  }
+
+  // IDENTIFIER (&'{' | <<headerLineEnd>>)
+  private static boolean EnumDeclaration_1_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "EnumDeclaration_1_0")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = consumeToken(b, IDENTIFIER);
+    r = r && EnumDeclaration_1_0_1(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // &'{' | <<headerLineEnd>>
+  private static boolean EnumDeclaration_1_0_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "EnumDeclaration_1_0_1")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = EnumDeclaration_1_0_1_0(b, l + 1);
+    if (!r) r = headerLineEnd(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // &'{'
+  private static boolean EnumDeclaration_1_0_1_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "EnumDeclaration_1_0_1_0")) return false;
+    boolean r;
+    Marker m = enter_section_(b, l, _AND_);
+    r = consumeToken(b, LBRACE);
     exit_section_(b, l, m, r, false, null);
     return r;
   }
 
   /* ********************************************************** */
-  // ENUM Identifier EnumDeclarationBlock
-  public static boolean EnumDeclaration(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "EnumDeclaration")) return false;
-    if (!nextTokenIs(b, ENUM)) return false;
-    boolean r, p;
-    Marker m = enter_section_(b, l, _NONE_, ENUM_DECLARATION, null);
-    r = consumeToken(b, ENUM);
-    p = r; // pin = 1
-    r = r && report_error_(b, Identifier(b, l + 1));
-    r = p && EnumDeclarationBlock(b, l + 1) && r;
-    exit_section_(b, l, m, r, p, null);
-    return r || p;
-  }
-
-  /* ********************************************************** */
-  // '{' (EnumValueDeclaration | BlockAttribute)* '}'
+  // '{' EnumMember* '}'
   public static boolean EnumDeclarationBlock(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "EnumDeclarationBlock")) return false;
     if (!nextTokenIs(b, LBRACE)) return false;
@@ -292,54 +421,111 @@ public class PrismaParser implements PsiParser, LightPsiParser {
     return r || p;
   }
 
-  // (EnumValueDeclaration | BlockAttribute)*
+  // EnumMember*
   private static boolean EnumDeclarationBlock_1(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "EnumDeclarationBlock_1")) return false;
     while (true) {
       int c = current_position_(b);
-      if (!EnumDeclarationBlock_1_0(b, l + 1)) break;
+      if (!EnumMember(b, l + 1)) break;
       if (!empty_element_parsed_guard_(b, "EnumDeclarationBlock_1", c)) break;
     }
     return true;
   }
 
-  // EnumValueDeclaration | BlockAttribute
-  private static boolean EnumDeclarationBlock_1_0(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "EnumDeclarationBlock_1_0")) return false;
+  /* ********************************************************** */
+  // !'}' (
+  //     MixinInclusion
+  //     | BlockAttribute
+  //     | EnumValueDeclaration
+  //     | <<consumeInvalid "parser.invalid.block.entry">>
+  // )
+  static boolean EnumMember(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "EnumMember")) return false;
     boolean r;
     Marker m = enter_section_(b);
-    r = EnumValueDeclaration(b, l + 1);
+    r = EnumMember_0(b, l + 1);
+    r = r && EnumMember_1(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // !'}'
+  private static boolean EnumMember_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "EnumMember_0")) return false;
+    boolean r;
+    Marker m = enter_section_(b, l, _NOT_);
+    r = !consumeToken(b, RBRACE);
+    exit_section_(b, l, m, r, false, null);
+    return r;
+  }
+
+  // MixinInclusion
+  //     | BlockAttribute
+  //     | EnumValueDeclaration
+  //     | <<consumeInvalid "parser.invalid.block.entry">>
+  private static boolean EnumMember_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "EnumMember_1")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = MixinInclusion(b, l + 1);
     if (!r) r = BlockAttribute(b, l + 1);
+    if (!r) r = EnumValueDeclaration(b, l + 1);
+    if (!r) r = consumeInvalid(b, l + 1, "parser.invalid.block.entry");
     exit_section_(b, m, null, r);
     return r;
   }
 
   /* ********************************************************** */
-  // Identifier FieldAttribute*
-  public static boolean EnumValueDeclaration(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "EnumValueDeclaration")) return false;
+  // <<mixinHeader "ENUM">> MixinName EnumBody
+  public static boolean EnumMixin(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "EnumMixin")) return false;
     boolean r, p;
-    Marker m = enter_section_(b, l, _NONE_, ENUM_VALUE_DECLARATION, "<enum value declaration>");
-    r = Identifier(b, l + 1);
+    Marker m = enter_section_(b, l, _COLLAPSE_, MIXIN_DECLARATION, "<enum mixin>");
+    r = mixinHeader(b, l + 1, "ENUM");
     p = r; // pin = 1
-    r = r && EnumValueDeclaration_1(b, l + 1);
-    exit_section_(b, l, m, r, p, PrismaParser::UntilNewLine_recover);
+    r = r && report_error_(b, MixinName(b, l + 1));
+    r = p && EnumBody(b, l + 1) && r;
+    exit_section_(b, l, m, r, p, null);
     return r || p;
   }
 
-  // FieldAttribute*
+  /* ********************************************************** */
+  // IDENTIFIER KeyValueAssignment? FieldAttribute*
+  public static boolean EnumValueDeclaration(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "EnumValueDeclaration")) return false;
+    if (!nextTokenIs(b, IDENTIFIER)) return false;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _NONE_, ENUM_VALUE_DECLARATION, null);
+    r = consumeToken(b, IDENTIFIER);
+    p = r; // pin = 1
+    r = r && report_error_(b, EnumValueDeclaration_1(b, l + 1));
+    r = p && EnumValueDeclaration_2(b, l + 1) && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
+  }
+
+  // KeyValueAssignment?
   private static boolean EnumValueDeclaration_1(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "EnumValueDeclaration_1")) return false;
+    KeyValueAssignment(b, l + 1);
+    return true;
+  }
+
+  // FieldAttribute*
+  private static boolean EnumValueDeclaration_2(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "EnumValueDeclaration_2")) return false;
     while (true) {
       int c = current_position_(b);
       if (!FieldAttribute(b, l + 1)) break;
-      if (!empty_element_parsed_guard_(b, "EnumValueDeclaration_1", c)) break;
+      if (!empty_element_parsed_guard_(b, "EnumValueDeclaration_2", c)) break;
     }
     return true;
   }
 
   /* ********************************************************** */
-  // FunctionCall
+  // TaggedLiteralExpression
+  //     | ObjectLiteralExpression
+  //     | FunctionCall
   //     | ArrayExpression
   //     | LiteralExpression
   //     | PathExpression
@@ -347,7 +533,9 @@ public class PrismaParser implements PsiParser, LightPsiParser {
     if (!recursion_guard_(b, l, "Expression")) return false;
     boolean r;
     Marker m = enter_section_(b, l, _COLLAPSE_, EXPRESSION, "<expression>");
-    r = FunctionCall(b, l + 1);
+    r = TaggedLiteralExpression(b, l + 1);
+    if (!r) r = ObjectLiteralExpression(b, l + 1);
+    if (!r) r = FunctionCall(b, l + 1);
     if (!r) r = ArrayExpression(b, l + 1);
     if (!r) r = LiteralExpression(b, l + 1);
     if (!r) r = PathExpression(b, l + 1);
@@ -356,7 +544,7 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // '@' !<<isWhiteSpace>> PathExpression ArgumentsList?
+  // '@' AttributeName AttributeArguments?
   public static boolean FieldAttribute(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "FieldAttribute")) return false;
     if (!nextTokenIs(b, AT)) return false;
@@ -364,134 +552,142 @@ public class PrismaParser implements PsiParser, LightPsiParser {
     Marker m = enter_section_(b, l, _NONE_, FIELD_ATTRIBUTE, null);
     r = consumeToken(b, AT);
     p = r; // pin = 1
-    r = r && report_error_(b, FieldAttribute_1(b, l + 1));
-    r = p && report_error_(b, PathExpression(b, l + 1)) && r;
-    r = p && FieldAttribute_3(b, l + 1) && r;
+    r = r && report_error_(b, AttributeName(b, l + 1));
+    r = p && FieldAttribute_2(b, l + 1) && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
 
-  // !<<isWhiteSpace>>
-  private static boolean FieldAttribute_1(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "FieldAttribute_1")) return false;
-    boolean r;
-    Marker m = enter_section_(b, l, _NOT_);
-    r = !isWhiteSpace(b, l + 1);
-    exit_section_(b, l, m, r, false, null);
-    return r;
-  }
-
-  // ArgumentsList?
-  private static boolean FieldAttribute_3(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "FieldAttribute_3")) return false;
-    ArgumentsList(b, l + 1);
+  // AttributeArguments?
+  private static boolean FieldAttribute_2(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "FieldAttribute_2")) return false;
+    AttributeArguments(b, l + 1);
     return true;
   }
 
   /* ********************************************************** */
-  // IDENTIFIER ':'? FieldType? FieldAttribute*
-  public static boolean FieldDeclaration(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "FieldDeclaration")) return false;
-    boolean r, p;
-    Marker m = enter_section_(b, l, _NONE_, FIELD_DECLARATION, "<field declaration>");
-    r = consumeToken(b, IDENTIFIER);
-    p = r; // pin = 1
-    r = r && report_error_(b, FieldDeclaration_1(b, l + 1));
-    r = p && report_error_(b, FieldDeclaration_2(b, l + 1)) && r;
-    r = p && FieldDeclaration_3(b, l + 1) && r;
-    exit_section_(b, l, m, r, p, PrismaParser::UntilNewLine_recover);
-    return r || p;
-  }
-
-  // ':'?
-  private static boolean FieldDeclaration_1(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "FieldDeclaration_1")) return false;
-    consumeToken(b, COLON);
-    return true;
-  }
-
-  // FieldType?
-  private static boolean FieldDeclaration_2(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "FieldDeclaration_2")) return false;
-    FieldType(b, l + 1);
-    return true;
-  }
-
-  // FieldAttribute*
-  private static boolean FieldDeclaration_3(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "FieldDeclaration_3")) return false;
-    while (true) {
-      int c = current_position_(b);
-      if (!FieldAttribute(b, l + 1)) break;
-      if (!empty_element_parsed_guard_(b, "FieldDeclaration_3", c)) break;
-    }
-    return true;
-  }
-
-  /* ********************************************************** */
-  // '{' FieldDeclarationBlockItem* '}' {
-  // }
-  public static boolean FieldDeclarationBlock(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "FieldDeclarationBlock")) return false;
-    if (!nextTokenIs(b, LBRACE)) return false;
+  // FieldDeclarationBlock | <<missingBlock>>
+  static boolean FieldBody(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "FieldBody")) return false;
     boolean r;
     Marker m = enter_section_(b);
-    r = consumeToken(b, LBRACE);
-    r = r && FieldDeclarationBlock_1(b, l + 1);
-    r = r && consumeToken(b, RBRACE);
-    r = r && FieldDeclarationBlock_3(b, l + 1);
-    exit_section_(b, m, FIELD_DECLARATION_BLOCK, r);
-    return r;
-  }
-
-  // FieldDeclarationBlockItem*
-  private static boolean FieldDeclarationBlock_1(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "FieldDeclarationBlock_1")) return false;
-    while (true) {
-      int c = current_position_(b);
-      if (!FieldDeclarationBlockItem(b, l + 1)) break;
-      if (!empty_element_parsed_guard_(b, "FieldDeclarationBlock_1", c)) break;
-    }
-    return true;
-  }
-
-  // {
-  // }
-  private static boolean FieldDeclarationBlock_3(PsiBuilder b, int l) {
-    return true;
-  }
-
-  /* ********************************************************** */
-  // FieldDeclaration
-  //     | BlockAttribute
-  //     | <<consumeWithError '@' "parser.unexpected.field.attr">>
-  static boolean FieldDeclarationBlockItem(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "FieldDeclarationBlockItem")) return false;
-    boolean r;
-    Marker m = enter_section_(b);
-    r = FieldDeclaration(b, l + 1);
-    if (!r) r = BlockAttribute(b, l + 1);
-    if (!r) r = consumeWithError(b, l + 1, AT_parser_, "parser.unexpected.field.attr");
+    r = FieldDeclarationBlock(b, l + 1);
+    if (!r) r = missingBlock(b, l + 1);
     exit_section_(b, m, null, r);
     return r;
   }
 
   /* ********************************************************** */
-  // UnsupportedOptionalListType
+  // IDENTIFIER TypeAnnotation FieldAttribute*
+  public static boolean FieldDeclaration(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "FieldDeclaration")) return false;
+    if (!nextTokenIs(b, IDENTIFIER)) return false;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _NONE_, FIELD_DECLARATION, null);
+    r = consumeToken(b, IDENTIFIER);
+    p = r; // pin = 1
+    r = r && report_error_(b, TypeAnnotation(b, l + 1));
+    r = p && FieldDeclaration_2(b, l + 1) && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
+  }
+
+  // FieldAttribute*
+  private static boolean FieldDeclaration_2(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "FieldDeclaration_2")) return false;
+    while (true) {
+      int c = current_position_(b);
+      if (!FieldAttribute(b, l + 1)) break;
+      if (!empty_element_parsed_guard_(b, "FieldDeclaration_2", c)) break;
+    }
+    return true;
+  }
+
+  /* ********************************************************** */
+  // '{' FieldMember* '}'
+  public static boolean FieldDeclarationBlock(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "FieldDeclarationBlock")) return false;
+    if (!nextTokenIs(b, LBRACE)) return false;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _NONE_, FIELD_DECLARATION_BLOCK, null);
+    r = consumeToken(b, LBRACE);
+    p = r; // pin = 1
+    r = r && report_error_(b, FieldDeclarationBlock_1(b, l + 1));
+    r = p && consumeToken(b, RBRACE) && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
+  }
+
+  // FieldMember*
+  private static boolean FieldDeclarationBlock_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "FieldDeclarationBlock_1")) return false;
+    while (true) {
+      int c = current_position_(b);
+      if (!FieldMember(b, l + 1)) break;
+      if (!empty_element_parsed_guard_(b, "FieldDeclarationBlock_1", c)) break;
+    }
+    return true;
+  }
+
+  /* ********************************************************** */
+  // !'}' (
+  //     MixinInclusion
+  //     | BlockAttribute
+  //     | FieldDeclaration
+  //     | <<consumeInvalid "parser.invalid.model.member">>
+  // )
+  static boolean FieldMember(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "FieldMember")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = FieldMember_0(b, l + 1);
+    r = r && FieldMember_1(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // !'}'
+  private static boolean FieldMember_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "FieldMember_0")) return false;
+    boolean r;
+    Marker m = enter_section_(b, l, _NOT_);
+    r = !consumeToken(b, RBRACE);
+    exit_section_(b, l, m, r, false, null);
+    return r;
+  }
+
+  // MixinInclusion
+  //     | BlockAttribute
+  //     | FieldDeclaration
+  //     | <<consumeInvalid "parser.invalid.model.member">>
+  private static boolean FieldMember_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "FieldMember_1")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = MixinInclusion(b, l + 1);
+    if (!r) r = BlockAttribute(b, l + 1);
+    if (!r) r = FieldDeclaration(b, l + 1);
+    if (!r) r = consumeInvalid(b, l + 1, "parser.invalid.model.member");
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // NullableElementOptionalListType
+  //     | NullableElementListType
+  //     | UnsupportedOptionalListType
   //     | ListType
   //     | OptionalType
-  //     | LegacyRequiredType
-  //     | LegacyListType
   //     | SingleType
   public static boolean FieldType(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "FieldType")) return false;
     boolean r;
     Marker m = enter_section_(b, l, _COLLAPSE_, FIELD_TYPE, "<field type>");
-    r = UnsupportedOptionalListType(b, l + 1);
+    r = NullableElementOptionalListType(b, l + 1);
+    if (!r) r = NullableElementListType(b, l + 1);
+    if (!r) r = UnsupportedOptionalListType(b, l + 1);
     if (!r) r = ListType(b, l + 1);
     if (!r) r = OptionalType(b, l + 1);
-    if (!r) r = LegacyRequiredType(b, l + 1);
-    if (!r) r = LegacyListType(b, l + 1);
     if (!r) r = SingleType(b, l + 1);
     exit_section_(b, l, m, r, false, null);
     return r;
@@ -501,16 +697,17 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   // PathExpression ArgumentsList
   public static boolean FunctionCall(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "FunctionCall")) return false;
+    if (!nextTokenIs(b, IDENTIFIER)) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, FUNCTION_CALL, "<function call>");
+    Marker m = enter_section_(b);
     r = PathExpression(b, l + 1);
     r = r && ArgumentsList(b, l + 1);
-    exit_section_(b, l, m, r, false, null);
+    exit_section_(b, m, FUNCTION_CALL, r);
     return r;
   }
 
   /* ********************************************************** */
-  // GENERATOR Identifier KeyValueBlock
+  // GENERATOR Identifier KeyValueBody
   public static boolean GeneratorDeclaration(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "GeneratorDeclaration")) return false;
     if (!nextTokenIs(b, GENERATOR)) return false;
@@ -519,9 +716,51 @@ public class PrismaParser implements PsiParser, LightPsiParser {
     r = consumeToken(b, GENERATOR);
     p = r; // pin = 1
     r = r && report_error_(b, Identifier(b, l + 1));
-    r = p && KeyValueBlock(b, l + 1) && r;
+    r = p && KeyValueBody(b, l + 1) && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
+  }
+
+  /* ********************************************************** */
+  // <<blockKeyword>> [IDENTIFIER &'{'] KeyValueBody
+  public static boolean GenericBlockDeclaration(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "GenericBlockDeclaration")) return false;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _NONE_, GENERIC_BLOCK_DECLARATION, "<generic block declaration>");
+    r = blockKeyword(b, l + 1);
+    p = r; // pin = 1
+    r = r && report_error_(b, GenericBlockDeclaration_1(b, l + 1));
+    r = p && KeyValueBody(b, l + 1) && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
+  }
+
+  // [IDENTIFIER &'{']
+  private static boolean GenericBlockDeclaration_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "GenericBlockDeclaration_1")) return false;
+    GenericBlockDeclaration_1_0(b, l + 1);
+    return true;
+  }
+
+  // IDENTIFIER &'{'
+  private static boolean GenericBlockDeclaration_1_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "GenericBlockDeclaration_1_0")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = consumeToken(b, IDENTIFIER);
+    r = r && GenericBlockDeclaration_1_0_1(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // &'{'
+  private static boolean GenericBlockDeclaration_1_0_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "GenericBlockDeclaration_1_0_1")) return false;
+    boolean r;
+    Marker m = enter_section_(b, l, _AND_);
+    r = consumeToken(b, LBRACE);
+    exit_section_(b, l, m, r, false, null);
+    return r;
   }
 
   /* ********************************************************** */
@@ -531,21 +770,54 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // Identifier '=' Expression
+  // IDENTIFIER KeyValueAssignment?
   public static boolean KeyValue(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "KeyValue")) return false;
+    if (!nextTokenIs(b, IDENTIFIER)) return false;
     boolean r, p;
-    Marker m = enter_section_(b, l, _NONE_, KEY_VALUE, "<key value>");
-    r = Identifier(b, l + 1);
+    Marker m = enter_section_(b, l, _NONE_, KEY_VALUE, null);
+    r = consumeToken(b, IDENTIFIER);
     p = r; // pin = 1
-    r = r && report_error_(b, consumeToken(b, EQ));
-    r = p && Expression(b, l + 1) && r;
-    exit_section_(b, l, m, r, p, PrismaParser::UntilNewLine_recover);
+    r = r && KeyValue_1(b, l + 1);
+    exit_section_(b, l, m, r, p, null);
     return r || p;
   }
 
+  // KeyValueAssignment?
+  private static boolean KeyValue_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "KeyValue_1")) return false;
+    KeyValueAssignment(b, l + 1);
+    return true;
+  }
+
   /* ********************************************************** */
-  // '{' KeyValue* '}'
+  // '=' (<<memberLineEnd "parser.value.expected">> | <<withLeftover Expression "parser.unexpected.in.value">> | Expression)
+  static boolean KeyValueAssignment(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "KeyValueAssignment")) return false;
+    if (!nextTokenIs(b, EQ)) return false;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _NONE_);
+    r = consumeToken(b, EQ);
+    p = r; // pin = 1
+    r = r && KeyValueAssignment_1(b, l + 1);
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
+  }
+
+  // <<memberLineEnd "parser.value.expected">> | <<withLeftover Expression "parser.unexpected.in.value">> | Expression
+  private static boolean KeyValueAssignment_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "KeyValueAssignment_1")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = memberLineEnd(b, l + 1, "parser.value.expected");
+    if (!r) r = withLeftover(b, l + 1, PrismaParser::Expression, "parser.unexpected.in.value");
+    if (!r) r = Expression(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // '{' KeyValueMember* '}'
   public static boolean KeyValueBlock(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "KeyValueBlock")) return false;
     if (!nextTokenIs(b, LBRACE)) return false;
@@ -559,41 +831,69 @@ public class PrismaParser implements PsiParser, LightPsiParser {
     return r || p;
   }
 
-  // KeyValue*
+  // KeyValueMember*
   private static boolean KeyValueBlock_1(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "KeyValueBlock_1")) return false;
     while (true) {
       int c = current_position_(b);
-      if (!KeyValue(b, l + 1)) break;
+      if (!KeyValueMember(b, l + 1)) break;
       if (!empty_element_parsed_guard_(b, "KeyValueBlock_1", c)) break;
     }
     return true;
   }
 
   /* ********************************************************** */
-  // '[' TypeReference ']'
-  public static boolean LegacyListType(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "LegacyListType")) return false;
-    if (!nextTokenIs(b, LBRACKET)) return false;
+  // KeyValueBlock | <<missingBlock>>
+  static boolean KeyValueBody(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "KeyValueBody")) return false;
     boolean r;
     Marker m = enter_section_(b);
-    r = consumeToken(b, LBRACKET);
-    r = r && TypeReference(b, l + 1);
-    r = r && consumeToken(b, RBRACKET);
-    exit_section_(b, m, LEGACY_LIST_TYPE, r);
+    r = KeyValueBlock(b, l + 1);
+    if (!r) r = missingBlock(b, l + 1);
+    exit_section_(b, m, null, r);
     return r;
   }
 
   /* ********************************************************** */
-  // TypeReference '!'
-  public static boolean LegacyRequiredType(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "LegacyRequiredType")) return false;
-    if (!nextTokenIs(b, "<legacy required type>", IDENTIFIER, UNSUPPORTED)) return false;
+  // !'}' (
+  //     MixinInclusion
+  //     | BlockAttribute
+  //     | KeyValue
+  //     | <<consumeInvalid "parser.invalid.block.entry">>
+  // )
+  static boolean KeyValueMember(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "KeyValueMember")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, LEGACY_REQUIRED_TYPE, "<legacy required type>");
-    r = TypeReference(b, l + 1);
-    r = r && consumeToken(b, EXCL);
+    Marker m = enter_section_(b);
+    r = KeyValueMember_0(b, l + 1);
+    r = r && KeyValueMember_1(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // !'}'
+  private static boolean KeyValueMember_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "KeyValueMember_0")) return false;
+    boolean r;
+    Marker m = enter_section_(b, l, _NOT_);
+    r = !consumeToken(b, RBRACE);
     exit_section_(b, l, m, r, false, null);
+    return r;
+  }
+
+  // MixinInclusion
+  //     | BlockAttribute
+  //     | KeyValue
+  //     | <<consumeInvalid "parser.invalid.block.entry">>
+  private static boolean KeyValueMember_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "KeyValueMember_1")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = MixinInclusion(b, l + 1);
+    if (!r) r = BlockAttribute(b, l + 1);
+    if (!r) r = KeyValue(b, l + 1);
+    if (!r) r = consumeInvalid(b, l + 1, "parser.invalid.block.entry");
+    exit_section_(b, m, null, r);
     return r;
   }
 
@@ -601,7 +901,6 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   // TypeReference '[' ']'
   public static boolean ListType(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "ListType")) return false;
-    if (!nextTokenIs(b, "<list type>", IDENTIFIER, UNSUPPORTED)) return false;
     boolean r;
     Marker m = enter_section_(b, l, _NONE_, LIST_TYPE, "<list type>");
     r = TypeReference(b, l + 1);
@@ -614,7 +913,6 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   // StringLiteralExpression | NumericLiteralExpression
   public static boolean LiteralExpression(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "LiteralExpression")) return false;
-    if (!nextTokenIs(b, "<literal expression>", NUMERIC_LITERAL, STRING_LITERAL)) return false;
     boolean r;
     Marker m = enter_section_(b, l, _COLLAPSE_, LITERAL_EXPRESSION, "<literal expression>");
     r = StringLiteralExpression(b, l + 1);
@@ -624,22 +922,161 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // MODEL Identifier FieldDeclarationBlock
-  public static boolean ModelDeclaration(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "ModelDeclaration")) return false;
-    if (!nextTokenIs(b, MODEL)) return false;
+  // <<blockMixinHeader>> MixinName KeyValueBody
+  public static boolean MixinDeclaration(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "MixinDeclaration")) return false;
     boolean r, p;
-    Marker m = enter_section_(b, l, _NONE_, MODEL_DECLARATION, null);
-    r = consumeToken(b, MODEL);
+    Marker m = enter_section_(b, l, _COLLAPSE_, MIXIN_DECLARATION, "<mixin declaration>");
+    r = blockMixinHeader(b, l + 1);
     p = r; // pin = 1
-    r = r && report_error_(b, Identifier(b, l + 1));
-    r = p && FieldDeclarationBlock(b, l + 1) && r;
+    r = r && report_error_(b, MixinName(b, l + 1));
+    r = p && KeyValueBody(b, l + 1) && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
 
   /* ********************************************************** */
-  // Identifier ':' Expression
+  // '+' (!<<isNewLine>> IDENTIFIER <<qualifiedNameTail>> | <<emptyError "parser.mixin.inclusion.name.expected">>)
+  public static boolean MixinInclusion(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "MixinInclusion")) return false;
+    if (!nextTokenIs(b, PLUS)) return false;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _NONE_, MIXIN_INCLUSION, null);
+    r = consumeToken(b, PLUS);
+    p = r; // pin = 1
+    r = r && MixinInclusion_1(b, l + 1);
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
+  }
+
+  // !<<isNewLine>> IDENTIFIER <<qualifiedNameTail>> | <<emptyError "parser.mixin.inclusion.name.expected">>
+  private static boolean MixinInclusion_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "MixinInclusion_1")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = MixinInclusion_1_0(b, l + 1);
+    if (!r) r = emptyError(b, l + 1, "parser.mixin.inclusion.name.expected");
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // !<<isNewLine>> IDENTIFIER <<qualifiedNameTail>>
+  private static boolean MixinInclusion_1_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "MixinInclusion_1_0")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = MixinInclusion_1_0_0(b, l + 1);
+    r = r && consumeToken(b, IDENTIFIER);
+    r = r && qualifiedNameTail(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // !<<isNewLine>>
+  private static boolean MixinInclusion_1_0_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "MixinInclusion_1_0_0")) return false;
+    boolean r;
+    Marker m = enter_section_(b, l, _NOT_);
+    r = !isNewLine(b, l + 1);
+    exit_section_(b, l, m, r, false, null);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // MixinNameIdentifier | <<emptyError "parser.mixin.name.expected">>
+  static boolean MixinName(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "MixinName")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = MixinNameIdentifier(b, l + 1);
+    if (!r) r = emptyError(b, l + 1, "parser.mixin.name.expected");
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // (!<<isNewLine>> | &(IDENTIFIER '{')) IDENTIFIER
+  static boolean MixinNameIdentifier(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "MixinNameIdentifier")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = MixinNameIdentifier_0(b, l + 1);
+    r = r && consumeToken(b, IDENTIFIER);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // !<<isNewLine>> | &(IDENTIFIER '{')
+  private static boolean MixinNameIdentifier_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "MixinNameIdentifier_0")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = MixinNameIdentifier_0_0(b, l + 1);
+    if (!r) r = MixinNameIdentifier_0_1(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // !<<isNewLine>>
+  private static boolean MixinNameIdentifier_0_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "MixinNameIdentifier_0_0")) return false;
+    boolean r;
+    Marker m = enter_section_(b, l, _NOT_);
+    r = !isNewLine(b, l + 1);
+    exit_section_(b, l, m, r, false, null);
+    return r;
+  }
+
+  // &(IDENTIFIER '{')
+  private static boolean MixinNameIdentifier_0_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "MixinNameIdentifier_0_1")) return false;
+    boolean r;
+    Marker m = enter_section_(b, l, _AND_);
+    r = MixinNameIdentifier_0_1_0(b, l + 1);
+    exit_section_(b, l, m, r, false, null);
+    return r;
+  }
+
+  // IDENTIFIER '{'
+  private static boolean MixinNameIdentifier_0_1_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "MixinNameIdentifier_0_1_0")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = consumeTokens(b, 0, IDENTIFIER, LBRACE);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // <<keyword "MODEL">> Identifier FieldBody
+  public static boolean ModelDeclaration(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "ModelDeclaration")) return false;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _NONE_, MODEL_DECLARATION, "<model declaration>");
+    r = keyword(b, l + 1, "MODEL");
+    p = r; // pin = 1
+    r = r && report_error_(b, Identifier(b, l + 1));
+    r = p && FieldBody(b, l + 1) && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
+  }
+
+  /* ********************************************************** */
+  // <<mixinHeader "MODEL">> MixinName FieldBody
+  public static boolean ModelMixin(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "ModelMixin")) return false;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _COLLAPSE_, MIXIN_DECLARATION, "<model mixin>");
+    r = mixinHeader(b, l + 1, "MODEL");
+    p = r; // pin = 1
+    r = r && report_error_(b, MixinName(b, l + 1));
+    r = p && FieldBody(b, l + 1) && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
+  }
+
+  /* ********************************************************** */
+  // Identifier ':' (<<memberLineEnd "parser.value.expected">> | Expression)
   public static boolean NamedArgument(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "NamedArgument")) return false;
     if (!nextTokenIs(b, IDENTIFIER)) return false;
@@ -648,9 +1085,220 @@ public class PrismaParser implements PsiParser, LightPsiParser {
     r = Identifier(b, l + 1);
     r = r && consumeToken(b, COLON);
     p = r; // pin = 2
-    r = r && Expression(b, l + 1);
+    r = r && NamedArgument_2(b, l + 1);
     exit_section_(b, l, m, r, p, null);
     return r || p;
+  }
+
+  // <<memberLineEnd "parser.value.expected">> | Expression
+  private static boolean NamedArgument_2(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "NamedArgument_2")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = memberLineEnd(b, l + 1, "parser.value.expected");
+    if (!r) r = Expression(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // '{' NamespaceMember* '}'
+  public static boolean NamespaceBlock(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "NamespaceBlock")) return false;
+    if (!nextTokenIs(b, LBRACE)) return false;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _NONE_, NAMESPACE_BLOCK, null);
+    r = consumeToken(b, LBRACE);
+    p = r; // pin = 1
+    r = r && report_error_(b, NamespaceBlock_1(b, l + 1));
+    r = p && consumeToken(b, RBRACE) && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
+  }
+
+  // NamespaceMember*
+  private static boolean NamespaceBlock_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "NamespaceBlock_1")) return false;
+    while (true) {
+      int c = current_position_(b);
+      if (!NamespaceMember(b, l + 1)) break;
+      if (!empty_element_parsed_guard_(b, "NamespaceBlock_1", c)) break;
+    }
+    return true;
+  }
+
+  /* ********************************************************** */
+  // NamespaceBlock | <<missingBlock>>
+  static boolean NamespaceBody(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "NamespaceBody")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = NamespaceBlock(b, l + 1);
+    if (!r) r = missingBlock(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // <<keyword "NAMESPACE">> NamespaceName NamespaceBody
+  public static boolean NamespaceDeclaration(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "NamespaceDeclaration")) return false;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _COLLAPSE_, NAMESPACE_DECLARATION, "<namespace declaration>");
+    r = keyword(b, l + 1, "NAMESPACE");
+    p = r; // pin = 1
+    r = r && report_error_(b, NamespaceName(b, l + 1));
+    r = p && NamespaceBody(b, l + 1) && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
+  }
+
+  /* ********************************************************** */
+  // !'}' (AnyMixinDeclaration | NestedNamespace | NestedTypes | Declaration)
+  static boolean NamespaceMember(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "NamespaceMember")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = NamespaceMember_0(b, l + 1);
+    r = r && NamespaceMember_1(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // !'}'
+  private static boolean NamespaceMember_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "NamespaceMember_0")) return false;
+    boolean r;
+    Marker m = enter_section_(b, l, _NOT_);
+    r = !consumeToken(b, RBRACE);
+    exit_section_(b, l, m, r, false, null);
+    return r;
+  }
+
+  // AnyMixinDeclaration | NestedNamespace | NestedTypes | Declaration
+  private static boolean NamespaceMember_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "NamespaceMember_1")) return false;
+    boolean r;
+    r = AnyMixinDeclaration(b, l + 1);
+    if (!r) r = NestedNamespace(b, l + 1);
+    if (!r) r = NestedTypes(b, l + 1);
+    if (!r) r = Declaration(b, l + 1);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // <<mixinHeader "NAMESPACE">> [MixinNameIdentifier] NamespaceBody
+  public static boolean NamespaceMixin(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "NamespaceMixin")) return false;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _COLLAPSE_, MIXIN_DECLARATION, "<namespace mixin>");
+    r = mixinHeader(b, l + 1, "NAMESPACE");
+    p = r; // pin = 1
+    r = r && report_error_(b, NamespaceMixin_1(b, l + 1));
+    r = p && NamespaceBody(b, l + 1) && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
+  }
+
+  // [MixinNameIdentifier]
+  private static boolean NamespaceMixin_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "NamespaceMixin_1")) return false;
+    MixinNameIdentifier(b, l + 1);
+    return true;
+  }
+
+  /* ********************************************************** */
+  // [<<atText "__unspecified__">> <<emptyError "parser.reserved.namespace">>] IDENTIFIER
+  static boolean NamespaceName(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "NamespaceName")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = NamespaceName_0(b, l + 1);
+    r = r && consumeToken(b, IDENTIFIER);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // [<<atText "__unspecified__">> <<emptyError "parser.reserved.namespace">>]
+  private static boolean NamespaceName_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "NamespaceName_0")) return false;
+    NamespaceName_0_0(b, l + 1);
+    return true;
+  }
+
+  // <<atText "__unspecified__">> <<emptyError "parser.reserved.namespace">>
+  private static boolean NamespaceName_0_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "NamespaceName_0_0")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = atText(b, l + 1, "__unspecified__");
+    r = r && emptyError(b, l + 1, "parser.reserved.namespace");
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // <<atKeyword "NAMESPACE">> <<emptyError "parser.nested.namespace">> NestedNamespaceDeclaration
+  static boolean NestedNamespace(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "NestedNamespace")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = atKeyword(b, l + 1, "NAMESPACE");
+    r = r && emptyError(b, l + 1, "parser.nested.namespace");
+    r = r && NestedNamespaceDeclaration(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // <<keyword "NAMESPACE">> IDENTIFIER NamespaceBody
+  public static boolean NestedNamespaceDeclaration(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "NestedNamespaceDeclaration")) return false;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _COLLAPSE_, NAMESPACE_DECLARATION, "<nested namespace declaration>");
+    r = keyword(b, l + 1, "NAMESPACE");
+    p = r; // pin = 1
+    r = r && report_error_(b, consumeToken(b, IDENTIFIER));
+    r = p && NamespaceBody(b, l + 1) && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
+  }
+
+  /* ********************************************************** */
+  // <<atKeyword "TYPES">> <<emptyError "parser.types.in.namespace">> TypesDeclaration
+  static boolean NestedTypes(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "NestedTypes")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = atKeyword(b, l + 1, "TYPES");
+    r = r && emptyError(b, l + 1, "parser.types.in.namespace");
+    r = r && TypesDeclaration(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // TypeReference '?' '[' ']'
+  public static boolean NullableElementListType(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "NullableElementListType")) return false;
+    boolean r;
+    Marker m = enter_section_(b, l, _NONE_, NULLABLE_ELEMENT_LIST_TYPE, "<nullable element list type>");
+    r = TypeReference(b, l + 1);
+    r = r && consumeTokens(b, 0, QUEST, LBRACKET, RBRACKET);
+    exit_section_(b, l, m, r, false, null);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // TypeReference '?' '[' ']' '?'
+  public static boolean NullableElementOptionalListType(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "NullableElementOptionalListType")) return false;
+    boolean r;
+    Marker m = enter_section_(b, l, _NONE_, NULLABLE_ELEMENT_OPTIONAL_LIST_TYPE, "<nullable element optional list type>");
+    r = TypeReference(b, l + 1);
+    r = r && consumeTokens(b, 0, QUEST, LBRACKET, RBRACKET, QUEST);
+    exit_section_(b, l, m, r, false, null);
+    return r;
   }
 
   /* ********************************************************** */
@@ -666,10 +1314,119 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
+  // (IDENTIFIER | ObjectFieldStringKey) ':' Expression
+  public static boolean ObjectField(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "ObjectField")) return false;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _NONE_, OBJECT_FIELD, "<object field>");
+    r = ObjectField_0(b, l + 1);
+    p = r; // pin = 1
+    r = r && report_error_(b, consumeToken(b, COLON));
+    r = p && Expression(b, l + 1) && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
+  }
+
+  // IDENTIFIER | ObjectFieldStringKey
+  private static boolean ObjectField_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "ObjectField_0")) return false;
+    boolean r;
+    r = consumeToken(b, IDENTIFIER);
+    if (!r) r = ObjectFieldStringKey(b, l + 1);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // [<<atBacktickString>> <<emptyError "parser.backtick.requires.tag">>] UnterminatedString STRING_LITERAL
+  static boolean ObjectFieldStringKey(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "ObjectFieldStringKey")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = ObjectFieldStringKey_0(b, l + 1);
+    r = r && UnterminatedString(b, l + 1);
+    r = r && consumeToken(b, STRING_LITERAL);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // [<<atBacktickString>> <<emptyError "parser.backtick.requires.tag">>]
+  private static boolean ObjectFieldStringKey_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "ObjectFieldStringKey_0")) return false;
+    ObjectFieldStringKey_0_0(b, l + 1);
+    return true;
+  }
+
+  // <<atBacktickString>> <<emptyError "parser.backtick.requires.tag">>
+  private static boolean ObjectFieldStringKey_0_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "ObjectFieldStringKey_0_0")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = atBacktickString(b, l + 1);
+    r = r && emptyError(b, l + 1, "parser.backtick.requires.tag");
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // ObjectField [',' | <<missingCommaBeforeKey>>]
+  static boolean ObjectLiteralEntry(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "ObjectLiteralEntry")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = ObjectField(b, l + 1);
+    r = r && ObjectLiteralEntry_1(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // [',' | <<missingCommaBeforeKey>>]
+  private static boolean ObjectLiteralEntry_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "ObjectLiteralEntry_1")) return false;
+    ObjectLiteralEntry_1_0(b, l + 1);
+    return true;
+  }
+
+  // ',' | <<missingCommaBeforeKey>>
+  private static boolean ObjectLiteralEntry_1_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "ObjectLiteralEntry_1_0")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = consumeToken(b, COMMA);
+    if (!r) r = missingCommaBeforeKey(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // '{' ObjectLiteralEntry* '}'
+  public static boolean ObjectLiteralExpression(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "ObjectLiteralExpression")) return false;
+    if (!nextTokenIs(b, LBRACE)) return false;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _NONE_, OBJECT_LITERAL_EXPRESSION, null);
+    r = consumeToken(b, LBRACE);
+    p = r; // pin = 1
+    r = r && report_error_(b, ObjectLiteralExpression_1(b, l + 1));
+    r = p && consumeToken(b, RBRACE) && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
+  }
+
+  // ObjectLiteralEntry*
+  private static boolean ObjectLiteralExpression_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "ObjectLiteralExpression_1")) return false;
+    while (true) {
+      int c = current_position_(b);
+      if (!ObjectLiteralEntry(b, l + 1)) break;
+      if (!empty_element_parsed_guard_(b, "ObjectLiteralExpression_1", c)) break;
+    }
+    return true;
+  }
+
+  /* ********************************************************** */
   // TypeReference '?'
   public static boolean OptionalType(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "OptionalType")) return false;
-    if (!nextTokenIs(b, "<optional type>", IDENTIFIER, UNSUPPORTED)) return false;
     boolean r;
     Marker m = enter_section_(b, l, _NONE_, OPTIONAL_TYPE, "<optional type>");
     r = TypeReference(b, l + 1);
@@ -691,21 +1448,45 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // !<<isNewLine>> Path PathMemberAccess*
+  // Path PathMemberAccess*
   public static boolean PathExpression(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "PathExpression")) return false;
+    if (!nextTokenIs(b, IDENTIFIER)) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _COLLAPSE_, PATH_EXPRESSION, "<path expression>");
-    r = PathExpression_0(b, l + 1);
-    r = r && Path(b, l + 1);
-    r = r && PathExpression_2(b, l + 1);
+    Marker m = enter_section_(b, l, _COLLAPSE_, PATH_EXPRESSION, null);
+    r = Path(b, l + 1);
+    r = r && PathExpression_1(b, l + 1);
+    exit_section_(b, l, m, r, false, null);
+    return r;
+  }
+
+  // PathMemberAccess*
+  private static boolean PathExpression_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "PathExpression_1")) return false;
+    while (true) {
+      int c = current_position_(b);
+      if (!PathMemberAccess(b, l + 1)) break;
+      if (!empty_element_parsed_guard_(b, "PathExpression_1", c)) break;
+    }
+    return true;
+  }
+
+  /* ********************************************************** */
+  // !<<isNewLine>> '.' <<pathMemberName>>
+  public static boolean PathMemberAccess(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "PathMemberAccess")) return false;
+    boolean r;
+    Marker m = enter_section_(b, l, _LEFT_, PATH_EXPRESSION, "<path member access>");
+    r = PathMemberAccess_0(b, l + 1);
+    r = r && consumeToken(b, DOT);
+    r = r && pathMemberName(b, l + 1);
     exit_section_(b, l, m, r, false, null);
     return r;
   }
 
   // !<<isNewLine>>
-  private static boolean PathExpression_0(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "PathExpression_0")) return false;
+  private static boolean PathMemberAccess_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "PathMemberAccess_0")) return false;
     boolean r;
     Marker m = enter_section_(b, l, _NOT_);
     r = !isNewLine(b, l + 1);
@@ -713,44 +1494,13 @@ public class PrismaParser implements PsiParser, LightPsiParser {
     return r;
   }
 
-  // PathMemberAccess*
-  private static boolean PathExpression_2(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "PathExpression_2")) return false;
-    while (true) {
-      int c = current_position_(b);
-      if (!PathMemberAccess(b, l + 1)) break;
-      if (!empty_element_parsed_guard_(b, "PathExpression_2", c)) break;
-    }
-    return true;
-  }
-
   /* ********************************************************** */
-  // '.' Identifier?
-  public static boolean PathMemberAccess(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "PathMemberAccess")) return false;
-    if (!nextTokenIs(b, DOT)) return false;
-    boolean r;
-    Marker m = enter_section_(b, l, _LEFT_, PATH_EXPRESSION, null);
-    r = consumeToken(b, DOT);
-    r = r && PathMemberAccess_1(b, l + 1);
-    exit_section_(b, l, m, r, false, null);
-    return r;
-  }
-
-  // Identifier?
-  private static boolean PathMemberAccess_1(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "PathMemberAccess_1")) return false;
-    Identifier(b, l + 1);
-    return true;
-  }
-
-  /* ********************************************************** */
-  // Declaration*
+  // <<lineBoundDeclaration Declaration>>*
   static boolean Schema(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "Schema")) return false;
     while (true) {
       int c = current_position_(b);
-      if (!Declaration(b, l + 1)) break;
+      if (!lineBoundDeclaration(b, l + 1, PrismaParser::Declaration)) break;
       if (!empty_element_parsed_guard_(b, "Schema", c)) break;
     }
     return true;
@@ -760,7 +1510,6 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   // TypeReference
   public static boolean SingleType(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "SingleType")) return false;
-    if (!nextTokenIs(b, "<single type>", IDENTIFIER, UNSUPPORTED)) return false;
     boolean r;
     Marker m = enter_section_(b, l, _NONE_, SINGLE_TYPE, "<single type>");
     r = TypeReference(b, l + 1);
@@ -769,92 +1518,331 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // STRING_LITERAL
+  // [<<atBacktickString>> <<emptyError "parser.backtick.requires.tag">>] UnterminatedString STRING_LITERAL
   public static boolean StringLiteralExpression(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "StringLiteralExpression")) return false;
-    if (!nextTokenIs(b, STRING_LITERAL)) return false;
+    boolean r;
+    Marker m = enter_section_(b, l, _NONE_, STRING_LITERAL_EXPRESSION, "<string literal expression>");
+    r = StringLiteralExpression_0(b, l + 1);
+    r = r && UnterminatedString(b, l + 1);
+    r = r && consumeToken(b, STRING_LITERAL);
+    exit_section_(b, l, m, r, false, null);
+    return r;
+  }
+
+  // [<<atBacktickString>> <<emptyError "parser.backtick.requires.tag">>]
+  private static boolean StringLiteralExpression_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "StringLiteralExpression_0")) return false;
+    StringLiteralExpression_0_0(b, l + 1);
+    return true;
+  }
+
+  // <<atBacktickString>> <<emptyError "parser.backtick.requires.tag">>
+  private static boolean StringLiteralExpression_0_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "StringLiteralExpression_0_0")) return false;
     boolean r;
     Marker m = enter_section_(b);
-    r = consumeToken(b, STRING_LITERAL);
-    exit_section_(b, m, STRING_LITERAL_EXPRESSION, r);
+    r = atBacktickString(b, l + 1);
+    r = r && emptyError(b, l + 1, "parser.backtick.requires.tag");
+    exit_section_(b, m, null, r);
     return r;
   }
 
   /* ********************************************************** */
-  // MODEL | TYPE | VIEW | ENUM | GENERATOR | DATASOURCE
-  static boolean TopLevelKeywords(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "TopLevelKeywords")) return false;
+  // IDENTIFIER ('.' IDENTIFIER)? UnterminatedString STRING_LITERAL
+  public static boolean TaggedLiteralExpression(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "TaggedLiteralExpression")) return false;
+    if (!nextTokenIs(b, IDENTIFIER)) return false;
     boolean r;
-    r = consumeToken(b, MODEL);
-    if (!r) r = consumeToken(b, TYPE);
-    if (!r) r = consumeToken(b, VIEW);
-    if (!r) r = consumeToken(b, ENUM);
-    if (!r) r = consumeToken(b, GENERATOR);
-    if (!r) r = consumeToken(b, DATASOURCE);
+    Marker m = enter_section_(b);
+    r = consumeToken(b, IDENTIFIER);
+    r = r && TaggedLiteralExpression_1(b, l + 1);
+    r = r && UnterminatedString(b, l + 1);
+    r = r && consumeToken(b, STRING_LITERAL);
+    exit_section_(b, m, TAGGED_LITERAL_EXPRESSION, r);
+    return r;
+  }
+
+  // ('.' IDENTIFIER)?
+  private static boolean TaggedLiteralExpression_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "TaggedLiteralExpression_1")) return false;
+    TaggedLiteralExpression_1_0(b, l + 1);
+    return true;
+  }
+
+  // '.' IDENTIFIER
+  private static boolean TaggedLiteralExpression_1_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "TaggedLiteralExpression_1_0")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = consumeTokens(b, 0, DOT, IDENTIFIER);
+    exit_section_(b, m, null, r);
     return r;
   }
 
   /* ********************************************************** */
-  // TYPE Identifier '=' FieldType FieldAttribute*
+  // IDENTIFIER ('=' | <<emptyError "parser.expected.eq">>) TypeAnnotation? FieldAttribute*
   public static boolean TypeAlias(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "TypeAlias")) return false;
-    if (!nextTokenIs(b, TYPE)) return false;
+    if (!nextTokenIs(b, IDENTIFIER)) return false;
     boolean r, p;
     Marker m = enter_section_(b, l, _NONE_, TYPE_ALIAS, null);
-    r = consumeToken(b, TYPE);
-    r = r && Identifier(b, l + 1);
-    r = r && consumeToken(b, EQ);
-    p = r; // pin = 3
-    r = r && report_error_(b, FieldType(b, l + 1));
-    r = p && TypeAlias_4(b, l + 1) && r;
+    r = consumeToken(b, IDENTIFIER);
+    p = r; // pin = 1
+    r = r && report_error_(b, TypeAlias_1(b, l + 1));
+    r = p && report_error_(b, TypeAlias_2(b, l + 1)) && r;
+    r = p && TypeAlias_3(b, l + 1) && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
 
+  // '=' | <<emptyError "parser.expected.eq">>
+  private static boolean TypeAlias_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "TypeAlias_1")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = consumeToken(b, EQ);
+    if (!r) r = emptyError(b, l + 1, "parser.expected.eq");
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // TypeAnnotation?
+  private static boolean TypeAlias_2(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "TypeAlias_2")) return false;
+    TypeAnnotation(b, l + 1);
+    return true;
+  }
+
   // FieldAttribute*
-  private static boolean TypeAlias_4(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "TypeAlias_4")) return false;
+  private static boolean TypeAlias_3(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "TypeAlias_3")) return false;
     while (true) {
       int c = current_position_(b);
       if (!FieldAttribute(b, l + 1)) break;
-      if (!empty_element_parsed_guard_(b, "TypeAlias_4", c)) break;
+      if (!empty_element_parsed_guard_(b, "TypeAlias_3", c)) break;
     }
     return true;
   }
 
   /* ********************************************************** */
-  // TYPE Identifier FieldDeclarationBlock
+  // <<memberLineEnd "parser.field.type.expected">> | FieldType <<consumeWithError '?' "parser.unexpected.question">>*
+  static boolean TypeAnnotation(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "TypeAnnotation")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = memberLineEnd(b, l + 1, "parser.field.type.expected");
+    if (!r) r = TypeAnnotation_1(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // FieldType <<consumeWithError '?' "parser.unexpected.question">>*
+  private static boolean TypeAnnotation_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "TypeAnnotation_1")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = FieldType(b, l + 1);
+    r = r && TypeAnnotation_1_1(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // <<consumeWithError '?' "parser.unexpected.question">>*
+  private static boolean TypeAnnotation_1_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "TypeAnnotation_1_1")) return false;
+    while (true) {
+      int c = current_position_(b);
+      if (!consumeWithError(b, l + 1, QUEST_parser_, "parser.unexpected.question")) break;
+      if (!empty_element_parsed_guard_(b, "TypeAnnotation_1_1", c)) break;
+    }
+    return true;
+  }
+
+  /* ********************************************************** */
+  // <<withLeftover ArgumentsList "parser.unexpected.in.type.arguments">> | ArgumentsList
+  static boolean TypeArguments(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "TypeArguments")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = withLeftover(b, l + 1, PrismaParser::ArgumentsList, "parser.unexpected.in.type.arguments");
+    if (!r) r = ArgumentsList(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // <<keyword "TYPE">> Identifier FieldBody
   public static boolean TypeDeclaration(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "TypeDeclaration")) return false;
-    if (!nextTokenIs(b, TYPE)) return false;
     boolean r, p;
-    Marker m = enter_section_(b, l, _NONE_, TYPE_DECLARATION, null);
-    r = consumeToken(b, TYPE);
+    Marker m = enter_section_(b, l, _NONE_, TYPE_DECLARATION, "<type declaration>");
+    r = keyword(b, l + 1, "TYPE");
     p = r; // pin = 1
     r = r && report_error_(b, Identifier(b, l + 1));
-    r = p && FieldDeclarationBlock(b, l + 1) && r;
+    r = p && FieldBody(b, l + 1) && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
 
   /* ********************************************************** */
-  // UnsupportedType | Identifier
+  // <<mixinHeader "TYPE">> MixinName FieldBody
+  public static boolean TypeMixin(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "TypeMixin")) return false;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _COLLAPSE_, MIXIN_DECLARATION, "<type mixin>");
+    r = mixinHeader(b, l + 1, "TYPE");
+    p = r; // pin = 1
+    r = r && report_error_(b, MixinName(b, l + 1));
+    r = p && FieldBody(b, l + 1) && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
+  }
+
+  /* ********************************************************** */
+  // UnsupportedType | IDENTIFIER <<qualifiedNameTail>> TypeArguments?
   public static boolean TypeReference(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "TypeReference")) return false;
-    if (!nextTokenIs(b, "<type reference>", IDENTIFIER, UNSUPPORTED)) return false;
     boolean r;
     Marker m = enter_section_(b, l, _NONE_, TYPE_REFERENCE, "<type reference>");
     r = UnsupportedType(b, l + 1);
-    if (!r) r = Identifier(b, l + 1);
+    if (!r) r = TypeReference_1(b, l + 1);
     exit_section_(b, l, m, r, false, null);
     return r;
+  }
+
+  // IDENTIFIER <<qualifiedNameTail>> TypeArguments?
+  private static boolean TypeReference_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "TypeReference_1")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = consumeToken(b, IDENTIFIER);
+    r = r && qualifiedNameTail(b, l + 1);
+    r = r && TypeReference_1_2(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // TypeArguments?
+  private static boolean TypeReference_1_2(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "TypeReference_1_2")) return false;
+    TypeArguments(b, l + 1);
+    return true;
+  }
+
+  /* ********************************************************** */
+  // '{' TypesMember* '}'
+  public static boolean TypesBlock(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "TypesBlock")) return false;
+    if (!nextTokenIs(b, LBRACE)) return false;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _NONE_, TYPES_BLOCK, null);
+    r = consumeToken(b, LBRACE);
+    p = r; // pin = 1
+    r = r && report_error_(b, TypesBlock_1(b, l + 1));
+    r = p && consumeToken(b, RBRACE) && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
+  }
+
+  // TypesMember*
+  private static boolean TypesBlock_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "TypesBlock_1")) return false;
+    while (true) {
+      int c = current_position_(b);
+      if (!TypesMember(b, l + 1)) break;
+      if (!empty_element_parsed_guard_(b, "TypesBlock_1", c)) break;
+    }
+    return true;
+  }
+
+  /* ********************************************************** */
+  // TypesBlock | <<missingBlock>>
+  static boolean TypesBody(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "TypesBody")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = TypesBlock(b, l + 1);
+    if (!r) r = missingBlock(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // <<keyword "TYPES">> TypesBody
+  public static boolean TypesDeclaration(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "TypesDeclaration")) return false;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _NONE_, TYPES_DECLARATION, "<types declaration>");
+    r = keyword(b, l + 1, "TYPES");
+    p = r; // pin = 1
+    r = r && TypesBody(b, l + 1);
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
+  }
+
+  /* ********************************************************** */
+  // !'}' (
+  //     TypeAlias
+  //     | <<consumeInvalid "parser.invalid.types.member">>
+  // )
+  static boolean TypesMember(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "TypesMember")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = TypesMember_0(b, l + 1);
+    r = r && TypesMember_1(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // !'}'
+  private static boolean TypesMember_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "TypesMember_0")) return false;
+    boolean r;
+    Marker m = enter_section_(b, l, _NOT_);
+    r = !consumeToken(b, RBRACE);
+    exit_section_(b, l, m, r, false, null);
+    return r;
+  }
+
+  // TypeAlias
+  //     | <<consumeInvalid "parser.invalid.types.member">>
+  private static boolean TypesMember_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "TypesMember_1")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = TypeAlias(b, l + 1);
+    if (!r) r = consumeInvalid(b, l + 1, "parser.invalid.types.member");
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // <<mixinHeader "TYPES">> [MixinNameIdentifier] TypesBody
+  public static boolean TypesMixin(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "TypesMixin")) return false;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _COLLAPSE_, MIXIN_DECLARATION, "<types mixin>");
+    r = mixinHeader(b, l + 1, "TYPES");
+    p = r; // pin = 1
+    r = r && report_error_(b, TypesMixin_1(b, l + 1));
+    r = p && TypesBody(b, l + 1) && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
+  }
+
+  // [MixinNameIdentifier]
+  private static boolean TypesMixin_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "TypesMixin_1")) return false;
+    MixinNameIdentifier(b, l + 1);
+    return true;
   }
 
   /* ********************************************************** */
   // TypeReference '[' ']' '?'
   public static boolean UnsupportedOptionalListType(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "UnsupportedOptionalListType")) return false;
-    if (!nextTokenIs(b, "<unsupported optional list type>", IDENTIFIER, UNSUPPORTED)) return false;
     boolean r;
     Marker m = enter_section_(b, l, _NONE_, UNSUPPORTED_OPTIONAL_LIST_TYPE, "<unsupported optional list type>");
     r = TypeReference(b, l + 1);
@@ -864,52 +1852,45 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // UNSUPPORTED '(' STRING_LITERAL ')'
+  // (UNSUPPORTED | <<keyword "UNSUPPORTED">>) '(' STRING_LITERAL ')'
   public static boolean UnsupportedType(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "UnsupportedType")) return false;
     boolean r, p;
     Marker m = enter_section_(b, l, _NONE_, UNSUPPORTED_TYPE, "<unsupported type>");
-    r = consumeTokens(b, 1, UNSUPPORTED, LPAREN, STRING_LITERAL, RPAREN);
+    r = UnsupportedType_0(b, l + 1);
     p = r; // pin = 1
-    exit_section_(b, l, m, r, p, PrismaParser::UnsupportedType_recover);
+    r = r && report_error_(b, consumeTokens(b, -1, LPAREN, STRING_LITERAL, RPAREN));
+    exit_section_(b, l, m, r, p, null);
     return r || p;
   }
 
-  /* ********************************************************** */
-  // !(')' | '}' | '@' | '@@' | IDENTIFIER | '?' | '[' | ']' | TopLevelKeywords)
-  static boolean UnsupportedType_recover(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "UnsupportedType_recover")) return false;
+  // UNSUPPORTED | <<keyword "UNSUPPORTED">>
+  private static boolean UnsupportedType_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "UnsupportedType_0")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NOT_);
-    r = !UnsupportedType_recover_0(b, l + 1);
-    exit_section_(b, l, m, r, false, null);
-    return r;
-  }
-
-  // ')' | '}' | '@' | '@@' | IDENTIFIER | '?' | '[' | ']' | TopLevelKeywords
-  private static boolean UnsupportedType_recover_0(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "UnsupportedType_recover_0")) return false;
-    boolean r;
-    r = consumeToken(b, RPAREN);
-    if (!r) r = consumeToken(b, RBRACE);
-    if (!r) r = consumeToken(b, AT);
-    if (!r) r = consumeToken(b, ATAT);
-    if (!r) r = consumeToken(b, IDENTIFIER);
-    if (!r) r = consumeToken(b, QUEST);
-    if (!r) r = consumeToken(b, LBRACKET);
-    if (!r) r = consumeToken(b, RBRACKET);
-    if (!r) r = TopLevelKeywords(b, l + 1);
+    Marker m = enter_section_(b);
+    r = consumeToken(b, UNSUPPORTED);
+    if (!r) r = keyword(b, l + 1, "UNSUPPORTED");
+    exit_section_(b, m, null, r);
     return r;
   }
 
   /* ********************************************************** */
-  // !<<isNewLine>>
-  static boolean UntilNewLine_recover(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "UntilNewLine_recover")) return false;
+  // [<<atUnterminatedString>> <<emptyError "parser.unterminated.string">>]
+  static boolean UnterminatedString(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "UnterminatedString")) return false;
+    UnterminatedString_0(b, l + 1);
+    return true;
+  }
+
+  // <<atUnterminatedString>> <<emptyError "parser.unterminated.string">>
+  private static boolean UnterminatedString_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "UnterminatedString_0")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NOT_);
-    r = !isNewLine(b, l + 1);
-    exit_section_(b, l, m, r, false, null);
+    Marker m = enter_section_(b);
+    r = atUnterminatedString(b, l + 1);
+    r = r && emptyError(b, l + 1, "parser.unterminated.string");
+    exit_section_(b, m, null, r);
     return r;
   }
 
@@ -925,7 +1906,7 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // VIEW Identifier FieldDeclarationBlock
+  // VIEW Identifier FieldBody
   public static boolean ViewDeclaration(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "ViewDeclaration")) return false;
     if (!nextTokenIs(b, VIEW)) return false;
@@ -934,10 +1915,10 @@ public class PrismaParser implements PsiParser, LightPsiParser {
     r = consumeToken(b, VIEW);
     p = r; // pin = 1
     r = r && report_error_(b, Identifier(b, l + 1));
-    r = p && FieldDeclarationBlock(b, l + 1) && r;
+    r = p && FieldBody(b, l + 1) && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
 
-  static final Parser AT_parser_ = (b, l) -> consumeTokenFast(b, AT);
+  static final Parser QUEST_parser_ = (b, l) -> consumeToken(b, QUEST);
 }

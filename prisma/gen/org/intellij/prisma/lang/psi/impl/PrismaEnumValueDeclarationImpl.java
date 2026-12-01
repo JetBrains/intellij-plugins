@@ -33,6 +33,12 @@ public class PrismaEnumValueDeclarationImpl extends PrismaEnumValueDeclarationMi
   }
 
   @Override
+  @Nullable
+  public PrismaExpression getExpression() {
+    return PsiTreeUtil.getChildOfType(this, PrismaExpression.class);
+  }
+
+  @Override
   @NotNull
   public List<PrismaFieldAttribute> getFieldAttributeList() {
     return PsiTreeUtil.getChildrenOfTypeAsList(this, PrismaFieldAttribute.class);

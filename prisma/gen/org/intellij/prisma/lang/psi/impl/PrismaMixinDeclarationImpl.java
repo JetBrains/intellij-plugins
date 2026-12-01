@@ -10,15 +10,14 @@ import com.intellij.psi.util.PsiTreeUtil;
 import static org.intellij.prisma.lang.psi.PrismaElementTypes.*;
 import org.intellij.prisma.lang.psi.*;
 
-public class PrismaLegacyListTypeImpl extends PrismaFieldTypeImpl implements PrismaLegacyListType {
+public class PrismaMixinDeclarationImpl extends PrismaMixinDeclarationMixin implements PrismaMixinDeclaration {
 
-  public PrismaLegacyListTypeImpl(@NotNull ASTNode node) {
+  public PrismaMixinDeclarationImpl(@NotNull ASTNode node) {
     super(node);
   }
 
-  @Override
   public void accept(@NotNull PrismaVisitor visitor) {
-    visitor.visitLegacyListType(this);
+    visitor.visitMixinDeclaration(this);
   }
 
   @Override
@@ -28,9 +27,15 @@ public class PrismaLegacyListTypeImpl extends PrismaFieldTypeImpl implements Pri
   }
 
   @Override
-  @NotNull
-  public PrismaTypeReference getTypeReference() {
-    return notNullChild(PsiTreeUtil.getChildOfType(this, PrismaTypeReference.class));
+  @Nullable
+  public PrismaKeyValueBlock getKeyValueBlock() {
+    return PsiTreeUtil.getChildOfType(this, PrismaKeyValueBlock.class);
+  }
+
+  @Override
+  @Nullable
+  public PsiElement getIdentifier() {
+    return findChildByType(IDENTIFIER);
   }
 
 }

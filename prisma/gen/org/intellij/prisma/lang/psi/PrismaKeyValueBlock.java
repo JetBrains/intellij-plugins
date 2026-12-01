@@ -8,6 +8,12 @@ import com.intellij.psi.PsiElement;
 public interface PrismaKeyValueBlock extends PrismaBlock {
 
   @NotNull
+  List<PrismaBlockAttribute> getBlockAttributeList();
+
+  @NotNull
   List<PrismaKeyValue> getKeyValueList();
+
+  @NotNull
+  List<PrismaMixinInclusion> getMixinInclusionList();
 
 }

@@ -1,0 +1,33 @@
+// ---
+model A {
+  id Int
+model B {
+  id Int
+}
+// ---
+model A {
+  id Int
+enum E {
+  RED
+}
+// ---
+enum E {
+  RED
+model A {
+  id Int
+}
+// ---
+datasource db {
+  provider = "postgresql"
+model A {
+  id Int
+}
+// ---
+model A {
+  id Int
+// ---
+enum E {
+  RED
+// ---
+generator client {
+  provider = "prisma-client-js"

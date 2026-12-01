@@ -8,6 +8,7 @@ import com.intellij.psi.PsiPolyVariantReferenceBase
 import com.intellij.psi.ResolveResult
 import com.intellij.psi.ResolveState
 import com.intellij.psi.impl.source.resolve.ResolveCache
+import org.intellij.prisma.lang.prismaDialect
 import org.intellij.prisma.lang.psi.PrismaElementFactory
 import org.intellij.prisma.lang.psi.PrismaNamedElement
 import org.intellij.prisma.lang.psi.PrismaReferenceElement
@@ -77,7 +78,7 @@ abstract class PrismaReference(
     if (referenceElement != null) {
       val nameElement = referenceElement.referenceNameElement
       if (nameElement != null) {
-        val identifier = PrismaElementFactory.createIdentifier(referenceElement.project, newElementName)
+        val identifier = PrismaElementFactory.createIdentifier(referenceElement.project, newElementName, referenceElement.containingFile.prismaDialect)
         return nameElement.replace(identifier)
       }
     }

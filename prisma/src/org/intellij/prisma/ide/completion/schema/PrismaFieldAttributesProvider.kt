@@ -18,11 +18,13 @@ import org.intellij.prisma.lang.psi.PrismaEntityDeclaration
 import org.intellij.prisma.lang.psi.PrismaEnumDeclaration
 import org.intellij.prisma.lang.psi.PrismaEnumValueDeclaration
 import org.intellij.prisma.lang.psi.PrismaFieldAttribute
+import org.intellij.prisma.lang.psi.PrismaFieldAttributeOwner
 import org.intellij.prisma.lang.psi.PrismaFieldDeclaration
 import org.intellij.prisma.lang.psi.PrismaFieldType
 import org.intellij.prisma.lang.psi.PrismaPathExpression
 import org.intellij.prisma.lang.psi.PrismaTypeDeclaration
 import org.intellij.prisma.lang.psi.afterSiblingNewLinesAware
+import org.intellij.prisma.lang.psi.findAttributeOwnerBefore
 import org.intellij.prisma.lang.psi.with
 
 object PrismaFieldAttributesProvider : PrismaSchemaCompletionProvider() {
@@ -40,6 +42,10 @@ object PrismaFieldAttributesProvider : PrismaSchemaCompletionProvider() {
           psiElement().afterSibling(allowedBeforeFieldAttribute),
           psiElement().withParent(PrismaEnumValueDeclaration::class.java).afterLeaf(psiElement(PrismaElementTypes.IDENTIFIER))
         )
+      ),
+      psiElement(PrismaElementTypes.IDENTIFIER).withParent(
+        psiElement(PrismaFieldAttributeOwner::class.java)
+          .with("nameAfterMember") { member -> findAttributeOwnerBefore(member) != null }
       ),
       psiElement().withParent(
         psiElement(PrismaPathExpression::class.java)

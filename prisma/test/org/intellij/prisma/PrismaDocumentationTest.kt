@@ -41,11 +41,6 @@ class PrismaDocumentationTest {
   }
 
   @Test
-  fun testKeywordTypeInAlias(): Unit = timeoutRunBlocking {
-    doTest()
-  }
-
-  @Test
   fun testType(): Unit = timeoutRunBlocking {
     doTest()
   }

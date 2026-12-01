@@ -1,6 +1,7 @@
 package org.intellij.prisma.lang.psi
 
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.PsiWhiteSpace
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.util.elementType
@@ -37,6 +38,19 @@ fun PsiElement?.skipWhitespacesForwardWithoutNewLines(): PsiElement? =
 
 fun PsiElement?.skipWhitespacesBackwardWithoutNewLines(): PsiElement? =
   PsiTreeUtil.skipMatching(this, { it.prevSibling }, { it is PsiWhiteSpace && !it.textContains('\n') })
+
+/**
+ * A name after a member on the same line parses as the next member, for example `upd` in `t DateTime upd`.
+ * Returns the member before it, which owns the attribute that the name starts.
+ * A field type can be on the next line, so the name can take the next field name as its type.
+ */
+fun findAttributeOwnerBefore(member: PrismaFieldAttributeOwner): PrismaFieldAttributeOwner? {
+  val name = member.firstChild?.takeIf { it.elementType == PrismaElementTypes.IDENTIFIER } ?: return null
+  val afterName = name.skipWhitespacesForwardWithoutNewLines()
+  if (afterName != null && afterName !is PsiWhiteSpace && afterName !is PsiErrorElement) return null
+  val previous = member.skipWhitespacesBackwardWithoutNewLines() as? PrismaFieldAttributeOwner ?: return null
+  return previous.takeIf { it.elementType == member.elementType }
+}
 
 fun isFieldExpression(function: PrismaFunctionCall): Boolean =
   function.pathExpression.resolve() is PrismaFieldDeclaration

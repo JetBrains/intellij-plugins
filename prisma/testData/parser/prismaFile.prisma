@@ -108,8 +108,6 @@ enum TokenType {
   API
 }
 
-type CUID = String @id @default(cuid())
-
 model TypeWithReserved {
   generator  String @id
   datasource String

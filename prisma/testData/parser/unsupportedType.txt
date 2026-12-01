@@ -101,7 +101,7 @@ PRISMA_FILE
           PrismaTypeReferenceImpl(TYPE_REFERENCE)
             PrismaUnsupportedTypeImpl(UNSUPPORTED_TYPE)
               PsiElement(Unsupported)('Unsupported')
-              PsiErrorElement:'!' or '(' expected, got 'sdd'
+              PsiErrorElement:'(', '?' or '[' expected, got 'sdd'
                 <empty list>
       PsiWhiteSpace(' ')
       PsiComment(DOUBLE_COMMENT)('// invalid')

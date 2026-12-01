@@ -3,40 +3,27 @@ package org.intellij.prisma.lang.types
 import com.intellij.openapi.util.text.StringUtil
 import org.intellij.prisma.lang.PrismaConstants.PrimitiveTypes
 import org.intellij.prisma.lang.psi.PrismaFieldType
-import org.intellij.prisma.lang.psi.PrismaLegacyListType
 import org.intellij.prisma.lang.psi.PrismaListType
+import org.intellij.prisma.lang.psi.PrismaNullableElementListType
+import org.intellij.prisma.lang.psi.PrismaNullableElementOptionalListType
 import org.intellij.prisma.lang.psi.PrismaOptionalType
 import org.intellij.prisma.lang.psi.PrismaTypeSignature
 import org.intellij.prisma.lang.psi.PrismaUnsupportedOptionalListType
 
 fun createTypeFromSignature(element: PrismaTypeSignature): PrismaType {
-  var type: PrismaType = when (element) {
+  val type: PrismaType = when (element) {
     is PrismaFieldType -> createTypeFromFieldType(element)
     else -> PrismaAnyType
   }
 
-  val isList = when (element) {
-    is PrismaUnsupportedOptionalListType,
-    is PrismaListType,
-    is PrismaLegacyListType -> true
-
-    else -> false
+  return when (element) {
+    is PrismaNullableElementListType -> PrismaListType(PrismaOptionalType(type))
+    is PrismaNullableElementOptionalListType -> PrismaOptionalType(PrismaListType(PrismaOptionalType(type)))
+    is PrismaUnsupportedOptionalListType -> PrismaOptionalType(PrismaListType(type))
+    is PrismaListType -> PrismaListType(type)
+    is PrismaOptionalType -> PrismaOptionalType(type)
+    else -> type
   }
-
-  val isOptional = when (element) {
-    is PrismaOptionalType,
-    is PrismaUnsupportedOptionalListType -> true
-
-    else -> false
-  }
-
-  if (isList) {
-    type = PrismaListType(type)
-  }
-  if (isOptional) {
-    type = PrismaOptionalType(type)
-  }
-  return type
 }
 
 private fun createTypeFromFieldType(element: PrismaFieldType): PrismaType {

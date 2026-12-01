@@ -33,9 +33,9 @@ public class PrismaUnsupportedTypeImpl extends PrismaElementImpl implements Pris
   }
 
   @Override
-  @NotNull
+  @Nullable
   public PsiElement getIdentifier() {
-    return notNullChild(findChildByType(UNSUPPORTED));
+    return findChildByType(UNSUPPORTED);
   }
 
 }

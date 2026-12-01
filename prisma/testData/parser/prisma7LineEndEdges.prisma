@@ -1,0 +1,95 @@
+// ---
+model A {
+  id Int @
+  name String
+}
+// ---
+model A {
+  id Int
+  @@
+  name String
+}
+// ---
+model A {
+  price Decimal @db.
+  name String
+}
+// ---
+model A {
+  id Int @default(now()
+  name String
+}
+// ---
+model A {
+  id Int
+  @@index([a, ])
+  @@index([a
+  name String
+}
+// ---
+model A {
+  id Int /* open
+  name String
+}
+// ---
+model A {
+  id Int
+}
+/** open
+model B {}
+// ---
+model A {
+  id
+  name String
+}
+// ---
+model A {
+  author User @relation(fields:
+  name String
+}
+// ---
+model A {
+  id Int @
+// ---
+generator client {
+  provider =
+    "prisma-client"
+  output =
+    env("X")
+}
+// ---
+model A {
+  id Int @
+    id
+  name String
+}
+// ---
+model A {
+  id Int @id @default(
+    autoincrement()
+  )
+  @@index(
+    [id,
+     a]
+  )
+}
+// ---
+model A {
+  author User @relation(fields: [a],
+    references: [id])
+  name String
+}
+// ---
+generator client {
+  previewFeatures = [
+    "a",
+    "b"
+  ]
+  output = "x"
+}
+// ---
+model A {
+  a
+    String
+  name String
+}

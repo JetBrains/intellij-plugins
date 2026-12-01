@@ -15,6 +15,7 @@ object PrismaStubElementTypeFactory {
     PrismaStubElementTypes.ENUM_VALUE_DECLARATION,
     PrismaStubElementTypes.KEY_VALUE,
     PrismaStubElementTypes.FIELD_DECLARATION,
+    PrismaStubElementTypes.GENERIC_BLOCK_DECLARATION,
   ).associateBy { it.debugName }
 
   @JvmStatic

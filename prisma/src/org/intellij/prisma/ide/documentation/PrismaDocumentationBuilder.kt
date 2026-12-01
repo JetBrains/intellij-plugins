@@ -4,7 +4,6 @@ import com.intellij.lang.documentation.DocumentationMarkup
 import com.intellij.openapi.util.NlsSafe
 import com.intellij.openapi.util.text.HtmlChunk
 import com.intellij.psi.PsiElement
-import com.intellij.psi.util.elementType
 import org.intellij.prisma.PrismaBundle
 import org.intellij.prisma.ide.schema.PrismaSchemaKind
 import org.intellij.prisma.ide.schema.PrismaSchemaProvider
@@ -16,11 +15,9 @@ import org.intellij.prisma.ide.schema.builder.PrismaSchemaParameterLocation
 import org.intellij.prisma.ide.schema.builder.PrismaSchemaVariant
 import org.intellij.prisma.lang.PrismaConstants
 import org.intellij.prisma.lang.presentation.PrismaPsiRenderer
-import org.intellij.prisma.lang.psi.PrismaElementTypes.TYPE
 import org.intellij.prisma.lang.psi.PrismaFieldDeclaration
 import org.intellij.prisma.lang.psi.PrismaFile
 import org.intellij.prisma.lang.psi.PrismaTableEntityDeclaration
-import org.intellij.prisma.lang.psi.PrismaTypeAlias
 import org.intellij.prisma.lang.types.isNamedType
 
 private const val PARAM_INDENT = "\n\t\t"
@@ -48,10 +45,6 @@ class PrismaDocumentationBuilder(private val element: PsiElement) {
   }
 
   private fun buildDocumentationForSchemaElement(element: PsiElement): String? {
-    if (element.elementType == TYPE && element.parent is PrismaTypeAlias) { // deprecated syntax
-      return null
-    }
-
     val schema = PrismaSchemaProvider.getEvaluatedSchema(PrismaSchemaEvaluationContext.forElement(element))
     val schemaElement = schema.match(element) ?: return null
     val declaration = schemaElement as? PrismaSchemaDeclaration
