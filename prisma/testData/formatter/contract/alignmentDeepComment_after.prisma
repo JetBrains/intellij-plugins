@@ -1,0 +1,6 @@
+// use prisma-8
+model M {
+  identifier Int @default(1, // c
+    2)
+  x Int @id
+}

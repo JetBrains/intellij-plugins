@@ -1,0 +1,29 @@
+// use prisma-8
+model M {
+  x String
+}
+
+model M {
+  x String?
+}
+
+model M {
+  x String[]
+}
+
+model M {
+  x String?[]
+}
+
+model M {
+  x String[]?
+}
+
+model M {
+  x String?[]?
+}
+
+types {
+  Foo = String
+  Bar =
+}

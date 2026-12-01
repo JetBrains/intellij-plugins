@@ -1,0 +1,6 @@
+// use prisma-8
+model M {
+id Int @id
+@@index([a, // note on a
+b])
+}

@@ -1,0 +1,5 @@
+// use prisma-8
+settings db {
+url = // see env
+env("DATABASE_URL")
+}

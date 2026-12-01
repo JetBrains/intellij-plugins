@@ -32,18 +32,50 @@ enum class PrismaDialect(
   val hasPrisma8Syntax: Boolean,
   /** The Prisma 7 language server serves the file: its diagnostics and its formatter apply. */
   val isServedByPrisma7Server: Boolean,
+  /**
+   * The native formatter aligns and indents as the Prisma 8 formatter (psl-parser/src/format/emit.ts in prisma/orm).
+   * The spacing asks this rule only for a field attribute after a comment inside a member: in Prisma 8, the attribute goes on its own line.
+   * For the blank lines, the spacing asks the three rules below.
+   */
+  val formatsAsPrisma8: Boolean,
+  /**
+   * Top-level declarations are separated by exactly one blank line.
+   * Otherwise a blank line of the source stays, at most one.
+   * The Prisma 8 formatter always separates them. The Prisma 7 language server keeps the source.
+   */
+  val alwaysBlankLineBetweenTopLevelDeclarations: Boolean,
+  /**
+   * A blank line of the source between two block attributes stays, at most one.
+   * This also applies when a comment on its own line is between them.
+   * The Prisma 7 language server puts the block attributes of a block in one group without blank lines.
+   */
+  val keepsBlankLineBetweenBlockAttributes: Boolean,
+  /**
+   * A blank line between a comment on its own line and the regular member after it stays.
+   * A block attribute after such a comment never keeps it.
+   * The Prisma 8 formatter attaches a leading comment to its member, so it drops the blank line in both cases.
+   */
+  val keepsBlankLineAfterLeadingComment: Boolean,
 ) {
   PRISMA_7(
     hasKeywordTokens = true,
     hasDatasources = true,
     hasPrisma8Syntax = false,
     isServedByPrisma7Server = true,
+    formatsAsPrisma8 = false,
+    alwaysBlankLineBetweenTopLevelDeclarations = false,
+    keepsBlankLineBetweenBlockAttributes = false,
+    keepsBlankLineAfterLeadingComment = true,
   ),
   PRISMA_8(
     hasKeywordTokens = false,
     hasDatasources = false,
     hasPrisma8Syntax = true,
     isServedByPrisma7Server = false,
+    formatsAsPrisma8 = true,
+    alwaysBlankLineBetweenTopLevelDeclarations = true,
+    keepsBlankLineBetweenBlockAttributes = true,
+    keepsBlankLineAfterLeadingComment = false,
   ),
 }
 

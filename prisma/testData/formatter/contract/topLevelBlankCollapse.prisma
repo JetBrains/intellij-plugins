@@ -1,0 +1,10 @@
+// use prisma-8
+model A {
+id Int
+}
+
+
+
+model B {
+id Int
+}

@@ -1,0 +1,6 @@
+// use prisma-8
+model M {
+  id Int //comment
+    @id
+    @default(autoincrement())
+}

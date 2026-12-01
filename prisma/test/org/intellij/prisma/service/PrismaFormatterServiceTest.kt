@@ -75,13 +75,22 @@ class PrismaFormatterServiceTest : PrismaServiceTestBase() {
     doFormatterTest()
   }
 
-  fun testContractUnchanged() {
-    // Language server 31.13.0 returns no edits for a contract, and the reformat must not fall back to the native formatter
+  fun testFieldCommentBeforeAttribute() {
+    doInternalFormatterTest()
+  }
+
+  fun testContractFormattedNatively() {
+    // Language server 31.13.0 returns no edits for a contract, so a contract uses the native formatter also while the server runs
     val text = "model   M {\nid    Int   @id\n}\n"
     assertFalse(formatTextByServer("schema.prisma", text) == text)
 
-    val contract = "// use prisma-8\n$text"
-    assertEquals(contract, formatTextByServer("contract.prisma", contract))
+    val contract = myFixture.configureByText("contract.prisma", "// use prisma-8\n$text")
+    val service = FormattingService.EP_NAME.findFirstSafe { it.canFormat(contract) }
+    assertFalse(service?.javaClass?.simpleName == "LspFormattingService")
+    WriteCommandAction.runWriteCommandAction(project) {
+      CodeStyleManager.getInstance(project).reformatText(contract, 0, contract.textLength)
+    }
+    assertEquals("// use prisma-8\nmodel M {\n  id Int @id\n}\n", myFixture.editor.document.text)
   }
 
   private fun formatTextByServer(fileName: String, text: String): String {
