@@ -6,7 +6,7 @@ import com.intellij.util.ProcessingContext
 import org.intellij.prisma.ide.schema.PrismaSchemaKind
 import org.intellij.prisma.ide.schema.builder.PrismaSchemaElement
 import org.intellij.prisma.lang.PrismaConstants.Keywords
-import org.intellij.prisma.lang.isPrismaContract
+import org.intellij.prisma.lang.prismaDialect
 import org.intellij.prisma.lang.psi.PrismaPsiPatterns
 
 object PrismaKeywordProvider : PrismaSchemaCompletionProvider() {
@@ -19,9 +19,9 @@ object PrismaKeywordProvider : PrismaSchemaCompletionProvider() {
     parameters: CompletionParameters,
     context: ProcessingContext
   ): LookupElementBuilder? {
-    if (schemaElement.label in PRISMA_7_ONLY_KEYWORDS && parameters.originalFile.isPrismaContract) return null
+    if (schemaElement.label in DATASOURCE_KEYWORDS && !parameters.originalFile.prismaDialect.hasDatasources) return null
     return super.createLookupElement(schemaElement, parameters, context)?.bold()
   }
 }
 
-private val PRISMA_7_ONLY_KEYWORDS = setOf(Keywords.DATASOURCE, Keywords.GENERATOR)
+private val DATASOURCE_KEYWORDS = setOf(Keywords.DATASOURCE, Keywords.GENERATOR)

@@ -14,7 +14,7 @@ import com.intellij.psi.util.prevLeaf
 import com.intellij.util.ProcessingContext
 import org.intellij.prisma.ide.completion.PRISMA_ENTITY_DECLARATION
 import org.intellij.prisma.lang.PrismaConstants
-import org.intellij.prisma.lang.isPrismaContract
+import org.intellij.prisma.lang.prismaDialect
 import org.intellij.prisma.lang.types.PrismaType
 import org.intellij.prisma.lang.types.unwrapOptionalType
 
@@ -24,8 +24,11 @@ object PrismaPsiPatterns {
       psiElement(PsiErrorElement::class.java).withParent(PrismaFile::class.java).afterNewLine()
     )
 
-  val inPrismaContract: PsiElementPattern.Capture<PsiElement> = psiElement().with("inPrismaContract") { element ->
-    element.containingFile?.isPrismaContract == true
+  /**
+   * Accepts an element of a file whose dialect has `datasource` and `generator` blocks.
+   */
+  val inDialectWithDatasources: PsiElementPattern.Capture<PsiElement> = psiElement().with("inDialectWithDatasources") { element ->
+    element.containingFile?.prismaDialect?.hasDatasources != false
   }
 
   val typeReference: PsiElementPattern.Capture<PsiElement> =

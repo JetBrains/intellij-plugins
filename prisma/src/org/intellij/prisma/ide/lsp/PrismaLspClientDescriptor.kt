@@ -42,7 +42,7 @@ import org.eclipse.lsp4j.Diagnostic
 import org.intellij.prisma.PrismaBundle
 import org.intellij.prisma.ide.formatter.settings.PrismaCodeStyleSettings
 import org.intellij.prisma.lang.PrismaFileType
-import org.intellij.prisma.lang.isPrismaContract
+import org.intellij.prisma.lang.prismaDialect
 
 class PrismaLspClientDescriptor(project: Project)
   : JSNodeLspClientDescriptor(project, PrismaLspServerActivationRule, PrismaBundle.message("prisma.framework.name")) {
@@ -68,7 +68,7 @@ class PrismaLspClientDescriptor(project: Project)
       // The server skips an open contract, but it lints a Prisma 7 file together with all `.prisma` files of its directory on disk,
       // contracts included, and publishes Prisma 7 errors for them. This descriptor serves only the Prisma 7 server.
       override fun createAnnotation(holder: AnnotationHolder, diagnostic: Diagnostic, textRange: TextRange, quickFixes: List<IntentionAction>) {
-        if (holder.currentAnnotationSession.file.isPrismaContract) return
+        if (!holder.currentAnnotationSession.file.prismaDialect.isServedByPrisma7Server) return
         super.createAnnotation(holder, diagnostic, textRange, quickFixes)
       }
 
