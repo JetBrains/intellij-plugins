@@ -100,6 +100,24 @@ class PrismaResolveTest : PrismaTestCase("resolve") {
         """.trimIndent())
   }
 
+  /**
+   * An argument list keeps the arguments before a missing comma, so their references resolve.
+   */
+  fun testRelationFieldsBeforeMissingComma() {
+    checkLocalResolve("""
+            model Post {
+              id       Int    @id @default(autoincrement())
+              author   User   @relation(fields: [auth<caret>orId] references: [id])
+              <target>authorId Int
+            }
+
+            model User {
+              id    Int    @id @default(autoincrement())
+              posts Post[]
+            }
+        """.trimIndent())
+  }
+
   fun testBlockAttributeUniqueCompositeType() {
     checkLocalResolve("""
             datasource db {
@@ -190,6 +208,46 @@ class PrismaResolveTest : PrismaTestCase("resolve") {
   private fun checkGotoDeclarationFromText(source: String, fromSignature: String, declarationSignature: String) {
     myFixture.configureByText("schema.prisma", source)
     myFixture.checkGotoDeclaration(fromSignature, declarationSignature)
+  }
+
+  fun testContractQualifiedTypeHasNoReference() {
+    myFixture.configureByText("schema.prisma", "// use prisma-8\nmodel User {\n  id Int\n}\nmodel Post {\n  author auth.Us<caret>er\n}")
+    val reference = myFixture.file.findReferenceAt(myFixture.caretOffset)
+    assertNull(reference)
+  }
+
+  fun testContractNamedTypeInTypesBlock() {
+    checkLocalResolve(
+      """
+        // use prisma-8
+        types {
+          <target>Foo = String
+        }
+
+        model A {
+          id Int @id
+          f  F<caret>oo
+        }
+      """.trimIndent()
+    )
+  }
+
+  fun testContractModelInNamespace() {
+    checkLocalResolve(
+      """
+        // use prisma-8
+        namespace app {
+          model <target>User {
+            id Int @id
+          }
+        }
+
+        model Post {
+          id     Int @id
+          author Us<caret>er
+        }
+      """.trimIndent()
+    )
   }
 
   private fun checkLocalResolve(source: String): PrismaNamedElement {
