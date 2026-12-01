@@ -6,6 +6,10 @@ class PrismaFoldingTest : PrismaTestCase("folding") {
     doTest()
   }
 
+  fun testContract() {
+    doTest()
+  }
+
   private fun doTest() {
     myFixture.testFolding("$testDataPath/${getTestFileName()}")
   }

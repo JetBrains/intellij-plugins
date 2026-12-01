@@ -17,5 +17,7 @@ internal object PrismaIcons {
   val FUNCTION: Icon = PlatformIcons.FUNCTION_ICON
   val KEY_VALUE: Icon = AllIcons.Json.Object
   val ALIAS: Icon = AllIcons.Nodes.ObjectTypeAttribute
+  val NAMESPACE: Icon = AllIcons.Nodes.Package
+  val MIXIN: Icon = AllIcons.Nodes.Interface
 
 }

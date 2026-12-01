@@ -7,6 +7,7 @@ object PrismaConstants {
     const val MODEL = "model"
     const val ENUM = "enum"
     const val TYPE = "type"
+    const val TYPES = "types"
   }
 
   object PrimitiveTypes {

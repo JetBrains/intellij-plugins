@@ -39,6 +39,20 @@ class PrismaEditorTest : PrismaTestCase("") {
     )
   }
 
+  fun testContractSingleQuotePair() {
+    doTypeTest("// use prisma-8\nmodel M {\n  id String @map(<caret>)\n}", '\'', "// use prisma-8\nmodel M {\n  id String @map('<caret>')\n}")
+  }
+
+  fun testContractBacktickPair() {
+    doTypeTest("// use prisma-8\nmodel M {\n  id String @default(sql<caret>)\n}", '`', "// use prisma-8\nmodel M {\n  id String @default(sql`<caret>`)\n}")
+  }
+
+  private fun doTypeTest(text: String, char: Char, expected: String) {
+    myFixture.configureByText(PrismaFileType, text)
+    myFixture.type(char)
+    myFixture.checkResult(expected)
+  }
+
   private fun doEnterTest(text: String, expected: String) {
     myFixture.configureByText(PrismaFileType, text)
     myFixture.type('\n')
