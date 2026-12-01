@@ -110,7 +110,6 @@ jvm_library(
         "@community//platform/ide-core",
         "@community//platform/util:util-ui",
         "//plugins/JavaScriptLanguage/javascript-codeinsight",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
         "//plugins/JSIntentionPowerPack:javascript-intentions",
         "@community//libraries/kotlinx/serialization/core",
         "@community//libraries/kotlinx/serialization/json",

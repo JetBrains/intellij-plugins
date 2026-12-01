@@ -109,7 +109,6 @@ jvm_library(
         "@community//platform/core-impl",
         "@community//platform/code-style-impl:codeStyle-impl",
         "//plugins/JavaScriptLanguage/web-platform:javascript-web",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
         "@community//platform/platform-util-io:ide-util-io",
         "@community//platform/util/jdom",
         "@community//platform/util:util-ui",

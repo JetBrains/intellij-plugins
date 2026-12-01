@@ -59,7 +59,6 @@ ij_plugin_module(
         "//plugins/JavaScriptLanguage/javascript-common",
         "//plugins/JavaScriptLanguage/javascript-psi-impl",
         "@community//platform/core-impl",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
     ],
 )
 ### auto-generated section `build intellij.tslint` end
@@ -130,7 +129,6 @@ jvm_library(
         "//plugins/JavaScriptLanguage/javascript-common",
         "//contrib/tslint",
         "//plugins/JavaScriptLanguage/javascript-psi-impl",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
         "@community//platform/testFramework/junit5/codeInsight",
         "@community//libraries/junit6-suites",
         "@community//libraries/assertj-core",

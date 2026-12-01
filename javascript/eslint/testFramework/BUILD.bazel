@@ -27,7 +27,6 @@ jvm_library(
         "//plugins/JavaScriptLanguage/javascript-backend",
         "//plugins/JavaScriptLanguage/javascript-parser",
         "//plugins/JavaScriptLanguage/javascript-psi-impl",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
         "//plugins/JavaScriptLanguage/javascript-common",
         "//plugins/JavaScriptLanguage/javascript-codeinsight",
         "@community//platform/core-api:core",

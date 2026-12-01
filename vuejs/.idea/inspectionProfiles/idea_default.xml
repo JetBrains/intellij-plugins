@@ -988,7 +988,7 @@
         <modules-set>
           <module name="intellij.javascript.impl" />
           <module name="intellij.javascript.psi.impl" />
-          <module name="intellij.javascript.analysis.impl" />
+          <module name="intellij.javascript.backend" />
         </modules-set>
         <modules-set>
           <module name="intellij.java.impl" />

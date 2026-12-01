@@ -38,7 +38,6 @@ jvm_library(
         "@community//plugins/copyright",
         "//plugins/JavaScriptLanguage/javascript-parser",
         "//plugins/JavaScriptLanguage/tests/unitTests:javascript-tests_test_lib",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
         "@community//xml/xml-parser:parser",
         "@community//xml/xml-psi-api:psi",
         "@community//platform/lang-impl",

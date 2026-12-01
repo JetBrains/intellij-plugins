@@ -170,7 +170,6 @@ ij_plugin_module(
         "@community//platform/consoleView",
         "@community//platform/testIntegration-ui",
         "//plugins/JavaScriptLanguage/javascript-psi-impl",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
         "//plugins/JavaScriptLanguage/javascript-structure-view:javascript-structureView",
         "@community//platform/platform-impl/concurrency",
         "@community//platform/workspace/jps",

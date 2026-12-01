@@ -7,7 +7,6 @@
     <plugin id="JavaScript"/>
     <plugin id="org.intellij.plugins.postcss"/>
     <module name="intellij.css.analysis"/>
-    <module name="intellij.javascript.analysis.impl"/>
     <module name="intellij.javascript.backend"/>
     <module name="intellij.javascript.backend.css"/>
     <module name="intellij.javascript.codeinsight"/>

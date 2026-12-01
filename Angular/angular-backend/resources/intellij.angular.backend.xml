@@ -5,7 +5,6 @@
     <plugin id="HtmlTools"/>
     <module name="intellij.angular.free"/>
     <module name="intellij.css.backend"/>
-    <module name="intellij.javascript.analysis.impl"/>
     <module name="intellij.javascript.backend"/>
     <module name="intellij.javascript.backend.css"/>
     <module name="intellij.javascript.codeinsight"/>

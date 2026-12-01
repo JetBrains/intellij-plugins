@@ -69,7 +69,6 @@ ij_plugin_module(
         "@community//platform/diff-impl",
         "//plugins/JavaScriptLanguage/javascript-common",
         "//plugins/JavaScriptLanguage/javascript-psi-impl",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
     ],
 )
 ### auto-generated section `build intellij.prettierJS` end
@@ -146,7 +145,6 @@ jvm_library(
         "@community//libraries/junit6",
         "//plugins/JavaScriptLanguage/testFramework",
         "@community//platform/statistics",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
         "@community//platform/statistics/testFramework",
         "//plugins/JavaScriptLanguage/javascript-common",
         "//plugins/JavaScriptLanguage/javascript-codeinsight",

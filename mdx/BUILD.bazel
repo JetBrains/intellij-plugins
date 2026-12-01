@@ -88,7 +88,6 @@ jvm_library(
         "@community//xml/impl",
         "@community//xml/xml-analysis-api:analysis",
         "@community//xml/testFramework",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
         "//plugins/JavaScriptLanguage/javascript-backend",
         "//plugins/JavaScriptLanguage/javascript-codeinsight",
         "//plugins/JavaScriptLanguage/javascript-parser",

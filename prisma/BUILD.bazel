@@ -84,7 +84,6 @@ ij_plugin_module(
         "@community//platform/execution",
         "@community//platform/util:util-ui",
         "//plugins/JavaScriptLanguage/javascript-psi-impl",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
     ],
 )
 ### auto-generated section `build intellij.prisma` end

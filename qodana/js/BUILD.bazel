@@ -45,7 +45,6 @@ jvm_library(
         "@community//platform/lang-impl",
         "@community//platform/execution",
         "//plugins/JavaScriptLanguage/javascript-backend",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
         "@community//platform/projectModel-api:projectModel",
         "//contrib/qodana",
         "//contrib/qodana/coverage",

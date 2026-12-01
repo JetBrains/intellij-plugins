@@ -110,7 +110,7 @@ jvm_library(
         "//plugins/JavaScriptLanguage/javascript-codeinsight",
         "@community//xml/impl",
         "@community//xml/xml-analysis-api:analysis",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
+        "//plugins/JavaScriptLanguage/javascript-backend",
         "@community//platform/testFramework",
         "@community//platform/testFramework/junit5",
         "@community//platform/testFramework/junit5/codeInsight",

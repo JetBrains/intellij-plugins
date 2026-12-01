@@ -75,7 +75,6 @@ jvm_library(
         "@community//platform/consoleView",
         "@community//platform/consoleView/impl",
         "@community//platform/util/concurrency",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
         "@community//json",
     ],
 )

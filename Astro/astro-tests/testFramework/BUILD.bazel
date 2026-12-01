@@ -29,7 +29,6 @@ jvm_library(
         "//plugins/JavaScriptLanguage/javascript-backend",
         "//plugins/css/common/psi",
         "//plugins/JavaScriptLanguage/javascript-parser",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
         "@community//xml/xml-parser:parser",
         "@community//xml/xml-psi-api:psi",
         "@community//platform/lang-impl",

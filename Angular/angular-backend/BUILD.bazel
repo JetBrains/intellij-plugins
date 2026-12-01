@@ -103,7 +103,6 @@ jvm_library(
         "@community//xml/xml-analysis-api:analysis",
         "//contrib/Angular/angular-free",
         "@community//json",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
         "//plugins/JavaScriptLanguage/css/backend:javascript-backend-css",
     ],
 )

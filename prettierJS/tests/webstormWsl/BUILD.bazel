@@ -59,7 +59,6 @@ jvm_library(
         "@community//libraries/junit6",
         "//plugins/JavaScriptLanguage/testFramework",
         "@community//platform/statistics",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
         "@community//platform/statistics/testFramework",
         "//plugins/JavaScriptLanguage/javascript-common",
         "//plugins/JavaScriptLanguage/javascript-codeinsight",

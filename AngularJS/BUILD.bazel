@@ -74,7 +74,6 @@ jvm_library(
         "@community//libraries/guava",
         "@community//platform/util/concurrency",
         "//plugins/JavaScriptLanguage/javascript-psi-impl",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
         "@community//json",
     ],
 )
@@ -160,7 +159,6 @@ jvm_library(
         "@community//xml/xml-parser:parser",
         "//plugins/JavaScriptLanguage/javascript-backend",
         "//plugins/JavaScriptLanguage/javascript-codeinsight",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
         "@community//xml/impl",
         "@community//platform/polySymbols/testFramework",
         "//plugins/JavaScriptLanguage/testFramework",

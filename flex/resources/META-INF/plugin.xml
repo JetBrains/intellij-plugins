@@ -33,7 +33,6 @@
     <module name="intellij.java.execution.impl"/>
     <module name="intellij.java.psi"/>
     <module name="intellij.java.ui"/>
-    <module name="intellij.javascript.analysis.impl"/>
     <module name="intellij.javascript.backend"/>
     <module name="intellij.javascript.psi.impl"/>
     <module name="intellij.javascript.structureView"/>

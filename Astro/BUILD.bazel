@@ -95,7 +95,6 @@ ij_plugin_module(
         "@community//xml/emmet",
         "//plugins/JavaScriptLanguage/javascript-codeinsight",
         "//plugins/JavaScriptLanguage/javascript-ultimate",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
         "@community//json",
     ],
 )

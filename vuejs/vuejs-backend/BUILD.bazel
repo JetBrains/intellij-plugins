@@ -133,7 +133,6 @@ jvm_library(
         "//plugins/JavaScriptLanguage/javascript-codeinsight",
         "//plugins/JavaScriptLanguage/javascript-ultimate",
         "@community//libraries/kotlinx/serialization/json",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
         "@community//json",
         "//plugins/JavaScriptLanguage/css/backend:javascript-backend-css",
     ],

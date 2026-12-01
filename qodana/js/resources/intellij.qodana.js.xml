@@ -3,7 +3,6 @@
   <dependencies>
     <plugin id="JavaScript"/>
     <plugin id="NodeJS"/>
-    <module name="intellij.javascript.analysis.impl"/>
     <module name="intellij.javascript.backend"/>
     <module name="intellij.javascript.psi.impl"/>
     <module name="intellij.javascript.testing"/>

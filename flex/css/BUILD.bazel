@@ -25,7 +25,6 @@ jvm_library(
     visibility = ["//visibility:public"],
     runtime_deps = [
         # do not sort,
-        "//plugins/JavaScriptLanguage/javascript-backend",
         "//plugins/JavaScriptLanguage/javascript-parser",
         "//plugins/JavaScriptLanguage/javascript-common",
         "@community//platform/editor-ui-api:editor-ui",
@@ -39,8 +38,8 @@ jvm_library(
         "//plugins/css/common",
         "//plugins/css/common/psi",
         "//plugins/css/backend",
+        "//plugins/JavaScriptLanguage/javascript-backend",
         "//plugins/JavaScriptLanguage/javascript-psi-impl",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
         "//plugins/JavaScriptLanguage/javascript-codeinsight",
         "@community//platform/analysis-api:analysis",
         "@community//platform/lang-core",

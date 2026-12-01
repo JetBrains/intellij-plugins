@@ -33,7 +33,6 @@ jvm_library(
         "@lib//:kotlin-stdlib",
         "//contrib/mdx/shared",
         "@community//platform/kernel/rpc.backend",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
         "//plugins/JavaScriptLanguage/javascript-backend",
         "//plugins/JavaScriptLanguage/javascript-common",
         "//plugins/JavaScriptLanguage/javascript-parser",

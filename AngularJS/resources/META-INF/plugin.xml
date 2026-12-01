@@ -25,7 +25,6 @@
   <dependencies>
     <module name="intellij.diagram"/>
     <module name="intellij.diagram.impl"/>
-    <module name="intellij.javascript.analysis.impl"/>
     <module name="intellij.javascript.backend"/>
     <module name="intellij.javascript.psi.impl"/>
     <module name="intellij.json"/>

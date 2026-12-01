@@ -37,7 +37,6 @@ jvm_library(
         "@community//RegExpSupport:regexp",
         "@community//platform/execution-impl",
         "@community//platform/ide-core-impl",
-        "//plugins/JavaScriptLanguage/javascript-backend",
         "@community//libraries/kotlinx/collections-immutable:libraries-kotlinx-collections-immutable",
         "@community//jps/model-api:model",
     ],
@@ -59,6 +58,7 @@ jvm_library(
         "//plugins/JavaScriptLanguage/javascript-psi-impl",
         "@community//platform/ide-core",
         "@community//xml/impl",
+        "//plugins/JavaScriptLanguage/javascript-backend",
         "@community//spellchecker",
         "@community//xml/xml-psi-api:psi",
         "@community//platform/core-ui",
@@ -68,7 +68,6 @@ jvm_library(
         "//plugins/JavaScriptLanguage/javascript-common",
         "//plugins/JavaScriptLanguage/javascript-codeinsight",
         "@community//platform/util-ex",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
     ],
 )
 ### auto-generated section `build intellij.jade` end
@@ -176,7 +175,6 @@ jvm_library(
         "//contrib/jade",
         "//plugins/fileWatcher:fileWatcher-tests_test_lib",
         "//plugins/JavaScriptLanguage/javascript-psi-impl",
-        "//plugins/JavaScriptLanguage/js-analysis-impl:javascript-analysis-impl",
         "@community//platform/testFramework/junit5",
         "@community//platform/testFramework/junit5/codeInsight",
         "@community//libraries/junit6",
