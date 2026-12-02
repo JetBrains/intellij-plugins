@@ -3,6 +3,7 @@ package org.jetbrains.astro
 
 import com.intellij.lang.ecmascript6.index.JSFrameworkFileIncludeProvider
 import com.intellij.lang.ecmascript6.psi.ES6ImportDeclaration
+import com.intellij.psi.PsiFile
 import com.intellij.psi.impl.include.FileIncludeInfo
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.util.indexing.FileContent
@@ -10,10 +11,11 @@ import org.jetbrains.astro.lang.AstroFileType
 
 class AstroFileIncludeProvider : JSFrameworkFileIncludeProvider(AstroFileType) {
   override fun getIncludeInfos(content: FileContent): Array<FileIncludeInfo> =
-    createFileIncludeInfos(
-      PsiTreeUtil.collectElementsOfType(
-        content.psiFile,
-        ES6ImportDeclaration::class.java
-      ).toList()
-    )
+    createFileIncludeInfos(content.psiFile)
+
+  override fun getImportDeclarations(file: PsiFile): List<ES6ImportDeclaration> =
+    PsiTreeUtil.collectElementsOfType(
+      file,
+      ES6ImportDeclaration::class.java
+    ).toList()
 }
