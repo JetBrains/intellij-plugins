@@ -41,15 +41,15 @@
               },
               "logicalLocations": [
                 {
-                  "fullyQualifiedName": "testActionOnSaveErrorStopsChainOfDocument",
+                  "fullyQualifiedName": "testRestartingActionOnSaveDoesNotBlockSave",
                   "kind": "module"
                 }
               ]
             }
           ],
           "partialFingerprints": {
-            "equalIndicator/v2": "81ef653b1f36de03",
-            "equalIndicator/v1": "7df498fafee7bfe30194a88e1dcbfb9b02758dc24fbea1ee1e4e46a651c4eaac"
+            "equalIndicator/v2": "a27d4856e61fd3fd",
+            "equalIndicator/v1": "219b2de46b46e6e84c0b50f4ce534e9cfe8b89b8aeec871567a4eebbb7b8e61e"
           },
           "properties": {
             "ideaSeverity": "WARNING",

@@ -13,8 +13,7 @@ import com.intellij.codeInspection.ex.InspectionToolWrapper
 import com.intellij.codeInspection.ex.LocalInspectionToolWrapper
 import com.intellij.concurrency.ConcurrencyUtils
 import com.intellij.diagnostic.rethrowControlFlowException
-import com.intellij.formatting.service.AsyncDocumentFormattingService
-import com.intellij.ide.actionsOnSave.impl.ActionsOnSaveFileDocumentManagerListener
+import com.intellij.formatting.service.structuredAsyncDocumentFormattingScope
 import com.intellij.ide.actionsOnSave.impl.ActionsOnSaveManager
 import com.intellij.modcommand.ActionContext
 import com.intellij.modcommand.ModCommand
@@ -30,14 +29,10 @@ import com.intellij.openapi.application.readActionBlocking
 import com.intellij.openapi.application.writeIntentReadAction
 import com.intellij.openapi.command.executeCommand
 import com.intellij.openapi.command.writeCommandAction
-import com.intellij.openapi.diagnostic.ControlFlowException
 import com.intellij.openapi.diagnostic.logger
-import com.intellij.openapi.editor.Document
-import com.intellij.openapi.extensions.ExtensionPointName
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.progress.blockingContextScope
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.roots.ProjectFileIndex
 import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vfs.VfsUtil
@@ -51,7 +46,6 @@ import com.intellij.psi.PsiManager
 import com.intellij.util.PairProcessor
 import com.jetbrains.qodana.sarif.model.Result
 import com.jetbrains.qodana.sarif.model.Run
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
@@ -107,7 +101,7 @@ suspend fun maybeApplyFixes(sarifRun: Run, runContext: QodanaRunContext) {
     }
     finally {
       withContext(StaticAnalysisDispatchers.UI + NonCancellable) {
-        saveDocumentsAndRunActionsOnSave(runContext.project)
+        saveAllDocumentsAndAwaitActionsOnSave(runContext.project)
       }
       fixesLogger.logFixesAsJson("fixes.json")
       if (fixesLogger.diffIncluded) {
@@ -117,115 +111,38 @@ suspend fun maybeApplyFixes(sarifRun: Run, runContext: QodanaRunContext) {
   }
 }
 
-@VisibleForTesting
-internal val ACTION_ON_SAVE_EP: ExtensionPointName<ActionsOnSaveFileDocumentManagerListener.ActionOnSave> =
-  ExtensionPointName("com.intellij.actionOnSave")
-
 /**
- * Saves every modified document, runs the actions on save (gofmt and alike) on it, and saves it again.
- * The formatters run synchronously.
- * The first save is necessary because some actions on save read the file from the disk.
- * When an action on save fails on a document, the later actions do not run on it, and the second save skips it.
+ * Commits and saves every modified document, and waits until the actions on save (gofmt and alike) have finished.
  *
- * Do not replace this function with [FileDocumentManager.saveAllDocuments]: then [ActionsOnSaveManager] runs the actions on save,
- * and a synchronous formatter cancels the later actions of the document.
- *
- * Other code can start the actions on save of [ActionsOnSaveManager] with [FileDocumentManager.saveAllDocuments],
- * for example a Go module reload. The function waits for these actions before the first save and after the second save.
- * The second wait comes after the flag below is restored, so that these actions run with their usual formatting.
- *
- * [AsyncDocumentFormattingService.FORMAT_DOCUMENT_SYNCHRONOUSLY] is per-document state which outlives the save,
- * so the previous value of every touched document is restored afterwards.
+ * The function also waits before the save, so that the actions on save that other code started,
+ * for example a Go module reload, finish before the documents change.
  */
-private suspend fun saveDocumentsAndRunActionsOnSave(project: Project) {
+private suspend fun saveAllDocumentsAndAwaitActionsOnSave(project: Project) {
   val actionsOnSaveManager = ActionsOnSaveManager.getInstance(project)
-  actionsOnSaveManager.awaitPendingActions()
-  val documents = FileDocumentManager.getInstance().unsavedDocuments.toList()
-  val previousSyncFormatting = documents.associateWith { it.getUserData(AsyncDocumentFormattingService.FORMAT_DOCUMENT_SYNCHRONOUSLY) }
-  try {
-    for (document in documents) {
-      document.putUserData(AsyncDocumentFormattingService.FORMAT_DOCUMENT_SYNCHRONOUSLY, true)
-    }
-    saveDocuments(project, documents)
-    val failedDocuments = runActionsOnSave(project, documents)
-    saveDocuments(project, documents - failedDocuments)
-  }
-  finally {
-    for ((document, previousValue) in previousSyncFormatting) {
-      document.putUserData(AsyncDocumentFormattingService.FORMAT_DOCUMENT_SYNCHRONOUSLY, previousValue)
-    }
-  }
-  actionsOnSaveManager.awaitPendingActions()
-}
-
-private suspend fun saveDocuments(project: Project, documents: Collection<Document>) {
+  awaitAllActionsOnSave(actionsOnSaveManager)
   writeIntentReadAction {
     PsiDocumentManager.getInstance(project).commitAllDocuments()
-    val fileDocumentManager = FileDocumentManager.getInstance()
-    for (document in documents) {
-      fileDocumentManager.saveDocument(document)
-    }
+    FileDocumentManager.getInstance().saveAllDocuments()
   }
+  awaitAllActionsOnSave(actionsOnSaveManager)
 }
 
-/** @return the documents on which an action on save failed */
-private suspend fun runActionsOnSave(project: Project, documents: List<Document>): Set<Document> {
-  val (actionsOnSave, projectDocuments) = readAction {
-    val fileIndex = ProjectFileIndex.getInstance(project)
-    val actions = ACTION_ON_SAVE_EP.extensionList.filter { it.isEnabledForProject(project) }
-    val projectDocuments = documents.filter { document ->
-      FileDocumentManager.getInstance().getFile(document)?.let { fileIndex.isInContent(it) } == true
-    }
-    actions to projectDocuments
-  }
-  if (actionsOnSave.isEmpty() || projectDocuments.isEmpty()) return emptySet()
-
-  writeIntentReadAction {
-    for (actionOnSave in actionsOnSave) {
-      tryRunActionOnSave(actionOnSave.javaClass.name) {
-        actionOnSave.processDocuments(project, projectDocuments.toTypedArray())
-      }
-    }
-  }
-  val documentUpdatingActions = actionsOnSave.filterIsInstance<ActionsOnSaveFileDocumentManagerListener.DocumentUpdatingActionOnSave>()
-  val failedDocuments = HashSet<Document>()
-  withContext(Dispatchers.Default) {
-    for (document in projectDocuments) {
-      for (actionOnSave in documentUpdatingActions) {
-        val succeeded = tryRunActionOnSave(actionOnSave.presentableName) {
-          actionOnSave.updateDocument(project, document)
-        }
-        if (!succeeded) {
-          failedDocuments.add(document)
-          break
-        }
-      }
-    }
-  }
-  return failedDocuments
-}
+@VisibleForTesting
+internal const val MAX_ACTIONS_ON_SAVE_WAIT_ROUNDS: Int = 10
 
 /**
- * Runs one action on save and logs its failure, so that the failure does not stop the save of the other documents.
- * The caller is not cancellable, so a cancellation exception comes from the action itself and counts as a failure.
- * A [VirtualMachineError] is not a failure of the action, and the function rethrows it.
- *
- * @return `false` when the action fails
+ * Waits until [ActionsOnSaveManager] has no pending actions on save.
+ * An action on save can start more actions on save, and [ActionsOnSaveManager.awaitPendingActions] does not wait for them,
+ * so the function waits in rounds.
+ * After [MAX_ACTIONS_ON_SAVE_WAIT_ROUNDS] rounds, it logs a warning and returns, so that an action that restarts itself cannot block the run.
  */
-private inline fun tryRunActionOnSave(name: String, action: () -> Unit): Boolean {
-  try {
-    action()
-    return true
+private suspend fun awaitAllActionsOnSave(actionsOnSaveManager: ActionsOnSaveManager) {
+  repeat(MAX_ACTIONS_ON_SAVE_WAIT_ROUNDS) {
+    if (!actionsOnSaveManager.hasPendingActions()) return
+    actionsOnSaveManager.awaitPendingActions()
   }
-  catch (e: Throwable) {
-    if (e is VirtualMachineError) throw e
-    if (e is ControlFlowException || e is CancellationException) {
-      LOG.warn("Action on save '$name' was canceled: $e")
-    }
-    else {
-      LOG.error("Action on save '$name' failed", e)
-    }
-    return false
+  if (actionsOnSaveManager.hasPendingActions()) {
+    LOG.warn("Actions on save are still running after $MAX_ACTIONS_ON_SAVE_WAIT_ROUNDS iterations")
   }
 }
 
@@ -420,7 +337,10 @@ private suspend fun fixProblems(
         return@forEach
       }
       try {
-        if (tryToFixProblem(runContext, problem, descriptionMessage, tool, uri, fixesLogger)) {
+        val fixed = structuredAsyncDocumentFormattingScope {
+          tryToFixProblem(runContext, problem, descriptionMessage, tool, uri, fixesLogger)
+        }
+        if (fixed) {
           counter++
         }
       }

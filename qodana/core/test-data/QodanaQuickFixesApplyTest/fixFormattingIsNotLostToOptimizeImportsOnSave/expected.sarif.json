@@ -21,15 +21,15 @@
               },
               "logicalLocations": [
                 {
-                  "fullyQualifiedName": "testOptimizeImportsRunsAfterSynchronousFormatter",
+                  "fullyQualifiedName": "testFixFormattingIsNotLostToOptimizeImportsOnSave",
                   "kind": "module"
                 }
               ]
             }
           ],
           "partialFingerprints": {
-            "equalIndicator/v2": "a9bd8962ef3f6f35",
-            "equalIndicator/v1": "ac1446e3ed9dbc8e390ff09d77360f50be4ff9c94f426476dd0d51f8b418e5c2"
+            "equalIndicator/v2": "0aaab29bfe16c733",
+            "equalIndicator/v1": "126a9cfb1435441615db5f114d5dea68c2a35632b5554994284e83a75f8c4fa6"
           },
           "properties": {
             "ideaSeverity": "WARNING",
