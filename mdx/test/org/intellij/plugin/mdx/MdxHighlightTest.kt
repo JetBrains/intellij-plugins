@@ -1,10 +1,10 @@
 package org.intellij.plugin.mdx
 
+import com.intellij.lang.injection.InjectedLanguageManager
 import com.intellij.lang.javascript.JSTokenTypes
 import com.intellij.lang.javascript.dialects.TypeScriptJSXLanguageDialect
 import com.intellij.openapi.editor.colors.TextAttributesKey
 import com.intellij.openapi.editor.highlighter.HighlighterIterator
-import com.intellij.psi.injection.InjectedLanguageManager
 import com.intellij.testFramework.TestDataPath
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
