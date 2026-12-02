@@ -1,7 +1,6 @@
 // Copyright 2000-2022 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.angular2.entities.source
 
-import com.intellij.injected.editor.VirtualFileWindow
 import com.intellij.lang.javascript.psi.JSProperty
 import com.intellij.lang.javascript.psi.ecma6.ES6Decorator
 import com.intellij.lang.javascript.psi.stubs.JSImplicitElement
@@ -9,6 +8,7 @@ import com.intellij.model.Pointer
 import com.intellij.openapi.util.ModificationTracker
 import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.psi.PsiFile
+import com.intellij.psi.util.CachedValueProvider.Result
 import com.intellij.psi.util.CachedValueProvider.Result.create
 import org.angular2.Angular2DecoratorUtil.STYLES_PROP
 import org.angular2.Angular2DecoratorUtil.STYLE_URLS_PROP
@@ -55,20 +55,13 @@ class Angular2SourceComponent(decorator: ES6Decorator, implicitElement: JSImplic
   override val templateFile: PsiFile?
     get() = getCachedValue(typeSensitive = false) {
       val template = findAngularComponentTemplate()
-      if (template?.virtualFile is VirtualFileWindow) {
-        // If we cache a file coming from an injection, we need to invalidate the cache when the file gets invalidated.
-        // Let's use a weak reference to avoid memory leaks through cache dependencies.
-        val templateRefHolder = WeakReference(template)
-        create(template, VirtualFileManager.VFS_STRUCTURE_MODIFICATIONS, decorator,
-               ModificationTracker { if (templateRefHolder.get()?.isValid == true) 0 else -1 })
-      } else {
-        create(template, VirtualFileManager.VFS_STRUCTURE_MODIFICATIONS, decorator)
-      }
+      createFilesResult(template, listOfNotNull(template))
     }
 
   override val cssFiles: List<PsiFile>
     get() = getCachedValue(typeSensitive = false) {
-      create(findCssFiles(), VirtualFileManager.VFS_STRUCTURE_MODIFICATIONS, decorator)
+      val cssFiles = findCssFiles()
+      createFilesResult(cssFiles, cssFiles)
     }
 
   override val ngContentSelectors: List<Angular2DirectiveSelector>
@@ -101,6 +94,19 @@ class Angular2SourceComponent(decorator: ES6Decorator, implicitElement: JSImplic
       .plus(listOfNotNull(getReferencedFile(getDecoratorProperty(STYLES_PROP), false),
                           getReferencedFile(getDecoratorProperty(STYLE_URL_PROP), true)))
       .toList()
+  }
+
+  /**
+   * Creates a cache result for [value] that becomes outdated when one of [files] becomes invalid.
+   * Holds [files] through weak references.
+   */
+  private fun <T> createFilesResult(value: T, files: List<PsiFile>): Result<T> {
+    if (files.isEmpty()) {
+      return create(value, VirtualFileManager.VFS_STRUCTURE_MODIFICATIONS, decorator)
+    }
+    val fileRefs = files.map { WeakReference(it) }
+    return create(value, VirtualFileManager.VFS_STRUCTURE_MODIFICATIONS, decorator,
+                  ModificationTracker { if (fileRefs.all { it.get()?.isValid == true }) 0 else -1 })
   }
 
 }

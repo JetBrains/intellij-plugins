@@ -7,12 +7,14 @@ import com.intellij.polySymbols.testFramework.resolvePolySymbolReference
 import com.intellij.polySymbols.testFramework.resolveReference
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.testFramework.UsefulTestCase
+import com.intellij.util.FileContentUtilCore
 import com.intellij.util.containers.ContainerUtil
 import org.angular2.Angular2CodeInsightFixtureTestCase
 import org.angular2.Angular2TemplateInspectionsProvider
 import org.angular2.Angular2TestModule
 import org.angular2.Angular2TestModule.Companion.configureDependencies
 import org.angular2.Angular2TestUtil
+import org.angular2.entities.Angular2EntitiesProvider.getComponent
 import org.angular2.lang.html.psi.Angular2HtmlPropertyBinding
 import org.angular2.lang.html.psi.PropertyBindingType
 
@@ -25,6 +27,27 @@ class Angular2CssClassTest : Angular2CodeInsightFixtureTestCase() {
     myFixture.configureByFiles("cssExtRef.ts", "package.json", "css.css")
     val resolve = myFixture.resolveReference("inDa<caret>Class")
     assertEquals("css.css", resolve.getContainingFile().getName())
+  }
+
+  fun testComponentCssFilesAfterReparse() {
+    myFixture.configureByFiles("package.json")
+    val cssFile = myFixture.addFileToProject("comp.css", ".foo {}")
+    myFixture.configureByText("comp.ts", """
+      import {Component} from '@angular/core';
+
+      @Component({
+        selector: 'app-comp',
+        template: '<div class="foo"></div>',
+        styleUrls: ['./comp.css'],
+      })
+      export class Comp<caret> {}
+    """.trimIndent())
+    val component = getComponent(myFixture.elementAtCaret)!!
+    assertEquals(listOf(cssFile), component.cssFiles)
+    FileContentUtilCore.reparseFiles(cssFile.virtualFile)
+    val cssFiles = component.cssFiles
+    assertEquals(listOf("comp.css"), cssFiles.map { it.name })
+    assertTrue(cssFiles.all { it.isValid })
   }
 
   fun testInternalReference() {
