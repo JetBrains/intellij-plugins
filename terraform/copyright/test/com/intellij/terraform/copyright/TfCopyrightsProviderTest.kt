@@ -1,18 +1,34 @@
 // Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.terraform.copyright
 
+import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.openapi.fileTypes.LanguageFileType
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.PlatformTestUtil
+import com.intellij.testFramework.junit5.TestApplication
 import com.maddyhome.idea.copyright.CopyrightProfile
 import com.maddyhome.idea.copyright.psi.UpdateCopyrightFactory
 import org.intellij.terraform.config.TerraformFileType
 import org.intellij.terraform.opentofu.OpenTofuFileType
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.junit.runners.Parameterized
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInfo
+import org.junit.jupiter.params.ParameterizedClass
+import org.junit.jupiter.params.provider.MethodSource
 
-@RunWith(Parameterized::class)
-internal class TfCopyrightsProviderTest(private val fileType: LanguageFileType) : BasePlatformTestCase() {
+@TestApplication
+@ParameterizedClass(name = "{0}")
+@MethodSource("testData")
+internal class TfCopyrightsProviderTest(private val fileType: LanguageFileType) {
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+  private lateinit var testName: String
+
+  @BeforeEach
+  fun setUp(testInfo: TestInfo) {
+    testName = PlatformTestUtil.getTestName(testInfo.testMethod.get().name, true)
+  }
 
   @Test
   fun testEmptyFile() {
@@ -103,23 +119,25 @@ internal class TfCopyrightsProviderTest(private val fileType: LanguageFileType) 
   }
 
   private fun checkCopyright(before: String, after: String) {
-    val testName = getTestName(true)
     myFixture.configureByText("$testName.${fileType.defaultExtension}", before)
 
     val profile = CopyrightProfile()
     profile.notice = "Copyright 2000-2025 JetBrains s.r.o. and contributors.\nUse of this source code is governed by the Apache 2.0 license."
 
-    val updateCopyright = UpdateCopyrightFactory.createUpdateCopyright(project, module, myFixture.getFile(), profile)
+    val updateCopyright = runReadActionBlocking {
+      UpdateCopyrightFactory.createUpdateCopyright(myFixture.project, myFixture.module, myFixture.file, profile)
+    }
     assertNotNull(updateCopyright)
 
-    updateCopyright?.prepare()
+    runReadActionBlocking { updateCopyright?.prepare() }
     updateCopyright?.complete()
     myFixture.checkResult(after)
   }
 
   companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+
     @JvmStatic
-    @Parameterized.Parameters(name = "{0}")
     fun testData(): List<LanguageFileType> = listOf(TerraformFileType, OpenTofuFileType)
   }
 }
