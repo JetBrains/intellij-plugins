@@ -424,6 +424,14 @@
     </component>
   </project-components>
 
+  <actions resource-bundle="messages.JavaScriptBundle">
+    <action id="Generate.GetAccessor.JavaScript" class="com.intellij.lang.javascript.generation.ActionScriptGenerateGetAccessorAction"
+            overrides="true"/>
+    <action id="Generate.SetAccessor.JavaScript" class="com.intellij.lang.javascript.generation.ActionScriptGenerateSetAccessorAction"
+            overrides="true"/>
+    <action id="Generate.GetSetAccessor.JavaScript"
+            class="com.intellij.lang.javascript.generation.ActionScriptGenerateGetSetAccessorAction" overrides="true"/>
+  </actions>
   <actions>
     <action id="TalkToFdb.Flex.Debug" class="com.intellij.lang.javascript.flex.debug.SendCommandToDebuggerAction"
             text="Send Commands To Flex Debugger">
