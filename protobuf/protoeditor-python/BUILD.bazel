@@ -99,7 +99,7 @@ jvm_library(
         "@community//platform/testFramework/junit5",
         "@community//libraries/junit6",
         "@community//python/testFramework",
-        "@community//python/junit5Tests-framework:community-junit5Tests-framework_test_lib",
+        "@community//python/junit5Tests-framework:community-junit5Tests-testFramework",
         "@community//libraries/assertj-core",
     ],
 )
