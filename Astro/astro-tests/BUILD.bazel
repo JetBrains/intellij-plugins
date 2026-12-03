@@ -19,7 +19,12 @@ jvm_library(
     ),
     module_name = "intellij.astro.tests",
     visibility = ["//visibility:public"],
-    runtime_deps = ["@community//platform/main/intellij.platform.monolith.main:monolith-main"],
+    runtime_deps = [
+        # do not sort,
+        "@community//idea/customization/plugin",
+        "//contrib/vuejs/vuejs-plugin:plugin",
+        "@community//platform/main/intellij.platform.monolith.main:monolith-main",
+    ],
     deps = [
         # do not sort,
         "@community//platform/analysis-api:analysis",
@@ -52,7 +57,6 @@ jvm_library(
         "//contrib/postcss/paid",
         "@community//platform/lsp",
         "@community//platform/lsp/testFramework",
-        "//plugins/JavaScriptLanguage/web-platform:javascript-web-tests_test_lib",
         "@community//platform/polySymbols/testFramework",
         "@community//xml/testFramework",
         "//plugins/css/common",

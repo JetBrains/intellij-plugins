@@ -100,7 +100,6 @@ jvm_library(
         "@community//platform/polySymbols/shared:polySymbols",
         "@community//platform/polySymbols/web",
         "@community//platform/lsp/testFramework",
-        "//plugins/JavaScriptLanguage/web-platform:javascript-web-tests_test_lib",
         "@community//platform/polySymbols/testFramework",
         "@community//xml/testFramework",
         "//plugins/css/codeinsight/analysis",

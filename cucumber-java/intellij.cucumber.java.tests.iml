@@ -42,7 +42,18 @@
     <orderEntry type="library" scope="TEST" name="easymock" level="project" />
     <orderEntry type="module" module-name="intellij.gradle" scope="TEST" />
     <orderEntry type="module" module-name="intellij.gradle.plugin" scope="TEST" />
-    <orderEntry type="module" module-name="intellij.gradle.java.tests" scope="TEST" />
+    <orderEntry type="module" module-name="intellij.libraries.junit5.pioneer" scope="RUNTIME" />
+    <orderEntry type="module" module-name="intellij.libraries.groovy.ant" scope="RUNTIME" />
+    <orderEntry type="module" module-name="intellij.libraries.groovy.json" scope="RUNTIME" />
+    <orderEntry type="module" module-name="intellij.gradle.completion" scope="RUNTIME" />
+    <orderEntry type="module" module-name="intellij.toml" scope="RUNTIME" />
+    <orderEntry type="module" module-name="intellij.gradle.analysis" scope="RUNTIME" />
+    <orderEntry type="module" module-name="intellij.android.gradle.dsl.toml" scope="RUNTIME" />
+    <orderEntry type="module" module-name="intellij.platform.statistics.testFramework" scope="RUNTIME" />
+    <orderEntry type="module" module-name="intellij.gradle.java.groovy.toml" scope="RUNTIME" />
+    <orderEntry type="module" module-name="intellij.gradle.java.properties" scope="RUNTIME" />
+    <orderEntry type="module" module-name="intellij.gradle.codeInsight.groovy.backend" scope="RUNTIME" />
+    <orderEntry type="module" module-name="intellij.maven.jps" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.gradle.testFramework" scope="TEST" />
     <orderEntry type="module" module-name="intellij.java.testFramework" scope="TEST" />
     <orderEntry type="module" module-name="intellij.maven" scope="TEST" />
@@ -327,7 +338,10 @@
     <orderEntry type="module" module-name="intellij.libraries.fastutil" scope="TEST" />
     <orderEntry type="module" module-name="intellij.platform.concurrency" scope="TEST" />
     <orderEntry type="module" module-name="intellij.cucumber.java" scope="TEST" />
-    <orderEntry type="module" module-name="intellij.gherkin.tests" scope="TEST" />
+    <orderEntry type="module" module-name="intellij.platform.testFramework.structureView" scope="RUNTIME" />
+    <orderEntry type="module" module-name="intellij.json.backend" scope="RUNTIME" />
+    <orderEntry type="module" module-name="intellij.json.plugin" scope="RUNTIME" />
+    <orderEntry type="module" module-name="intellij.xml.langInjection" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.platform.smRunner.tests" scope="TEST" />
     <orderEntry type="module" module-name="intellij.platform.testRunner" scope="TEST" />
     <orderEntry type="module" module-name="intellij.java.syntax" scope="TEST" />
