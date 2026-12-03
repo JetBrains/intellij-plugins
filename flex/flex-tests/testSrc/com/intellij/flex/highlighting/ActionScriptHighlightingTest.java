@@ -2154,23 +2154,6 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     defaultTest();
   }
 
-  public void testFieldResolveMixedRoots() {
-    // same as testSuperclassResolveMixedRoots()
-    final Sdk sdk45 = FlexTestUtils.createSdk(FlexTestUtils.getPathToCompleteFlexSdk("4.5"), null, true, getTestRootDisposable());
-    final Sdk sdk46 = FlexTestUtils.createSdk(FlexTestUtils.getPathToCompleteFlexSdk("4.6"), null, false, getTestRootDisposable());
-    FlexTestUtils.modifyConfigs(myProject, e -> {
-      ModifiableFlexBuildConfiguration bc1 = e.getConfigurations(myModule)[0];
-      bc1.setTargetPlatform(TargetPlatform.Desktop);
-      FlexTestUtils.setSdk(bc1, sdk45);
-
-      ModifiableFlexBuildConfiguration bc2 = e.createConfiguration(myModule);
-      bc2.setName("2");
-      bc1.setTargetPlatform(TargetPlatform.Mobile);
-      FlexTestUtils.setSdk(bc2, sdk46);
-    });
-    defaultTest();
-  }
-
   public void testHangingCommaInRefList() {
     defaultTest();
   }

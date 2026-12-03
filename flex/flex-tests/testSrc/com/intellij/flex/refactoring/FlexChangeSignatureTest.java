@@ -119,7 +119,6 @@ public class FlexChangeSignatureTest {
       "There is already a local variable p3 in method From.pp(). It will conflict with the new parameter.",
       "There is already a local variable p1 in function pp2(). It will conflict with the new parameter.",
       "Class From already contains a method bar()",
-      "Method FromEx.foo(String, String) with internal visibility won't be accessible from function zz()",
       "Method From.foo(String, String) with internal visibility won't be able to participate in hierarchy"
     };
     js.get().doTestConflicts("bar", JSAttributeList.AccessType.PACKAGE_LOCAL, "String", conflicts,

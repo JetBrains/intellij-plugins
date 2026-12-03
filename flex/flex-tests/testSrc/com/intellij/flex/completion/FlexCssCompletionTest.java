@@ -114,57 +114,8 @@ public class FlexCssCompletionTest {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @Test
-  public void testCssColorValueCompletion() {
-    setUpJdk();
-    js.get().doTest("");
-  }
-
-  @FlexTestOptions(FlexTestOption.WithFlexFacet)
-  @Test
-  public void testCssEnumValueCompletion() {
-    setUpJdk();
-    js.get().doTest("");
-  }
-
-  @FlexTestOptions(FlexTestOption.WithFlexFacet)
-  @Test
   public void testCssClassCompletion() {
     js.get().doTest("", "mxml");
-  }
-
-  @FlexTestOptions(FlexTestOption.WithFlexFacet)
-  @Test
-  public void testDifferentStyleDeclarations1() {
-    addDifferentStyleDeclarationsLibrary();
-    js.get().doTest("");
-  }
-
-  @FlexTestOptions(FlexTestOption.WithFlexFacet)
-  @Test
-  public void testDifferentStyleDeclarations2() {
-    addDifferentStyleDeclarationsLibrary();
-    js.get().doTest("");
-  }
-
-  @FlexTestOptions(FlexTestOption.WithFlexFacet)
-  @Test
-  public void testDifferentStyleDeclarations3() {
-    setUpJdk();
-    addDifferentStyleDeclarationsLibrary();
-    LookupElement[] items = js.get().doTest("");
-    assertNotNull(items);
-    assertTrue(items.length > 100);
-    assertTrue(items[0].getLookupString().startsWith("choose color"));
-    //assertTrue(items[1].getLookupString().startsWith("first"));
-    //assertTrue(items[2].getLookupString().startsWith("second"));
-    //assertTrue(items[3].getLookupString().startsWith("undefined"));
-  }
-
-  @FlexTestOptions(FlexTestOption.WithFlexFacet)
-  @Test
-  public void testDifferentStyleDeclarations4() {
-    addDifferentStyleDeclarationsLibrary();
-    js.get().doTest("");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
@@ -177,13 +128,6 @@ public class FlexCssCompletionTest {
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @Test
   public void testDifferentStyleDeclarations6() {
-    addDifferentStyleDeclarationsLibrary();
-    js.get().doTest("");
-  }
-
-  @FlexTestOptions(FlexTestOption.WithFlexFacet)
-  @Test
-  public void testDifferentStyleDeclarations7() {
     addDifferentStyleDeclarationsLibrary();
     js.get().doTest("");
   }

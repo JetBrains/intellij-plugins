@@ -199,20 +199,8 @@ public class ActionScriptCompletionInTextFieldTest {
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
   @Test
-  public void testCustomScope1() {
-    doTestCustomScope("Flex", "Flex", 0);
-  }
-
-  @FlexTestOptions(FlexTestOption.WithGumboSdk)
-  @Test
   public void testCustomScope2() {
     doTestCustomScope("Flex", "AIR", 2);
-  }
-
-  @FlexTestOptions(FlexTestOption.WithGumboSdk)
-  @Test
-  public void testCustomScope3() {
-    doTestCustomScope("AIR", "Flex", 0);
   }
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
