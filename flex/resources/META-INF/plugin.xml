@@ -272,6 +272,9 @@
     <applicationService serviceInterface="com.intellij.lang.javascript.flex.ActionScriptPsiExtensions"
                         serviceImplementation="com.intellij.javascript.flex.ActionScriptPsiExtensionsImpl"
                         overrides="true"/>
+    <applicationService serviceInterface="com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory"
+                        serviceImplementation="com.intellij.lang.javascript.flex.XmlBackedJSClassFactoryImpl"
+                        overrides="true"/>
 
     <localInspection language="ECMA Script Level 4" shortName="FlexUnitClassInProductSourceInspection"
                      bundle="messages.FlexBundle"
