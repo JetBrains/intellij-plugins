@@ -272,6 +272,8 @@
     <applicationService serviceInterface="com.intellij.lang.javascript.flex.ActionScriptPsiExtensions"
                         serviceImplementation="com.intellij.javascript.flex.ActionScriptPsiExtensionsImpl"
                         overrides="true"/>
+    <xml.elementDescriptorProvider implementation="com.intellij.lang.javascript.psi.e4x.impl.ActionScriptXmlElementDescriptorProvider"
+                                   order="first"/>
     <applicationService serviceInterface="com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory"
                         serviceImplementation="com.intellij.lang.javascript.flex.XmlBackedJSClassFactoryImpl"
                         overrides="true"/>
