@@ -38,7 +38,7 @@ import com.jetbrains.cidr.execution.AppCodeRunConfigurationExtension;
 import com.jetbrains.cidr.execution.BuildConfiguration;
 import com.jetbrains.cidr.execution.BuildDestination;
 import com.jetbrains.cidr.execution.EnvParameterNames;
-import com.jetbrains.cidr.lang.workspace.OCResolveConfiguration;
+import com.intellij.appcode.legacy.lang.workspace.OCResolveConfiguration;
 import com.jetbrains.cidr.xcode.frameworks.AppleSdk;
 import com.jetbrains.cidr.xcode.frameworks.buildSystem.BuildSettingNames;
 import com.jetbrains.cidr.xcode.model.PBXBuildFile;

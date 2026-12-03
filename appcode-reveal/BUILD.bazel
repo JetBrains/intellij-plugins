@@ -38,6 +38,7 @@ jvm_library(
         "@lib//:kotlin-stdlib",
         "//CIDR-appcode/apple-sdk",
         "//CIDR-appcode/appcode",
+        "//CIDR-appcode/appcode-legacy/macos",
         "@community//platform/core-api:core",
         "@community//platform/editor-ui-api:editor-ui",
         "@community//platform/projectModel-api:projectModel",
@@ -47,9 +48,8 @@ jvm_library(
         "@community//platform/platform-util-io:ide-util-io",
         "@community//platform/util/jdom",
         "@community//platform/util:util-ui",
-        "//CIDR/cidr-projectModel",
+        "//CIDR-appcode/appcode-legacy",
         "//CIDR/cidr-runner",
-        "//CIDR/cidr-workspaceModel",
         "@community//platform/core-impl",
         "@community//platform/platform-api:ide",
         "@community//platform/execution",
@@ -58,6 +58,8 @@ jvm_library(
         "//CIDR/cidr-util/execution",
         "@community//libraries/guava",
         "@community//platform/core-ui",
+        "//CIDR-appcode/plist",
+        "//CIDR-appcode/xcode-model-core:cidr-xcodeModel-core",
     ],
 )
 ### auto-generated section `build intellij.appcode.reveal` end

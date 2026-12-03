@@ -16,7 +16,7 @@ import com.jetbrains.cidr.execution.AppCodeRunConfiguration;
 import com.jetbrains.cidr.execution.BuildDestination;
 import com.jetbrains.cidr.execution.MacOSBuildDestination;
 import com.jetbrains.cidr.execution.SimulatedBuildDestination;
-import com.jetbrains.cidr.lang.workspace.OCResolveConfiguration;
+import com.intellij.appcode.legacy.lang.workspace.OCResolveConfiguration;
 import com.jetbrains.cidr.xcode.model.XCBuildSettings;
 import com.jetbrains.cidr.xcode.model.XcodeMetaData;
 import icons.AppcodeRevealIcons;
