@@ -24,7 +24,7 @@
     <orderEntry type="module" module-name="intellij.java.syntax" />
     <orderEntry type="module" module-name="intellij.platform.usageView" />
     <orderEntry type="module-library">
-      <library name="cucumber-groovy" type="repository">
+      <library name="cucumber-groovy-lib" type="repository">
         <properties include-transitive-deps="false" maven-id="info.cukes:cucumber-groovy:1.2.4">
           <verification>
             <artifact url="file://$MAVEN_REPOSITORY$/info/cukes/cucumber-groovy/1.2.4/cucumber-groovy-1.2.4.jar">

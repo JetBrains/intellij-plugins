@@ -1,16 +1,16 @@
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@community//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
+load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
+load("@community//platform/build-scripts/bazel-rules:ij_plugin_module.bzl", "ij_plugin_module")
 load("@rules_jvm//:jvm.bzl", "jvm_library", "jvm_provided_library")
 
 ### auto-generated section `dev intellij.cucumber.groovy` start
 dist_plugin(
     descriptor = "resources/META-INF/plugin.xml",
     jars = {
-        "lib/cucumber-groovy.jar": [
-            "intellij.cucumber.groovy",
-            "@ultimate_lib//:cucumber-groovy-cucumber-groovy",
-        ],
+        "lib/cucumber-groovy.jar": ["intellij.cucumber.groovy"],
+        "lib/cucumber-groovy-lib.jar": ["@ultimate_lib//:cucumber-groovy-cucumber-groovy-lib"],
     },
     main_module = "intellij.cucumber.groovy",
     module_labels = {"intellij.cucumber.groovy": "//contrib/cucumber-groovy"},
@@ -23,7 +23,7 @@ jvm_provided_library(
     lib = "@community//libraries/cucumber-core1",
 )
 
-jvm_library(
+ij_plugin_module(
     name = "cucumber-groovy",
     srcs = glob(
         [
@@ -34,6 +34,7 @@ jvm_library(
         allow_empty = True,
     ),
     module_name = "intellij.cucumber.groovy",
+    packed_deps = ["@ultimate_lib//:cucumber-groovy-cucumber-groovy-lib"],
     resource_strip_prefix = "resources",
     resources = glob(
         ["resources/**/*"],
@@ -60,7 +61,7 @@ jvm_library(
         "@community//java/java-psi-api:psi",
         "@community//java/java-syntax:syntax",
         "@community//platform/usageView",
-        "@ultimate_lib//:cucumber-groovy-cucumber-groovy",
+        "@ultimate_lib//:cucumber-groovy-cucumber-groovy-lib",
         "@community//java/java-impl:impl",
         "//contrib/cucumber-java",
         ":community_libraries_cucumber-core1_provided",
@@ -68,10 +69,19 @@ jvm_library(
 )
 ### auto-generated section `build intellij.cucumber.groovy` end
 
+### auto-generated section `plugin intellij.cucumber.groovy` start
+ij_plugin(
+    name = "cucumber-groovy_plugin",
+    descriptor_module = ":cucumber-groovy_plugin_module",
+    visibility = ["//visibility:public"],
+)
+### auto-generated section `plugin intellij.cucumber.groovy` end
+
 ### auto-generated section `iml intellij.cucumber.groovy` start
 jps_module(
     name = "intellij.cucumber.groovy",
     descriptors = ["resources/META-INF/plugin.xml"],
+    plugin = True,
     target = "cucumber-groovy",
 )
 ### auto-generated section `iml intellij.cucumber.groovy` end
