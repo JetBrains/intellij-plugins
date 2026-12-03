@@ -23,6 +23,12 @@ jvm_library(
     runtime_deps = [
         # do not sort,
         "@community//plugins/properties/plugin",
+        "@community//platform/structure-view-impl/plugin",
+        "@community//platform/testRunner/plugin",
+        "@community//aether-dependency-resolver/plugin",
+        "@community//plugins/jcef/plugin",
+        "@community//platform/todo/plugin",
+        "//plugins/w3validators",
         "@community//platform/main/intellij.platform.monolith.main:monolith-main",
         "@community//json/plugin",
         "//plugins/JavaScriptLanguage/tests/unitTests/flex:flex_test_lib",
