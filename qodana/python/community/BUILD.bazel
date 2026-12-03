@@ -85,7 +85,7 @@ jvm_library(
         "@community//python/python-psi-api:psi",
         "//contrib/qodana",
         "@community//python/python-sdk/backend",
-        "@community//python/python-test-env/common:common_test_lib",
+        "@community//python/python-test-env/common",
         "@community//python/python-test-env/junit5:junit5_test_lib",
         "//contrib/qodana:qodana-core-tests_test_lib",
     ],
