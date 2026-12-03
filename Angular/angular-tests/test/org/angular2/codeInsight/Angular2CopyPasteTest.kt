@@ -3,19 +3,23 @@ package org.angular2.codeInsight
 
 import com.intellij.javascript.testFramework.web.configureAndCopyPaste
 import com.intellij.javascript.testFramework.web.performCopyPaste
-import org.angular2.Angular2TestCase
+import com.intellij.testFramework.junit5.TestApplication
+import org.angular2.Angular2Fixture
 import org.angular2.Angular2TestModule
-import org.angular2.TestNoService
-import org.angular2.TestTsGoProxy
-import org.angular2.TestTsKotlin
-import org.angular2.TestTsKotlinLs
-import org.junit.Test
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.None
+import org.angular2.TypeScriptServiceKind.TsGoProxy
+import org.angular2.TypeScriptServiceKind.TsKotlin
+import org.angular2.TypeScriptServiceKind.TsKotlinLs
+import org.angular2.angular2Fixture
+import org.junit.jupiter.api.Test
 
-@TestNoService
-@TestTsGoProxy
-@TestTsKotlin
-@TestTsKotlinLs
-class Angular2CopyPasteTest : Angular2TestCase("copyPaste") {
+@TestApplication
+@TestServiceKinds(None, TsKotlin, TsKotlinLs, TsGoProxy)
+class Angular2CopyPasteTest(serviceKind: TypeScriptServiceKind) {
+
+  private val angular: Angular2Fixture by angular2Fixture("copyPaste", serviceKind)
 
   @Test
   fun testBasic() {
@@ -89,7 +93,7 @@ class Angular2CopyPasteTest : Angular2TestCase("copyPaste") {
   }
 
   private fun doSameFileTest(ext: String, pasteSignature: String) {
-    doConfiguredTest(Angular2TestModule.ANGULAR_CORE_13_3_5,
+    angular.doConfiguredTest(Angular2TestModule.ANGULAR_CORE_13_3_5,
                      Angular2TestModule.ANGULAR_COMMON_13_3_5,
                      Angular2TestModule.ANGULAR_CDK_14_2_0,
                      configureFile = true, dir = true,
@@ -103,7 +107,7 @@ class Angular2CopyPasteTest : Angular2TestCase("copyPaste") {
   }
 
   private fun doTestFiles(sourceFile: String, destinationFile: String) {
-    doConfiguredTest(Angular2TestModule.ANGULAR_CORE_13_3_5,
+    angular.doConfiguredTest(Angular2TestModule.ANGULAR_CORE_13_3_5,
                      Angular2TestModule.ANGULAR_COMMON_13_3_5,
                      Angular2TestModule.ANGULAR_CDK_14_2_0,
                      configureFile = false, dir = true, checkResult = true) {

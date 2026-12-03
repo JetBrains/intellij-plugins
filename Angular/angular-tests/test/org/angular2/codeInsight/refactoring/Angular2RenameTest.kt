@@ -6,427 +6,432 @@ import com.intellij.lang.typescript.formatter.TypeScriptCodeStyleSettings
 import com.intellij.openapi.ui.TestDialog
 import com.intellij.psi.codeStyle.CodeStyleSettings
 import com.intellij.psi.css.CssBundle
-import org.angular2.Angular2TestCase
+import com.intellij.testFramework.junit5.TestApplication
+import org.angular2.Angular2Fixture
 import org.angular2.Angular2TestModule
-import org.angular2.TestNoService
-import org.angular2.TestTsGoProxy
-import org.angular2.TestTsKotlin
-import org.angular2.TestTsKotlinLs
-import org.junit.Test
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.None
+import org.angular2.TypeScriptServiceKind.TsGoProxy
+import org.angular2.TypeScriptServiceKind.TsKotlin
+import org.angular2.TypeScriptServiceKind.TsKotlinLs
+import org.angular2.angular2Fixture
+import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.junit.jupiter.api.Test
 
-@TestNoService
-@TestTsGoProxy
-@TestTsKotlin
-@TestTsKotlinLs
-class Angular2RenameTest : Angular2TestCase("refactoring/rename") {
+@TestApplication
+@TestServiceKinds(None, TsKotlin, TsKotlinLs, TsGoProxy)
+class Angular2RenameTest(serviceKind: TypeScriptServiceKind) {
+
+  private val angular: Angular2Fixture by angular2Fixture("refactoring/rename", serviceKind)
 
   @Test
   fun testRenameComponentFromStringUsage() =
-    doSymbolRenameTest("test.component.ts", "newName", searchCommentsAndText = true)
+    angular.doSymbolRenameTest("test.component.ts", "newName", searchCommentsAndText = true)
 
   @Test
   fun testComponentFieldFromTemplate() =
-    doSymbolRenameTest("test.component.html", "newName")
+    angular.doSymbolRenameTest("test.component.html", "newName")
 
   @Test
   fun testI18nAttribute() =
-    doSymbolRenameTest("directive.ts", "new-name")
+    angular.doSymbolRenameTest("directive.ts", "new-name")
 
   @Test
   fun testLocalInTemplate() =
-    doSymbolRenameTest("test.component.html", "newName")
+    angular.doSymbolRenameTest("test.component.html", "newName")
 
   @Test
   fun testReferenceFromTS() =
-    doSymbolRenameTest("test.component.ts", "newReference")
+    angular.doSymbolRenameTest("test.component.ts", "newReference")
 
   @Test
   fun testReferenceFromHTML() =
-    doSymbolRenameTest("test.component.html", "newReference")
+    angular.doSymbolRenameTest("test.component.html", "newReference")
 
   @Test
   fun testReferenceFromTSNoStrings() =
-    doSymbolRenameTest("test.component.ts", "newReference")
+    angular.doSymbolRenameTest("test.component.ts", "newReference")
 
   @Test
   fun testReferenceFromHTMLNoStrings() =
-    doSymbolRenameTest("test.component.html", "newReference")
+    angular.doSymbolRenameTest("test.component.html", "newReference")
 
   @Test
   fun testPipeFromHTML() =
-    doSymbolRenameTest("test.component.html", "bar", searchCommentsAndText = true)
+    angular.doSymbolRenameTest("test.component.html", "bar", searchCommentsAndText = true)
 
   @Test
   fun testPipeFromHTMLNoStrings() =
-    doSymbolRenameTest("test.component.html", "bar")
+    angular.doSymbolRenameTest("test.component.html", "bar")
 
   @Test
   fun testPipeFromTS() =
-    doSymbolRenameTest("foo.pipe.ts", "bar", searchCommentsAndText = true)
+    angular.doSymbolRenameTest("foo.pipe.ts", "bar", searchCommentsAndText = true)
 
   @Test
   fun testPipeFromTS2() =
-    doSymbolRenameTest("foo.pipe.ts", "bar", searchCommentsAndText = true)
+    angular.doSymbolRenameTest("foo.pipe.ts", "bar", searchCommentsAndText = true)
 
   @Test
   fun testPipeFromTS2NoStrings() =
-    doSymbolRenameTest("foo.pipe.ts", "bar")
+    angular.doSymbolRenameTest("foo.pipe.ts", "bar")
 
   @Test
   fun testComponentWithRelatedFiles() =
-    withTempCodeStyleSettings { t: CodeStyleSettings ->
+    angular.withTempCodeStyleSettings { t: CodeStyleSettings ->
       t.getCustomSettings(TypeScriptCodeStyleSettings::class.java).FILE_NAME_STYLE = JSCodeStyleSettings.JSFileNameStyle.PASCAL_CASE
-      doSymbolRenameTest("foo-bar.component.ts", "NewNameComponent", testDialog = TestDialog.OK)
+      angular.doSymbolRenameTest("foo-bar.component.ts", "NewNameComponent", testDialog = TestDialog.OK)
     }
 
   @Test
   fun testComponentFile() =
-    doFileRenameTest("new-name.component.ts", "foo-bar.component.ts", testDialog = TestDialog.OK)
+    angular.doFileRenameTest("new-name.component.ts", "foo-bar.component.ts", testDialog = TestDialog.OK)
 
   @Test
   fun testComponentToNonComponentName() =
-    doSymbolRenameTest("foo-bar.component.ts", "NewNameSomething", testDialog = TestDialog.OK)
+    angular.doSymbolRenameTest("foo-bar.component.ts", "NewNameSomething", testDialog = TestDialog.OK)
 
   @Test
   fun testModuleToNameWithoutPrefix() =
-    doSymbolRenameTest("foo.module.ts", "Module", testDialog = TestDialog.OK)
+    angular.doSymbolRenameTest("foo.module.ts", "Module", testDialog = TestDialog.OK)
 
   @Test
   fun testInjectionReparse() =
-    doSymbolRenameTest("foo.component.html", "product", testDialog = TestDialog.OK)
+    angular.doSymbolRenameTest("foo.component.html", "product", testDialog = TestDialog.OK)
 
   @Test
   fun testNgContentSelector() =
-    doSymbolRenameTest("slots.component.ts", "new-tag")
+    angular.doSymbolRenameTest("slots.component.ts", "new-tag")
 
   @Test
   fun testDirectiveTag() =
-    doSymbolRenameTest("tag.html", "foo-bar2")
+    angular.doSymbolRenameTest("tag.html", "foo-bar2")
 
   @Test
   fun testDirectiveTagNormalized() =
-    doSymbolRenameTest("tag.html", "fooBar2")
+    angular.doSymbolRenameTest("tag.html", "fooBar2")
 
   @Test
   fun testDirectiveAttribute() =
-    doSymbolRenameTest("attribute2.html", "foo-bar2")
+    angular.doSymbolRenameTest("attribute2.html", "foo-bar2")
 
   @Test
   fun testDirectiveAttributeNormalized() =
-    doSymbolRenameTest("attribute2.html", "fooBar2")
+    angular.doSymbolRenameTest("attribute2.html", "fooBar2")
 
   @Test
   fun testDirectiveBinding() =
-    doSymbolRenameTest("binding.html", "model2")
+    angular.doSymbolRenameTest("binding.html", "model2")
 
   @Test
   fun testDirective() =
-    doSymbolRenameTest("directive2.ts", "foo-bar2")
+    angular.doSymbolRenameTest("directive2.ts", "foo-bar2")
 
   @Test
   fun testDirectiveEventHandler() =
-    doSymbolRenameTest("event.html", "complete2")
+    angular.doSymbolRenameTest("event.html", "complete2")
 
   @Test
   fun testExportAs() =
-    doSymbolRenameTest("directives/bold.directive.ts", "bolder")
+    angular.doSymbolRenameTest("directives/bold.directive.ts", "bolder")
 
   @Test
   fun testExportAsFromUsage() =
-    doSymbolRenameTest("app.component.html", "bolder")
+    angular.doSymbolRenameTest("app.component.html", "bolder")
 
   @Test
-  fun testDirectiveInputFieldDecoratorObject() = doSymbolRenameTest("newInput", dir = false)
+  fun testDirectiveInputFieldDecoratorObject() = angular.doSymbolRenameTest("newInput", dir = false)
 
   @Test
-  fun testDirectiveInputMappedObject() = doSymbolRenameTest("newInput", dir = false)
+  fun testDirectiveInputMappedObject() = angular.doSymbolRenameTest("newInput", dir = false)
 
   @Test
-  fun testDirectiveInputMappedObjectFromUsage() = doSymbolRenameTest("newInput", dir = false)
+  fun testDirectiveInputMappedObjectFromUsage() = angular.doSymbolRenameTest("newInput", dir = false)
 
   @Test
-  fun testDirectiveInputForwardedString() = doSymbolRenameTest("newInput", dir = false)
+  fun testDirectiveInputForwardedString() = angular.doSymbolRenameTest("newInput", dir = false)
 
   @Test
-  fun testDirectiveInputMappedStringNoField() = doSymbolRenameTest("newInput", dir = false)
+  fun testDirectiveInputMappedStringNoField() = angular.doSymbolRenameTest("newInput", dir = false)
 
   @Test
-  fun testHostDirectiveInputForwarded() = doSymbolRenameTest("newInput", dir = false)
+  fun testHostDirectiveInputForwarded() = angular.doSymbolRenameTest("newInput", dir = false)
 
   @Test
-  fun testHostDirectiveInputForwardedFromUsage() = doSymbolRenameTest("newInput", dir = false)
+  fun testHostDirectiveInputForwardedFromUsage() = angular.doSymbolRenameTest("newInput", dir = false)
 
   @Test
-  fun testHostDirectiveInputMappedSource() = doSymbolRenameTest("newInput", dir = false)
+  fun testHostDirectiveInputMappedSource() = angular.doSymbolRenameTest("newInput", dir = false)
 
   @Test
-  fun testHostDirectiveInputMappedTarget() = doSymbolRenameTest("newInput", dir = false)
+  fun testHostDirectiveInputMappedTarget() = angular.doSymbolRenameTest("newInput", dir = false)
 
   @Test
-  fun testHostDirectiveInputMappedTargetBadSource() = doSymbolRenameTest("newInput", dir = false)
+  fun testHostDirectiveInputMappedTargetBadSource() = angular.doSymbolRenameTest("newInput", dir = false)
 
   @Test
-  fun testHostDirectiveOneTimeBinding() = doSymbolRenameTest("newInput", dir = false)
+  fun testHostDirectiveOneTimeBinding() = angular.doSymbolRenameTest("newInput", dir = false)
 
   @Test
-  fun testHostDirectiveOutputForwarded() = doSymbolRenameTest("newOutput", dir = false)
+  fun testHostDirectiveOutputForwarded() = angular.doSymbolRenameTest("newOutput", dir = false)
 
   @Test
-  fun testHostDirectiveOutputMappedSource() = doSymbolRenameTest("newOutput", dir = false)
+  fun testHostDirectiveOutputMappedSource() = angular.doSymbolRenameTest("newOutput", dir = false)
 
   @Test
-  fun testHostDirectiveOutputMappedSourceFromUsage() = doSymbolRenameTest("newOutput", dir = false)
+  fun testHostDirectiveOutputMappedSourceFromUsage() = angular.doSymbolRenameTest("newOutput", dir = false)
 
   @Test
-  fun testHostDirectiveOutputMappedTarget() = doSymbolRenameTest("newOutput", dir = false)
+  fun testHostDirectiveOutputMappedTarget() = angular.doSymbolRenameTest("newOutput", dir = false)
 
   @Test
-  fun testHostDirectiveOutputMappedTargetFromUsage() = doSymbolRenameTest("newOutput", dir = false)
+  fun testHostDirectiveOutputMappedTargetFromUsage() = angular.doSymbolRenameTest("newOutput", dir = false)
 
   @Test
   fun testHostDirectiveOutputWithJsTextRefToFilterOut() =
-    doSymbolRename("data-source.directive.ts", "newOutput", Angular2TestModule.ANGULAR_CORE_15_1_5)
+    angular.doSymbolRename("data-source.directive.ts", "newOutput", Angular2TestModule.ANGULAR_CORE_15_1_5)
 
   @Test
   fun testStructuralDirectiveWithNgTemplateSelector1() =
-    doSymbolRenameTest("appFoo", dir = false)
+    angular.doSymbolRenameTest("appFoo", dir = false)
 
   @Test
   fun testStructuralDirectiveWithNgTemplateSelector2() =
-    doSymbolRenameTest("appFoo", dir = false)
+    angular.doSymbolRenameTest("appFoo", dir = false)
 
   @Test
   fun testSignalInputFromDeclaration() =
-    doSymbolRenameTest("newInput", dir = false)
+    angular.doSymbolRenameTest("newInput", dir = false)
 
   @Test
   fun testSignalInputFromUsage() =
-    doSymbolRenameTest("newInput", dir = false)
+    angular.doSymbolRenameTest("newInput", dir = false)
 
   @Test
   fun testSignalInputRequiredFromDeclaration() =
-    doSymbolRenameTest("newInput", dir = false)
+    angular.doSymbolRenameTest("newInput", dir = false)
 
   @Test
   fun testSignalInputAliasedFromDeclaration() =
-    doSymbolRenameTest("newAliasedInput", dir = false)
+    angular.doSymbolRenameTest("newAliasedInput", dir = false)
 
   @Test
   fun testSignalInputAliasedFromUsage() =
-    doSymbolRenameTest("newAliasedInput", dir = false)
+    angular.doSymbolRenameTest("newAliasedInput", dir = false)
 
   @Test
   fun testSignalInputAliasedRequiredFromDeclaration() =
-    doSymbolRenameTest("newAliasedInput", dir = false)
+    angular.doSymbolRenameTest("newAliasedInput", dir = false)
 
   @Test
   fun testSignalInputAliasedRequiredFromUsage() =
-    doSymbolRenameTest("newAliasedInput", dir = false)
+    angular.doSymbolRenameTest("newAliasedInput", dir = false)
 
   @Test
   fun testSignalOutputFromDeclaration() =
-    doSymbolRenameTest("newOutput", dir = false)
+    angular.doSymbolRenameTest("newOutput", dir = false)
 
   @Test
   fun testSignalOutputFromUsage() =
-    doSymbolRenameTest("newOutput", dir = false)
+    angular.doSymbolRenameTest("newOutput", dir = false)
 
   @Test
   fun testSignalOutputAliasedFromDeclaration() =
-    doSymbolRenameTest("newAliasedOutput", dir = false)
+    angular.doSymbolRenameTest("newAliasedOutput", dir = false)
 
   @Test
   fun testSignalOutputAliasedFromUsage() =
-    doSymbolRenameTest("newAliasedOutput", dir = false)
+    angular.doSymbolRenameTest("newAliasedOutput", dir = false)
 
   @Test
   fun testSignalOutputFromObservableFromDeclaration() =
-    doSymbolRenameTest("newOutput", dir = false)
+    angular.doSymbolRenameTest("newOutput", dir = false)
 
   @Test
   fun testSignalOutputFromObservableFromUsage() =
-    doSymbolRenameTest("newOutput", dir = false)
+    angular.doSymbolRenameTest("newOutput", dir = false)
 
   @Test
   fun testSignalOutputFromObservableAliasedFromDeclaration() =
-    doSymbolRenameTest("newAliasedOutput", dir = false)
+    angular.doSymbolRenameTest("newAliasedOutput", dir = false)
 
   @Test
   fun testSignalOutputFromObservableAliasedFromUsage() =
-    doSymbolRenameTest("newAliasedOutput", dir = false)
+    angular.doSymbolRenameTest("newAliasedOutput", dir = false)
 
   @Test
   fun testSignalModelFromDeclaration() =
-    doSymbolRenameTest("newModel", dir = false)
+    angular.doSymbolRenameTest("newModel", dir = false)
 
   @Test
   fun testSignalModelRequiredFromDeclaration() =
-    doSymbolRenameTest("newModel", dir = false)
+    angular.doSymbolRenameTest("newModel", dir = false)
 
   @Test
   fun testSignalModelFromUsage1() =
-    doSymbolRenameTest("newModel", dir = false)
+    angular.doSymbolRenameTest("newModel", dir = false)
 
   @Test
   fun testSignalModelFromUsage2() =
-    doSymbolRenameTest("newModel", dir = false)
+    angular.doSymbolRenameTest("newModel", dir = false)
 
   @Test
   fun testSignalModelFromUsage3() =
-    doSymbolRenameTest("newModel", dir = false)
+    angular.doSymbolRenameTest("newModel", dir = false)
 
   @Test
   fun testSignalModelAliasedFromDeclaration() =
-    doSymbolRenameTest("newAliasedModel", dir = false)
+    angular.doSymbolRenameTest("newAliasedModel", dir = false)
 
   @Test
   fun testSignalModelAliasedFromUsage1() =
-    doSymbolRenameTest("newAliasedModel", dir = false)
+    angular.doSymbolRenameTest("newAliasedModel", dir = false)
 
   @Test
   fun testSignalModelAliasedFromUsage2() =
-    doSymbolRenameTest("newAliasedModel", dir = false)
+    angular.doSymbolRenameTest("newAliasedModel", dir = false)
 
   @Test
   fun testSignalModelAliasedFromUsage3() =
-    doSymbolRenameTest("newAliasedModel", dir = false)
+    angular.doSymbolRenameTest("newAliasedModel", dir = false)
 
   @Test
   fun testSignalModelAliasedRequiredFromUsage() =
-    doSymbolRenameTest("newAliasedModel", dir = false)
+    angular.doSymbolRenameTest("newAliasedModel", dir = false)
 
   @Test
   fun testInputAndSelectorFromSelector() =
-    doSymbolRenameTest("my-foo", dir = false)
+    angular.doSymbolRenameTest("my-foo", dir = false)
 
   @Test
   fun testInputAndSelectorFromInput() =
-    doSymbolRenameTest("my-foo", dir = false)
+    angular.doSymbolRenameTest("my-foo", dir = false)
 
   @Test
   fun testInputAndSelectorFromUsage() =
-    doSymbolRenameTest("my-foo", dir = false)
+    angular.doSymbolRenameTest("my-foo", dir = false)
 
   @Test
   fun testViewChildrenDecoratorHtml() =
-    doSymbolRenameTest("viewChildrenDecoratorHtml.html", "myFoo", dir = true)
+    angular.doSymbolRenameTest("viewChildrenDecoratorHtml.html", "myFoo", dir = true)
 
   @Test
   fun testViewChildDecorator() =
-    doSymbolRenameTest("myFoo", dir = false)
+    angular.doSymbolRenameTest("myFoo", dir = false)
 
   // TODO - requires renaming several symbols at once
   fun _testViewChildrenDecorator() =
-    doSymbolRenameTest("my-foo", dir = false)
+    angular.doSymbolRenameTest("my-foo", dir = false)
 
   @Test
   fun testTemplateBindingKeyFromFieldSameFileExternalTemplate() =
-    doSymbolRenameTest("appClicksFoo", dir = true)
+    angular.doSymbolRenameTest("appClicksFoo", dir = true)
 
   @Test
   fun testTemplateBindingKeyFromFieldSameFileInlineTemplate() =
-    doSymbolRenameTest("appClicksFoo", dir = false)
+    angular.doSymbolRenameTest("appClicksFoo", dir = false)
 
   @Test
   fun testTemplateBindingKeyFromFieldDifferentFile() =
-    doSymbolRenameTest("appClicksFoo", dir = true)
+    angular.doSymbolRenameTest("appClicksFoo", dir = true)
 
   @Test
   fun testTemplateBindingKeyFromTemplateBindingSameFileExternalTemplate() =
-    doSymbolRenameTest("appClicksFoo", dir = true, extension = "html")
+    angular.doSymbolRenameTest("appClicksFoo", dir = true, extension = "html")
 
   @Test
   fun testTemplateBindingKeyFromTemplateBindingSameFileInlineTemplate() =
-    doSymbolRenameTest("appClicksFoo", dir = false)
+    angular.doSymbolRenameTest("appClicksFoo", dir = false)
 
   @Test
   fun testTemplateBindingKeyFromInputBindingSameFileExternalTemplate() =
-    doSymbolRenameTest("appClicksFoo", dir = true, extension = "html")
+    angular.doSymbolRenameTest("appClicksFoo", dir = true, extension = "html")
 
   @Test
   fun testTemplateBindingKeyFromInputBindingSameFileInlineTemplate() =
-    doSymbolRenameTest("appClicksFoo", dir = false)
+    angular.doSymbolRenameTest("appClicksFoo", dir = false)
 
   @Test
   fun testTemplateBindingKeyFromTemplateBindingDifferentFile() =
-    doSymbolRenameTest("component.ts", "appClicksFoo", dir = true)
+    angular.doSymbolRenameTest("component.ts", "appClicksFoo", dir = true)
 
   @Test
   fun testTemplateBindingKeyFromLiteralSameFileInlineTemplate() =
-    doSymbolRenameTest("appClicksFoo", dir = false)
+    angular.doSymbolRenameTest("appClicksFoo", dir = false)
 
   @Test
   fun testTemplateBindingKeyFromInputMappingSameFileInlineTemplate() =
-    doSymbolRenameTest("appClicksFoo", dir = false)
+    angular.doSymbolRenameTest("appClicksFoo", dir = false)
 
   @Test
   fun testHostAttributeToken() =
-    doSymbolRenameTest("test", dir = false)
+    angular.doSymbolRenameTest("test", dir = false)
 
   @Test
   fun testConstructorAttribute() =
-    doSymbolRenameTest("test", dir = false)
+    angular.doSymbolRenameTest("test", dir = false)
 
   @Test
   fun testCssCustomProperty() =
-    doSymbolRenameTest("--foo", dir = false)
+    angular.doSymbolRenameTest("--foo", dir = false)
 
   @Test
-  fun testCssCustomPropertyWrongName() =
-    assertThrows(IllegalArgumentException::class.java,
-                 CssBundle.message("css.rename.custom-property.error.must-start-with-two-dashes")) {
-      doSymbolRenameTest("cssCustomProperty.ts", "foo", dir = false)
-    }
+  fun testCssCustomPropertyWrongName() {
+    assertThatThrownBy { angular.doSymbolRenameTest("cssCustomProperty.ts", "foo", dir = false) }
+      .isInstanceOf(IllegalArgumentException::class.java)
+      .hasMessageContaining(CssBundle.message("css.rename.custom-property.error.must-start-with-two-dashes"))
+  }
 
   @Test
-  fun testCssCustomPropertyEmptyName() =
-    assertThrows(IllegalArgumentException::class.java,
-                 CssBundle.message("css.rename.custom-property.error..must-not-be-empty")) {
-      doSymbolRenameTest("cssCustomProperty.ts", "--", dir = false)
-    }
+  fun testCssCustomPropertyEmptyName() {
+    assertThatThrownBy { angular.doSymbolRenameTest("cssCustomProperty.ts", "--", dir = false) }
+      .isInstanceOf(IllegalArgumentException::class.java)
+      .hasMessageContaining(CssBundle.message("css.rename.custom-property.error..must-not-be-empty"))
+  }
 
   @Test
   fun testCssCustomPropertyFromCss() =
-    doSymbolRenameTest("test.css", "--foo", dir = true)
+    angular.doSymbolRenameTest("test.css", "--foo", dir = true)
 
   @Test
   fun testCssCustomPropertyFromCssHostBinding() =
-    doSymbolRenameTest("cssCustomProperty.ts", "--foo", dir = true)
+    angular.doSymbolRenameTest("cssCustomProperty.ts", "--foo", dir = true)
 
   @Test
   fun testNewAngularAnimationBindings() =
-    doSymbolRename("newName", Angular2TestModule.ANGULAR_CORE_20_2_2, dir = false)
+    angular.doSymbolRename("newName", Angular2TestModule.ANGULAR_CORE_20_2_2, dir = false)
 
   @Test
   fun testArrowFunctionParamInterpolationInlineFromDefinition() =
-    doSymbolRenameTest("newName", dir = false)
+    angular.doSymbolRenameTest("newName", dir = false)
 
   @Test
   fun testArrowFunctionParamInterpolationInlineFromUsage() =
-    doSymbolRenameTest("newName", dir = false)
+    angular.doSymbolRenameTest("newName", dir = false)
 
   @Test
   fun testArrowFunctionParamInterpolationExternalFromDefinition() =
-    doSymbolRenameTest("template.html", "newName", dir = true)
+    angular.doSymbolRenameTest("template.html", "newName", dir = true)
 
   @Test
   fun testArrowFunctionParamInterpolationExternalFromUsage() =
-    doSymbolRenameTest("template.html", "newName", dir = true)
+    angular.doSymbolRenameTest("template.html", "newName", dir = true)
 
   @Test
   fun testArrowFunctionParamHostBindingFromDefinition() =
-    doSymbolRenameTest("newName", dir = false)
+    angular.doSymbolRenameTest("newName", dir = false)
 
   @Test
   fun testArrowFunctionParamHostBindingFromUsage() =
-    doSymbolRenameTest("newName", dir = false)
+    angular.doSymbolRenameTest("newName", dir = false)
 
   @Test
   fun testArrowFunctionParamLetBlockFromDefinition() =
-    doSymbolRenameTest("newName", dir = false)
+    angular.doSymbolRenameTest("newName", dir = false)
 
   @Test
   fun testArrowFunctionParamLetBlockFromUsage() =
-    doSymbolRenameTest("newName", dir = false)
+    angular.doSymbolRenameTest("newName", dir = false)
 
 }

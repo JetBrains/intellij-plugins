@@ -4,7 +4,12 @@ package org.angular2.codeInsight.deprecated
 import com.intellij.codeInspection.htmlInspections.HtmlUnknownAttributeInspection
 import com.intellij.codeInspection.htmlInspections.HtmlUnknownTagInspection
 import com.intellij.json.psi.impl.JsonFileImpl
+import com.intellij.openapi.application.EDT
+import com.intellij.openapi.application.readAction
+import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.openapi.util.io.FileUtil
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.codeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.codeInsightProjectFixture
 import com.intellij.polySymbols.testFramework.moveToOffsetBySignature
 import com.intellij.polySymbols.testFramework.polySymbolAtCaret
 import com.intellij.polySymbols.testFramework.resolvePolySymbolReference
@@ -14,9 +19,13 @@ import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.PsiFile
 import com.intellij.psi.SingleRootFileViewProvider
 import com.intellij.psi.impl.DebugUtil
-import com.intellij.testFramework.UsefulTestCase
+import com.intellij.testFramework.PlatformTestUtil
+import com.intellij.testFramework.common.timeoutRunBlocking
 import com.intellij.testFramework.fixtures.impl.CodeInsightTestFixtureImpl
-import org.angular2.Angular2CodeInsightFixtureTestCase
+import com.intellij.testFramework.junit5.RegistryKey
+import com.intellij.testFramework.junit5.TestApplication
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.angular2.Angular2TemplateInspectionsProvider
 import org.angular2.Angular2TestModule
 import org.angular2.Angular2TestModule.Companion.configureDependencies
@@ -28,27 +37,43 @@ import org.angular2.inspections.AngularUndefinedBindingInspection
 import org.angular2.inspections.AngularUndefinedTagInspection
 import org.angular2.lang.metadata.MetadataJsonFileViewProviderFactory.MetadataFileViewProvider
 import org.angular2.lang.metadata.psi.MetadataFileImpl
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.io.File
 
 @Deprecated("Use test appropriate for IDE feature being tested - e.g. completion/resolve/highlighting ")
-class Angular2JsonModelTest : Angular2CodeInsightFixtureTestCase() {
-  private fun resolveToPolySymbolSourceContext(signature: String): PsiElement {
-    return myFixture.resolvePolySymbolReference(signature).psiContext!!
+@TestApplication
+@RegistryKey(key = "ast.loading.filter", value = "true")
+class Angular2JsonModelTest {
+  private val projectFixture = codeInsightProjectFixture()
+  private val myFixture by codeInsightFixture(projectFixture)
+
+  @BeforeEach
+  fun setUp() {
+    myFixture.testDataPath = getTestDataPath()
   }
 
-  override fun getTestDataPath(): String {
+  private fun resolveToPolySymbolSourceContext(signature: String): PsiElement {
+    return runReadActionBlocking { myFixture.resolvePolySymbolReference(signature).psiContext!! }
+  }
+
+  private fun getTestDataPath(): String {
     return Angular2TestUtil.getBaseTestDataPath() + "deprecated/metadata-json"
   }
 
-  fun testMetadataJsonFileTypeBinary() {
+  @Test
+  fun testMetadataJsonFileTypeBinary(): Unit = timeoutRunBlocking {
     val vFile = myFixture.copyFileToProject("common.metadata.json")
     myFixture.configureByFiles("package.json", "common.d.ts")
-    val file = myFixture.getPsiManager().findFile(vFile)!!
+    val file = readAction { myFixture.getPsiManager().findFile(vFile)!! }
     assert(file.getViewProvider() is MetadataFileViewProvider)
     assert(file.getViewProvider().getAllFiles()[0] is MetadataFileImpl)
   }
 
-  fun testMetadataJsonFileTypeNormal() {
+  @Test
+  fun testMetadataJsonFileTypeNormal(): Unit = timeoutRunBlocking {
     val file = myFixture.configureByFiles("common.metadata.json", "package.json")[0]
     assert(file is JsonFileImpl)
     assert(file.getViewProvider() is SingleRootFileViewProvider)
@@ -56,61 +81,72 @@ class Angular2JsonModelTest : Angular2CodeInsightFixtureTestCase() {
     assert(file.getViewProvider().getAllFiles()[0] is JsonFileImpl)
   }
 
-  fun testMetadataStubBuilding() {
+  @Test
+  fun testMetadataStubBuilding(): Unit = timeoutRunBlocking {
     myFixture.configureByFiles("package.json", "ng-zorro-antd.d.ts")
     testMetadataStubBuilding("ng-zorro-antd.metadata.json")
   }
 
-  fun testMetadataStubBuildingWithResolution() {
+  @Test
+  fun testMetadataStubBuildingWithResolution(): Unit = timeoutRunBlocking {
     configureWithMetadataFiles("ant-design-icons-angular")
     myFixture.configureByFiles("ng-zorro-antd.d.ts", "nz-icon.directive.d.ts", "icon.directive.d.ts",
                                "nz-col.component.d.ts", "nz-form-control.component.d.ts")
     testMetadataStubBuilding("ng-zorro-antd.metadata.json", "ng-zorro-antd.metadata.resolved.psi.txt")
   }
 
-  fun testAgmCoreModuleStubBuilding() {
+  @Test
+  fun testAgmCoreModuleStubBuilding(): Unit = timeoutRunBlocking {
     myFixture.configureByFiles("@agm-core/core.module.d.ts", "package.json")
     testMetadataStubBuilding("@agm-core/core.module.metadata.json")
   }
 
-  fun testFormsMetadataStubBuilding() {
+  @Test
+  fun testFormsMetadataStubBuilding(): Unit = timeoutRunBlocking {
     myFixture.configureByFiles("package.json", "forms.d.ts")
     testMetadataStubBuilding("forms.metadata.json")
   }
 
-  fun testSyncFusionDropdownsMetadataStubBuilding() {
+  @Test
+  fun testSyncFusionDropdownsMetadataStubBuilding(): Unit = timeoutRunBlocking {
     myFixture.configureByFiles("@syncfusion-ej2-angular-dropdowns/ej2-angular-dropdowns.d.ts", "package.json")
     testMetadataStubBuilding("@syncfusion-ej2-angular-dropdowns/ej2-angular-dropdowns.metadata.json")
   }
 
-  fun testNgxsLabsDispatchMetadataStubBuilding() {
+  @Test
+  fun testNgxsLabsDispatchMetadataStubBuilding(): Unit = timeoutRunBlocking {
     myFixture.configureByFiles("ngxs-labs-dispatch.d.ts", "package.json")
     testMetadataStubBuilding("ngxs-labs-dispatch.metadata.json")
   }
 
-  fun testDirectiveAttributesMetadataStubBuilding() {
+  @Test
+  fun testDirectiveAttributesMetadataStubBuilding(): Unit = timeoutRunBlocking {
     myFixture.configureByFiles("test-ng-attr.d.ts", "package.json")
     testMetadataStubBuilding("test-ng-attr.metadata.json")
   }
 
-  fun testSpreadOperatorMetadataStubBuilding() {
+  @Test
+  fun testSpreadOperatorMetadataStubBuilding(): Unit = timeoutRunBlocking {
     myFixture.configureByFiles("spread-operator/evo-ui-kit.d.ts", "package.json")
     testMetadataStubBuilding("spread-operator/evo-ui-kit.metadata.json")
   }
 
-  fun testTranslocoDirectiveMetadataStubBuilding() {
+  @Test
+  fun testTranslocoDirectiveMetadataStubBuilding(): Unit = timeoutRunBlocking {
     myFixture.configureByFiles("transloco/ngneat-transloco.d.ts", "package.json")
     testMetadataStubBuilding("transloco/ngneat-transloco.metadata.json")
   }
 
-  fun testJsonFileType() {
+  @Test
+  fun testJsonFileType(): Unit = timeoutRunBlocking {
     val file = myFixture.configureByFile("package.json")!!
     assert(file.getViewProvider() is SingleRootFileViewProvider)
     assert(file.getViewProvider() !is MetadataFileViewProvider)
     assert(file.getViewProvider().getAllFiles()[0] is JsonFileImpl)
   }
 
-  fun testExtendsObfuscatedName() {
+  @Test
+  fun testExtendsObfuscatedName(): Unit = timeoutRunBlocking {
     configureWithMetadataFiles("ng-zorro-antd")
     myFixture.configureByFiles("inherited_properties.html", "nz-col.component.d.ts", "nz-form-control.component.d.ts")
     myFixture.enableInspections(HtmlUnknownAttributeInspection::class.java,
@@ -118,7 +154,8 @@ class Angular2JsonModelTest : Angular2CodeInsightFixtureTestCase() {
     myFixture.checkHighlighting(true, false, true)
   }
 
-  fun testInterModuleExtends() {
+  @Test
+  fun testInterModuleExtends(): Unit = timeoutRunBlocking {
     configureWithMetadataFiles("ng-zorro-antd", "ant-design-icons-angular")
     myFixture.configureByFiles("inter_module_props.html", "inter_module_props.ts", "extends-comp.ts", "nz-icon.directive.d.ts",
                                "icon.directive.d.ts")
@@ -127,43 +164,48 @@ class Angular2JsonModelTest : Angular2CodeInsightFixtureTestCase() {
     myFixture.checkHighlighting(true, false, true)
   }
 
-  fun testMetadataWithExportAliases() {
+  @Test
+  fun testMetadataWithExportAliases(): Unit = timeoutRunBlocking {
     myFixture.copyDirectoryToProject("node_modules/export-aliases", ".")
     myFixture.configureByFile("package.json")
     val vFile = myFixture.getTempDirFixture().getFile("export.test.metadata.json")
-    val file = myFixture.getPsiManager().findFile(vFile!!)
+    val file = readAction { myFixture.getPsiManager().findFile(vFile!!) }
     assert(file is MetadataFileImpl)
-    val result = DebugUtil.psiToString(file!!, true, false)
-    UsefulTestCase
-      .assertSameLinesWithFile(File(testDataPath, "node_modules/export-aliases/export.test.metadata.json.txt").toString(), result)
+    val result = readAction { DebugUtil.psiToString(file!!, true, false) }
+    PlatformTestUtil
+      .assertSameLinesWithFile(File(getTestDataPath(), "node_modules/export-aliases/export.test.metadata.json.txt").toString(), result)
   }
 
-  fun testMaterialMetadataResolution() {
+  @Test
+  fun testMaterialMetadataResolution(): Unit = timeoutRunBlocking {
     //Test component matching and indirect node module indexing
     myFixture.configureDependencies(Angular2TestModule.ANGULAR_MATERIAL_7_2_1, Angular2TestModule.ANGULAR_COMMON_4_0_0)
     myFixture.enableInspections(AngularAmbiguousComponentTagInspection::class.java,
                                 AngularUndefinedTagInspection::class.java)
     myFixture.configureByFile("material/module.ts")
     myFixture.checkHighlighting()
-    myFixture.moveToOffsetBySignature("mat-form<caret>-field")
-    assertEquals("form-field.d.ts",
-                 myFixture.polySymbolAtCaret()!!.psiContext!!.getContainingFile().getName())
+    withContext(Dispatchers.EDT) { myFixture.moveToOffsetBySignature("mat-form<caret>-field") }
+    readAction {
+      assertEquals("form-field.d.ts",
+                   myFixture.polySymbolAtCaret()!!.psiContext!!.getContainingFile().getName())
+    }
   }
 
-  fun testMaterialMetadataStubGeneration() {
+  @Test
+  fun testMaterialMetadataStubGeneration(): Unit = timeoutRunBlocking {
     myFixture.configureDependencies(Angular2TestModule.ANGULAR_MATERIAL_7_2_1, Angular2TestModule.ANGULAR_COMMON_4_0_0)
     val materialDir = myFixture.getTempDirFixture().getFile("node_modules/@angular/material")
     val pathPrefix = materialDir!!.getPath()
-    val material = myFixture.getPsiManager().findDirectory(materialDir)
+    val material = readAction { myFixture.getPsiManager().findDirectory(materialDir) }
     // to load AST for changed files before it's prohibited by "fileTreeAccessFilter"
-    CodeInsightTestFixtureImpl.ensureIndexesUpToDate(project)
-    material!!.acceptChildren(object : PsiElementVisitor() {
+    CodeInsightTestFixtureImpl.ensureIndexesUpToDate(myFixture.project)
+    runReadActionBlocking { material!!.acceptChildren(object : PsiElementVisitor() {
       override fun visitFile(psiFile: PsiFile) {
         if (psiFile.getName().endsWith(".metadata.json")) {
           val relativeFile = FileUtil.getRelativePath(pathPrefix, psiFile.getVirtualFile().getPath(), '/')
           assert(psiFile is MetadataFileImpl) { relativeFile!! }
           val result = DebugUtil.psiToString(psiFile, true, false)
-          UsefulTestCase.assertSameLinesWithFile(File(testDataPath, "material-stubs/$relativeFile.txt").toString(), result)
+          PlatformTestUtil.assertSameLinesWithFile(File(getTestDataPath(), "material-stubs/$relativeFile.txt").toString(), result)
         }
       }
 
@@ -174,10 +216,11 @@ class Angular2JsonModelTest : Angular2CodeInsightFixtureTestCase() {
           dir.acceptChildren(this)
         }
       }
-    })
+    }) }
   }
 
-  fun testIonicMetadataResolution() {
+  @Test
+  fun testIonicMetadataResolution(): Unit = timeoutRunBlocking {
     myFixture.configureDependencies(Angular2TestModule.IONIC_ANGULAR_4_1_1)
     myFixture.copyDirectoryToProject("ionic", ".")
     myFixture.enableInspections(AngularAmbiguousComponentTagInspection::class.java,
@@ -187,101 +230,119 @@ class Angular2JsonModelTest : Angular2CodeInsightFixtureTestCase() {
                                 HtmlUnknownAttributeInspection::class.java)
     myFixture.configureFromTempProjectFile("tab1.page.html")
     myFixture.checkHighlighting()
-    myFixture.moveToOffsetBySignature("ion-card-<caret>subtitle")
-    assertEquals("proxies.d.ts",
-                 myFixture.polySymbolAtCaret()!!.psiContext!!.getContainingFile().getName())
+    withContext(Dispatchers.EDT) { myFixture.moveToOffsetBySignature("ion-card-<caret>subtitle") }
+    readAction {
+      assertEquals("proxies.d.ts",
+                   myFixture.polySymbolAtCaret()!!.psiContext!!.getContainingFile().getName())
+    }
   }
 
-  fun testFunctionPropertyMetadata() {
+  @Test
+  fun testFunctionPropertyMetadata(): Unit = timeoutRunBlocking {
     myFixture.copyDirectoryToProject("function_property", ".")
     myFixture.enableInspections(Angular2TemplateInspectionsProvider())
     myFixture.configureFromTempProjectFile("template.html")
     myFixture.checkHighlighting()
-    assertEquals("my-lib.component.d.ts",
-                 myFixture.polySymbolAtCaret()!!.psiContext!!.getContainingFile().getName())
+    readAction {
+      assertEquals("my-lib.component.d.ts",
+                   myFixture.polySymbolAtCaret()!!.psiContext!!.getContainingFile().getName())
+    }
   }
 
-  fun testMultipleNodeModulesResolution() {
+  @Test
+  fun testMultipleNodeModulesResolution(): Unit = timeoutRunBlocking {
     myFixture.copyDirectoryToProject("multiple_node_modules", ".")
-    val file = myFixture.getPsiManager().findFile(
-      myFixture.getTempDirFixture().getFile("foo/node_modules/modules-test/test.metadata.json")!!)!!
-    val nodeModule = (file.getFirstChild() as Angular2MetadataNodeModule)
+    val metadataFile = myFixture.getTempDirFixture().getFile("foo/node_modules/modules-test/test.metadata.json")!!
+    val file = readAction {
+      myFixture.getPsiManager().findFile(metadataFile)!!
+    }
+    val nodeModule = readAction { (file.getFirstChild() as Angular2MetadataNodeModule) }
     for (check in listOf(Pair("Test1", "foo1.metadata.json"),
                          Pair("Test2", "root1.metadata.json"),
                          Pair("Test3", "bar1.metadata.json"))) {
-      val reference1 = nodeModule.findMember("Test1") as Angular2MetadataReference?
-      assert(reference1!!.resolve() != null) { check }
-      assertEquals(check.toString(), "foo1.metadata.json", reference1.resolve()!!.getContainingFile().getName())
+      val reference1 = readAction { nodeModule.findMember("Test1") as Angular2MetadataReference? }
+      assert(readAction { reference1!!.resolve() } != null) { check }
+      readAction { assertEquals("foo1.metadata.json", reference1!!.resolve()!!.getContainingFile().getName(), check.toString()) }
     }
     // Should resolve to lexically first file
     assertEquals("bar1.metadata.json",
-                 (nodeModule.findMember("Test4") as Angular2MetadataReference?)!!.resolve()!!.getContainingFile().getName())
+                 readAction { (nodeModule.findMember("Test4") as Angular2MetadataReference?)!!.resolve()!!.getContainingFile().getName() })
   }
 
-  fun testRouterLink() {
+  @Test
+  fun testRouterLink(): Unit = timeoutRunBlocking {
     configureWithMetadataFiles("routerLink")
     myFixture.configureByFiles("routerLink.html")
     myFixture.completeBasic()
-    UsefulTestCase.assertContainsElements(myFixture.getLookupElementStrings()!!, "[routerLink]", "routerLink2")
+    assertThat(myFixture.getLookupElementStrings()!!).contains("[routerLink]", "routerLink2")
   }
 
-  fun testOneTimeBindingAttributeCompletion2JavaScriptPrimeButton() {
+  @Test
+  fun testOneTimeBindingAttributeCompletion2JavaScriptPrimeButton(): Unit = timeoutRunBlocking {
     configureWithMetadataFiles("primeButton")
     myFixture.configureByFiles("primeButton.html")
     myFixture.completeBasic()
-    UsefulTestCase.assertContainsElements(myFixture.getLookupElementStrings()!!, "icon", "iconPos", "label")
+    assertThat(myFixture.getLookupElementStrings()!!).contains("icon", "iconPos", "label")
   }
 
-  fun testTemplate20Metadata() {
+  @Test
+  fun testTemplate20Metadata(): Unit = timeoutRunBlocking {
     configureWithMetadataFiles("template")
     myFixture.configureByFiles("template.html")
     val resolve = resolveToPolySymbolSourceContext("*myHover<caret>List")
     assertEquals("template.metadata.json", resolve.getContainingFile().getName())
-    Angular2TestUtil.assertUnresolvedReference("myHover<caret>List", myFixture)
+    readAction { Angular2TestUtil.assertUnresolvedReference("myHover<caret>List", myFixture) }
   }
 
-  fun testNoTemplate20Metadata() {
+  @Test
+  fun testNoTemplate20Metadata(): Unit = timeoutRunBlocking {
     configureWithMetadataFiles("noTemplate")
     myFixture.configureByFiles("noTemplate.html")
     val resolve = resolveToPolySymbolSourceContext("myHover<caret>List")
     assertEquals("noTemplate.metadata.json", resolve.getContainingFile().getName())
   }
 
-  fun testTemplate20NoMetadata() {
+  @Test
+  fun testTemplate20NoMetadata(): Unit = timeoutRunBlocking {
     myFixture.configureByFiles("template.html", "package.json", "template.ts")
     val resolve = resolveToPolySymbolSourceContext("*myHover<caret>List")
     assertEquals("template.ts", resolve.getContainingFile().getName())
-    Angular2TestUtil.assertUnresolvedReference("myHover<caret>List", myFixture)
+    readAction { Angular2TestUtil.assertUnresolvedReference("myHover<caret>List", myFixture) }
   }
 
-  fun testNoTemplate20NoMetadata() {
+  @Test
+  fun testNoTemplate20NoMetadata(): Unit = timeoutRunBlocking {
     myFixture.configureByFiles("noTemplate.html", "package.json", "noTemplate.ts")
     val resolve = resolveToPolySymbolSourceContext("myHover<caret>List")
     assertEquals("noTemplate.ts", resolve.getContainingFile().getName())
   }
 
-  fun testSelectorListSpacesCompiled() {
+  @Test
+  fun testSelectorListSpacesCompiled(): Unit = timeoutRunBlocking {
     configureWithMetadataFiles("flexOrder")
     myFixture.configureByFiles("flexOrder.html")
     myFixture.completeBasic()
-    UsefulTestCase.assertContainsElements(myFixture.getLookupElementStrings()!!, "[fxFlexOrder]")
+    assertThat(myFixture.getLookupElementStrings()!!).contains("[fxFlexOrder]")
   }
 
-  fun testNoStandardJSEventsUnknownTag() {
+  @Test
+  fun testNoStandardJSEventsUnknownTag(): Unit = timeoutRunBlocking {
     myFixture.configureByFiles("flexOrder.html", "package.json")
     myFixture.completeBasic()
-    UsefulTestCase.assertDoesntContain(myFixture.getLookupElementStrings()!!, "onclick", "onkeyup")
+    assertThat(myFixture.getLookupElementStrings()!!).doesNotContain("onclick", "onkeyup")
   }
 
-  fun testVirtualInOuts() {
+  @Test
+  fun testVirtualInOuts(): Unit = timeoutRunBlocking {
     configureWithMetadataFiles("ionic")
     myFixture.configureByFiles("div.html")
     myFixture.type("ion-item ")
     myFixture.completeBasic()
-    UsefulTestCase.assertContainsElements(myFixture.getLookupElementStrings()!!, "fakeInput", "[fakeInput]", "(fakeOutput)")
+    assertThat(myFixture.getLookupElementStrings()!!).contains("fakeInput", "[fakeInput]", "(fakeOutput)")
   }
 
-  fun testTranslocoDirective() {
+  @Test
+  fun testTranslocoDirective(): Unit = timeoutRunBlocking {
     myFixture.enableInspections(Angular2TemplateInspectionsProvider())
     myFixture.copyDirectoryToProject("transloco", ".")
     myFixture.configureByFile("package.json")
@@ -291,10 +352,12 @@ class Angular2JsonModelTest : Angular2CodeInsightFixtureTestCase() {
 
   private fun testMetadataStubBuilding(metadataJson: String, psiOutput: String = metadataJson.removeSuffix(".json") + ".psi.txt") {
     val vFile = myFixture.copyFileToProject(metadataJson)
-    val file = myFixture.getPsiManager().findFile(vFile)
-    assert(file is MetadataFileImpl)
-    val result = DebugUtil.psiToString(file!!, true, false)
-    UsefulTestCase.assertSameLinesWithFile(File(testDataPath, psiOutput).toString(), result)
+    val result = runReadActionBlocking {
+      val file = myFixture.getPsiManager().findFile(vFile)
+      assert(file is MetadataFileImpl)
+      DebugUtil.psiToString(file!!, true, false)
+    }
+    PlatformTestUtil.assertSameLinesWithFile(File(getTestDataPath(), psiOutput).toString(), result)
   }
 
   private fun configureWithMetadataFiles(vararg names: String) {

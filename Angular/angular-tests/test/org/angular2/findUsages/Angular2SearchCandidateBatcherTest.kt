@@ -4,10 +4,14 @@ package org.angular2.findUsages
 import com.intellij.lang.javascript.findUsages.JSSearchCandidateBatcherTestSupport
 import com.intellij.lang.javascript.findUsages.JSSearchCandidateBatcherTestSupport.EXPERIMENTAL_CANDIDATES_BATCHING_KEY
 import com.intellij.openapi.util.registry.Registry
-import org.angular2.Angular2TestCase
+import com.intellij.testFramework.junit5.TestApplication
+import org.angular2.Angular2Fixture
 import org.angular2.Angular2TestModule
-import org.angular2.TestNoService
-import org.junit.Test
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.None
+import org.angular2.angular2Fixture
+import org.junit.jupiter.api.Test
 
 /**
  * Angular-specific coverage for [com.intellij.lang.javascript.findUsages.JSImportGraphSearchCandidateBatcher].
@@ -27,13 +31,16 @@ import org.junit.Test
  * Shares the batching assertions with the plain-TypeScript `JSSearchCandidateBatcherTest` via
  * [JSSearchCandidateBatcherTestSupport].
  */
-@TestNoService
-class Angular2SearchCandidateBatcherTest : Angular2TestCase("findUsages") {
+@TestApplication
+@TestServiceKinds(None)
+class Angular2SearchCandidateBatcherTest(serviceKind: TypeScriptServiceKind) {
+
+  private val angular: Angular2Fixture by angular2Fixture("findUsages", serviceKind)
 
   @Test
   fun testGroupsTemplateCandidatesByComponentConfig() {
-    Registry.get(EXPERIMENTAL_CANDIDATES_BATCHING_KEY).setValue(true, testRootDisposable)
-    doConfiguredTest(Angular2TestModule.ANGULAR_CORE_19_2_0, dir = true, dirName = "importGraphBatcher", configureFile = false) {
+    Registry.get(EXPERIMENTAL_CANDIDATES_BATCHING_KEY).setValue(true, angular.testRootDisposable)
+    angular.doConfiguredTest(Angular2TestModule.ANGULAR_CORE_19_2_0, dir = true, dirName = "importGraphBatcher", configureFile = false) {
       val root = tempDirFixture.findOrCreateDir(".")
 
       // Whether the moduleA/moduleC bucket and the separate moduleB/moduleD batches arrive as one combined pull

@@ -1,22 +1,26 @@
 package org.angular2.codeInsight.navigation
 
-import org.angular2.Angular2TestCase
+import com.intellij.testFramework.junit5.TestApplication
+import org.angular2.Angular2Fixture
 import org.angular2.Angular2TestModule
-import org.angular2.TestTsGoProxy
-import org.angular2.TestTsKotlin
-import org.angular2.TestTsKotlinLs
-import org.angular2.TestTsNode
-import org.junit.Test
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.TsGoProxy
+import org.angular2.TypeScriptServiceKind.TsKotlin
+import org.angular2.TypeScriptServiceKind.TsKotlinLs
+import org.angular2.TypeScriptServiceKind.TsNode
+import org.angular2.angular2Fixture
+import org.junit.jupiter.api.Test
 
-@TestTsNode
-@TestTsGoProxy
-@TestTsKotlin
-@TestTsKotlinLs
-class Angular2JumpToSourceTest : Angular2TestCase("navigation/jumpToSource/") {
+@TestApplication
+@TestServiceKinds(TsNode, TsKotlin, TsKotlinLs, TsGoProxy)
+class Angular2JumpToSourceTest(serviceKind: TypeScriptServiceKind) {
+
+  private val angular: Angular2Fixture by angular2Fixture("navigation/jumpToSource/", serviceKind)
 
   @Test
   fun testDirectiveInput() =
-    doJumpToSourceTest(
+    angular.doJumpToSourceTest(
       "<caret>test = input<string>(\"\")",
       Angular2TestModule.ANGULAR_CORE_20_1_4,
       expectedFileName = "app.component.ts",
@@ -26,7 +30,7 @@ class Angular2JumpToSourceTest : Angular2TestCase("navigation/jumpToSource/") {
 
   @Test
   fun testElementSelector() =
-    doJumpToSourceTest(
+    angular.doJumpToSourceTest(
       "selector: '<caret>app-root'",
       Angular2TestModule.ANGULAR_CORE_20_1_4,
       expectedFileName = "app.component.ts",
@@ -36,7 +40,7 @@ class Angular2JumpToSourceTest : Angular2TestCase("navigation/jumpToSource/") {
 
   @Test
   fun testJsReference() =
-    doJumpToSourceTest(
+    angular.doJumpToSourceTest(
       "<caret>test = input<string>(\"\")",
       Angular2TestModule.ANGULAR_CORE_20_1_4,
       expectedFileName = "app.component.ts",

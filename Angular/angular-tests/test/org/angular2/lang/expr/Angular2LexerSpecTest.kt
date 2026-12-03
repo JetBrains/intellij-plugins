@@ -4,18 +4,21 @@ package org.angular2.lang.expr
 import com.intellij.lang.javascript.JSTokenTypes
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.psi.tree.IElementType
+import com.intellij.testFramework.junit5.TestApplication
 import com.mscharhag.oleaster.matcher.Matchers
-import com.mscharhag.oleaster.runner.OleasterRunner
-import com.mscharhag.oleaster.runner.StaticRunnerSupport.describe
-import com.mscharhag.oleaster.runner.StaticRunnerSupport.it
+import org.angular2.lang.describe
 import org.angular2.lang.expr.lexer.Angular2Lexer
 import org.angular2.lang.expr.lexer.Angular2TokenTypes
 import org.angular2.lang.html.Angular2TemplateSyntax
-import org.junit.runner.RunWith
+import org.angular2.lang.it
+import org.angular2.lang.oleasterTests
+import org.junit.jupiter.api.DynamicNode
+import org.junit.jupiter.api.TestFactory
 
-@RunWith(OleasterRunner::class)
+@TestApplication
 class Angular2LexerSpecTest {
-  init {
+  @TestFactory
+  fun specs(): List<DynamicNode> = oleasterTests {
     describe("lexer") {
       describe("token") {
         it("should tokenize a simple identifier") {

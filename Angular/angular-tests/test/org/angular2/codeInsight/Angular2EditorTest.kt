@@ -4,24 +4,28 @@ package org.angular2.codeInsight
 import com.intellij.polySymbols.testFramework.moveToOffsetBySignature
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture
 import com.intellij.testFramework.fixtures.CodeInsightTestUtil
+import com.intellij.testFramework.junit5.TestApplication
+import org.angular2.Angular2Fixture
 import org.angular2.Angular2TemplateInspectionsProvider
-import org.angular2.Angular2TestCase
 import org.angular2.Angular2TestModule
-import org.angular2.TestNoService
-import org.angular2.TestTsGoProxy
-import org.angular2.TestTsKotlin
-import org.angular2.TestTsKotlinLs
-import org.junit.Test
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.None
+import org.angular2.TypeScriptServiceKind.TsGoProxy
+import org.angular2.TypeScriptServiceKind.TsKotlin
+import org.angular2.TypeScriptServiceKind.TsKotlinLs
+import org.angular2.angular2Fixture
+import org.junit.jupiter.api.Test
 
-@TestNoService
-@TestTsGoProxy
-@TestTsKotlin
-@TestTsKotlinLs
-class Angular2EditorTest : Angular2TestCase("editor") {
+@TestApplication
+@TestServiceKinds(None, TsKotlin, TsKotlinLs, TsGoProxy)
+class Angular2EditorTest(serviceKind: TypeScriptServiceKind) {
+
+  private val angular: Angular2Fixture by angular2Fixture("editor", serviceKind)
 
   @Test
   fun testBlockTyping() =
-    doConfiguredTest(Angular2TestModule.ANGULAR_CORE_17_3_0,
+    angular.doConfiguredTest(Angular2TestModule.ANGULAR_CORE_17_3_0,
                      fileContents = "<div></div><!--within tag-->\n <!--space-->\ntext", extension = "html", checkResult = true) {
       moveToOffsetBySignature("<div><caret></div>")
       type("@if (")
@@ -35,20 +39,20 @@ class Angular2EditorTest : Angular2TestCase("editor") {
 
   @Test
   fun testBlockFolding() {
-    doFoldingTest(Angular2TestModule.ANGULAR_CORE_17_3_0,
+    angular.doFoldingTest(Angular2TestModule.ANGULAR_CORE_17_3_0,
                   extension = "html")
   }
 
   @Test
   fun testClosingBraceWithInterpolation() =
-    doConfiguredTest(Angular2TestModule.ANGULAR_CORE_17_3_0,
+    angular.doConfiguredTest(Angular2TestModule.ANGULAR_CORE_17_3_0,
                      fileContents = "@if (foo) { {{foo}} } @else { <caret>", extension = "html", checkResult = true) {
       type("}")
     }
 
   @Test
   fun testDeletingParenInParams() =
-    doConfiguredTest(Angular2TestModule.ANGULAR_CORE_17_3_0,
+    angular.doConfiguredTest(Angular2TestModule.ANGULAR_CORE_17_3_0,
                      fileContents = "@if (((<caret>))) { }", extension = "html", checkResult = true) {
       type("\b\b\b")
     }
@@ -67,30 +71,30 @@ class Angular2EditorTest : Angular2TestCase("editor") {
 
   @Test
   fun testTopLevelBlockEmmetExpansion() =
-    doEditorTypingTest(checkResult = true, extension = "html") {
+    angular.doEditorTypingTest(checkResult = true, extension = "html") {
       type("\t")
     }
 
   @Test
   fun testIncompleteStringInInterpolation() =
-    doConfiguredTest(Angular2TestModule.ANGULAR_CORE_17_3_0,
+    angular.doConfiguredTest(Angular2TestModule.ANGULAR_CORE_17_3_0,
                      fileContents = "<main>{{ <caret> }}</main>", extension = "html", checkResult = true) {
       type("'sdf'")
     }
 
   @Test
   fun testInlineTemplateHighlightingOnType() =
-    doEditorTypingTest(Angular2TestModule.ANGULAR_CORE_17_3_0, Angular2TestModule.ANGULAR_COMMON_17_3_0, checkResult = false) {
-      myFixture.enableInspections(Angular2TemplateInspectionsProvider())
+    angular.doEditorTypingTest(Angular2TestModule.ANGULAR_CORE_17_3_0, Angular2TestModule.ANGULAR_COMMON_17_3_0, checkResult = false) {
+      angular.fixture.enableInspections(Angular2TemplateInspectionsProvider())
 
-      checkHighlighting(getGoldFileName(null, "1.ts"))
+      checkHighlighting(angular.getGoldFileName(null, "1.ts"))
       moveToOffsetBySignature("| pe<caret>rcent")
 
       repeat(5) {
         type("a")
-        checkHighlighting(getGoldFileName(null, "2.ts"))
+        checkHighlighting(angular.getGoldFileName(null, "2.ts"))
         type("\b")
-        checkHighlighting(getGoldFileName(null, "1.ts"))
+        checkHighlighting(angular.getGoldFileName(null, "1.ts"))
       }
     }
 
@@ -287,14 +291,14 @@ class Angular2EditorTest : Angular2TestCase("editor") {
     extension: String = "html",
     action: CodeInsightTestFixture.() -> Unit,
   ) =
-    doConfiguredTest(Angular2TestModule.ANGULAR_CORE_22_0_8, fileContents = before, extension = extension) {
+    angular.doConfiguredTest(Angular2TestModule.ANGULAR_CORE_22_0_8, fileContents = before, extension = extension) {
       action()
       checkResult(after)
     }
 
   private fun doWordSelectionTest() =
-    doConfiguredTest(Angular2TestModule.ANGULAR_CORE_17_3_0, configureFile = false) {
-      CodeInsightTestUtil.doWordSelectionTestOnDirectory(myFixture, getTestName(true), "html")
+    angular.doConfiguredTest(Angular2TestModule.ANGULAR_CORE_17_3_0, configureFile = false) {
+      CodeInsightTestUtil.doWordSelectionTestOnDirectory(angular.fixture, angular.getTestName(true), "html")
     }
 
 }

@@ -4,23 +4,27 @@ import com.google.gson.GsonBuilder
 import com.intellij.javascript.testFramework.web.WebFrameworkTestModule
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.polySymbols.testFramework.checkTextByFile
-import org.angular2.Angular2TestCase
+import com.intellij.testFramework.junit5.TestApplication
+import org.angular2.Angular2Fixture
 import org.angular2.Angular2TestModule
 import org.angular2.Angular2TestModule.ANGULAR_CORE_20_1_4
 import org.angular2.Angular2TsConfigFile
-import org.angular2.TestTsGoProxy
-import org.angular2.TestTsKotlin
-import org.angular2.TestTsKotlinLs
-import org.angular2.TestTsNode
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.TsGoProxy
+import org.angular2.TypeScriptServiceKind.TsKotlin
+import org.angular2.TypeScriptServiceKind.TsKotlinLs
+import org.angular2.TypeScriptServiceKind.TsNode
+import org.angular2.angular2Fixture
 import org.angular2.lang.expr.service.tcb.Angular2TemplateTranspiler.SourceMappingFlag
 import org.angular2.lang.expr.service.tcb.Angular2TranspiledDirectiveFileBuilder
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
-@TestTsNode
-@TestTsGoProxy
-@TestTsKotlin
-@TestTsKotlinLs
-class Angular2TemplateTranspilerTest : Angular2TestCase("templateTranspiler") {
+@TestApplication
+@TestServiceKinds(TsNode, TsKotlin, TsKotlinLs, TsGoProxy)
+class Angular2TemplateTranspilerTest(serviceKind: TypeScriptServiceKind) {
+
+  private val angular: Angular2Fixture by angular2Fixture("templateTranspiler", serviceKind)
 
   @Test
   fun testBasic() = checkTranspilation(
@@ -300,12 +304,12 @@ class Angular2TemplateTranspilerTest : Angular2TestCase("templateTranspiler") {
   private fun checkTranspilation(
     vararg modules: WebFrameworkTestModule,
     dir: Boolean = false,
-    configureFileName: String = "$testName.ts",
+    configureFileName: String = "${angular.testName}.ts",
   ) {
-    doConfiguredTest(*modules, dir = dir, configureFileName = configureFileName, configurators = listOf(
+    angular.doConfiguredTest(*modules, dir = dir, configureFileName = configureFileName, configurators = listOf(
       Angular2TsConfigFile(strictTemplates = true)
     )) {
-      val componentFile = myFixture.file
+      val componentFile = file
       val transpiledFile = Angular2TranspiledDirectiveFileBuilder.getTranspiledDirectiveFile(componentFile)
                            ?: throw IllegalStateException("Cannot build transpiled file")
 
@@ -317,7 +321,7 @@ class Angular2TemplateTranspilerTest : Angular2TestCase("templateTranspiler") {
 
       checkTextByFile(
         transpiledFile.generatedCode.substring(prefixLength),
-        if (dir) "${testName}/tcb._ts" else "$testName.tcb._ts"
+        if (dir) "${angular.testName}/tcb._ts" else "${angular.testName}.tcb._ts"
       )
 
       val mappingsJson =
@@ -367,7 +371,7 @@ class Angular2TemplateTranspilerTest : Angular2TestCase("templateTranspiler") {
         })
       checkTextByFile(
         mappingsJson,
-        if (dir) "${testName}/mappings.json" else "$testName.mappings.json"
+        if (dir) "${angular.testName}/mappings.json" else "${angular.testName}.mappings.json"
       )
     }
   }

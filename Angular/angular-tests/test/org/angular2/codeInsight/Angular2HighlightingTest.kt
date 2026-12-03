@@ -8,13 +8,14 @@ import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.impl.LoadTextUtil
 import com.intellij.openapi.util.io.FileUtil
+import com.intellij.polySymbols.testFramework.HybridFixtureContext
 import com.intellij.polySymbols.testFramework.PolySymbolsTestConfigurator
 import com.intellij.testFramework.ExpectedHighlightingData
 import com.intellij.testFramework.fixtures.impl.CodeInsightTestFixtureImpl
-import junit.framework.TestCase
+import com.intellij.testFramework.junit5.TestApplication
 import org.angular2.Angular2ContentRoot
+import org.angular2.Angular2Fixture
 import org.angular2.Angular2TemplateInspectionsProvider
-import org.angular2.Angular2TestCase
 import org.angular2.Angular2TestModule
 import org.angular2.Angular2TestModule.ANGULAR_CDK_14_2_0
 import org.angular2.Angular2TestModule.ANGULAR_CDK_17_1_0_RC_0
@@ -55,24 +56,27 @@ import org.angular2.Angular2TsConfigFile
 import org.angular2.Angular2TsExpectedConfigFiles
 import org.angular2.SkipTsKotlin5Ls
 import org.angular2.SkipTsKotlinLs
-import org.angular2.TestTsGoProxy
-import org.angular2.TestTsKotlin
-import org.angular2.TestTsKotlin5
-import org.angular2.TestTsKotlin5Ls
-import org.angular2.TestTsKotlinLs
-import org.angular2.TestTsNode
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.TsGoProxy
+import org.angular2.TypeScriptServiceKind.TsKotlin
+import org.angular2.TypeScriptServiceKind.TsKotlin5
+import org.angular2.TypeScriptServiceKind.TsKotlin5Ls
+import org.angular2.TypeScriptServiceKind.TsKotlinLs
+import org.angular2.TypeScriptServiceKind.TsNode
+import org.angular2.angular2Fixture
 import org.angular2.codeInsight.inspections.Angular2ExpressionTypesInspectionTest
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.io.File
 import java.io.IOException
 
-@TestTsNode
-@TestTsGoProxy
-@TestTsKotlin
-@TestTsKotlinLs
-@TestTsKotlin5Ls
-@TestTsKotlin5
-class Angular2HighlightingTest : Angular2TestCase("highlighting") {
+@TestApplication
+@TestServiceKinds(TsNode, TsKotlin, TsKotlinLs, TsKotlin5, TsKotlin5Ls, TsGoProxy)
+class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
+
+  private val angular: Angular2Fixture by angular2Fixture(serviceKind) { Angular2HighlightingFixture(it, serviceKind) }
 
   @Test
   fun testSvgTags() = checkHighlighting(ANGULAR_COMMON_16_2_8, extension = "ts")
@@ -236,9 +240,9 @@ class Angular2HighlightingTest : Angular2TestCase("highlighting") {
   //                                                 configureFileName = "colors.html", checkSymbolNames = true)
 
   // TODO WEB-67260 - fix issues with RainbowColors
-  fun _testRainbowColorsHtml() = doConfiguredTest(ANGULAR_CORE_16_2_8, ANGULAR_COMMON_16_2_8, ANGULAR_FORMS_16_2_8, dir = true,
+  fun _testRainbowColorsHtml() = angular.doConfiguredTest(ANGULAR_CORE_16_2_8, ANGULAR_COMMON_16_2_8, ANGULAR_FORMS_16_2_8, dir = true,
                                                   configureFile = false) {
-    myFixture.testRainbow("colors.html", FileUtil.loadFile(File("$testDataPath/$testName/colors.html")), true, true)
+    testRainbow("colors.html", FileUtil.loadFile(File("${angular.testDataPath}/${angular.testName}/colors.html")), true, true)
   }
 
   @Test
@@ -417,13 +421,13 @@ class Angular2HighlightingTest : Angular2TestCase("highlighting") {
 
   @Test
   fun testCrLfComponentFile() =
-    doConfiguredTest(ANGULAR_CORE_17_3_0, ANGULAR_COMMON_17_3_0, extension = "ts", configurators = listOf(Angular2TsConfigFile())) {
+    angular.doConfiguredTest(ANGULAR_CORE_17_3_0, ANGULAR_COMMON_17_3_0, extension = "ts", configurators = listOf(Angular2TsConfigFile())) {
       checkHighlightingWithCrLfEnsured()
     }
 
   @Test
   fun testCrLfComponentFileDirectives() =
-    doConfiguredTest(ANGULAR_CORE_19_2_0, extension = "ts", configurators = listOf(Angular2TsConfigFile())) {
+    angular.doConfiguredTest(ANGULAR_CORE_19_2_0, extension = "ts", configurators = listOf(Angular2TsConfigFile())) {
       checkHighlightingWithCrLfEnsured()
     }
 
@@ -779,14 +783,14 @@ class Angular2HighlightingTest : Angular2TestCase("highlighting") {
                       configureFileName = "projects/test1/src/app/app.html",
                       configurators = listOf(Angular2ContentRoot("projects/test1")))
 
-  override fun setUp() {
-    super.setUp()
-    myFixture.enableInspections(Angular2TemplateInspectionsProvider())
+  @BeforeEach
+  fun setUp() {
+    angular.fixture.enableInspections(Angular2TemplateInspectionsProvider())
   }
 
   private fun checkAssetsHighlighting(
     vararg modules: Angular2TestModule,
-    dirName: String = defaultDirName,
+    dirName: String = angular.defaultDirName,
     configureFileName: String,
   ) = checkHighlighting(
     *modules,
@@ -799,11 +803,11 @@ class Angular2HighlightingTest : Angular2TestCase("highlighting") {
   private fun checkHighlighting(
     vararg modules: Angular2TestModule,
     dir: Boolean = false,
-    dirName: String = defaultDirName,
+    dirName: String = angular.defaultDirName,
     checkInjections: Boolean = false,
     strictTemplates: Boolean = false,
     extension: String = "html",
-    configureFileName: String = getDefaultConfigureFileName(extension),
+    configureFileName: String = angular.getDefaultConfigureFileName(extension),
     checkSymbolNames: Boolean = false,
     checkInformation: Boolean = checkSymbolNames,
     checkWarnings: Boolean = true,
@@ -811,7 +815,7 @@ class Angular2HighlightingTest : Angular2TestCase("highlighting") {
     configurators: List<PolySymbolsTestConfigurator> = listOf(Angular2TsConfigFile(strictTemplates = strictTemplates)),
     inspections: Collection<Class<out LocalInspectionTool>> = emptyList(),
   ) {
-    doHighlightingTest(
+    angular.doHighlightingTest(
       *modules,
       dir = dir,
       dirName = dirName,
@@ -827,6 +831,35 @@ class Angular2HighlightingTest : Angular2TestCase("highlighting") {
     )
   }
 
+  private fun checkHighlightingWithCrLfEnsured() {
+    val virtualFile = angular.fixture.file.virtualFile
+    val data = ExpectedHighlightingData(angular.fixture.getEditor().getDocument(), true, true, false, true)
+    data.init()
+    WriteCommandAction.writeCommandAction(angular.project).withName("Change line separators").run<RuntimeException> {
+      try {
+        FileDocumentManager.getInstance().saveAllDocuments()
+        LoadTextUtil.changeLineSeparators(angular.project, virtualFile, "\r\n", virtualFile)
+        FileDocumentManager.getInstance().reloadFromDisk(angular.fixture.editor.document)
+      }
+      catch (e: IOException) {
+        throw RuntimeException(e)
+      }
+    }
+    assertEquals("\r\n", FileDocumentManager.getInstance().getLineSeparator(virtualFile, angular.project))
+    (angular.fixture as CodeInsightTestFixtureImpl).collectAndCheckHighlighting(data)
+    assertEquals("\r\n", FileDocumentManager.getInstance().getLineSeparator(virtualFile, angular.project))
+  }
+
+}
+
+/**
+ * Adds [TS_LIB] and a default `@angular/core` module to the modules of each configured test.
+ */
+private class Angular2HighlightingFixture(
+  context: HybridFixtureContext,
+  serviceKind: TypeScriptServiceKind,
+) : Angular2Fixture(context, "highlighting", serviceKind) {
+
   override fun adjustModules(modules: Array<out WebFrameworkTestModule>): Array<out WebFrameworkTestModule> {
     val result = mutableSetOf(*modules)
 
@@ -840,24 +873,4 @@ class Angular2HighlightingTest : Angular2TestCase("highlighting") {
 
     return result.toTypedArray()
   }
-
-  private fun checkHighlightingWithCrLfEnsured() {
-    val virtualFile = myFixture.file.virtualFile
-    val data = ExpectedHighlightingData(myFixture.getEditor().getDocument(), true, true, false, true)
-    data.init()
-    WriteCommandAction.writeCommandAction(project).withName("Change line separators").run<RuntimeException> {
-      try {
-        FileDocumentManager.getInstance().saveAllDocuments()
-        LoadTextUtil.changeLineSeparators(project, virtualFile, "\r\n", virtualFile)
-        FileDocumentManager.getInstance().reloadFromDisk(myFixture.editor.document)
-      }
-      catch (e: IOException) {
-        throw RuntimeException(e)
-      }
-    }
-    TestCase.assertEquals("\r\n", FileDocumentManager.getInstance().getLineSeparator(virtualFile, project))
-    (myFixture as CodeInsightTestFixtureImpl).collectAndCheckHighlighting(data)
-    TestCase.assertEquals("\r\n", FileDocumentManager.getInstance().getLineSeparator(virtualFile, project))
-  }
-
 }

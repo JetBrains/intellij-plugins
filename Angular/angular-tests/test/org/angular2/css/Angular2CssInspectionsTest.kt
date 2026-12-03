@@ -2,40 +2,65 @@
 package org.angular2.css
 
 import com.intellij.codeInspection.InspectionProfileEntry
+import com.intellij.openapi.application.EDT
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.codeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.codeInsightProjectFixture
 import com.intellij.psi.css.inspections.CssUnknownPropertyInspection
 import com.intellij.psi.css.inspections.CssUnusedSymbolInspection
 import com.intellij.psi.css.inspections.invalid.CssUnknownTargetInspection
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.testFramework.PlatformTestUtil
+import com.intellij.testFramework.common.timeoutRunBlocking
+import com.intellij.testFramework.junit5.TestApplication
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.angular2.Angular2TestUtil
 import org.jetbrains.plugins.scss.inspections.SassScssUnresolvedMixinInspection
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInfo
 
-class Angular2CssInspectionsTest : BasePlatformTestCase() {
-  override fun getTestDataPath(): String {
+@TestApplication
+class Angular2CssInspectionsTest {
+  private val projectFixture = codeInsightProjectFixture()
+  private val myFixture by codeInsightFixture(projectFixture)
+  private lateinit var testMethodName: String
+
+  @BeforeEach
+  fun setUp(testInfo: TestInfo) {
+    testMethodName = testInfo.testMethod.get().name
+    myFixture.testDataPath = getTestDataPath()
+  }
+
+  private fun getTestDataPath(): String {
     return Angular2TestUtil.getBaseTestDataPath() + "css/inspections"
   }
 
-  fun testLocalStylesheet() {
+  @Test
+  fun testLocalStylesheet(): Unit = timeoutRunBlocking {
     doTest(CssUnusedSymbolInspection()) {
       myFixture.configureByFiles("local-stylesheet.ts", "package.json")
       myFixture.checkHighlighting()
     }
   }
 
-  fun testLocalStylesheetExtUsage() {
+  @Test
+  fun testLocalStylesheetExtUsage(): Unit = timeoutRunBlocking {
     doTest(CssUnusedSymbolInspection()) {
       myFixture.configureByFiles("local-stylesheet-ext.ts", "local-stylesheet-ext.html", "local-stylesheet-ext.css", "package.json")
       myFixture.checkHighlighting()
     }
   }
 
-  fun testUnknownProperty() {
+  @Test
+  fun testUnknownProperty(): Unit = timeoutRunBlocking {
     doTest(CssUnknownPropertyInspection()) {
       myFixture.configureByFiles("unknownCssProperty.html", "package.json")
       myFixture.checkHighlighting()
     }
   }
 
-  fun testPreprocessorIncludePaths() {
+  @Test
+  fun testPreprocessorIncludePaths(): Unit = timeoutRunBlocking {
     doTest(CssUnknownTargetInspection()) {
       myFixture.addFileToProject(".angular-cli.json",
                                  """
@@ -55,7 +80,8 @@ class Angular2CssInspectionsTest : BasePlatformTestCase() {
     }
   }
 
-  fun testRelativeToAngularCliFolder() {
+  @Test
+  fun testRelativeToAngularCliFolder(): Unit = timeoutRunBlocking {
     doTest(CssUnknownTargetInspection()) {
       myFixture.addFileToProject("package.json", "")
       myFixture.addFileToProject(".angular-cli.json", "{\"projects\": {\"foo\": { \"root\": \"foo\"}}}\n")
@@ -69,12 +95,13 @@ class Angular2CssInspectionsTest : BasePlatformTestCase() {
         @import '<error>_inFooBar.scss</error>';
         
         """.trimIndent())
-      myFixture.openFileInEditor(file.getVirtualFile())
+      withContext(Dispatchers.EDT) { myFixture.openFileInEditor(file.getVirtualFile()) }
       myFixture.checkHighlighting()
     }
   }
 
-  fun testBaseURLPriority() {
+  @Test
+  fun testBaseURLPriority(): Unit = timeoutRunBlocking {
     doTest(CssUnknownTargetInspection()) {
       myFixture.addFileToProject("package.json", "")
       myFixture.addFileToProject("tsconfig.json", "{\"compilerOptions\": {\"baseUrl\": \"./\"}}")
@@ -98,12 +125,13 @@ class Angular2CssInspectionsTest : BasePlatformTestCase() {
         @import '<error>inFooFooBar</error>';
         
         """.trimIndent())
-      myFixture.openFileInEditor(file.getVirtualFile())
+      withContext(Dispatchers.EDT) { myFixture.openFileInEditor(file.getVirtualFile()) }
       myFixture.checkHighlighting()
     }
   }
 
-  fun testIncludedPathsRelativeToCliFolder() {
+  @Test
+  fun testIncludedPathsRelativeToCliFolder(): Unit = timeoutRunBlocking {
     doTest(CssUnknownTargetInspection()) {
       myFixture.addFileToProject("package.json", "")
       myFixture.addFileToProject(".angular-cli.json",
@@ -132,12 +160,13 @@ class Angular2CssInspectionsTest : BasePlatformTestCase() {
         @import '<error>_inFooFooBar.scss</error>';
         
         """.trimIndent())
-      myFixture.openFileInEditor(file.getVirtualFile())
+      withContext(Dispatchers.EDT) { myFixture.openFileInEditor(file.getVirtualFile()) }
       myFixture.checkHighlighting()
     }
   }
 
-  fun testLegacyPreprocessorIncludePaths() {
+  @Test
+  fun testLegacyPreprocessorIncludePaths(): Unit = timeoutRunBlocking {
     doTest(CssUnknownTargetInspection()) {
       myFixture.addFileToProject(".angular-cli.json",
                                  """
@@ -164,29 +193,36 @@ class Angular2CssInspectionsTest : BasePlatformTestCase() {
     }
   }
 
-  fun testRelativePathWithAngularRoot() {
+  @Test
+  fun testRelativePathWithAngularRoot(): Unit = timeoutRunBlocking {
     myFixture.enableInspections(SassScssUnresolvedMixinInspection(), CssUnknownTargetInspection())
     //css doesn't have stubs
-    myFixture.copyDirectoryToProject(getTestName(false), "")
+    myFixture.copyDirectoryToProject(PlatformTestUtil.getTestName(testMethodName, false), "")
     myFixture.configureFromTempProjectFile("dir/usage.scss")
     myFixture.checkHighlighting()
   }
 
-  private fun doTest(inspection: InspectionProfileEntry, testRunnable: Runnable) {
+  private suspend fun doTest(inspection: InspectionProfileEntry, testRunnable: suspend () -> Unit) {
     doTest(arrayOf(inspection), testRunnable)
   }
 
-  private fun doTest(inspections: Array<InspectionProfileEntry>, testRunnable: Runnable) {
+  private suspend fun doTest(inspections: Array<InspectionProfileEntry>, testRunnable: suspend () -> Unit) {
     myFixture.enableInspections(*inspections)
+    var failure: Throwable? = null
     try {
-      testRunnable.run()
+      testRunnable()
+    }
+    catch (t: Throwable) {
+      failure = t
+      throw t
     }
     finally {
       try {
         myFixture.disableInspections(*inspections)
       }
       catch (e: Exception) {
-        addSuppressedException(e)
+        // UsefulTestCase.addSuppressedException failed the test after the test body.
+        failure?.addSuppressed(e) ?: throw e
       }
     }
   }

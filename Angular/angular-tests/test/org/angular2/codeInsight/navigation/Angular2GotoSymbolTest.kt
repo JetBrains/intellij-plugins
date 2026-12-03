@@ -6,40 +6,44 @@ import com.intellij.javascript.testFramework.web.WebFrameworkTestModule
 import com.intellij.navigation.NavigationItem
 import com.intellij.polySymbols.testFramework.checkListByFile
 import com.intellij.testFramework.TestIndexingModeSupporter.IndexingMode
-import org.angular2.Angular2TestCase
-import org.angular2.TestNoService
-import org.angular2.TestTsGoProxy
-import org.angular2.TestTsKotlin
-import org.angular2.TestTsKotlinLs
-import org.junit.Test
-import org.junit.runners.Parameterized
+import com.intellij.testFramework.junit5.TestApplication
+import org.angular2.Angular2Fixture
+import org.angular2.TypeScriptServiceKind
+import org.angular2.angular2Fixture
+import org.angular2.selectedServiceKinds
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedClass
+import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.MethodSource
 
-@TestNoService
-@TestTsGoProxy
-@TestTsKotlin
-@TestTsKotlinLs
-class Angular2GotoSymbolTest : Angular2TestCase("navigation/symbol/") {
+@TestApplication
+@ParameterizedClass(name = "ServiceKind={0}, IndexingMode={1}")
+@MethodSource("data")
+class Angular2GotoSymbolTest(
+  serviceKind: TypeScriptServiceKind,
+  private val indexingMode: IndexingMode,
+) {
 
   companion object {
-    @com.intellij.testFramework.Parameterized.Parameters(name = "ServiceKind={0}, IndexingMode={1}")
     @JvmStatic
-    fun data(clazz: Class<*>): Collection<Any> =
-      Angular2TestCase.data(clazz).flatMap { serviceParams ->
+    fun data(): List<Arguments> =
+      selectedServiceKinds(listOf(TypeScriptServiceKind.None, TypeScriptServiceKind.TsKotlin, TypeScriptServiceKind.TsKotlinLs,
+                                  TypeScriptServiceKind.TsGoProxy)).flatMap { serviceKind ->
         listOf(IndexingMode.SMART, IndexingMode.DUMB_FULL_INDEX).map { indexingMode ->
-          arrayOf((serviceParams as Array<*>)[0], indexingMode)
+          Arguments.of(serviceKind, indexingMode)
         }
       }
   }
 
-  @JvmField
-  @Parameterized.Parameter(1)
-  var indexingMode: IndexingMode = IndexingMode.SMART
+  private val angular: Angular2Fixture by angular2Fixture("navigation/symbol/", serviceKind)
 
   private fun checkGotoSymbol(name: String, vararg modules: WebFrameworkTestModule, detailed: Boolean = true) {
-    doConfiguredTest(*modules) {
-      indexingMode.setUpTest(myFixture.project, myFixture.testRootDisposable)
-      val model = GotoSymbolModel2(getProject(), testRootDisposable)
-      assertContainsElements(listOf(*model.getNames(false)), name)
+    angular.doConfiguredTest(*modules) {
+      indexingMode.setUpTest(project, testRootDisposable)
+      val model = GotoSymbolModel2(project, testRootDisposable)
+      assertThat(model.getNames(false)).contains(name)
       val actual = LinkedHashSet<String>()
       for (o in model.getElementsByName(name, false, "")) {
         if (o is NavigationItem) {
@@ -49,7 +53,7 @@ class Angular2GotoSymbolTest : Angular2TestCase("navigation/symbol/") {
                      if (detailed) " - $o" else "")
         }
       }
-      checkListByFile(actual.toList(), "${testName}.goto-list.txt", false)
+      checkListByFile(actual.toList(), "${angular.testName}.goto-list.txt", false)
     }
   }
 

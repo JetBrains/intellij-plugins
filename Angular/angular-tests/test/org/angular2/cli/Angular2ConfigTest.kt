@@ -6,55 +6,64 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
 import com.intellij.openapi.application.ReadAction
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
-import junit.framework.TestCase
+import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.openapi.application.readAction
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.codeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.codeInsightProjectFixture
+import com.intellij.testFramework.common.timeoutRunBlocking
+import com.intellij.testFramework.junit5.TestApplication
 import one.util.streamex.StreamEx
 import org.angular2.Angular2TestUtil
 import org.angular2.cli.config.AngularConfig
 import org.angular2.cli.config.AngularConfigProvider.Companion.findAngularConfig
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.junit.runners.Parameterized
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedClass
+import org.junit.jupiter.params.provider.MethodSource
 import java.io.File
 import java.io.InputStreamReader
 import java.nio.charset.StandardCharsets
 
-@RunWith(com.intellij.testFramework.Parameterized::class)
-class Angular2ConfigTest : BasePlatformTestCase() {
-  @Parameterized.Parameter
-  @JvmField
-  var myDirName: String? = null
+@TestApplication
+@ParameterizedClass(name = "{0}")
+@MethodSource("testNames")
+class Angular2ConfigTest(private val myDirName: String) {
+  private val projectFixture = codeInsightProjectFixture()
+  private val myFixture by codeInsightFixture(projectFixture)
 
-  override fun getTestDataPath(): String {
-    return Angular2TestUtil.getBaseTestDataPath() + "cli/config"
+  @BeforeEach
+  fun setUp() {
+    myFixture.testDataPath = Angular2TestUtil.getBaseTestDataPath() + "cli/config"
   }
 
   @Test
-  fun testParsing() {
-    val vFile = myFixture.copyDirectoryToProject(myDirName!!, "./")
-    val config = ReadAction.compute<AngularConfig?, RuntimeException> { findAngularConfig(project, vFile) }!!
-    myFixture.configureByText("out.txt", config.toString() + "\n")
+  fun testParsing(): Unit = timeoutRunBlocking {
+    val vFile = myFixture.copyDirectoryToProject(myDirName, "./")
+    val config = ReadAction.compute<AngularConfig?, RuntimeException> { findAngularConfig(myFixture.project, vFile) }!!
+    myFixture.configureByText("out.txt", lightPaths(config.toString(), vFile) + "\n")
     myFixture.checkResultByFile(myDirName + "/" + config.file.getName() + ".parsed",
                                 true)
   }
 
   @Test
-  @Throws(Exception::class)
-  fun testTsLintConfigSelection() {
-    val rootDir = myFixture.copyDirectoryToProject(myDirName!!, "./")
-    val config = ReadAction.compute<AngularConfig, RuntimeException> { findAngularConfig(project, rootDir) }
-    TestCase.assertNotNull(config)
+  fun testTsLintConfigSelection(): Unit = timeoutRunBlocking {
+    val rootDir = myFixture.copyDirectoryToProject(myDirName, "./")
+    val config = ReadAction.compute<AngularConfig, RuntimeException> { findAngularConfig(myFixture.project, rootDir) }
+    assertNotNull(config)
     val tslintTest = rootDir.findFileByRelativePath("tslint-test.json") ?: error("no tslint-test.json")
     var tests: JsonObject
     tslintTest.getInputStream().use { `in` -> tests = JsonParser().parse(InputStreamReader(`in`, StandardCharsets.UTF_8)) as JsonObject }
     for (entry in tests.entrySet()) {
       val file = myFixture.findFileInTempDir(entry.key!!) ?: error(entry.key!!)
-      val value = config.getProject(file)
-        ?.getTsLintConfigurations(project)
-        ?.firstNotNullOfOrNull { it.getTsLintConfig(file) }
-        ?.path
+      val value = readAction {
+        config.getProject(file)
+          ?.getTsLintConfigurations(myFixture.project)
+          ?.firstNotNullOfOrNull { it.getTsLintConfig(file) }
+          ?.path
+      }
       if (value != null) {
-        entry.setValue(JsonPrimitive(value))
+        entry.setValue(JsonPrimitive(lightPaths(value, rootDir)))
       }
       else {
         entry.setValue(null)
@@ -69,22 +78,20 @@ class Angular2ConfigTest : BasePlatformTestCase() {
                                 true)
   }
 
+  /**
+   * Replaces the temp directory [root] in [text] with the root of the light test file system, `temp:///src`, that the test data holds.
+   */
+  private fun lightPaths(text: String, root: VirtualFile): String =
+    text.replace(root.url, "temp:///src").replace(root.path, "/src")
+
   companion object {
-    @com.intellij.testFramework.Parameterized.Parameters(name = "{0}")
-    @Suppress("unused")
     @JvmStatic
-    fun testNames(klass: Class<*>): List<String> {
+    fun testNames(): List<String> {
       val testData = File(Angular2TestUtil.getBaseTestDataPath() + "cli/config")
       return StreamEx.of(*testData.listFiles())
         .filter { file: File -> file.isDirectory() }
         .map { file: File -> file.getName() }
         .toList()
-    }
-
-    @Parameterized.Parameters
-    @JvmStatic
-    fun data(): Collection<Any> {
-      return ArrayList()
     }
   }
 }

@@ -1,103 +1,107 @@
 // Copyright 2000-2023 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.angular2.codeInsight
 
-import org.angular2.Angular2TestCase
-import org.angular2.TestNoService
-import org.angular2.TestTsGoProxy
-import org.angular2.TestTsKotlin
-import org.angular2.TestTsKotlinLs
-import org.junit.Test
+import com.intellij.testFramework.junit5.TestApplication
+import org.angular2.Angular2Fixture
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.None
+import org.angular2.TypeScriptServiceKind.TsGoProxy
+import org.angular2.TypeScriptServiceKind.TsKotlin
+import org.angular2.TypeScriptServiceKind.TsKotlinLs
+import org.angular2.angular2Fixture
+import org.junit.jupiter.api.Test
 
-@TestNoService
-@TestTsGoProxy
-@TestTsKotlin
-@TestTsKotlinLs
-class Angular2UsageHighlightingTest : Angular2TestCase("usageHighlighting") {
+@TestApplication
+@TestServiceKinds(None, TsKotlin, TsKotlinLs, TsGoProxy)
+class Angular2UsageHighlightingTest(serviceKind: TypeScriptServiceKind) {
 
-  @Test
-  fun testPrivateComponentField() = doUsageHighlightingTest()
-
-  @Test
-  fun testPublicComponentField() = doUsageHighlightingTest()
+  private val angular: Angular2Fixture by angular2Fixture("usageHighlighting", serviceKind)
 
   @Test
-  fun testDirectiveInputFromField() = doUsageHighlightingTest()
+  fun testPrivateComponentField() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testDirectiveInputFromMapping() = doUsageHighlightingTest()
+  fun testPublicComponentField() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testDirectiveInputFromTemplate() = doUsageHighlightingTest()
+  fun testDirectiveInputFromField() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testDirectiveSelectorFromDefinition() = doUsageHighlightingTest()
+  fun testDirectiveInputFromMapping() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testDirectiveSelectorFromUsage() = doUsageHighlightingTest()
+  fun testDirectiveInputFromTemplate() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testDirectiveExportAsFromDefinition() = doUsageHighlightingTest()
+  fun testDirectiveSelectorFromDefinition() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testDirectiveExportAsFromUsage() = doUsageHighlightingTest()
+  fun testDirectiveSelectorFromUsage() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testStructuralDirectiveWithNgTemplateSelectorFromBinding() = doUsageHighlightingTest()
+  fun testDirectiveExportAsFromDefinition() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testStructuralDirectiveWithNgTemplateSelectorFromPlainAttr() = doUsageHighlightingTest()
+  fun testDirectiveExportAsFromUsage() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testStructuralDirectiveWithNgTemplateSelectorFromDefinition() = doUsageHighlightingTest()
+  fun testStructuralDirectiveWithNgTemplateSelectorFromBinding() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testModelSignalFromDeclaration() = doUsageHighlightingTest()
+  fun testStructuralDirectiveWithNgTemplateSelectorFromPlainAttr() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testModelSignalFromUsage1() = doUsageHighlightingTest()
+  fun testStructuralDirectiveWithNgTemplateSelectorFromDefinition() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testModelSignalFromUsage2() = doUsageHighlightingTest()
+  fun testModelSignalFromDeclaration() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testModelSignalFromUsage3() = doUsageHighlightingTest()
+  fun testModelSignalFromUsage1() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testModelSignalAliasedFromDeclaration() = doUsageHighlightingTest()
+  fun testModelSignalFromUsage2() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testModelSignalAliasedFromUsage1() = doUsageHighlightingTest()
+  fun testModelSignalFromUsage3() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testModelSignalAliasedFromUsage2() = doUsageHighlightingTest()
+  fun testModelSignalAliasedFromDeclaration() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testModelSignalAliasedFromUsage3() = doUsageHighlightingTest()
+  fun testModelSignalAliasedFromUsage1() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testInputAndSelectorFromSelector() = doUsageHighlightingTest()
+  fun testModelSignalAliasedFromUsage2() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testInputAndSelectorFromInput() = doUsageHighlightingTest()
+  fun testModelSignalAliasedFromUsage3() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testInputAndSelectorFromUsage() = doUsageHighlightingTest()
+  fun testInputAndSelectorFromSelector() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testInputAndSelectorSeparateDirectivesFromInputField() = doUsageHighlightingTest()
+  fun testInputAndSelectorFromInput() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testInputAndSelectorSeparateDirectivesFromInputDecorator() = doUsageHighlightingTest()
+  fun testInputAndSelectorFromUsage() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testInputAndSelectorSeparateDirectivesFromSelector1() = doUsageHighlightingTest()
+  fun testInputAndSelectorSeparateDirectivesFromInputField() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testInputAndSelectorSeparateDirectivesFromSelector2() = doUsageHighlightingTest()
+  fun testInputAndSelectorSeparateDirectivesFromInputDecorator() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testInputAndSelectorNotImportedDirective() = doUsageHighlightingTest()
+  fun testInputAndSelectorSeparateDirectivesFromSelector1() = angular.doUsageHighlightingTest()
 
   @Test
-  fun testNgClass() = doUsageHighlightingTest()
+  fun testInputAndSelectorSeparateDirectivesFromSelector2() = angular.doUsageHighlightingTest()
+
+  @Test
+  fun testInputAndSelectorNotImportedDirective() = angular.doUsageHighlightingTest()
+
+  @Test
+  fun testNgClass() = angular.doUsageHighlightingTest()
 }

@@ -3,16 +3,32 @@ package org.angular2.codeInsight.deprecated
 
 import com.intellij.codeInspection.htmlInspections.HtmlUnknownAttributeInspection
 import com.intellij.lang.javascript.inspections.UnterminatedStatementJSInspection
-import org.angular2.Angular2CodeInsightFixtureTestCase
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.codeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.codeInsightProjectFixture
+import com.intellij.testFramework.junit5.RegistryKey
+import com.intellij.testFramework.junit5.TestApplication
 import org.angular2.Angular2TestUtil
 import org.angular2.inspections.AngularUndefinedBindingInspection
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 @Deprecated("Use test appropriate for IDE feature being tested - e.g. completion/resolve/highlighting ")
-class Angular2NgMaterialTest : Angular2CodeInsightFixtureTestCase() {
-  override fun getTestDataPath(): String {
+@TestApplication
+@RegistryKey(key = "ast.loading.filter", value = "true")
+class Angular2NgMaterialTest {
+  private val projectFixture = codeInsightProjectFixture()
+  private val myFixture by codeInsightFixture(projectFixture)
+
+  @BeforeEach
+  fun setUp() {
+    myFixture.testDataPath = getTestDataPath()
+  }
+
+  private fun getTestDataPath(): String {
     return Angular2TestUtil.getBaseTestDataPath() + "deprecated/ngMaterial"
   }
 
+  @Test
   fun testTemplatesWithSuperConstructors() {
     myFixture.enableInspections(UnterminatedStatementJSInspection::class.java,
                                 HtmlUnknownAttributeInspection::class.java,

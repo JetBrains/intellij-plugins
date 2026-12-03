@@ -2,16 +2,17 @@
 package org.angular2.lang.selector
 
 import com.intellij.openapi.util.text.StringUtil
+import com.intellij.testFramework.junit5.TestApplication
 import com.mscharhag.oleaster.matcher.Matchers
-import com.mscharhag.oleaster.runner.OleasterRunner
-import com.mscharhag.oleaster.runner.StaticRunnerSupport.beforeEach
-import com.mscharhag.oleaster.runner.StaticRunnerSupport.describe
-import com.mscharhag.oleaster.runner.StaticRunnerSupport.it
-import org.angular2.lang.OleasterTestUtil.bootstrapLightPlatform
+import org.angular2.lang.beforeEach
+import org.angular2.lang.describe
+import org.angular2.lang.it
+import org.angular2.lang.oleasterTests
 import org.angular2.lang.selector.Angular2DirectiveSimpleSelector.Companion.parse
-import org.junit.runner.RunWith
+import org.junit.jupiter.api.DynamicNode
+import org.junit.jupiter.api.TestFactory
 
-@RunWith(OleasterRunner::class)
+@TestApplication
 class Angular2DirectiveSimpleSelectorSpecTest {
   private lateinit var matcher: Angular2SelectorMatcher<Int>
   private var selectableCollector: ((Angular2DirectiveSimpleSelector, Int?) -> Unit)? = null
@@ -53,9 +54,9 @@ class Angular2DirectiveSimpleSelectorSpecTest {
       StringUtil.split(classes, " "), emptyList())
   }
 
-  init {
+  @TestFactory
+  fun specs(): List<DynamicNode> = oleasterTests {
     describe("SelectorMatcher") {
-      bootstrapLightPlatform()
       beforeEach {
         reset()
         s4 = null

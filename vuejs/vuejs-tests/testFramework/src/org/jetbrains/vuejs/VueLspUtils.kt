@@ -26,7 +26,7 @@ internal object VueLspUtils {
 
   /**
    * TODO: move to common
-   * original - [org.angular2.Angular2TestCase.triggerLspServerInit]
+   * original - [org.angular2.Angular2Fixture.triggerLspServerInit]
    */
   private fun triggerLspServerInit(
     project: Project,

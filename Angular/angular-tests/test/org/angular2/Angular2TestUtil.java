@@ -8,7 +8,6 @@ import com.intellij.polySymbols.testFramework.PolySymbolsTestUtil;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
 import com.intellij.psi.util.PsiTreeUtil;
-import com.intellij.testFramework.UsefulTestCase;
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
 import com.intellij.testFramework.fixtures.IdeaTestExecutionPolicy;
 import com.intellij.util.ObjectUtils;
@@ -22,8 +21,8 @@ import java.util.List;
 import static com.intellij.lang.javascript.completion.JSLookupPriority.KEYWORDS_PRIORITY;
 import static com.intellij.lang.javascript.completion.JSLookupPriority.NON_CONTEXT_KEYWORDS_PRIORITY;
 import static com.intellij.lang.javascript.completion.JSLookupPriority.TOP_LEVEL_SYMBOLS_FROM_OTHER_FILES;
-import static com.intellij.testFramework.UsefulTestCase.assertInstanceOf;
-import static junit.framework.TestCase.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 public final class Angular2TestUtil {
 
@@ -66,13 +65,9 @@ public final class Angular2TestUtil {
                                                              final Class<T> varClass,
                                                              @NotNull CodeInsightTestFixture fixture) {
     PsiElement resolve = resolveReference(signature, fixture);
-    assertInstanceOf(resolve, varClass);
+    assertInstanceOf(varClass, resolve);
     assertEquals(varName, varClass.cast(resolve).getName());
     return (T)resolve;
-  }
-
-  public static void enableAstLoadingFilter(@NotNull UsefulTestCase testCase) {
-    PolySymbolsTestUtil.enableAstLoadingFilter(testCase);
   }
 
   public static void moveToOffsetBySignature(@NotNull String signature, @NotNull CodeInsightTestFixture fixture) {

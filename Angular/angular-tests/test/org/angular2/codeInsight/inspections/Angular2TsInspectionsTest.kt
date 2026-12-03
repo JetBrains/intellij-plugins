@@ -12,37 +12,39 @@ import com.intellij.lang.javascript.inspections.JSUnusedLocalSymbolsInspection
 import com.intellij.lang.javascript.inspections.UnterminatedStatementJSInspection
 import com.intellij.lang.typescript.inspections.TypeScriptUnresolvedReferenceInspection
 import com.intellij.polySymbols.testFramework.moveToOffsetBySignature
-import org.angular2.Angular2TestCase
+import com.intellij.testFramework.junit5.TestApplication
+import org.angular2.Angular2Fixture
 import org.angular2.Angular2TestModule
 import org.angular2.Angular2TsConfigFile
 import org.angular2.SkipTsGoProxy
 import org.angular2.SkipTsKotlin
-import org.angular2.TestNoService
-import org.angular2.TestTsGoProxy
-import org.angular2.TestTsKotlin
-import org.angular2.TestTsKotlin5
-import org.angular2.TestTsKotlin5Ls
-import org.angular2.TestTsKotlinLs
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.None
+import org.angular2.TypeScriptServiceKind.TsGoProxy
+import org.angular2.TypeScriptServiceKind.TsKotlin
+import org.angular2.TypeScriptServiceKind.TsKotlin5
+import org.angular2.TypeScriptServiceKind.TsKotlin5Ls
+import org.angular2.TypeScriptServiceKind.TsKotlinLs
+import org.angular2.angular2Fixture
 import org.angular2.inspections.AngularInaccessibleSymbolInspection
 import org.angular2.inspections.AngularUncalledSignalLengthPropertyAccessInspection
 import org.angular2.lang.Angular2Bundle
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 /**
  * @see Angular2DecoratorInspectionsTest
  * @see Angular2TemplateInspectionsTest
  */
-@TestNoService
-@TestTsGoProxy
-@TestTsKotlin
-@TestTsKotlinLs
-@TestTsKotlin5Ls
-@TestTsKotlin5
-class Angular2TsInspectionsTest : Angular2TestCase("inspections/ts") {
+@TestApplication
+@TestServiceKinds(None, TsKotlin, TsKotlinLs, TsKotlin5, TsKotlin5Ls, TsGoProxy)
+class Angular2TsInspectionsTest(serviceKind: TypeScriptServiceKind) {
+
+  private val angular: Angular2Fixture by angular2Fixture("inspections/ts", serviceKind)
 
   @Test
   fun testUnusedSymbol() =
-    doHighlightingTest(Angular2TestModule.ANGULAR_CORE_16_2_8,
+    angular.doHighlightingTest(Angular2TestModule.ANGULAR_CORE_16_2_8,
                        configureFileName = "unused.ts",
                        dir = true,
                        inspections = listOf(JSUnusedGlobalSymbolsInspection::class.java,
@@ -50,7 +52,7 @@ class Angular2TsInspectionsTest : Angular2TestCase("inspections/ts") {
 
   @Test
   fun testUnusedSymbolNg17() =
-    doHighlightingTest(Angular2TestModule.ANGULAR_CORE_17_3_0,
+    angular.doHighlightingTest(Angular2TestModule.ANGULAR_CORE_17_3_0,
                        configureFileName = "unused.ts",
                        dir = true,
                        inspections = listOf(JSUnusedGlobalSymbolsInspection::class.java,
@@ -58,14 +60,14 @@ class Angular2TsInspectionsTest : Angular2TestCase("inspections/ts") {
 
   @Test
   fun testUnusedSetter() =
-    doHighlightingTest(Angular2TestModule.ANGULAR_CORE_16_2_8,
+    angular.doHighlightingTest(Angular2TestModule.ANGULAR_CORE_16_2_8,
                        dir = true,
                        inspections = listOf(JSUnusedGlobalSymbolsInspection::class.java,
                                             JSUnusedLocalSymbolsInspection::class.java))
 
   @Test
   fun testMethodCanBeStatic() =
-    doHighlightingTest(Angular2TestModule.ANGULAR_CORE_16_2_8, dir = true) {
+    angular.doHighlightingTest(Angular2TestModule.ANGULAR_CORE_16_2_8, dir = true) {
       val canBeStaticInspection = JSMethodCanBeStaticInspection()
       JSTestUtils.setInspectionHighlightLevel(project, canBeStaticInspection, HighlightDisplayLevel.WARNING, testRootDisposable)
       enableInspections(canBeStaticInspection)
@@ -73,18 +75,18 @@ class Angular2TsInspectionsTest : Angular2TestCase("inspections/ts") {
 
   @Test
   fun testInaccessibleSymbolPrivateAllowed() =
-    doHighlightingTest(Angular2TestModule.ANGULAR_CORE_22_2_2, Angular2TestModule.TS_LIB,
+    angular.doHighlightingTest(Angular2TestModule.ANGULAR_CORE_22_2_2, Angular2TestModule.TS_LIB,
                        configurators = listOf(Angular2TsConfigFile()),
                        inspections = listOf(AngularInaccessibleSymbolInspection::class.java))
 
   @Test
   fun testUnterminated() =
-    doHighlightingTest(Angular2TestModule.ANGULAR_CORE_16_2_8,
+    angular.doHighlightingTest(Angular2TestModule.ANGULAR_CORE_16_2_8,
                        inspections = listOf(UnterminatedStatementJSInspection::class.java))
 
   @Test
   fun testUnusedReference() =
-    doConfiguredTest(dir = true, checkResult = true, extension = "html") {
+    angular.doConfiguredTest(dir = true, checkResult = true, extension = "html") {
       enableInspections(JSUnusedGlobalSymbolsInspection::class.java,
                         JSUnusedLocalSymbolsInspection::class.java)
       checkHighlighting()
@@ -102,46 +104,46 @@ class Angular2TsInspectionsTest : Angular2TestCase("inspections/ts") {
 
   @Test
   fun testId() =
-    doHighlightingTest(Angular2TestModule.ANGULAR_CORE_16_2_8,
+    angular.doHighlightingTest(Angular2TestModule.ANGULAR_CORE_16_2_8,
                        inspections = listOf(JSUnusedGlobalSymbolsInspection::class.java,
                                             JSUnusedLocalSymbolsInspection::class.java))
 
   @Test
   fun testPipeAndArgResolution() =
-    doHighlightingTest(inspections = listOf(TypeScriptUnresolvedReferenceInspection::class.java),
+    angular.doHighlightingTest(inspections = listOf(TypeScriptUnresolvedReferenceInspection::class.java),
                        dir = true,
                        extension = "html")
 
   @Test
   fun testHtmlTargetWithInterpolation() =
-    doHighlightingTest(inspections = listOf(HtmlUnknownTargetInspection::class.java),
+    angular.doHighlightingTest(inspections = listOf(HtmlUnknownTargetInspection::class.java),
                        extension = "html")
 
   @Test
   fun testDuplicateDeclarationOff() =
-    doHighlightingTest(inspections = listOf(JSDuplicatedDeclarationInspection::class.java),
+    angular.doHighlightingTest(inspections = listOf(JSDuplicatedDeclarationInspection::class.java),
                        dir = true,
                        extension = "html")
 
   @Test
   fun testDuplicateDeclarationOffTemplate() =
-    doHighlightingTest(Angular2TestModule.ANGULAR_CORE_16_2_8,
+    angular.doHighlightingTest(Angular2TestModule.ANGULAR_CORE_16_2_8,
                        inspections = listOf(JSDuplicatedDeclarationInspection::class.java))
 
   @Test
   fun testEmptyVarDefinition() =
-    doHighlightingTest(inspections = listOf(JSUnusedLocalSymbolsInspection::class.java),
+    angular.doHighlightingTest(inspections = listOf(JSUnusedLocalSymbolsInspection::class.java),
                        extension = "html")
 
   @Test
   fun testMissingLabelSuppressed() =
-    doHighlightingTest(inspections = listOf(HtmlFormInputWithoutLabelInspection::class.java),
+    angular.doHighlightingTest(inspections = listOf(HtmlFormInputWithoutLabelInspection::class.java),
                        dir = true,
                        extension = "html")
 
   @Test
   fun testUncalledSignalLengthPropertyAccess() =
-    checkHighlightingAndQuickFix(
+    angular.checkHighlightingAndQuickFix(
       Angular2TestModule.ANGULAR_CORE_20_1_4,
       inspections = listOf(AngularUncalledSignalLengthPropertyAccessInspection::class.java),
       quickFixName = Angular2Bundle.message("angular.inspection.uncalled-signal-length-property-access.quick-fix.message")

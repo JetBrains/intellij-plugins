@@ -2,18 +2,25 @@
 package org.angular2.codeInsight
 
 import com.intellij.polySymbols.testFramework.checkLookupItems
-import org.angular2.Angular2TestCase
+import com.intellij.testFramework.junit5.TestApplication
+import org.angular2.Angular2Fixture
 import org.angular2.Angular2TestModule
 import org.angular2.Angular2TestModule.ANGULAR_CORE_21_2_0
-import org.angular2.TestNoService
-import org.junit.Test
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.None
+import org.angular2.angular2Fixture
+import org.junit.jupiter.api.Test
 
-@TestNoService
-class Angular2CompletionAutoPopupTest : Angular2TestCase("completionAutoPopup") {
+@TestApplication
+@TestServiceKinds(None)
+class Angular2CompletionAutoPopupTest(serviceKind: TypeScriptServiceKind) {
+
+  private val angular: Angular2Fixture by angular2Fixture("completionAutoPopup", serviceKind)
 
   @Test
   fun testForBlockTyping1() =
-    doEditorTypingTest(Angular2TestModule.ANGULAR_CORE_17_3_0) {
+    angular.doEditorTypingTest(Angular2TestModule.ANGULAR_CORE_17_3_0) {
       type("item ")
 
       // "of" keyword completion popup should show
@@ -51,7 +58,7 @@ class Angular2CompletionAutoPopupTest : Angular2TestCase("completionAutoPopup") 
 
   @Test
   fun testForBlockTyping2() =
-    doEditorTypingTest(Angular2TestModule.ANGULAR_CORE_17_3_0) {
+    angular.doEditorTypingTest(Angular2TestModule.ANGULAR_CORE_17_3_0) {
       type("item ")
 
       // "of" keyword completion popup should show
@@ -84,7 +91,7 @@ class Angular2CompletionAutoPopupTest : Angular2TestCase("completionAutoPopup") 
 
   @Test
   fun testDeferBlockTyping() =
-    doEditorTypingTest(Angular2TestModule.ANGULAR_CORE_19_2_0, extension = "html") {
+    angular.doEditorTypingTest(Angular2TestModule.ANGULAR_CORE_19_2_0, extension = "html") {
       type("prefetch ")
       assertLookupShown()
 
@@ -103,7 +110,7 @@ class Angular2CompletionAutoPopupTest : Angular2TestCase("completionAutoPopup") 
 
   @Test
   fun testCompletionInExpression() {
-    doEditorTypingTest(
+    angular.doEditorTypingTest(
       Angular2TestModule.ANGULAR_CORE_13_3_5, Angular2TestModule.ANGULAR_CDK_14_2_0, dir = true,
       before = {
         checkLookupItems(renderPriority = true, renderTypeText = true)
@@ -134,7 +141,7 @@ class Angular2CompletionAutoPopupTest : Angular2TestCase("completionAutoPopup") 
 
   @Test
   fun testKeyupCodeModifierTyping() =
-    doEditorTypingTest(Angular2TestModule.ANGULAR_CORE_17_3_0, extension = "html", checkResult = false) {
+    angular.doEditorTypingTest(Angular2TestModule.ANGULAR_CORE_17_3_0, extension = "html", checkResult = false) {
       type("(keyup.")
       checkLookupItems { it.lookupString.endsWith(".") }
       type("al\n")
@@ -145,13 +152,13 @@ class Angular2CompletionAutoPopupTest : Angular2TestCase("completionAutoPopup") 
 
   @Test
   fun testComponentLifecycleHooks() =
-    doEditorTypingTest(ANGULAR_CORE_21_2_0, extension = "ts") {
+    angular.doEditorTypingTest(ANGULAR_CORE_21_2_0, extension = "ts") {
       type("ngOnCh\n")
     }
 
   @Test
   fun testComponentLifecycleHooksV_17() =
-    doEditorTypingTest(Angular2TestModule.ANGULAR_CORE_17_3_0, extension = "ts") {
+    angular.doEditorTypingTest(Angular2TestModule.ANGULAR_CORE_17_3_0, extension = "ts") {
       type("ngOnCh\n")
     }
 

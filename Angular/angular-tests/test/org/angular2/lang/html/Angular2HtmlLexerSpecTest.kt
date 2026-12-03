@@ -5,19 +5,20 @@ import com.intellij.openapi.util.Pair
 import com.intellij.psi.TokenType
 import com.intellij.psi.tree.IElementType
 import com.intellij.psi.xml.XmlTokenType
+import com.intellij.testFramework.junit5.TestApplication
 import com.mscharhag.oleaster.matcher.Matchers
 import com.mscharhag.oleaster.matcher.matchers.CollectionMatcher
 import com.mscharhag.oleaster.matcher.util.Expectations
-import com.mscharhag.oleaster.runner.OleasterRunner
-import com.mscharhag.oleaster.runner.StaticRunnerSupport.describe
-import com.mscharhag.oleaster.runner.StaticRunnerSupport.it
-import org.angular2.lang.OleasterTestUtil.bootstrapLightPlatform
+import org.angular2.lang.describe
 import org.angular2.lang.expr.parser.Angular2EmbeddedExprTokenType
 import org.angular2.lang.html.lexer.Angular2HtmlLexer
 import org.angular2.lang.html.lexer.Angular2HtmlTokenTypes
-import org.junit.runner.RunWith
+import org.angular2.lang.it
+import org.angular2.lang.oleasterTests
+import org.junit.jupiter.api.DynamicNode
+import org.junit.jupiter.api.TestFactory
 
-@RunWith(OleasterRunner::class)
+@TestApplication
 class Angular2HtmlLexerSpecTest {
   private val JS_EMBEDDED_CONTENT: Any = object : Any() {
     override fun equals(other: Any?): Boolean {
@@ -25,9 +26,9 @@ class Angular2HtmlLexerSpecTest {
     }
   }
 
-  init {
+  @TestFactory
+  fun specs(): List<DynamicNode> = oleasterTests {
     describe("HtmlLexer") {
-      bootstrapLightPlatform()
       describe("line/column numbers") {
         it("should work without newlines") {
           Matchers.expect(tokenizeAndHumanizeLineColumn("<t>a</t>")).toEqual(

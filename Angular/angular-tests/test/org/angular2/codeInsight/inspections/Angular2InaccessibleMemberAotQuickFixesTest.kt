@@ -2,21 +2,25 @@
 package org.angular2.codeInsight.inspections
 
 import com.intellij.polySymbols.testFramework.moveToOffsetBySignature
-import org.angular2.Angular2TestCase
+import com.intellij.testFramework.junit5.TestApplication
+import org.angular2.Angular2Fixture
 import org.angular2.Angular2TestModule
 import org.angular2.Angular2TsConfigFile
-import org.angular2.TestTsGoProxy
-import org.angular2.TestTsKotlin
-import org.angular2.TestTsKotlinLs
-import org.angular2.TestTsNode
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.TsGoProxy
+import org.angular2.TypeScriptServiceKind.TsKotlin
+import org.angular2.TypeScriptServiceKind.TsKotlinLs
+import org.angular2.TypeScriptServiceKind.TsNode
+import org.angular2.angular2Fixture
 import org.angular2.inspections.AngularInaccessibleSymbolInspection
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
-@TestTsNode
-@TestTsGoProxy
-@TestTsKotlin
-@TestTsKotlinLs
-class Angular2InaccessibleMemberAotQuickFixesTest : Angular2TestCase("inspections/inaccessibleSymbol") {
+@TestApplication
+@TestServiceKinds(TsNode, TsKotlin, TsKotlinLs, TsGoProxy)
+class Angular2InaccessibleMemberAotQuickFixesTest(serviceKind: TypeScriptServiceKind) {
+
+  private val angular: Angular2Fixture by angular2Fixture("inspections/inaccessibleSymbol", serviceKind)
 
   @Test
   fun testPrivateFieldFix() {
@@ -70,14 +74,14 @@ class Angular2InaccessibleMemberAotQuickFixesTest : Angular2TestCase("inspection
     fileName: String, signature: String, accessType: String = "protected", hint: String = "Make '$accessType'",
     strict: Boolean = false,
   ) {
-    myFixture.enableInspections(AngularInaccessibleSymbolInspection::class.java)
-    doConfiguredTest(Angular2TestModule.ANGULAR_CORE_13_3_5, dir = true, configureFileName = fileName,
+    angular.fixture.enableInspections(AngularInaccessibleSymbolInspection::class.java)
+    angular.doConfiguredTest(Angular2TestModule.ANGULAR_CORE_13_3_5, dir = true, configureFileName = fileName,
                      checkResult = true, configurators = listOfNotNull(Angular2TsConfigFile(strict))) {
       setCaresAboutInjection(false)
       moveToOffsetBySignature(signature)
       val intentionAction = filterAvailableIntentions(hint)
                               .firstOrNull()
-                            ?: throw IllegalStateException("\"$hint\" not in " + myFixture.availableIntentions.map { it.text })
+                            ?: throw IllegalStateException("\"$hint\" not in " + availableIntentions.map { it.text })
       launchAction(intentionAction)
     }
   }

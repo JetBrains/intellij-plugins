@@ -1,46 +1,50 @@
 // Copyright 2000-2023 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.angular2.codeInsight.navigation
 
-import org.angular2.Angular2TestCase
-import org.angular2.TestNoService
-import org.angular2.TestTsGoProxy
-import org.angular2.TestTsKotlin
-import org.angular2.TestTsKotlinLs
-import org.junit.Test
+import com.intellij.testFramework.junit5.TestApplication
+import org.angular2.Angular2Fixture
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.None
+import org.angular2.TypeScriptServiceKind.TsGoProxy
+import org.angular2.TypeScriptServiceKind.TsKotlin
+import org.angular2.TypeScriptServiceKind.TsKotlinLs
+import org.angular2.angular2Fixture
+import org.junit.jupiter.api.Test
 
-@TestNoService
-@TestTsGoProxy
-@TestTsKotlin
-@TestTsKotlinLs
-class Angular2FindUsagesTest : Angular2TestCase("navigation/findUsages") {
+@TestApplication
+@TestServiceKinds(None, TsKotlin, TsKotlinLs, TsGoProxy)
+class Angular2FindUsagesTest(serviceKind: TypeScriptServiceKind) {
 
-  @Test
-  fun testPrivateComponentField() = doFindUsagesTest()
-
-  @Test
-  fun testPrivateComponentMethod() = doFindUsagesTest()
+  private val angular: Angular2Fixture by angular2Fixture("navigation/findUsages", serviceKind)
 
   @Test
-  fun testPrivateConstructorField() = doFindUsagesTest()
+  fun testPrivateComponentField() = angular.doFindUsagesTest()
 
   @Test
-  fun testComponentCustomElementSelector() = doFindUsagesTest()
+  fun testPrivateComponentMethod() = angular.doFindUsagesTest()
 
   @Test
-  fun testSlotComponentAttributeSelector() = doFindUsagesTest()
+  fun testPrivateConstructorField() = angular.doFindUsagesTest()
 
   @Test
-  fun testAttrVariable() = doFindUsagesTest(extension = "html")
+  fun testComponentCustomElementSelector() = angular.doFindUsagesTest()
 
   @Test
-  fun testExportAs() = doFindUsagesTest()
+  fun testSlotComponentAttributeSelector() = angular.doFindUsagesTest()
 
   @Test
-  fun testHostDirectiveOneTimeBinding() = doFindUsagesTest(configureFileName = "mouseenter.directive.ts")
+  fun testAttrVariable() = angular.doFindUsagesTest(extension = "html")
 
   @Test
-  fun testDollarSymbolInInlineTemplate() = doFindUsagesTest(configureFileName = "hello1.service.ts")
+  fun testExportAs() = angular.doFindUsagesTest()
 
   @Test
-  fun testComponentClassUsagesInTemplates() = doFindUsagesTest()
+  fun testHostDirectiveOneTimeBinding() = angular.doFindUsagesTest(configureFileName = "mouseenter.directive.ts")
+
+  @Test
+  fun testDollarSymbolInInlineTemplate() = angular.doFindUsagesTest(configureFileName = "hello1.service.ts")
+
+  @Test
+  fun testComponentClassUsagesInTemplates() = angular.doFindUsagesTest()
 }

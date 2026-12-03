@@ -2,6 +2,7 @@
 package org.angular2.codeInsight.inspections
 
 import com.intellij.codeInsight.intention.impl.ShowIntentionActionsHandler
+import com.intellij.lang.ecmascript6.psi.impl.JSImportsCoroutineScope
 import com.intellij.lang.javascript.TypeScriptTestUtil
 import com.intellij.lang.javascript.modules.imports.JSImportAction
 import com.intellij.lang.typescript.inspections.TypeScriptUnresolvedReferenceInspection
@@ -16,28 +17,34 @@ import com.intellij.psi.util.PsiUtilBase
 import com.intellij.testFramework.IndexingTestUtil.Companion.waitUntilIndexesAreReady
 import com.intellij.testFramework.PsiTestUtil
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture
-import org.angular2.Angular2TestCase
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.runInEdtAndWait
+import com.intellij.testFramework.utils.coroutines.waitCoroutinesBlocking
+import org.angular2.Angular2Fixture
 import org.angular2.Angular2TestModule
-import org.angular2.TestTsGoProxy
-import org.angular2.TestTsKotlin
-import org.angular2.TestTsKotlinLs
-import org.angular2.TestTsNode
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.TsGoProxy
+import org.angular2.TypeScriptServiceKind.TsKotlin
+import org.angular2.TypeScriptServiceKind.TsKotlinLs
+import org.angular2.TypeScriptServiceKind.TsNode
+import org.angular2.angular2Fixture
 import org.angular2.inspections.AngularInvalidTemplateReferenceVariableInspection
 import org.angular2.inspections.AngularUndefinedBindingInspection
 import org.angular2.inspections.AngularUndefinedTagInspection
 import org.angular2.inspections.AngularUnresolvedPipeInspection
 import org.angular2.inspections.quickfixes.Angular2FixesFactory
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import java.io.IOException
 
 /**
  * Also tests completion InsertHandlers.
  */
-@TestTsNode
-@TestTsGoProxy
-@TestTsKotlin
-@TestTsKotlinLs
-class Angular2NgModuleImportQuickFixesTest : Angular2TestCase("inspections/ngModuleImport") {
+@TestApplication
+@TestServiceKinds(TsNode, TsKotlin, TsKotlinLs, TsGoProxy)
+class Angular2NgModuleImportQuickFixesTest(serviceKind: TypeScriptServiceKind) {
+
+  private val angular: Angular2Fixture by angular2Fixture("inspections/ngModuleImport", serviceKind)
 
   @Test
   fun testNgFor() {
@@ -420,7 +427,7 @@ class Angular2NgModuleImportQuickFixesTest : Angular2TestCase("inspections/ngMod
     importName: String? = null,
     configure: () -> Unit = {},
   ) {
-    doMultiFileTest(getTestName(true), mainFile, null,
+    doMultiFileTest(angular.getTestName(true), mainFile, null,
                     intention, importName, configure = configure)
   }
 
@@ -436,17 +443,17 @@ class Angular2NgModuleImportQuickFixesTest : Angular2TestCase("inspections/ngMod
     configure: (() -> Unit)? = null,
   ) {
     initInspections()
-    doConfiguredTest(*modules, dir = true, dirName = testName, configureFileName = mainFile, checkResult = true,
+    angular.doConfiguredTest(*modules, dir = true, dirName = testName, configureFileName = mainFile, checkResult = true,
                      configurators = buildConfiguratorsList(configure)) {
       setUpEditor(signature, importName, expectedImports)
       if (checkQuickFixList) {
-        myFixture.availableIntentions // load intentions
-        val intentions = ShowIntentionActionsHandler.calcCachedIntentions(myFixture.getProject(), getHostEditor(), getHostFileAtCaret())
-        myFixture.checkListByFile((intentions.allActions.apply { retainAll(intentions.errorFixes + intentions.inspectionFixes) })
+        availableIntentions // load intentions
+        val intentions = ShowIntentionActionsHandler.calcCachedIntentions(project, getHostEditor(), getHostFileAtCaret())
+        checkListByFile((intentions.allActions.apply { retainAll(intentions.errorFixes + intentions.inspectionFixes) })
                                     .map { it.text },
                                   "$testName.quickFixes.txt", false)
       }
-      myFixture.launchAction(myFixture.findSingleIntention(intention))
+      launchAction(findSingleIntention(intention))
     }
   }
 
@@ -454,7 +461,7 @@ class Angular2NgModuleImportQuickFixesTest : Angular2TestCase("inspections/ngMod
     mainFile: String,
     importToSelect: String?,
   ) {
-    doCompletionTest(getTestName(true).removeSuffix("Completion"),
+    doCompletionTest(angular.getTestName(true).removeSuffix("Completion"),
                      mainFile, "foo", "foo\n", importToSelect)
   }
 
@@ -467,15 +474,17 @@ class Angular2NgModuleImportQuickFixesTest : Angular2TestCase("inspections/ngMod
     modules: Array<out Angular2TestModule> = ANGULAR_16,
     configure: (() -> Unit)? = null,
   ) {
-    doConfiguredTest(*modules, dir = true, dirName = testName, configureFileName = mainFile, checkResult = true,
+    angular.doConfiguredTest(*modules, dir = true, dirName = testName, configureFileName = mainFile, checkResult = true,
                      configurators = buildConfiguratorsList(configure)) {
       setUpEditor("<caret>$toRemove", importToSelect, emptySet())
-      myFixture.getEditor().putUserData(Angular2FixesFactory.DECLARATION_TO_CHOOSE, "MyDirective")
-      myFixture.getEditor().getSelectionModel().setSelection(myFixture.getCaretOffset(),
-                                                             myFixture.getCaretOffset() + toRemove.length)
-      myFixture.type("\b")
-      myFixture.completeBasic()
-      myFixture.type(toType)
+      editor.putUserData(Angular2FixesFactory.DECLARATION_TO_CHOOSE, "MyDirective")
+      editor.selectionModel.setSelection(caretOffset, caretOffset + toRemove.length)
+      type("\b")
+      completeBasic()
+      type(toType.substringBefore('\n') + "\n")
+      // The import action keeps the PSI element of the completed binding. The text that the test types next replaces this element.
+      waitCoroutinesBlocking(JSImportsCoroutineScope.get(project))
+      type(toType.substringAfter('\n', ""))
     }
   }
 
@@ -483,7 +492,8 @@ class Angular2NgModuleImportQuickFixesTest : Angular2TestCase("inspections/ngMod
     if (configure != null)
       listOf(object : PolySymbolsTestConfigurator {
         override fun configure(fixture: CodeInsightTestFixture) {
-          configure()
+          // The configurators run off the EDT, and the library update wait of excludeDistDir needs the EDT.
+          runInEdtAndWait { configure() }
         }
       })
     else emptyList()
@@ -493,28 +503,29 @@ class Angular2NgModuleImportQuickFixesTest : Angular2TestCase("inspections/ngMod
     signature: String?, importName: String?, expectedImports: Set<String>,
   ) {
     if (signature != null) {
-      myFixture.moveToOffsetBySignature(signature)
+      angular.fixture.moveToOffsetBySignature(signature)
     }
     if (importName != null) {
-      myFixture.getEditor().putUserData(JSImportAction.NAME_TO_IMPORT, importName)
+      angular.fixture.editor.putUserData(JSImportAction.NAME_TO_IMPORT, importName)
     }
     if (expectedImports.isNotEmpty()) {
-      myFixture.getEditor().putUserData(JSImportAction.EXPECTED_NAMES_TO_IMPORT, expectedImports)
+      angular.fixture.editor.putUserData(JSImportAction.EXPECTED_NAMES_TO_IMPORT, expectedImports)
     }
   }
 
   private fun excludeDistDir() {
-    val dist = myFixture.findFileInTempDir("dist")!!
+    val dist = angular.fixture.findFileInTempDir("dist")!!
+    val module = angular.module
     PsiTestUtil.addExcludedRoot(module, dist)
     waitUntilIndexesAreReady(module.project)
-    TypeScriptTestUtil.waitForLibraryUpdate(myFixture)
-    Disposer.register(testRootDisposable) {
+    TypeScriptTestUtil.waitForLibraryUpdate(angular.fixture)
+    Disposer.register(angular.testRootDisposable) {
       PsiTestUtil.removeExcludedRoot(module, dist)
     }
   }
 
   private fun initInspections() {
-    myFixture.enableInspections(
+    angular.fixture.enableInspections(
       AngularUndefinedBindingInspection::class.java,
       AngularUndefinedTagInspection::class.java,
       AngularInvalidTemplateReferenceVariableInspection::class.java,
@@ -524,13 +535,12 @@ class Angular2NgModuleImportQuickFixesTest : Angular2TestCase("inspections/ngMod
   }
 
   private fun getHostEditor(): Editor {
-    return InjectedLanguageEditorUtil.getTopLevelEditor(myFixture.getEditor())
+    return InjectedLanguageEditorUtil.getTopLevelEditor(angular.fixture.getEditor())
   }
 
   private fun getHostFileAtCaret(): PsiFile {
-    return PsiUtilBase.getPsiFileInEditor(getHostEditor(), project)!!
+    return PsiUtilBase.getPsiFileInEditor(getHostEditor(), angular.project)!!
   }
-
 
   companion object {
     private val ANGULAR_13 = arrayOf(Angular2TestModule.ANGULAR_CORE_13_3_5, Angular2TestModule.ANGULAR_COMMON_13_3_5)

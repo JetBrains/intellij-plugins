@@ -11,27 +11,33 @@ import com.intellij.lang.javascript.refactoring.JSVisibilityUtil.accessTypeToKey
 import com.intellij.polySymbols.testFramework.checkListByFile
 import com.intellij.polySymbols.testFramework.renderLookupItems
 import com.intellij.refactoring.BaseRefactoringProcessor
+import com.intellij.testFramework.common.timeoutRunBlocking
+import com.intellij.testFramework.junit5.TestApplication
+import org.angular2.Angular2Fixture
 import org.angular2.Angular2TemplateInspectionsProvider
-import org.angular2.Angular2TestCase
 import org.angular2.Angular2TestModule.ANGULAR_CDK_14_2_0
 import org.angular2.Angular2TestModule.ANGULAR_COMMON_16_2_8
 import org.angular2.Angular2TestModule.ANGULAR_CORE_16_2_8
 import org.angular2.Angular2TestModule.ANGULAR_CORE_18_2_1
 import org.angular2.Angular2TestModule.RXJS_7_8_1
 import org.angular2.Angular2TsConfigFile
-import org.angular2.TestTsGoProxy
-import org.angular2.TestTsKotlin
-import org.angular2.TestTsKotlinLs
-import org.angular2.TestTsNode
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.TsGoProxy
+import org.angular2.TypeScriptServiceKind.TsKotlin
+import org.angular2.TypeScriptServiceKind.TsKotlinLs
+import org.angular2.TypeScriptServiceKind.TsNode
+import org.angular2.angular2Fixture
 import org.angular2.lang.Angular2Bundle
 import org.intellij.idea.lang.javascript.intention.JSIntentionBundle
-import org.junit.Test
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
-@TestTsNode
-@TestTsGoProxy
-@TestTsKotlin
-@TestTsKotlinLs
-class Angular2IntentionsAndQuickFixesTest : Angular2TestCase("intentionsAndQuickFixes") {
+@TestApplication
+@TestServiceKinds(TsNode, TsKotlin, TsKotlinLs, TsGoProxy)
+class Angular2IntentionsAndQuickFixesTest(serviceKind: TypeScriptServiceKind) {
+
+  private val angular: Angular2Fixture by angular2Fixture("intentionsAndQuickFixes", serviceKind)
 
   @Test
   fun testBooleanTransformAttr() =
@@ -274,16 +280,16 @@ class Angular2IntentionsAndQuickFixesTest : Angular2TestCase("intentionsAndQuick
     assert(e.messages.count() == 1) { "Intention action should report one conflict" }
   }
 
-  override fun setUp() {
-    super.setUp()
-    myFixture.enableInspections(Angular2TemplateInspectionsProvider())
+  @BeforeEach
+  fun setUp() {
+    angular.fixture.enableInspections(Angular2TemplateInspectionsProvider())
   }
 
   private fun checkNoIntention(
     intentionName: String,
     vararg modules: WebFrameworkTestModule,
   ) {
-    doConfiguredTest(*modules,
+    angular.doConfiguredTest(*modules,
                      configurators = listOf(Angular2TsConfigFile())
     ) {
       try {
@@ -301,27 +307,29 @@ class Angular2IntentionsAndQuickFixesTest : Angular2TestCase("intentionsAndQuick
     intentionName: String,
     vararg modules: WebFrameworkTestModule,
     dir: Boolean = false,
-    extension: String = defaultExtension,
-    configureFileName: String = getDefaultConfigureFileName(extension),
+    extension: String = angular.defaultExtension,
+    configureFileName: String = angular.getDefaultConfigureFileName(extension),
     checkIntentionPreview: Boolean = true,
     checkCodeCompletion: Boolean = false,
   ) {
-    doConfiguredTest(*modules, dir = dir,
+    angular.doConfiguredTest(*modules, dir = dir,
                      checkResult = true,
                      configureFileName = configureFileName,
                      configurators = listOf(Angular2TsConfigFile())
     ) {
       if (checkCodeCompletion)
         TemplateManagerImpl.setTemplateTesting(testRootDisposable)
-      if (checkIntentionPreview) {
-        checkPreviewAndLaunchAction(findSingleIntention(intentionName))
-      }
-      else {
-        launchAction(findSingleIntention(intentionName))
+      timeoutRunBlocking {
+        if (checkIntentionPreview) {
+          checkPreviewAndLaunchAction(findSingleIntention(intentionName))
+        }
+        else {
+          launchAction(findSingleIntention(intentionName))
+        }
       }
       if (checkCodeCompletion) {
         checkListByFile(renderLookupItems(false, false),
-                        if (dir) "${testName}/items.txt" else getGoldFileName("${testName}.items.txt", "txt"), false)
+                        if (dir) "${angular.testName}/items.txt" else angular.getGoldFileName("${angular.testName}.items.txt", "txt"), false)
         type("\n")
       }
     }

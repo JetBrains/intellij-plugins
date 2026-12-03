@@ -34,13 +34,10 @@ import com.intellij.psi.PsiFileFactory
 import com.intellij.psi.PsiWhiteSpace
 import com.intellij.psi.impl.source.tree.LeafPsiElement
 import com.intellij.psi.tree.IElementType
+import com.intellij.testFramework.junit5.TestApplication
 import com.intellij.util.ArrayUtil
 import com.mscharhag.oleaster.matcher.Matchers
-import com.mscharhag.oleaster.runner.OleasterRunner
-import com.mscharhag.oleaster.runner.StaticRunnerSupport.describe
-import com.mscharhag.oleaster.runner.StaticRunnerSupport.it
-import junit.framework.AssertionFailedError
-import org.angular2.lang.OleasterTestUtil.bootstrapLightPlatform
+import org.angular2.lang.describe
 import org.angular2.lang.expr.parser.Angular2ElementTypes
 import org.angular2.lang.expr.parser.Angular2PsiParser
 import org.angular2.lang.expr.psi.Angular2Action
@@ -53,13 +50,17 @@ import org.angular2.lang.expr.psi.Angular2RecursiveVisitor
 import org.angular2.lang.expr.psi.Angular2SimpleBinding
 import org.angular2.lang.expr.psi.Angular2TemplateBinding
 import org.angular2.lang.expr.psi.Angular2TemplateBindings
-import org.junit.runner.RunWith
+import org.angular2.lang.it
+import org.angular2.lang.oleasterTests
+import org.junit.jupiter.api.DynamicNode
+import org.junit.jupiter.api.TestFactory
+import org.opentest4j.AssertionFailedError
 
-@RunWith(OleasterRunner::class)
+@TestApplication
 class Angular2ParserSpecTest {
-  init {
+  @TestFactory
+  fun specs(): List<DynamicNode> = oleasterTests {
     describe("parser") {
-      bootstrapLightPlatform()
       describe("parseAction") {
         it("should parse numbers") { checkAction("1") }
         it("should parse strings") {

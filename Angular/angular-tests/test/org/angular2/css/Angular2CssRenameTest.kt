@@ -1,20 +1,24 @@
 package org.angular2.css
 
-import org.angular2.Angular2TestCase
-import org.angular2.TestNoService
-import org.angular2.TestTsGoProxy
-import org.angular2.TestTsKotlin
-import org.angular2.TestTsKotlinLs
-import org.junit.Test
+import com.intellij.testFramework.junit5.TestApplication
+import org.angular2.Angular2Fixture
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.None
+import org.angular2.TypeScriptServiceKind.TsGoProxy
+import org.angular2.TypeScriptServiceKind.TsKotlin
+import org.angular2.TypeScriptServiceKind.TsKotlinLs
+import org.angular2.angular2Fixture
+import org.junit.jupiter.api.Test
 
-@TestNoService
-@TestTsGoProxy
-@TestTsKotlin
-@TestTsKotlinLs
-class Angular2CssRenameTest : Angular2TestCase("css/refactoring/rename") {
+@TestApplication
+@TestServiceKinds(None, TsKotlin, TsKotlinLs, TsGoProxy)
+class Angular2CssRenameTest(serviceKind: TypeScriptServiceKind) {
+
+  private val angular: Angular2Fixture by angular2Fixture("css/refactoring/rename", serviceKind)
 
   @Test
   fun testClassName() =
-    doSymbolRenameTest("foo", dir = false)
+    angular.doSymbolRenameTest("foo", dir = false)
 
 }

@@ -3,21 +3,26 @@ package org.angular2.css
 
 import com.intellij.psi.css.inspections.CssUnusedSymbolInspection
 import com.intellij.psi.css.inspections.invalid.CssUnknownTargetInspection
-import org.angular2.Angular2TestCase
+import com.intellij.testFramework.junit5.TestApplication
+import org.angular2.Angular2Fixture
 import org.angular2.Angular2TestModule
-import org.angular2.TestNoService
-import org.angular2.TestTsGoProxy
-import org.angular2.TestTsKotlin
-import org.angular2.TestTsKotlinLs
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.None
+import org.angular2.TypeScriptServiceKind.TsGoProxy
+import org.angular2.TypeScriptServiceKind.TsKotlin
+import org.angular2.TypeScriptServiceKind.TsKotlinLs
+import org.angular2.angular2Fixture
 import org.jetbrains.plugins.scss.inspections.SassScssUnresolvedMixinInspection
 import org.jetbrains.plugins.scss.inspections.SassScssUnresolvedVariableInspection
-import org.junit.Test
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
-@TestNoService
-@TestTsGoProxy
-@TestTsKotlin
-@TestTsKotlinLs
-class Angular2CssHighlightingTest : Angular2TestCase("css/highlighting") {
+@TestApplication
+@TestServiceKinds(None, TsKotlin, TsKotlinLs, TsGoProxy)
+class Angular2CssHighlightingTest(serviceKind: TypeScriptServiceKind) {
+
+  private val angular: Angular2Fixture by angular2Fixture("css/highlighting", serviceKind)
 
   @Test
   fun testCssAmpersandSelector() = checkHighlighting()
@@ -46,20 +51,20 @@ class Angular2CssHighlightingTest : Angular2TestCase("css/highlighting") {
   @Test
   fun testLessTildeImportInlineStyles() = checkInlineStylesImports()
 
-  override fun setUp() {
-    super.setUp()
-    myFixture.enableInspections(CssUnusedSymbolInspection())
+  @BeforeEach
+  fun setUp() {
+    angular.fixture.enableInspections(CssUnusedSymbolInspection())
   }
 
   private fun checkHighlighting(
     vararg modules: Angular2TestModule,
     extension: String = "css",
   ) {
-    doHighlightingTest(*modules, configureFileName = "$testName.$extension")
+    angular.doHighlightingTest(*modules, configureFileName = "${angular.testName}.$extension")
   }
 
   private fun checkInlineStylesImports() {
-    doHighlightingTest(dir = true, configureFileName = "src/app/app.component.ts",
+    angular.doHighlightingTest(dir = true, configureFileName = "src/app/app.component.ts",
                        inspections = listOf(CssUnknownTargetInspection::class.java, SassScssUnresolvedMixinInspection::class.java,
                                             SassScssUnresolvedVariableInspection::class.java))
   }

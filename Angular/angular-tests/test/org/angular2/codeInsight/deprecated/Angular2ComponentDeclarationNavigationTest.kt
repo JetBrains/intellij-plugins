@@ -7,55 +7,63 @@ import com.intellij.model.Symbol
 import com.intellij.model.psi.PsiSymbolService
 import com.intellij.model.psi.impl.targetSymbols
 import com.intellij.openapi.actionSystem.AnAction
+import com.intellij.openapi.application.EDT
+import com.intellij.openapi.application.readAction
 import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.codeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.codeInsightProjectFixture
 import com.intellij.polySymbols.PolySymbol
 import com.intellij.polySymbols.testFramework.moveToOffsetBySignature
 import com.intellij.psi.PsiDocumentManager
-import com.intellij.testFramework.UsefulTestCase
-import org.angular2.Angular2CodeInsightFixtureTestCase
+import com.intellij.testFramework.common.timeoutRunBlocking
+import com.intellij.testFramework.junit5.RegistryKey
+import com.intellij.testFramework.junit5.TestApplication
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.angular2.Angular2TestUtil
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.junit.runners.Parameterized
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedClass
+import org.junit.jupiter.params.provider.MethodSource
 
 @Deprecated("Use test appropriate for IDE feature being tested - e.g. go to declaration")
-@RunWith(Parameterized::class)
-class Angular2ComponentDeclarationNavigationTest : Angular2CodeInsightFixtureTestCase() {
-  @Parameterized.Parameter
-  @JvmField
-  var myIsComponent = false
+@TestApplication
+@RegistryKey(key = "ast.loading.filter", value = "true")
+@ParameterizedClass(name = "Component={0}, Injected={1}: {2}, {3}")
+@MethodSource("data")
+class Angular2ComponentDeclarationNavigationTest(
+  private val myIsComponent: Boolean,
+  private val muIsInjected: Boolean,
+  private val myLocation: String,
+  private val myElementText: String?,
+) {
+  private val projectFixture = codeInsightProjectFixture()
+  private val myFixture by codeInsightFixture(projectFixture)
 
-  @Parameterized.Parameter(value = 1)
-  @JvmField
-  var muIsInjected = false
-
-  @Parameterized.Parameter(value = 2)
-  @JvmField
-  var myLocation: String? = null
-
-  @Parameterized.Parameter(value = 3)
-  @JvmField
-  var myElementText: String? = null
-  override fun getTestDataPath(): String {
-    return Angular2TestUtil.getBaseTestDataPath() + "deprecated/component-navigation"
+  @BeforeEach
+  fun setUp() {
+    myFixture.testDataPath = Angular2TestUtil.getBaseTestDataPath() + "deprecated/component-navigation"
   }
 
   @Test
-  fun testGoToDeclarationHandler() {
+  fun testGoToDeclarationHandler(): Unit = timeoutRunBlocking {
     doTest(GotoDeclarationAction(),
            if (muIsInjected) "customUsage.ts" else "customUsage.html",
-           myLocation!!,
+           myLocation,
            if (myIsComponent) "Component Declaration" else "Directive Declaration",
            "custom.ts",
            myElementText)
   }
 
   @Test
-  fun testTypeDeclarationHandler() {
+  fun testTypeDeclarationHandler(): Unit = timeoutRunBlocking {
     if (myIsComponent) {
       doTest(GotoTypeDeclarationAction(),
              if (muIsInjected) "customUsage.ts" else "customUsage.html",
-             myLocation!!,
+             myLocation,
              "Component Template",
              "custom.html",
              "<div>custom</div>")
@@ -63,7 +71,7 @@ class Angular2ComponentDeclarationNavigationTest : Angular2CodeInsightFixtureTes
     else {
       doTest(GotoTypeDeclarationAction(),
              if (muIsInjected) "customUsage.ts" else "customUsage.html",
-             myLocation!!,
+             myLocation,
              null,
              if (muIsInjected) "customUsage.ts" else "customUsage.html",
              null)
@@ -77,35 +85,35 @@ class Angular2ComponentDeclarationNavigationTest : Angular2CodeInsightFixtureTes
     actionLabel: String?,
     targetFile: String?,
     elementText: String?,
-  ) {
+  ): Unit = timeoutRunBlocking {
     myFixture.configureByFiles(testFile, "custom.html", "custom.ts", "package.json")
-    myFixture.moveToOffsetBySignature(location)
-    val result = myFixture.testAction(action)
+    withContext(Dispatchers.EDT) { myFixture.moveToOffsetBySignature(location) }
+    val (result, focusedEditor) = withContext(Dispatchers.EDT) {
+      myFixture.testAction(action) to FileEditorManager.getInstance(myFixture.getProject()).selectedTextEditor
+    }
     assertEquals(actionLabel, result.text)
-    val focusedEditor = FileEditorManager.getInstance(myFixture.getProject()).selectedTextEditor
-    val file = PsiDocumentManager.getInstance(myFixture.getProject()).getPsiFile(focusedEditor!!.getDocument())
+    val file = readAction { PsiDocumentManager.getInstance(myFixture.getProject()).getPsiFile(focusedEditor!!.getDocument()) }
     assertEquals(targetFile, file!!.getName())
     if (elementText == null) {
-      return
+      return@timeoutRunBlocking
     }
-    val symbols: Collection<Symbol?> = targetSymbols(file, focusedEditor.getCaretModel().offset)
-    UsefulTestCase.assertSize(1, symbols)
+    val symbols: Collection<Symbol?> = readAction { targetSymbols(file, focusedEditor!!.getCaretModel().offset) }
+    assertThat(symbols).hasSize(1)
     val symbol = symbols.firstOrNull()
     if (symbol is PolySymbol) {
-      UsefulTestCase.assertInstanceOf(symbol, PolySymbol::class.java)
+      assertThat(symbol).isInstanceOf(PolySymbol::class.java)
       assertEquals(elementText, symbol.name)
     }
     else {
-      val psiElement = PsiSymbolService.getInstance().extractElementFromSymbol(symbol!!)
-      assertNotNull("Bad symbol class: " + symbol.javaClass, psiElement)
-      assertEquals(elementText, psiElement!!.getText())
+      val psiElement = readAction { PsiSymbolService.getInstance().extractElementFromSymbol(symbol!!) }
+      assertNotNull(psiElement, "Bad symbol class: " + symbol!!.javaClass)
+      assertEquals(elementText, readAction { psiElement!!.getText() })
     }
   }
 
   companion object {
-    @Parameterized.Parameters(name = "Component={0}, Injected={1}: {2}, {3}")
     @JvmStatic
-    fun data(): Collection<Any> {
+    fun data(): Collection<Array<Any>> {
       return listOf(arrayOf<Any>(true, false, "<my-cu<caret>st", "my-customer"),
                     arrayOf<Any>(true, true, "<my-cu<caret>st", "my-customer"),
                     arrayOf<Any>(true, false, "my-cu<caret>stomer-att", "my-customer-attr"),

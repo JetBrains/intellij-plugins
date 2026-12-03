@@ -2,100 +2,105 @@
 package org.angular2.codeInsight
 
 import com.intellij.testFramework.fixtures.EditorHintFixture
-import org.angular2.Angular2TestCase
+import com.intellij.testFramework.junit5.TestApplication
+import org.angular2.Angular2Fixture
 import org.angular2.Angular2TestModule.ANGULAR_COMMON_18_2_1
 import org.angular2.Angular2TestModule.ANGULAR_CORE_18_2_1
 import org.angular2.Angular2TestModule.ANGULAR_CORE_19_2_0
 import org.angular2.Angular2TsConfigFile
-import org.angular2.TestTsGoProxy
-import org.angular2.TestTsKotlin
-import org.angular2.TestTsKotlinLs
-import org.angular2.TestTsNode
-import org.junit.Test
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.TsGoProxy
+import org.angular2.TypeScriptServiceKind.TsKotlin
+import org.angular2.TypeScriptServiceKind.TsKotlinLs
+import org.angular2.TypeScriptServiceKind.TsNode
+import org.angular2.angular2Fixture
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
-@TestTsNode
-@TestTsGoProxy
-@TestTsKotlin
-@TestTsKotlinLs
-class Angular2ParameterInfoTest : Angular2TestCase("parameterInfo") {
+@TestApplication
+@TestServiceKinds(TsNode, TsKotlin, TsKotlinLs, TsGoProxy)
+class Angular2ParameterInfoTest(serviceKind: TypeScriptServiceKind) {
+
+  private val angular: Angular2Fixture by angular2Fixture("parameterInfo", serviceKind)
   private lateinit var myHintFixture: EditorHintFixture
 
-  override fun setUp() {
-    super.setUp()
-    myHintFixture = EditorHintFixture(testRootDisposable)
+  @BeforeEach
+  fun setUp() {
+    myHintFixture = EditorHintFixture(angular.testRootDisposable)
   }
 
   @Test
   fun testPipe() =
-    doParameterInfoTest(extension = "ts",
+    angular.doParameterInfoTest(extension = "ts",
                         configurators = listOf(Angular2TsConfigFile()))
 
   @Test
   fun testTemplateBindingsNgIfEmpty() =
-    doParameterInfoTest(ANGULAR_CORE_18_2_1, ANGULAR_COMMON_18_2_1,
+    angular.doParameterInfoTest(ANGULAR_CORE_18_2_1, ANGULAR_COMMON_18_2_1,
                         extension = "ts",
                         configurators = listOf(Angular2TsConfigFile(strictNullChecks = false)))
 
   @Test
   fun testTemplateBindingsNgIf1() =
-    doParameterInfoTest(ANGULAR_CORE_18_2_1, ANGULAR_COMMON_18_2_1,
+    angular.doParameterInfoTest(ANGULAR_CORE_18_2_1, ANGULAR_COMMON_18_2_1,
                         extension = "ts",
                         configurators = listOf(Angular2TsConfigFile(strictNullChecks = false)))
 
   @Test
   fun testTemplateBindingsNgIf2() =
-    doParameterInfoTest(ANGULAR_CORE_18_2_1, ANGULAR_COMMON_18_2_1,
+    angular.doParameterInfoTest(ANGULAR_CORE_18_2_1, ANGULAR_COMMON_18_2_1,
                         extension = "ts",
                         configurators = listOf(Angular2TsConfigFile(strictNullChecks = false)))
 
   @Test
   fun testTemplateBindingsNgIf3() =
-    doParameterInfoTest(ANGULAR_CORE_18_2_1, ANGULAR_COMMON_18_2_1,
+    angular.doParameterInfoTest(ANGULAR_CORE_18_2_1, ANGULAR_COMMON_18_2_1,
                         extension = "ts",
                         configurators = listOf(Angular2TsConfigFile(strictNullChecks = false)))
 
   @Test
   fun testForBlock1() =
-    doParameterInfoTest(ANGULAR_CORE_18_2_1, extension = "html")
+    angular.doParameterInfoTest(ANGULAR_CORE_18_2_1, extension = "html")
 
   @Test
   fun testForBlock2() =
-    doParameterInfoTest(ANGULAR_CORE_18_2_1, extension = "html")
+    angular.doParameterInfoTest(ANGULAR_CORE_18_2_1, extension = "html")
 
   @Test
   fun testForBlock3() =
-    doParameterInfoTest(ANGULAR_CORE_18_2_1, extension = "html")
+    angular.doParameterInfoTest(ANGULAR_CORE_18_2_1, extension = "html")
 
   @Test
   fun testIfBlock1() =
-    doParameterInfoTest(ANGULAR_CORE_18_2_1, extension = "html")
+    angular.doParameterInfoTest(ANGULAR_CORE_18_2_1, extension = "html")
 
   @Test
   fun testIfBlock2() =
-    doParameterInfoTest(ANGULAR_CORE_18_2_1, extension = "html")
+    angular.doParameterInfoTest(ANGULAR_CORE_18_2_1, extension = "html")
 
   @Test
   fun testIfBlock3() =
-    doParameterInfoTest(ANGULAR_CORE_18_2_1, extension = "html")
+    angular.doParameterInfoTest(ANGULAR_CORE_18_2_1, extension = "html")
 
   @Test
   fun testIfBlock4() =
-    doParameterInfoTest(ANGULAR_CORE_18_2_1, extension = "html")
+    angular.doParameterInfoTest(ANGULAR_CORE_18_2_1, extension = "html")
 
   @Test
   fun testDeferBlock1() =
-    doParameterInfoTest(ANGULAR_CORE_19_2_0, extension = "html")
+    angular.doParameterInfoTest(ANGULAR_CORE_19_2_0, extension = "html")
 
   @Test
   fun testDeferBlock2() =
-    doParameterInfoTest(ANGULAR_CORE_19_2_0, extension = "html")
+    angular.doParameterInfoTest(ANGULAR_CORE_19_2_0, extension = "html")
 
   @Test
   fun testDeferBlock3() =
-    doParameterInfoTest(ANGULAR_CORE_19_2_0, extension = "html")
+    angular.doParameterInfoTest(ANGULAR_CORE_19_2_0, extension = "html")
 
   @Test
   fun testDeferBlock4() =
-    doParameterInfoTest(ANGULAR_CORE_19_2_0, extension = "html")
+    angular.doParameterInfoTest(ANGULAR_CORE_19_2_0, extension = "html")
 
 }

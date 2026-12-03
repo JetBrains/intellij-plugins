@@ -4,7 +4,8 @@ import com.intellij.lang.injection.InjectedLanguageManager
 import com.intellij.polySymbols.testFramework.PolySymbolsTestConfigurator
 import com.intellij.polySymbols.testFramework.checkDocumentationAtCaret
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture
-import org.angular2.Angular2TestCase
+import com.intellij.testFramework.junit5.TestApplication
+import org.angular2.Angular2Fixture
 import org.angular2.Angular2TestModule
 import org.angular2.Angular2TestModule.ANGULAR_CORE_20_1_4
 import org.angular2.Angular2TestModule.NGRX_SIGNALS_20_1_0
@@ -12,22 +13,23 @@ import org.angular2.Angular2TestModule.RXJS_7_8_1
 import org.angular2.Angular2TsConfigFile
 import org.angular2.SkipTsKotlin5Ls
 import org.angular2.SkipTsKotlinLs
-import org.angular2.TestTsGoProxy
-import org.angular2.TestTsKotlin
-import org.angular2.TestTsKotlin5
-import org.angular2.TestTsKotlin5Ls
-import org.angular2.TestTsKotlinLs
-import org.angular2.TestTsNode
-import org.junit.Test
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.TsGoProxy
+import org.angular2.TypeScriptServiceKind.TsKotlin
+import org.angular2.TypeScriptServiceKind.TsKotlin5
+import org.angular2.TypeScriptServiceKind.TsKotlin5Ls
+import org.angular2.TypeScriptServiceKind.TsKotlinLs
+import org.angular2.TypeScriptServiceKind.TsNode
+import org.angular2.angular2Fixture
+import org.junit.jupiter.api.Test
 import java.io.File
 
-@TestTsNode
-@TestTsGoProxy
-@TestTsKotlin
-@TestTsKotlinLs
-@TestTsKotlin5Ls
-@TestTsKotlin5
-class Angular2DocumentationTest : Angular2TestCase("documentation") {
+@TestApplication
+@TestServiceKinds(TsNode, TsKotlin, TsKotlinLs, TsKotlin5, TsKotlin5Ls, TsGoProxy)
+class Angular2DocumentationTest(serviceKind: TypeScriptServiceKind) {
+
+  private val angular: Angular2Fixture by angular2Fixture("documentation", serviceKind)
 
   @Test
   fun testTagName() = doTestWithDeps()
@@ -73,7 +75,7 @@ class Angular2DocumentationTest : Angular2TestCase("documentation") {
 
   @Test
   fun testCdkNoDataRowNotImported() = doTest(Angular2TestModule.ANGULAR_CDK_14_2_0, ext = "html",
-                                             additionalFiles = listOf("${testName}.ts"))
+                                             additionalFiles = listOf("${angular.testName}.ts"))
 
   @Test
   fun testComponentDecorator() = doTest(Angular2TestModule.ANGULAR_CORE_16_2_8)
@@ -186,24 +188,24 @@ class Angular2DocumentationTest : Angular2TestCase("documentation") {
   fun testRxjsOperator() = doTest(ANGULAR_CORE_20_1_4, RXJS_7_8_1, ext = "ts")
 
   private fun doTestWithDeps(useConfig: Boolean = false) {
-    doConfiguredTest(Angular2TestModule.ANGULAR_CORE_16_2_8,
+    angular.doConfiguredTest(Angular2TestModule.ANGULAR_CORE_16_2_8,
                      additionalFiles = listOf("deps/list-item.component.ts", "deps/ng_for_of.ts", "deps/ng_if.ts", "deps/dir.ts",
                                               "deps/ng_plural.ts", "deps/module.ts"),
                      configureFile = false,
                      configurators = if (useConfig) listOf(Angular2TsConfigFile()) else emptyList()) {
-      myFixture.configureByText("component.ts", """
+      configureByText("component.ts", """
         import {Component} from "@angular/core";
         import {Module} from "./deps/module"
 
         @Component({
          standalone: true,
-         templateUrl: "./$testName.html",
+         templateUrl: "./${angular.testName}.html",
          imports: [Module]
         })
         class MyComponent {
         }
       """.trimIndent())
-      myFixture.configureByFile("$testName.html")
+      configureByFile("${angular.testName}.html")
       checkDocumentationAtCaret(fileSuffix = calculateFileSuffix())
     }
   }
@@ -214,14 +216,14 @@ class Angular2DocumentationTest : Angular2TestCase("documentation") {
     additionalFiles: List<String> = emptyList(),
     configurators: List<PolySymbolsTestConfigurator> = emptyList(),
   ) {
-    doConfiguredTest(modules = modules, extension = ext, additionalFiles = additionalFiles, configurators = configurators) {
+    angular.doConfiguredTest(modules = modules, extension = ext, additionalFiles = additionalFiles, configurators = configurators) {
       checkDocumentationAtCaret(fileSuffix = calculateFileSuffix())
     }
   }
 
   private fun CodeInsightTestFixture.calculateFileSuffix(): String {
     val fileName = InjectedLanguageManager.getInstance(project).getTopLevelFile(file).virtualFile.nameWithoutExtension
-    return serviceKindInfixes.firstOrNull { infix -> File("$testDataPath/$fileName.expected.$infix.html").exists() }
+    return angular.serviceKindInfixes.firstOrNull { infix -> File("${angular.testDataPath}/$fileName.expected.$infix.html").exists() }
              ?.let { ".expected.$it" } ?: ".expected"
   }
 }

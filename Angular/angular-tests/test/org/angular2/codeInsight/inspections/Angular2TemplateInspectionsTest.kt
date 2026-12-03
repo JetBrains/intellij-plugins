@@ -10,7 +10,8 @@ import com.intellij.lang.typescript.inspections.TypeScriptExplicitMemberTypeInsp
 import com.intellij.lang.typescript.inspections.TypeScriptUnresolvedReferenceInspection
 import com.intellij.polySymbols.testFramework.PolySymbolsTestConfigurator
 import com.intellij.polySymbols.testFramework.moveToOffsetBySignature
-import org.angular2.Angular2TestCase
+import com.intellij.testFramework.junit5.TestApplication
+import org.angular2.Angular2Fixture
 import org.angular2.Angular2TestModule
 import org.angular2.Angular2TestModule.ANGULAR_COMMON_16_2_8
 import org.angular2.Angular2TestModule.ANGULAR_CORE_13_3_5
@@ -24,10 +25,13 @@ import org.angular2.Angular2TestModule.ANGULAR_CORE_8_2_14
 import org.angular2.Angular2TestModule.Companion.configureDependencies
 import org.angular2.Angular2TestModule.TS_LIB
 import org.angular2.Angular2TsConfigFile
-import org.angular2.TestTsGoProxy
-import org.angular2.TestTsKotlin
-import org.angular2.TestTsKotlinLs
-import org.angular2.TestTsNode
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.TsGoProxy
+import org.angular2.TypeScriptServiceKind.TsKotlin
+import org.angular2.TypeScriptServiceKind.TsKotlinLs
+import org.angular2.TypeScriptServiceKind.TsNode
+import org.angular2.angular2Fixture
 import org.angular2.inspections.AngularAmbiguousComponentTagInspection
 import org.angular2.inspections.AngularDeferBlockOnTriggerInspection
 import org.angular2.inspections.AngularInaccessibleSymbolInspection
@@ -47,18 +51,19 @@ import org.angular2.inspections.AngularUndefinedBindingInspection
 import org.angular2.inspections.AngularUndefinedTagInspection
 import org.angular2.inspections.AngularUnsupportedSyntaxInspection
 import org.angular2.lang.Angular2Bundle
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
 
 /**
  * @see Angular2TsInspectionsTest
  *
  * @see Angular2DecoratorInspectionsTest
  */
-@TestTsNode
-@TestTsGoProxy
-@TestTsKotlin
-@TestTsKotlinLs
-class Angular2TemplateInspectionsTest : Angular2TestCase("inspections/template") {
+@TestApplication
+@TestServiceKinds(TsNode, TsKotlin, TsKotlinLs, TsGoProxy)
+class Angular2TemplateInspectionsTest(serviceKind: TypeScriptServiceKind) {
+
+  private val angular: Angular2Fixture by angular2Fixture("inspections/template", serviceKind)
 
   @Test
   fun testEmptyEventBinding1() {
@@ -241,7 +246,7 @@ class Angular2TemplateInspectionsTest : Angular2TestCase("inspections/template")
 
   @Test
   fun testMissingRequiredInputBinding3() {
-    myFixture.enableInspections(HtmlUnknownBooleanAttributeInspection::class.java)
+    angular.fixture.enableInspections(HtmlUnknownBooleanAttributeInspection::class.java)
     doTest(3, "<d<caret>iv appFooBar=\"foo\"", "Create 'appFooBar2' attribute",
            inspections = listOf(AngularMissingRequiredDirectiveInputBindingInspection::class.java,
                                 HtmlUnknownBooleanAttributeInspection::class.java),
@@ -543,7 +548,6 @@ class Angular2TemplateInspectionsTest : Angular2TestCase("inspections/template")
       configurators = listOf(Angular2TsConfigFile(strictNullChecks = true)),
     )
 
-
   @Test
   fun testMisconfiguredDeferTriggers5() =
     doTest(
@@ -556,19 +560,18 @@ class Angular2TemplateInspectionsTest : Angular2TestCase("inspections/template")
       configurators = listOf(Angular2TsConfigFile(strictNullChecks = true)),
     )
 
-
   private fun doTestNoFix(
     location: String,
     inspection: Class<out LocalInspectionTool?>?,
     quickFixName: String,
   ) {
     if (inspection != null) {
-      myFixture.enableInspections(inspection)
+      angular.fixture.enableInspections(inspection)
     }
-    myFixture.configureDependencies()
-    myFixture.configureByFiles(location)
-    myFixture.checkHighlighting()
-    assertNull(myFixture.getAvailableIntention(quickFixName))
+    angular.fixture.configureDependencies()
+    angular.fixture.configureByFiles(location)
+    angular.fixture.checkHighlighting()
+    assertNull(angular.fixture.getAvailableIntention(quickFixName))
   }
 
   private fun doTest(
@@ -597,21 +600,21 @@ class Angular2TemplateInspectionsTest : Angular2TestCase("inspections/template")
     configurators: List<PolySymbolsTestConfigurator> = emptyList(),
     files: List<String>,
   ) {
-    myFixture.enableInspections(inspections)
-    doConfiguredTest(
+    angular.fixture.enableInspections(inspections)
+    angular.doConfiguredTest(
       *dependencies.toTypedArray(),
       additionalFiles = files.drop(1),
       configureFileName = files[0],
       configurators = configurators,
     ) {
-      myFixture.checkHighlighting()
+      checkHighlighting()
       if (location == null || quickFixName == null) {
         return@doConfiguredTest
       }
-      myFixture.moveToOffsetBySignature(location)
-      myFixture.launchAction(myFixture.findSingleIntention(quickFixName))
+      moveToOffsetBySignature(location)
+      launchAction(findSingleIntention(quickFixName))
       val lastDot = files[0].lastIndexOf('.')
-      myFixture.checkResultByFile(files[0].substring(0, lastDot) + ".after" + testNr + files[0].substring(lastDot))
+      checkResultByFile(files[0].substring(0, lastDot) + ".after" + testNr + files[0].substring(lastDot))
     }
   }
 }

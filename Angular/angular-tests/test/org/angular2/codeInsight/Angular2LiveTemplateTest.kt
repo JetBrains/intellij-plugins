@@ -7,26 +7,31 @@ import com.intellij.codeInsight.template.impl.InvokeTemplateAction
 import com.intellij.codeInsight.template.impl.LiveTemplateCompletionContributor
 import com.intellij.codeInsight.template.impl.TemplateImpl
 import com.intellij.lang.ecmascript6.psi.impl.JSImportsCoroutineScope
-import com.intellij.lang.javascript.BaseJSCompletionTestCase
+import com.intellij.lang.javascript.JSCompletionFixture
+import com.intellij.testFramework.junit5.TestApplication
 import com.intellij.testFramework.utils.coroutines.waitCoroutinesBlocking
-import org.angular2.Angular2TestCase
-import org.angular2.TestNoService
-import org.angular2.TestTsGoProxy
-import org.angular2.TestTsKotlin
-import org.angular2.TestTsKotlinLs
+import org.angular2.Angular2Fixture
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.None
+import org.angular2.TypeScriptServiceKind.TsGoProxy
+import org.angular2.TypeScriptServiceKind.TsKotlin
+import org.angular2.TypeScriptServiceKind.TsKotlinLs
+import org.angular2.angular2Fixture
 import org.angular2.codeInsight.Angular2LiveTemplateTest.TestMode.NO_COMPLETION
 import org.angular2.codeInsight.Angular2LiveTemplateTest.TestMode.WITH_COMPLETION
-import org.junit.Test
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
-@TestNoService
-@TestTsGoProxy
-@TestTsKotlin
-@TestTsKotlinLs
-class Angular2LiveTemplateTest : Angular2TestCase("liveTemplate") {
-  @Throws(Exception::class)
-  override fun setUp() {
-    super.setUp()
-    LiveTemplateCompletionContributor.setShowTemplatesInTests(true, testRootDisposable)
+@TestApplication
+@TestServiceKinds(None, TsKotlin, TsKotlinLs, TsGoProxy)
+class Angular2LiveTemplateTest(serviceKind: TypeScriptServiceKind) {
+
+  private val angular: Angular2Fixture by angular2Fixture("liveTemplate", serviceKind)
+
+  @BeforeEach
+  fun setUp() {
+    LiveTemplateCompletionContributor.setShowTemplatesInTests(true, angular.testRootDisposable)
   }
 
   @Test
@@ -76,28 +81,28 @@ class Angular2LiveTemplateTest : Angular2TestCase("liveTemplate") {
 
   @Test
   fun testUnambiguousAutoImportEnabled() {
-    val template = TemplateManager.getInstance(project).createTemplate("", "", "injectable: Injectable;\$END\$")
+    val template = TemplateManager.getInstance(angular.project).createTemplate("", "", "injectable: Injectable;\$END\$")
     template.setValue(Template.Property.USE_STATIC_IMPORT_IF_POSSIBLE, true)
-    doConfiguredTest(checkResult = true, additionalFiles = listOf("injectable.ts")) {
-      InvokeTemplateAction(template as TemplateImpl?, myFixture.editor, project, HashSet()).perform()
+    angular.doConfiguredTest(checkResult = true, additionalFiles = listOf("injectable.ts")) {
+      InvokeTemplateAction(template as TemplateImpl?, editor, project, HashSet()).perform()
       waitCoroutinesBlocking(JSImportsCoroutineScope.get(project))
     }
   }
 
   @Test
   fun testUnambiguousAutoImportDisabled() {
-    val template = TemplateManager.getInstance(project).createTemplate("", "", "injectable: Injectable;\$END\$")
-    doConfiguredTest(checkResult = true, additionalFiles = listOf("injectable.ts")) {
-      InvokeTemplateAction(template as TemplateImpl?, myFixture.editor, project, HashSet()).perform()
+    val template = TemplateManager.getInstance(angular.project).createTemplate("", "", "injectable: Injectable;\$END\$")
+    angular.doConfiguredTest(checkResult = true, additionalFiles = listOf("injectable.ts")) {
+      InvokeTemplateAction(template as TemplateImpl?, editor, project, HashSet()).perform()
       waitCoroutinesBlocking(JSImportsCoroutineScope.get(project))
     }
   }
 
-  private fun doTest(fileContents: String, variant: String, testMode: TestMode = WITH_COMPLETION, extension: String = defaultExtension) =
-    doConfiguredTest(fileContents = fileContents, extension = extension) {
+  private fun doTest(fileContents: String, variant: String, testMode: TestMode = WITH_COMPLETION, extension: String = angular.defaultExtension) =
+    angular.doConfiguredTest(fileContents = fileContents, extension = extension) {
       when (testMode) {
-        WITH_COMPLETION -> BaseJSCompletionTestCase.checkWeHaveInCompletion(myFixture.completeBasic(), variant)
-        else -> BaseJSCompletionTestCase.checkNoCompletion(myFixture.completeBasic(), variant)
+        WITH_COMPLETION -> JSCompletionFixture.checkWeHaveInCompletion(completeBasic(), variant)
+        else -> JSCompletionFixture.checkNoCompletion(completeBasic(), variant)
       }
     }
 

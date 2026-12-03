@@ -1,26 +1,31 @@
 // Copyright 2000-2023 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.angular2.codeInsight.inspections
 
+import com.intellij.testFramework.junit5.TestApplication
 import com.intellij.xml.analysis.XmlAnalysisBundle
-import org.angular2.Angular2TestCase
+import org.angular2.Angular2Fixture
 import org.angular2.Angular2TestModule
-import org.angular2.TestNoService
-import org.angular2.TestTsGoProxy
-import org.angular2.TestTsKotlin
-import org.angular2.TestTsKotlinLs
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.None
+import org.angular2.TypeScriptServiceKind.TsGoProxy
+import org.angular2.TypeScriptServiceKind.TsKotlin
+import org.angular2.TypeScriptServiceKind.TsKotlinLs
+import org.angular2.angular2Fixture
 import org.angular2.inspections.AngularNgOptimizedImageInspection
 import org.angular2.lang.Angular2Bundle
-import org.junit.Test
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
-@TestNoService
-@TestTsGoProxy
-@TestTsKotlin
-@TestTsKotlinLs
-class Angular2OptimizedImageDirectiveInspectionTest : Angular2TestCase("inspections/ngSrc") {
+@TestApplication
+@TestServiceKinds(None, TsKotlin, TsKotlinLs, TsGoProxy)
+class Angular2OptimizedImageDirectiveInspectionTest(serviceKind: TypeScriptServiceKind) {
 
-  override fun setUp() {
-    super.setUp()
-    myFixture.enableInspections(AngularNgOptimizedImageInspection())
+  private val angular: Angular2Fixture by angular2Fixture("inspections/ngSrc", serviceKind)
+
+  @BeforeEach
+  fun setUp() {
+    angular.fixture.enableInspections(AngularNgOptimizedImageInspection())
   }
 
   @Test
@@ -49,10 +54,10 @@ class Angular2OptimizedImageDirectiveInspectionTest : Angular2TestCase("inspecti
   }
 
   private fun doMultiFileTest(intention: String) {
-    doConfiguredTest(Angular2TestModule.ANGULAR_CORE_15_1_5, Angular2TestModule.ANGULAR_COMMON_15_1_5, dir = true,
+    angular.doConfiguredTest(Angular2TestModule.ANGULAR_CORE_15_1_5, Angular2TestModule.ANGULAR_COMMON_15_1_5, dir = true,
                      configureFileName = "main.component.html", checkResult = true) {
-      myFixture.checkHighlighting()
-      myFixture.launchAction(myFixture.findSingleIntention(intention))
+      checkHighlighting()
+      launchAction(findSingleIntention(intention))
     }
   }
 

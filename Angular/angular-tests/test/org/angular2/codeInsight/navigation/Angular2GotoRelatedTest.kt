@@ -4,37 +4,50 @@ package org.angular2.codeInsight.navigation
 import com.intellij.ide.actions.GotoRelatedSymbolAction
 import com.intellij.navigation.ItemPresentation
 import com.intellij.navigation.NavigationItem
-import com.intellij.openapi.application.WriteAction
+import com.intellij.openapi.application.EDT
+import com.intellij.openapi.application.readAction
+import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.polySymbols.testFramework.moveToOffsetBySignature
 import com.intellij.psi.PsiElement
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.codeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.codeInsightProjectFixture
 import com.intellij.psi.presentation.java.SymbolPresentationUtil
+import com.intellij.testFramework.common.timeoutRunBlocking
+import com.intellij.testFramework.junit5.RegistryKey
+import com.intellij.testFramework.junit5.TestApplication
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import one.util.streamex.StreamEx
-import org.angular2.Angular2CodeInsightFixtureTestCase
 import org.angular2.Angular2TestUtil
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.junit.runners.Parameterized
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedClass
+import org.junit.jupiter.params.provider.MethodSource
 import java.io.BufferedReader
 import java.io.File
 import java.io.IOException
 import java.io.InputStreamReader
 import java.nio.charset.StandardCharsets
 
-@RunWith(com.intellij.testFramework.Parameterized::class)
-class Angular2GotoRelatedTest : Angular2CodeInsightFixtureTestCase() {
-  @Parameterized.Parameter
-  @JvmField
-  var myTestDir: String? = null
-  override fun getTestDataPath(): String {
-    return Angular2TestUtil.getBaseTestDataPath() + "navigation/related/" + myTestDir
+@TestApplication
+@RegistryKey(key = "ast.loading.filter", value = "true")
+@ParameterizedClass(name = "{0}")
+@MethodSource("testNames")
+class Angular2GotoRelatedTest(private val myTestDir: String) {
+  private val projectFixture = codeInsightProjectFixture()
+  private val myFixture by codeInsightFixture(projectFixture)
+
+  @BeforeEach
+  fun setUp() {
+    myFixture.testDataPath = Angular2TestUtil.getBaseTestDataPath() + "navigation/related/" + myTestDir
   }
 
   @Test
-  fun singleTest() {
+  fun singleTest(): Unit = timeoutRunBlocking {
     myFixture.setCaresAboutInjection(false)
-    myFixture.copyDirectoryToProject(".", ".")
+    val root = myFixture.copyDirectoryToProject(".", ".")
     val testFile = myFixture.findFileInTempDir("test.txt")
     val result: MutableList<String> = ArrayList()
     try {
@@ -49,9 +62,9 @@ class Angular2GotoRelatedTest : Angular2CodeInsightFixtureTestCase() {
           assert(!input.isEmpty())
           myFixture.configureFromTempProjectFile(input[0])
           if (input.size > 1) {
-            myFixture.moveToOffsetBySignature(input[1].replace("{caret}", "<caret>"))
+            withContext(Dispatchers.EDT) { myFixture.moveToOffsetBySignature(input[1].replace("{caret}", "<caret>")) }
           }
-          stringifiedRelatedItems.mapTo(result) { " $it" }
+          withContext(Dispatchers.EDT) { stringifiedRelatedItems }.mapTo(result) { " " + it.replace(root.path, "/src") }
         }
       }
     }
@@ -59,7 +72,7 @@ class Angular2GotoRelatedTest : Angular2CodeInsightFixtureTestCase() {
       throw RuntimeException(e)
     }
     myFixture.configureFromTempProjectFile("test.txt")
-    WriteAction.runAndWait<RuntimeException> { myFixture.getDocument(myFixture.getFile()).setText(StringUtil.join(result, "\n")) }
+    WriteCommandAction.runWriteCommandAction(myFixture.project) { myFixture.getDocument(myFixture.getFile()).setText(StringUtil.join(result, "\n")) }
     myFixture.checkResultByFile("test.txt")
   }
 
@@ -81,20 +94,12 @@ class Angular2GotoRelatedTest : Angular2CodeInsightFixtureTestCase() {
       .toList()
 
   companion object {
-    @com.intellij.testFramework.Parameterized.Parameters(name = "{0}")
     @JvmStatic
-    @Suppress("unused")
-    fun testNames(klass: Class<*>): List<String> {
+    fun testNames(): List<String> {
       return StreamEx.of(*File(Angular2TestUtil.getBaseTestDataPath(), "navigation/related").listFiles())
         .map { obj: File -> obj.getName() }
         .sorted()
         .toList()
-    }
-
-    @Parameterized.Parameters
-    @JvmStatic
-    fun data(): Collection<Any> {
-      return ArrayList()
     }
 
     private fun getPresentation(element: PsiElement): ItemPresentation {

@@ -3,34 +3,48 @@ package org.angular2.codeInsight
 
 import com.intellij.codeInsight.hints.settings.ParameterNameHintsSettings
 import com.intellij.codeInsight.hints.settings.ParameterNameHintsSettings.Companion.getInstance
-import org.angular2.Angular2CodeInsightFixtureTestCase
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.codeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.codeInsightProjectFixture
+import com.intellij.testFramework.PlatformTestUtil
+import com.intellij.testFramework.junit5.RegistryKey
+import com.intellij.testFramework.junit5.TestApplication
 import org.angular2.Angular2TestUtil
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInfo
 
-class Angular2ParameterHintsTest : Angular2CodeInsightFixtureTestCase() {
+@TestApplication
+@RegistryKey(key = "ast.loading.filter", value = "true")
+class Angular2ParameterHintsTest {
+  private val projectFixture = codeInsightProjectFixture()
+  private val myFixture by codeInsightFixture(projectFixture)
+  private lateinit var testMethodName: String
+
+  @BeforeEach
+  fun setUp(testInfo: TestInfo) {
+    testMethodName = testInfo.testMethod.get().name
+    myFixture.testDataPath = getTestDataPath()
+  }
+
   @Throws(Exception::class)
-  override fun tearDown() {
-    try {
-      val def = ParameterNameHintsSettings()
-      getInstance().loadState(def.getState())
-    }
-    catch (e: Throwable) {
-      addSuppressedException(e)
-    }
-    finally {
-      super.tearDown()
-    }
+  @AfterEach
+  fun tearDown() {
+    val def = ParameterNameHintsSettings()
+    getInstance().loadState(def.getState())
   }
 
   fun doTest() {
-    val testName = getTestName(false)
+    val testName = PlatformTestUtil.getTestName(testMethodName, false)
     myFixture.configureByFiles("$testName.html", "$testName.ts", "package.json")
     myFixture.testInlays()
   }
 
-  override fun getTestDataPath(): String {
+  private fun getTestDataPath(): String {
     return Angular2TestUtil.getBaseTestDataPath() + "parameterHints"
   }
 
+  @Test
   fun testParameterHintsInHtml() {
     doTest()
   }

@@ -2,21 +2,25 @@
 package org.angular2.codeInsight.refactoring
 
 import com.intellij.refactoring.util.CommonRefactoringUtil.RefactoringErrorHintException
-import com.intellij.testFramework.UsefulTestCase
-import org.angular2.Angular2TestCase
+import com.intellij.testFramework.junit5.TestApplication
+import org.angular2.Angular2Fixture
 import org.angular2.Angular2TestModule
 import org.angular2.Angular2TsConfigFile
-import org.angular2.TestTsGoProxy
-import org.angular2.TestTsKotlin
-import org.angular2.TestTsKotlinLs
-import org.angular2.TestTsNode
-import org.junit.Test
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.TsGoProxy
+import org.angular2.TypeScriptServiceKind.TsKotlin
+import org.angular2.TypeScriptServiceKind.TsKotlinLs
+import org.angular2.TypeScriptServiceKind.TsNode
+import org.angular2.angular2Fixture
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
 
-@TestTsNode
-@TestTsGoProxy
-@TestTsKotlin
-@TestTsKotlinLs
-class Angular2ExtractComponentTest : Angular2TestCase("refactoring/extractComponent") {
+@TestApplication
+@TestServiceKinds(TsNode, TsKotlin, TsKotlinLs, TsGoProxy)
+class Angular2ExtractComponentTest(serviceKind: TypeScriptServiceKind) {
+
+  private val angular: Angular2Fixture by angular2Fixture("refactoring/extractComponent", serviceKind)
 
   // TODO WEB-67260 - fails on server
   fun _testSingleElementMultiLineFromCaret() {
@@ -69,18 +73,18 @@ class Angular2ExtractComponentTest : Angular2TestCase("refactoring/extractCompon
   }
 
   private fun doMultiFileTest(source: String = "src/app/app.component.html") {
-    doConfiguredTest(Angular2TestModule.TS_LIB,
+    angular.doConfiguredTest(Angular2TestModule.TS_LIB,
                      Angular2TestModule.ANGULAR_CORE_16_2_8,
                      Angular2TestModule.ANGULAR_COMMON_16_2_8,
                      Angular2TestModule.ANGULAR_FORMS_16_2_8,
                      dir = true, checkResult = true, configureFileName = source,
                      configurators = listOf(Angular2TsConfigFile(strictTemplates = true))) {
-      myFixture.performEditorAction("Angular2ExtractComponentAction")
+      performEditorAction("Angular2ExtractComponentAction")
     }
   }
 
   private fun doFailedTest() {
-    UsefulTestCase.assertThrows(RefactoringErrorHintException::class.java) { doMultiFileTest() }
+    assertThrows(RefactoringErrorHintException::class.java) { doMultiFileTest() }
   }
 
 }

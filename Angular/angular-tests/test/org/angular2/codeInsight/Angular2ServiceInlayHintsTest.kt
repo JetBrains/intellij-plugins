@@ -2,23 +2,28 @@ package org.angular2.codeInsight
 
 import com.intellij.lang.typescript.service.configureJSInlayHints
 import com.intellij.lang.typescript.service.testTSServiceInlayHints
-import org.angular2.Angular2TestCase
+import com.intellij.testFramework.junit5.TestApplication
+import org.angular2.Angular2Fixture
 import org.angular2.Angular2TestModule
 import org.angular2.Angular2TsConfigFile
-import org.angular2.TestTsGoProxy
-import org.angular2.TestTsKotlin
-import org.angular2.TestTsKotlinLs
-import org.angular2.TestTsNode
-import org.junit.Test
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.TsGoProxy
+import org.angular2.TypeScriptServiceKind.TsKotlin
+import org.angular2.TypeScriptServiceKind.TsKotlinLs
+import org.angular2.TypeScriptServiceKind.TsNode
+import org.angular2.angular2Fixture
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
-@TestTsNode
-@TestTsGoProxy
-@TestTsKotlin
-@TestTsKotlinLs
-class Angular2ServiceInlayHintsTest : Angular2TestCase("inlayHints") {
+@TestApplication
+@TestServiceKinds(TsNode, TsKotlin, TsKotlinLs, TsGoProxy)
+class Angular2ServiceInlayHintsTest(serviceKind: TypeScriptServiceKind) {
+
+  private val angular: Angular2Fixture by angular2Fixture("inlayHints", serviceKind)
 
   @Test
-  fun testBasic() = doConfiguredTest(
+  fun testBasic() = angular.doConfiguredTest(
     Angular2TestModule.ANGULAR_CORE_18_2_1, Angular2TestModule.ANGULAR_COMMON_18_2_1,
     configurators = listOf(Angular2TsConfigFile())
   ) {
@@ -26,17 +31,7 @@ class Angular2ServiceInlayHintsTest : Angular2TestCase("inlayHints") {
   }
 
   @Test
-  fun testExternalTemplate() = doConfiguredTest(
-    Angular2TestModule.ANGULAR_CORE_18_2_1, Angular2TestModule.ANGULAR_COMMON_18_2_1,
-    dir = true,
-    extension = "html",
-    configurators = listOf(Angular2TsConfigFile())
-  ) {
-    testTSServiceInlayHints()
-  }
-
-  @Test
-  fun testPipeExternalTemplate() = doConfiguredTest(
+  fun testExternalTemplate() = angular.doConfiguredTest(
     Angular2TestModule.ANGULAR_CORE_18_2_1, Angular2TestModule.ANGULAR_COMMON_18_2_1,
     dir = true,
     extension = "html",
@@ -46,7 +41,17 @@ class Angular2ServiceInlayHintsTest : Angular2TestCase("inlayHints") {
   }
 
   @Test
-  fun testPipe() = doConfiguredTest(
+  fun testPipeExternalTemplate() = angular.doConfiguredTest(
+    Angular2TestModule.ANGULAR_CORE_18_2_1, Angular2TestModule.ANGULAR_COMMON_18_2_1,
+    dir = true,
+    extension = "html",
+    configurators = listOf(Angular2TsConfigFile())
+  ) {
+    testTSServiceInlayHints()
+  }
+
+  @Test
+  fun testPipe() = angular.doConfiguredTest(
     Angular2TestModule.ANGULAR_CORE_18_2_1, Angular2TestModule.ANGULAR_COMMON_18_2_1,
     configurators = listOf(Angular2TsConfigFile())
   ) {
@@ -54,7 +59,7 @@ class Angular2ServiceInlayHintsTest : Angular2TestCase("inlayHints") {
   }
 
   @Test
-  fun testAnyCalls() = doConfiguredTest(
+  fun testAnyCalls() = angular.doConfiguredTest(
     Angular2TestModule.ANGULAR_CORE_18_2_1, Angular2TestModule.ANGULAR_COMMON_18_2_1,
     configurators = listOf(Angular2TsConfigFile())
   ) {
@@ -62,7 +67,7 @@ class Angular2ServiceInlayHintsTest : Angular2TestCase("inlayHints") {
   }
 
   @Test
-  fun testExternalTemplateNoComponent() = doConfiguredTest(
+  fun testExternalTemplateNoComponent() = angular.doConfiguredTest(
     Angular2TestModule.ANGULAR_CORE_20_1_4,
     dir = false,
     extension = "html",
@@ -70,9 +75,9 @@ class Angular2ServiceInlayHintsTest : Angular2TestCase("inlayHints") {
     testTSServiceInlayHints()
   }
 
-  override fun setUp() {
-    super.setUp()
-    myFixture.configureJSInlayHints(
+  @BeforeEach
+  fun setUp() {
+    angular.fixture.configureJSInlayHints(
       showForShortHandFunctionsOnlyParamTypes = true,
       showForFunctionReturnTypes = true,
       showForParamTypes = true,

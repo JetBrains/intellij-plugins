@@ -5,13 +5,17 @@ import com.intellij.lang.javascript.evaluation.JSTypeEvaluationLocationProvider
 import com.intellij.lang.javascript.psi.ecma6.TypeScriptClass
 import com.intellij.polySymbols.testFramework.DebugOutputPrinter
 import com.intellij.psi.util.PsiTreeUtil
-import org.angular2.Angular2TestCase
+import com.intellij.testFramework.junit5.TestApplication
+import org.angular2.Angular2Fixture
 import org.angular2.Angular2TestModule
 import org.angular2.Angular2TestUtil
-import org.angular2.TestNoService
-import org.angular2.TestTsGoProxy
-import org.angular2.TestTsKotlin
-import org.angular2.TestTsKotlinLs
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.None
+import org.angular2.TypeScriptServiceKind.TsGoProxy
+import org.angular2.TypeScriptServiceKind.TsKotlin
+import org.angular2.TypeScriptServiceKind.TsKotlinLs
+import org.angular2.angular2Fixture
 import org.angular2.entities.Angular2Declaration
 import org.angular2.entities.Angular2Directive
 import org.angular2.entities.Angular2EntitiesProvider.getEntity
@@ -21,13 +25,14 @@ import org.angular2.entities.Angular2ImportsOwner
 import org.angular2.entities.Angular2Module
 import org.angular2.entities.Angular2Pipe
 import org.angular2.web.Angular2Symbol
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
-@TestNoService
-@TestTsGoProxy
-@TestTsKotlin
-@TestTsKotlinLs
-class Angular2ModelStructureTest : Angular2TestCase("modelStructure") {
+@TestApplication
+@TestServiceKinds(None, TsKotlin, TsKotlinLs, TsGoProxy)
+class Angular2ModelStructureTest(serviceKind: TypeScriptServiceKind) {
+
+  private val angular: Angular2Fixture by angular2Fixture("modelStructure", serviceKind)
 
   @Test
   fun testCommonModuleResolution() {
@@ -95,7 +100,7 @@ class Angular2ModelStructureTest : Angular2TestCase("modelStructure") {
 
   @Test
   fun testIonicResolutionMetadataWithCommon() {
-    myFixture.copyDirectoryToProject("common-metadata/common", "/common")
+    angular.fixture.copyDirectoryToProject("common-metadata/common", "/common")
     doResolutionTest("ionic-metadata",
                      "myIonicModule.ts",
                      "export class MyIonic<caret>Module {",
@@ -282,16 +287,16 @@ class Angular2ModelStructureTest : Angular2TestCase("modelStructure") {
     printDirectives: Boolean,
     vararg modules: Angular2TestModule,
   ) {
-    doConfiguredTest(*modules, dir = true, dirName = directory, configureFileName = moduleFile) {
-      val moduleOffset = Angular2TestUtil.findOffsetBySignature(signature, myFixture.getFile())
-      val el = myFixture.getFile().findElementAt(moduleOffset)!!
+    angular.doConfiguredTest(*modules, dir = true, dirName = directory, configureFileName = moduleFile) {
+      val moduleOffset = Angular2TestUtil.findOffsetBySignature(signature, file)
+      val el = file.findElementAt(moduleOffset)!!
       val moduleClass = PsiTreeUtil.getParentOfType(el, TypeScriptClass::class.java)!!
       val module = getEntity(moduleClass) as Angular2ImportsOwner
       val result = JSTypeEvaluationLocationProvider.withTypeEvaluationLocation(moduleClass) {
         Angular2EntitiesDebugOutputPrinter(printDirectives).printValue(module)
       }
-      myFixture.configureByText("__my-check.txt", result)
-      myFixture.checkResultByFile("$directory/$checkFile", true)
+      configureByText("__my-check.txt", result)
+      checkResultByFile("$directory/$checkFile", true)
     }
   }
 
@@ -301,9 +306,9 @@ class Angular2ModelStructureTest : Angular2TestCase("modelStructure") {
     signature: String,
     vararg modules: String,
   ) {
-    doConfiguredTest(dir = true, dirName = directory, configureFileName = declarationFile) {
-      val moduleOffset = Angular2TestUtil.findOffsetBySignature(signature, myFixture.getFile())
-      val el = myFixture.getFile().findElementAt(moduleOffset)!!
+    angular.doConfiguredTest(dir = true, dirName = directory, configureFileName = declarationFile) {
+      val moduleOffset = Angular2TestUtil.findOffsetBySignature(signature, file)
+      val el = file.findElementAt(moduleOffset)!!
       val declarationClass = PsiTreeUtil.getParentOfType(el, TypeScriptClass::class.java)!!
       val declaration = (getEntity(declarationClass) as Angular2Declaration?)!!
       assertEquals(
@@ -355,7 +360,6 @@ class Angular2ModelStructureTest : Angular2TestCase("modelStructure") {
         printProperty(level, "exports fully resolved", module.areExportsFullyResolved())
         printProperty(level, "declarations fully resolved", module.areDeclarationsFullyResolved())
       }
-
 
     private fun StringBuilder.printNgDirective(topLevel: Int, directive: Angular2Directive): StringBuilder =
       printEntity(topLevel, directive) { level ->

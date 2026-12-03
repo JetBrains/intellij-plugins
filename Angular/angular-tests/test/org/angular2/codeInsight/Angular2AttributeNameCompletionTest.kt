@@ -1,20 +1,26 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.angular2.codeInsight
 
-import com.intellij.polySymbols.testFramework.enableIdempotenceChecksOnEveryCache
-import org.angular2.Angular2TestCase
+import com.intellij.testFramework.junit5.TestApplication
+import org.angular2.Angular2Fixture
 import org.angular2.Angular2TestModule.ANGULAR_CORE_17_3_0
-import org.angular2.TestNoService
-import org.angular2.TestTsKotlin
-import org.junit.Test
+import org.angular2.TestServiceKinds
+import org.angular2.TypeScriptServiceKind
+import org.angular2.TypeScriptServiceKind.None
+import org.angular2.TypeScriptServiceKind.TsKotlin
+import org.angular2.angular2Fixture
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
-@TestNoService
-@TestTsKotlin
-class Angular2AttributeNameCompletionTest : Angular2TestCase("completion/attributeName") {
+@TestApplication
+@TestServiceKinds(None, TsKotlin)
+class Angular2AttributeNameCompletionTest(serviceKind: TypeScriptServiceKind) {
 
-  override fun setUp() {
-    super.setUp()
-    enableIdempotenceChecksOnEveryCache()
+  private val angular: Angular2Fixture by angular2Fixture("completion/attributeName", serviceKind)
+
+  @BeforeEach
+  fun setUp() {
+    angular.enableIdempotenceChecksOnEveryCache()
   }
 
   @Test
@@ -27,8 +33,8 @@ class Angular2AttributeNameCompletionTest : Angular2TestCase("completion/attribu
 
   @Test
   fun testModifierWithExistingValue() =
-    doEditorTypingTest(dir = true, extension = "html", checkResult = false,
-                       after = { checkResultByFile("$testName/${testName}_after.html") }) {
+    angular.doEditorTypingTest(dir = true, extension = "html", checkResult = false,
+                               after = { checkResultByFile("${angular.testName}/${angular.testName}_after.html") }) {
       completeBasic()
       type("sto\n")
     }
@@ -50,7 +56,7 @@ class Angular2AttributeNameCompletionTest : Angular2TestCase("completion/attribu
     doTypingTest("aria-la\n")
 
   private fun doTypingTest(vararg toType: String) =
-    doEditorTypingTest(ANGULAR_CORE_17_3_0, extension = "html") {
+    angular.doEditorTypingTest(ANGULAR_CORE_17_3_0, extension = "html") {
       completeBasic()
       toType.forEach { type(it) }
     }

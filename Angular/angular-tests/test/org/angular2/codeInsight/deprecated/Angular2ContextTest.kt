@@ -1,7 +1,7 @@
 // Copyright 2000-2023 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.angular2.codeInsight.deprecated
 
-import com.intellij.lang.javascript.BaseJSCompletionTestCase
+import com.intellij.lang.javascript.JSCompletionFixture
 import com.intellij.lang.javascript.JSTestUtils
 import com.intellij.lang.javascript.JavaScriptBundle
 import com.intellij.lang.javascript.TypeScriptTestUtil
@@ -15,112 +15,146 @@ import com.intellij.lang.javascript.psi.ecma6.impl.TypeScriptParameterImpl
 import com.intellij.lang.typescript.formatter.TypeScriptCodeStyleSettings
 import com.intellij.lang.typescript.inspections.TypeScriptUnresolvedReferenceInspection
 import com.intellij.lang.typescript.inspections.TypeScriptValidateTypesInspection
+import com.intellij.openapi.application.readAction
+import com.intellij.openapi.application.runReadActionBlocking
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.codeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.codeInsightProjectFixture
 import com.intellij.polySymbols.testFramework.resolveReference
 import com.intellij.psi.PsiElement
 import com.intellij.psi.codeStyle.CodeStyleSettings
-import com.intellij.testFramework.UsefulTestCase
+import com.intellij.testFramework.common.timeoutRunBlocking
+import com.intellij.testFramework.junit5.RegistryKey
+import com.intellij.testFramework.junit5.TestApplication
 import com.intellij.util.containers.ContainerUtil
 import com.intellij.xml.util.CheckDtdReferencesInspection
-import org.angular2.Angular2CodeInsightFixtureTestCase
 import org.angular2.Angular2TemplateInspectionsProvider
 import org.angular2.Angular2TestUtil
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 @Deprecated("Use test appropriate for IDE feature being tested - e.g. completion/resolve/highlighting ")
-class Angular2ContextTest : Angular2CodeInsightFixtureTestCase() {
-  override fun getTestDataPath(): String {
+@TestApplication
+@RegistryKey(key = "ast.loading.filter", value = "true")
+class Angular2ContextTest {
+  private val projectFixture = codeInsightProjectFixture()
+  private val myFixture by codeInsightFixture(projectFixture)
+
+  @BeforeEach
+  fun setUp() {
+    myFixture.testDataPath = getTestDataPath()
+  }
+
+  private fun getTestDataPath(): String {
     return Angular2TestUtil.getBaseTestDataPath() + "deprecated/context"
   }
 
   private fun resolveReference(signature: String): PsiElement {
-    return myFixture.resolveReference(signature)
+    return runReadActionBlocking { myFixture.resolveReference(signature) }
   }
 
-  fun testInlineTemplateCompletion2TypeScript() {
+  @Test
+  fun testInlineTemplateCompletion2TypeScript(): Unit = timeoutRunBlocking {
     myFixture.testCompletion("component.ts", "component.after.ts", "package.json")
   }
 
-  fun testInlineTemplateResolve2TypeScript() {
+  @Test
+  fun testInlineTemplateResolve2TypeScript(): Unit = timeoutRunBlocking {
     myFixture.configureByFiles("component.after.ts", "package.json")
-    val resolve = resolveReference("=\"onComple<caret>tedButton()")
-    assertEquals("component.after.ts", resolve.getContainingFile().getName())
-    UsefulTestCase.assertInstanceOf(resolve, JSFunction::class.java)
+    val resolve = readAction { resolveReference("=\"onComple<caret>tedButton()") }
+    readAction { assertEquals("component.after.ts", resolve.getContainingFile().getName()) }
+    assertInstanceOf(JSFunction::class.java, resolve)
   }
 
-  fun testInlineTemplateMethodResolve2TypeScript() {
+  @Test
+  fun testInlineTemplateMethodResolve2TypeScript(): Unit = timeoutRunBlocking {
     myFixture.configureByFiles("templateMethod.ts", "package.json", "customer.ts", "customer2.ts")
-    val resolve = resolveReference("ca<caret>ll()")
-    assertEquals("customer.ts", resolve.getContainingFile().getName())
-    UsefulTestCase.assertInstanceOf(resolve, TypeScriptFunction::class.java)
+    val resolve = readAction { resolveReference("ca<caret>ll()") }
+    readAction { assertEquals("customer.ts", resolve.getContainingFile().getName()) }
+    assertInstanceOf(TypeScriptFunction::class.java, resolve)
   }
 
-  fun testNonInlineTemplateCompletion2TypeScript() {
+  @Test
+  fun testNonInlineTemplateCompletion2TypeScript(): Unit = timeoutRunBlocking {
     myFixture.testCompletion(
       "template.completion.html", "template.html", "package.json",
       "template.completion.ts")
   }
 
-  fun testNonInlineTemplateResolve2TypeScript() {
+  @Test
+  fun testNonInlineTemplateResolve2TypeScript(): Unit = timeoutRunBlocking {
     myFixture.configureByFiles("template.html", "package.json", "template.ts")
-    val resolve = resolveReference("myCu<caret>")
-    assertEquals("template.ts", resolve.getContainingFile().getName())
-    UsefulTestCase.assertInstanceOf(resolve, TypeScriptFieldImpl::class.java)
+    val resolve = readAction { resolveReference("myCu<caret>") }
+    readAction { assertEquals("template.ts", resolve.getContainingFile().getName()) }
+    assertInstanceOf(TypeScriptFieldImpl::class.java, resolve)
   }
 
-  fun testNonInlineTemplateUsage2TypeScript() {
+  @Test
+  fun testNonInlineTemplateUsage2TypeScript(): Unit = timeoutRunBlocking {
     myFixture.enableInspections(JSUnusedLocalSymbolsInspection::class.java, JSUnusedGlobalSymbolsInspection::class.java)
     myFixture.configureByFiles("template.usage.ts", "template.usage.html", "package.json")
     myFixture.checkHighlighting()
   }
 
-  fun testNonInlineTemplateMethodResolve2TypeScript() {
+  @Test
+  fun testNonInlineTemplateMethodResolve2TypeScript(): Unit = timeoutRunBlocking {
     myFixture.configureByFiles("templateMethod.html", "package.json", "templateMethod.ts", "customer.ts", "customer2.ts")
-    val resolve = resolveReference("ca<caret>ll()")
-    assertEquals("customer.ts", resolve.getContainingFile().getName())
-    UsefulTestCase.assertInstanceOf(resolve, TypeScriptFunction::class.java)
+    val resolve = readAction { resolveReference("ca<caret>ll()") }
+    readAction { assertEquals("customer.ts", resolve.getContainingFile().getName()) }
+    assertInstanceOf(TypeScriptFunction::class.java, resolve)
   }
 
-  fun testNonInlineTemplateDefinitionResolve2TypeScript() {
+  @Test
+  fun testNonInlineTemplateDefinitionResolve2TypeScript(): Unit = timeoutRunBlocking {
     myFixture.configureByFiles("definition.html", "package.json", "definition.ts", "definition2.ts")
-    val resolve = resolveReference("tit<caret>le")
-    assertEquals("definition.ts", resolve.getContainingFile().getName())
-    UsefulTestCase.assertInstanceOf(resolve, TypeScriptFieldImpl::class.java)
+    val resolve = readAction { resolveReference("tit<caret>le") }
+    readAction { assertEquals("definition.ts", resolve.getContainingFile().getName()) }
+    assertInstanceOf(TypeScriptFieldImpl::class.java, resolve)
   }
 
-  fun testInlineTemplateDefinitionResolve2TypeScript() {
+  @Test
+  fun testInlineTemplateDefinitionResolve2TypeScript(): Unit = timeoutRunBlocking {
     myFixture.configureByFiles("definition.ts", "package.json", "definition2.ts")
-    val resolve = resolveReference("tit<caret>le")
-    assertEquals("definition.ts", resolve.getContainingFile().getName())
-    UsefulTestCase.assertInstanceOf(resolve, TypeScriptFieldImpl::class.java)
+    val resolve = readAction { resolveReference("tit<caret>le") }
+    readAction { assertEquals("definition.ts", resolve.getContainingFile().getName()) }
+    assertInstanceOf(TypeScriptFieldImpl::class.java, resolve)
   }
 
-  fun testNonInlineTemplatePropertyResolve2TypeScript() {
+  @Test
+  fun testNonInlineTemplatePropertyResolve2TypeScript(): Unit = timeoutRunBlocking {
     myFixture.configureByFiles("definition2.html", "package.json", "definition2.ts")
-    val resolve = resolveReference("check<caret>ed")
-    assertEquals("definition2.ts", resolve.getContainingFile().getName())
-    UsefulTestCase.assertInstanceOf(resolve, TypeScriptFieldImpl::class.java)
+    val resolve = readAction { resolveReference("check<caret>ed") }
+    readAction { assertEquals("definition2.ts", resolve.getContainingFile().getName()) }
+    assertInstanceOf(TypeScriptFieldImpl::class.java, resolve)
   }
 
-  fun testInlineTemplatePropertyResolve2TypeScript() {
+  @Test
+  fun testInlineTemplatePropertyResolve2TypeScript(): Unit = timeoutRunBlocking {
     myFixture.configureByFiles("definition2.ts", "package.json")
-    val resolve = resolveReference("check<caret>ed")
-    assertEquals("definition2.ts", resolve.getContainingFile().getName())
-    UsefulTestCase.assertInstanceOf(resolve, TypeScriptFieldImpl::class.java)
+    val resolve = readAction { resolveReference("check<caret>ed") }
+    readAction { assertEquals("definition2.ts", resolve.getContainingFile().getName()) }
+    assertInstanceOf(TypeScriptFieldImpl::class.java, resolve)
   }
 
-  fun testComponentFieldsFromConstructorResolve() {
+  @Test
+  fun testComponentFieldsFromConstructorResolve(): Unit = timeoutRunBlocking {
     myFixture.configureByFiles("template.constr.html", "template.constr.ts", "package.json")
-    val resolve = resolveReference("myCu<caret>stomer")
-    assertEquals("template.constr.ts", resolve.getContainingFile().getName())
-    UsefulTestCase.assertInstanceOf(resolve, TypeScriptParameterImpl::class.java)
+    val resolve = readAction { resolveReference("myCu<caret>stomer") }
+    readAction { assertEquals("template.constr.ts", resolve.getContainingFile().getName()) }
+    assertInstanceOf(TypeScriptParameterImpl::class.java, resolve)
   }
 
-  fun testInlineComponentFieldsFromConstructorCompletion() {
+  @Test
+  fun testInlineComponentFieldsFromConstructorCompletion(): Unit = timeoutRunBlocking {
     myFixture.testCompletion(
       "template.constr.completion.ts", "template.constr.completion.after.ts",
       "package.json")
   }
 
-  fun testInlineTemplateCreateFunction2TypeScript() {
+  @Test
+  fun testInlineTemplateCreateFunction2TypeScript(): Unit = timeoutRunBlocking {
     myFixture.enableInspections(TypeScriptUnresolvedReferenceInspection::class.java)
     myFixture.getAllQuickFixes("createFunction.ts", "package.json")
     myFixture.launchAction(
@@ -128,7 +162,8 @@ class Angular2ContextTest : Angular2CodeInsightFixtureTestCase() {
     myFixture.checkResultByFile("createFunction.fixed.ts", true)
   }
 
-  fun testInlineTemplateCreateFunctionWithParam2TypeScript() {
+  @Test
+  fun testInlineTemplateCreateFunctionWithParam2TypeScript(): Unit = timeoutRunBlocking {
     myFixture.enableInspections(TypeScriptUnresolvedReferenceInspection::class.java)
     myFixture.getAllQuickFixes("createFunctionWithParam.ts", "package.json")
     myFixture.launchAction(
@@ -136,7 +171,8 @@ class Angular2ContextTest : Angular2CodeInsightFixtureTestCase() {
     myFixture.checkResultByFile("createFunctionWithParam.fixed.ts", true)
   }
 
-  fun testInlineTemplateCreateFunctionEventEmitter2TypeScript() {
+  @Test
+  fun testInlineTemplateCreateFunctionEventEmitter2TypeScript(): Unit = timeoutRunBlocking {
     myFixture.enableInspections(TypeScriptUnresolvedReferenceInspection::class.java)
     myFixture.getAllQuickFixes("createFunctionEventEmitter.ts", "package.json")
     myFixture.launchAction(
@@ -144,7 +180,8 @@ class Angular2ContextTest : Angular2CodeInsightFixtureTestCase() {
     myFixture.checkResultByFile("createFunctionEventEmitter.fixed.ts", true)
   }
 
-  fun testInlineTemplateCreateFunctionWithType2TypeScript() {
+  @Test
+  fun testInlineTemplateCreateFunctionWithType2TypeScript(): Unit = timeoutRunBlocking {
     myFixture.enableInspections(TypeScriptUnresolvedReferenceInspection::class.java)
     myFixture.getAllQuickFixes("createFunctionWithType.ts", "package.json")
     myFixture.launchAction(
@@ -152,7 +189,8 @@ class Angular2ContextTest : Angular2CodeInsightFixtureTestCase() {
     myFixture.checkResultByFile("createFunctionWithType.fixed.ts", true)
   }
 
-  fun testInlineTemplateCreateFunctionEventEmitterImplicit2TypeScript() {
+  @Test
+  fun testInlineTemplateCreateFunctionEventEmitterImplicit2TypeScript(): Unit = timeoutRunBlocking {
     myFixture.enableInspections(TypeScriptUnresolvedReferenceInspection::class.java)
     myFixture.getAllQuickFixes("createFunctionEventEmitterImplicit.ts", "package.json")
     myFixture.launchAction(
@@ -160,14 +198,16 @@ class Angular2ContextTest : Angular2CodeInsightFixtureTestCase() {
     myFixture.checkResultByFile("createFunctionEventEmitterImplicit.fixed.ts", true)
   }
 
-  fun testInlineTemplateCreateField2TypeScript() {
+  @Test
+  fun testInlineTemplateCreateField2TypeScript(): Unit = timeoutRunBlocking {
     myFixture.enableInspections(TypeScriptUnresolvedReferenceInspection::class.java)
     myFixture.getAllQuickFixes("createField.ts", "package.json")
     myFixture.launchAction(myFixture.findSingleIntention(JavaScriptBundle.message("javascript.create.field.intention.name", "todo")))
     myFixture.checkResultByFile("createField.fixed.ts", true)
   }
 
-  fun testNonInlineTemplateCreateFunction2TypeScript() {
+  @Test
+  fun testNonInlineTemplateCreateFunction2TypeScript(): Unit = timeoutRunBlocking {
     myFixture.enableInspections(TypeScriptUnresolvedReferenceInspection::class.java)
     myFixture.getAllQuickFixes("createFunction.html", "createFunction.ts", "package.json")
     myFixture.launchAction(
@@ -175,14 +215,16 @@ class Angular2ContextTest : Angular2CodeInsightFixtureTestCase() {
     myFixture.checkResultByFile("createFunction.ts", "createFunction.fixed.ts", true)
   }
 
-  fun testNonInlineTemplateCreateField2TypeScript() {
+  @Test
+  fun testNonInlineTemplateCreateField2TypeScript(): Unit = timeoutRunBlocking {
     myFixture.enableInspections(TypeScriptUnresolvedReferenceInspection::class.java)
     myFixture.getAllQuickFixes("createField.html", "createField.ts", "package.json")
     myFixture.launchAction(myFixture.findSingleIntention(JavaScriptBundle.message("javascript.create.field.intention.name", "todo")))
     myFixture.checkResultByFile("createField.ts", "createField.fixed.ts", true)
   }
 
-  fun testNonInlineTemplateCreateFunctionDoubleClass2TypeScript() {
+  @Test
+  fun testNonInlineTemplateCreateFunctionDoubleClass2TypeScript(): Unit = timeoutRunBlocking {
     myFixture.enableInspections(TypeScriptUnresolvedReferenceInspection::class.java)
     myFixture.getAllQuickFixes("createFunctionDoubleClass.html", "createFunctionDoubleClass.ts", "package.json")
     myFixture.launchAction(
@@ -190,8 +232,9 @@ class Angular2ContextTest : Angular2CodeInsightFixtureTestCase() {
     myFixture.checkResultByFile("createFunctionDoubleClass.ts", "createFunctionDoubleClass.fixed.ts", true)
   }
 
-  fun testCreateFieldWithExplicitPublicModifier() {
-    JSTestUtils.testWithTempCodeStyleSettings<RuntimeException>(project) { settings: CodeStyleSettings ->
+  @Test
+  fun testCreateFieldWithExplicitPublicModifier(): Unit = timeoutRunBlocking {
+    JSTestUtils.testWithTempCodeStyleSettings<RuntimeException>(myFixture.project) { settings: CodeStyleSettings ->
       settings.getCustomSettings(TypeScriptCodeStyleSettings::class.java).USE_PUBLIC_MODIFIER = true
       myFixture.enableInspections(TypeScriptUnresolvedReferenceInspection::class.java)
       myFixture.configureByFiles("createFieldWithExplicitPublic.html", "createFieldWithExplicitPublic.ts", "package.json")
@@ -201,7 +244,8 @@ class Angular2ContextTest : Angular2CodeInsightFixtureTestCase() {
     }
   }
 
-  fun testFixSignatureMismatchFromUsageInTemplate() {
+  @Test
+  fun testFixSignatureMismatchFromUsageInTemplate(): Unit = timeoutRunBlocking {
     myFixture.enableInspections(TypeScriptValidateTypesInspection::class.java)
     myFixture.getAllQuickFixes("changeMethodSignature.html", "changeMethodSignature.ts", "package.json")
     val fixTitle = JavaScriptBundle.message("change.method.signature.fix.text", "HeroDetailComponent.save()")
@@ -209,10 +253,11 @@ class Angular2ContextTest : Angular2CodeInsightFixtureTestCase() {
     myFixture.checkResultByFile("changeMethodSignature.ts", "changeMethodSignature.fixed.ts", true)
   }
 
-  fun testOverriddenMethods() {
+  @Test
+  fun testOverriddenMethods(): Unit = timeoutRunBlocking {
     myFixture.configureByFiles("overriddenMethods.ts", "package.json")
     myFixture.completeBasic()
-    assertEquals(listOf("\$any (tailText='(arg: any)" + BaseJSCompletionTestCase.getLocationPresentation(null,
+    assertEquals(listOf("\$any (tailText='(arg: any)" + JSCompletionFixture.getLocationPresentation(null,
                                                                                                          "overriddenMethods.ts") + "'; typeText='any')",
                         "bar (tailText='()'; typeText='string')",
                         "bar (tailText='(test: boolean)'; typeText='string')",
@@ -221,20 +266,23 @@ class Angular2ContextTest : Angular2CodeInsightFixtureTestCase() {
                  ContainerUtil.sorted(Angular2TestUtil.renderLookupItems(myFixture, false, true, true, true)))
   }
 
-  fun testNonNullAssertionResolutionTypeScript() {
+  @Test
+  fun testNonNullAssertionResolutionTypeScript(): Unit = timeoutRunBlocking {
     myFixture.configureByFiles("nonNullAssertion.html", "nonNullAssertion.ts", "package.json", "customer.ts", "customer2.ts")
-    val resolve = resolveReference("ca<caret>ll()")
-    assertEquals("customer.ts", resolve.getContainingFile().getName())
-    UsefulTestCase.assertInstanceOf(resolve, TypeScriptFunction::class.java)
+    val resolve = readAction { resolveReference("ca<caret>ll()") }
+    readAction { assertEquals("customer.ts", resolve.getContainingFile().getName()) }
+    assertInstanceOf(TypeScriptFunction::class.java, resolve)
   }
 
-  fun testES6Refactorings() {
+  @Test
+  fun testES6Refactorings(): Unit = timeoutRunBlocking {
     myFixture.configureByFiles("package.json")
     myFixture.configureByText("test.html", "{{ 'foo<caret>'}}")
-    UsefulTestCase.assertEmpty(myFixture.filterAvailableIntentions("Replace with template string"))
+    assertThat(myFixture.filterAvailableIntentions("Replace with template string")).isNullOrEmpty()
   }
 
-  fun testGenericParentClassMembers() {
+  @Test
+  fun testGenericParentClassMembers(): Unit = timeoutRunBlocking {
     myFixture.enableInspections(Angular2TemplateInspectionsProvider())
     myFixture.configureByFiles("genericParentClassMembers.html", "genericParentClassMembers.ts",
                                "ng_for_of.ts", "iterable_differs.ts", "package.json")
@@ -245,32 +293,36 @@ class Angular2ContextTest : Angular2CodeInsightFixtureTestCase() {
                      someValue: number;
                    }
                    """.trimIndent(),
-                 myFixture.resolveReference("item.some<caret>Name").getParent().getText())
+                 readAction { myFixture.resolveReference("item.some<caret>Name").getParent().getText() })
   }
 
-  fun testUnionsWithoutTypeGuardSupport() {
-    TypeScriptTestUtil.forceConfig(project, null, testRootDisposable)
+  @Test
+  fun testUnionsWithoutTypeGuardSupport(): Unit = timeoutRunBlocking {
+    TypeScriptTestUtil.forceConfig(myFixture.project, null, myFixture.testRootDisposable)
     myFixture.enableInspections(TypeScriptUnresolvedReferenceInspection::class.java, JSUnresolvedReferenceInspection::class.java)
     myFixture.configureByFiles("unions.ts", "ng_for_of.ts", "iterable_differs.ts", "package.json")
     myFixture.checkHighlighting()
   }
 
-  fun testNgspEntityNoNg() {
+  @Test
+  fun testNgspEntityNoNg(): Unit = timeoutRunBlocking {
     myFixture.enableInspections(CheckDtdReferencesInspection())
     myFixture.configureByFiles("ngsp-no-ng.html")
     myFixture.checkHighlighting()
   }
 
-  fun testNgspEntityWithNg() {
+  @Test
+  fun testNgspEntityWithNg(): Unit = timeoutRunBlocking {
     myFixture.enableInspections(CheckDtdReferencesInspection())
     myFixture.configureByFiles("ngsp-with-ng.html", "package.json")
     myFixture.checkHighlighting()
   }
 
-  fun testNgspEntityCompletion() {
+  @Test
+  fun testNgspEntityCompletion(): Unit = timeoutRunBlocking {
     myFixture.configureByFiles("package.json")
     myFixture.configureByText("foo.html", "&ng<caret>")
     myFixture.completeBasic()
-    UsefulTestCase.assertContainsElements(myFixture.getLookupElementStrings()!!, "ngsp")
+    assertThat(myFixture.getLookupElementStrings()!!).contains("ngsp")
   }
 }
