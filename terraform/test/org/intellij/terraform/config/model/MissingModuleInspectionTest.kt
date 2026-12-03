@@ -2,26 +2,32 @@
 package org.intellij.terraform.config.model
 
 import com.intellij.openapi.components.service
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.junit5.TestApplication
 import org.intellij.terraform.TfTestUtils
 import org.intellij.terraform.config.inspection.HclBlockMissingPropertyInspection
 import org.intellij.terraform.config.inspection.TfMissingModuleInspection
 import org.intellij.terraform.install.TfToolType
 import org.intellij.terraform.runtime.TfProjectSettings
-import org.junit.runner.RunWith
-import org.junit.runners.JUnit4
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
-@RunWith(JUnit4::class)
-class MissingModuleInspectionTest : BasePlatformTestCase() {
+@TestApplication
+class MissingModuleInspectionTest {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
 
-  override fun setUp() {
-    super.setUp()
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+
+  @BeforeEach
+  fun setUp() {
+    myFixture.testDataPath = TfTestUtils.getTestDataPath()
     myFixture.project.service<TfProjectSettings>().toolPath = TfToolType.TERRAFORM.getBinaryName()
   }
 
-  override fun getTestDataPath(): String? = TfTestUtils.getTestDataPath()
-
-  @org.junit.Test
+  @Test
   fun setOfModules() {
     myFixture.enableInspections(TfMissingModuleInspection::class.java)
     // Renamed to `dot_terraform` to satisfy the `no excludes under source roots` smoke test requirement
@@ -159,7 +165,7 @@ class MissingModuleInspectionTest : BasePlatformTestCase() {
         source = "git::ssh://git@github.com/terraform-aws-modules/terraform-aws-vpc.git///modules/vpc-endpoints?ref=v3.14.2"
       }
 
-      <warning descr="Cannot locate module locally: Could not find module directory in `src/.terraform/modules`">module "unresolved" {
+      <warning descr="Cannot locate module locally: Could not find module directory in `${myFixture.tempDirFixture.getFile("")!!.name}/.terraform/modules`">module "unresolved" {
         source = "git::ssh://git@github.com/not-found"
       }</warning>
 
@@ -169,7 +175,7 @@ class MissingModuleInspectionTest : BasePlatformTestCase() {
 
   }
 
-  @org.junit.Test
+  @Test
   fun testDynamicSourceFromVariableAndLocalInTf() {
     myFixture.enableInspections(TfMissingModuleInspection::class.java)
     myFixture.addFileToProject("common_modules/pattern/eks/main.tf", "")
@@ -190,7 +196,7 @@ class MissingModuleInspectionTest : BasePlatformTestCase() {
     myFixture.checkHighlighting()
   }
 
-  @org.junit.Test
+  @Test
   fun testDynamicSourceFromVariableInTofu() {
     myFixture.enableInspections(TfMissingModuleInspection::class.java)
     myFixture.addFileToProject("common_modules/main.tofu", "")
@@ -205,7 +211,7 @@ class MissingModuleInspectionTest : BasePlatformTestCase() {
     myFixture.checkHighlighting()
   }
 
-  @org.junit.Test
+  @Test
   fun testUnresolvableDynamicSourceInTf() {
     myFixture.enableInspections(TfMissingModuleInspection::class.java)
     myFixture.configureByText("main.tf", $$"""
@@ -219,7 +225,7 @@ class MissingModuleInspectionTest : BasePlatformTestCase() {
     myFixture.checkHighlighting()
   }
 
-  @org.junit.Test
+  @Test
   fun testMissingPropertyWithDynamicSourceInTofu() {
     myFixture.enableInspections(TfMissingModuleInspection::class.java)
     myFixture.enableInspections(HclBlockMissingPropertyInspection::class.java)
@@ -236,7 +242,7 @@ class MissingModuleInspectionTest : BasePlatformTestCase() {
     myFixture.checkHighlighting()
   }
 
-  @org.junit.Test
+  @Test
   fun testPreventStackOverflowInTofu() {
     myFixture.configureByText("main.tofu", """
       locals {

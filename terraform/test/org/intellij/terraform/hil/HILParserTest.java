@@ -4,11 +4,11 @@ package org.intellij.terraform.hil;
 import com.intellij.lang.Language;
 import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.project.Project;
+import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.platform.testFramework.junit5.codeInsight.fixture.ParsingTestFixture;
 import com.intellij.psi.FileViewProvider;
 import com.intellij.psi.PsiFile;
 import com.intellij.testFramework.ParsingTestUtil;
-import com.intellij.testFramework.UsefulTestCase;
 import com.intellij.testFramework.junit5.TestApplication;
 import com.intellij.testFramework.junit5.fixture.TestFixture;
 import org.intellij.terraform.TfTestUtils;
@@ -354,7 +354,7 @@ public class HILParserTest {
 
       if (!fixture.getCheckAllPsiRoots() || languages.size() == 1) {
         String actual = ParsingTestFixture.toParseTreeText(file, skipSpaces, printRanges).trim();
-        UsefulTestCase.assertSameLines(expected, actual);
+        assertEquals(StringUtil.convertLineSeparators(expected.trim()), StringUtil.convertLineSeparators(actual));
       } else {
         fail("Use test files since there're many languages in parsed file: " + languages);
       }

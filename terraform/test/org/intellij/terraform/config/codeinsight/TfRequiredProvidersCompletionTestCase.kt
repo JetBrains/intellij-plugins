@@ -5,15 +5,19 @@ import com.intellij.application.options.CodeStyle
 import com.intellij.codeInsight.completion.CompletionType
 import com.intellij.codeInsight.lookup.Lookup
 import com.intellij.codeInsight.lookup.LookupElement
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
 import com.intellij.testFramework.common.timeoutRunBlocking
 import com.intellij.testFramework.common.waitUntilAssertSucceeds
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.testFramework.junit5.TestApplication
 import com.intellij.testFramework.runInEdtAndWait
 import org.intellij.terraform.config.actions.waitForImportProviderTasks
 import org.intellij.terraform.config.model.ResourceType
 import org.intellij.terraform.hcl.formatter.HclCodeStyleSettings
+import org.junit.jupiter.api.Test
 
-internal class TfRequiredProvidersCompletionTestCase : BasePlatformTestCase() {
+@TestApplication
+internal class TfRequiredProvidersCompletionTestCase {
 
   private val resourceBlock = """
     resource "libvirt_cloudinit_disk<caret>" "" {
@@ -42,6 +46,12 @@ internal class TfRequiredProvidersCompletionTestCase : BasePlatformTestCase() {
     }
   """.trimIndent()
 
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
+
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+
   private fun runCompletionTest(fileName: String, importProvidersAutomatically: Boolean) {
     val initialText = resourceBlock
     val finalText = if (importProvidersAutomatically) {
@@ -54,18 +64,22 @@ internal class TfRequiredProvidersCompletionTestCase : BasePlatformTestCase() {
     performBlockCompletionRequiredProviders(fileName, initialText, finalText, importProvidersAutomatically)
   }
 
+  @Test
   fun testTerraformBlockCompletionRequiredProvidersEnabled() {
     runCompletionTest("main.tf", importProvidersAutomatically = true)
   }
 
+  @Test
   fun testTerraformBlockCompletionRequiredProvidersDisabled() {
     runCompletionTest("main.tf", importProvidersAutomatically = false)
   }
 
+  @Test
   fun testTofuBlockCompletionRequiredProvidersEnabled() {
     runCompletionTest("main.tofu", importProvidersAutomatically = true)
   }
 
+  @Test
   fun testTofuBlockCompletionRequiredProvidersDisabled() {
     runCompletionTest("main.tofu", importProvidersAutomatically = false)
   }
@@ -86,12 +100,11 @@ internal class TfRequiredProvidersCompletionTestCase : BasePlatformTestCase() {
     }
 
     timeoutRunBlocking {
-      waitForImportProviderTasks(project)
+      waitForImportProviderTasks(myFixture.project)
       waitUntilAssertSucceeds("Cannot add required providers block") {
         myFixture.checkResult(finalText)
       }
     }
   }
 
-  override fun runInDispatchThread(): Boolean = false
 }

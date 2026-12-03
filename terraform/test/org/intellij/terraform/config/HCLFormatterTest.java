@@ -5,42 +5,48 @@ import com.intellij.application.options.CodeStyle;
 import com.intellij.openapi.fileTypes.LanguageFileType;
 import com.intellij.openapi.project.Project;
 import com.intellij.psi.PsiFile;
+import com.intellij.openapi.command.WriteCommandAction;
 import com.intellij.psi.codeStyle.CodeStyleManager;
-import com.intellij.testFramework.fixtures.BasePlatformTestCase;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import org.intellij.terraform.hcl.HclFileType;
 import org.intellij.terraform.hcl.formatter.HclCodeStyleSettings;
 import org.intellij.terraform.hcl.formatter.PropertyAlignment;
 import org.jetbrains.annotations.Nullable;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.Parameter;
+import org.junit.jupiter.params.ParameterizedClass;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 
-@RunWith(Parameterized.class)
-public class HCLFormatterTest extends BasePlatformTestCase {
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
 
-  @Parameterized.Parameters(name = "{0}")
+@TestApplication
+@ParameterizedClass(name = "{0}")
+@MethodSource("data")
+public class HCLFormatterTest {
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
+  private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+
   public static Collection<Object[]> data() {
     return Arrays.asList(new Object[][]{
       {HclFileType.INSTANCE}, {TerraformFileType.INSTANCE}
     });
   }
 
-  @Parameterized.Parameter
+  @Parameter
   public LanguageFileType myFileType = TerraformFileType.INSTANCE;
 
-  @Override
-  protected boolean isWriteActionRequired() {
-    return true;
-  }
-
-  @Override
-  protected String getTestDataPath() {
-    return "tests/data";
+  @BeforeEach
+  void setUp() {
+    codeInsightFixture.get().setTestDataPath("tests/data");
   }
 
   @Test
@@ -62,7 +68,7 @@ public class HCLFormatterTest extends BasePlatformTestCase {
 
   @Test
   public void testAlignPropertiesOnEquals() {
-    CodeStyle.getSettings(getProject()).getCustomSettings(HclCodeStyleSettings.class).PROPERTY_ALIGNMENT = PropertyAlignment.ON_EQUALS;
+    CodeStyle.getSettings(projectFixture.get()).getCustomSettings(HclCodeStyleSettings.class).PROPERTY_ALIGNMENT = PropertyAlignment.ON_EQUALS;
     doSimpleTest("a=true\nbaz=42", "a   = true\nbaz = 42");
     doSimpleTest("a = true\nbaz=42", "a   = true\nbaz = 42");
     doSimpleTest("a = true\nbaz = 42", "a   = true\nbaz = 42");
@@ -199,7 +205,7 @@ public class HCLFormatterTest extends BasePlatformTestCase {
 
   @Test
   public void testAlignPropertiesOnValue() {
-    CodeStyle.getSettings(getProject()).getCustomSettings(HclCodeStyleSettings.class).PROPERTY_ALIGNMENT = PropertyAlignment.ON_VALUE;
+    CodeStyle.getSettings(projectFixture.get()).getCustomSettings(HclCodeStyleSettings.class).PROPERTY_ALIGNMENT = PropertyAlignment.ON_VALUE;
     doSimpleTest("a=true\nbaz=42", "a =   true\nbaz = 42");
     doSimpleTest("a = true\nbaz=42", "a =   true\nbaz = 42");
     doSimpleTest("a = true\nbaz = 42", "a =   true\nbaz = 42");
@@ -250,7 +256,7 @@ public class HCLFormatterTest extends BasePlatformTestCase {
 
   @Test
   public void testAlignPropertiesOnValueAndSplitByBlocks() {
-    CodeStyle.getSettings(getProject()).getCustomSettings(HclCodeStyleSettings.class).PROPERTY_ALIGNMENT = PropertyAlignment.ON_VALUE;
+    CodeStyle.getSettings(projectFixture.get()).getCustomSettings(HclCodeStyleSettings.class).PROPERTY_ALIGNMENT = PropertyAlignment.ON_VALUE;
     doSimpleTest("a=true\n\n\nbaz=42", "a = true\n\n\nbaz = 42");
   }
 
@@ -304,7 +310,7 @@ public class HCLFormatterTest extends BasePlatformTestCase {
   }
 
   @Test
-  @Ignore
+  @Disabled
   public void testNoSpaceBeforeEllipsis() {
     // TODO: Requires remapping 'for' and 'in' as keywords, not identifiers
     doSimpleTest("a =  { for  i  in  var.x : i => i   ...}", "a = { for i in var.x : i => i... }");
@@ -348,11 +354,14 @@ public class HCLFormatterTest extends BasePlatformTestCase {
 
   @SuppressWarnings("WeakerAccess")
   public void doSimpleTest(String input, String expected, @Nullable Runnable setupSettings) {
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
     myFixture.configureByText(myFileType, input);
-    final Project project = getProject();
+    final Project project = myFixture.getProject();
     final PsiFile file = myFixture.getFile();
     if (setupSettings != null) setupSettings.run();
-    CodeStyleManager.getInstance(project).reformatText(file, Collections.singleton(file.getTextRange()));
+    WriteCommandAction.runWriteCommandAction(project, () -> {
+      CodeStyleManager.getInstance(project).reformatText(file, Collections.singleton(file.getTextRange()));
+    });
     myFixture.checkResult(expected);
   }
 }

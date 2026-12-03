@@ -2,7 +2,7 @@
 package org.intellij.terraform.config;
 
 import com.intellij.openapi.util.text.StringUtil;
-import com.intellij.testFramework.LightPlatformTestCase;
+import com.intellij.testFramework.junit5.TestApplication;
 import com.intellij.util.containers.ContainerUtil;
 import org.intellij.terraform.config.model.BlockType;
 import org.intellij.terraform.config.model.DataSourceType;
@@ -15,6 +15,7 @@ import org.intellij.terraform.config.model.ResourceType;
 import org.intellij.terraform.config.model.TfFunction;
 import org.intellij.terraform.config.model.TfTypeModel;
 import org.intellij.terraform.config.model.TypeModelProvider;
+import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -23,12 +24,24 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-public class TfModelProviderTest extends LightPlatformTestCase {
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@TestApplication
+public class TfModelProviderTest {
+  @Test
   public void testModelIsLoaded() {
     //noinspection unused
     final TfTypeModel model = TypeModelProvider.Companion.getGlobalModel();
   }
 
+  @Test
   public void testProperlyParsedOsDiskConfig() {
     final TfTypeModel model = TypeModelProvider.Companion.getGlobalModel();
     assertNotNull(model);
@@ -50,6 +63,7 @@ public class TfModelProviderTest extends LightPlatformTestCase {
   }
 
   // Test for #67
+  @Test
   public void test_azurerm_kubernetes_cluster_values() {
     final TfTypeModel model = TypeModelProvider.Companion.getGlobalModel();
     assertNotNull(model);
@@ -80,6 +94,7 @@ public class TfModelProviderTest extends LightPlatformTestCase {
     assertNotNull(kernel_threads_max);
   }
 
+  @Test
   public void test_azurerm_storage_encryption_scope_depends_on() {
     final TfTypeModel model = TypeModelProvider.Companion.getGlobalModel();
     assertNotNull(model);
@@ -90,7 +105,7 @@ public class TfModelProviderTest extends LightPlatformTestCase {
 
     final PropertyOrBlockType depends_on = properties.get("depends_on");
     assertNotNull(depends_on);
-    assertInstanceOf(depends_on, PropertyType.class);
+    assertInstanceOf(PropertyType.class, depends_on);
 
     PropertyType contextProperty = (PropertyType)depends_on;
     HclType type = contextProperty.getType();
@@ -98,6 +113,7 @@ public class TfModelProviderTest extends LightPlatformTestCase {
   }
 
   // Have explicit mode == attr, yet it's a block
+  @Test
   public void test_azurerm_application_security_group_provisioner() {
     final TfTypeModel model = TypeModelProvider.Companion.getGlobalModel();
     assertNotNull(model);
@@ -108,23 +124,23 @@ public class TfModelProviderTest extends LightPlatformTestCase {
 
     final PropertyOrBlockType provisioner = properties.get("provisioner");
     assertNotNull(provisioner);
-    assertInstanceOf(provisioner, BlockType.class);
+    assertInstanceOf(BlockType.class, provisioner);
   }
 
+  @Test
   public void test_containers_as_block_type_if_non_scalar_typed() {
     final TfTypeModel model = TypeModelProvider.Companion.getGlobalModel();
     assertNotNull(model);
 
-    assertInstanceOf(model.getResourceType("vault_audit", null).getProperties().get("path"), PropertyType.class);
+    assertInstanceOf(PropertyType.class, model.getResourceType("vault_audit", null).getProperties().get("path"));
     PropertyOrBlockType accessPolicyBlockType = model.getResourceType("azurerm_key_vault", null).getProperties().get("access_policy");
-    assertInstanceOf(accessPolicyBlockType, BlockType.class);
-    assertContainsElements(((BlockType)accessPolicyBlockType).getProperties().keySet(),
-                           "application_id", "certificate_permissions", "key_permissions", "object_id", "secret_permissions",
-                           "storage_permissions", "tenant_id");
+    assertInstanceOf(BlockType.class, accessPolicyBlockType);
+    assertThat(((BlockType)accessPolicyBlockType).getProperties().keySet()).contains("application_id", "certificate_permissions", "key_permissions", "object_id", "secret_permissions", "storage_permissions", "tenant_id");
 
   }
 
   // Have dynamic attributes
+  @Test
   public void test_external_result() {
     final TfTypeModel model = TypeModelProvider.Companion.getGlobalModel();
     assertNotNull(model);
@@ -136,12 +152,13 @@ public class TfModelProviderTest extends LightPlatformTestCase {
     final PropertyOrBlockType result = properties.get("result");
     assertNotNull(result);
 
-    assertInstanceOf(result, PropertyType.class);
+    assertInstanceOf(PropertyType.class, result);
     PropertyType resultAsProperty = (PropertyType)result;
     HclType type = resultAsProperty.getType();
     assertEquals("map(string)", type.getPresentableText().toLowerCase(Locale.ROOT));
   }
 
+  @Test
   public void test_kubernetes_provider_exec() {
     final TfTypeModel model = TypeModelProvider.Companion.getGlobalModel();
     assertNotNull(model);
@@ -149,12 +166,13 @@ public class TfModelProviderTest extends LightPlatformTestCase {
     assertNotNull(k8s);
     PropertyOrBlockType pobt = k8s.getProperties().get("exec");
     assertNotNull(pobt);
-    assertInstanceOf(pobt, BlockType.class);
+    assertInstanceOf(BlockType.class, pobt);
     BlockType prop = (BlockType)pobt;
     assertEquals("exec({api_version=string, args=list(string), command=string, env=map(string)})",
                  prop.getPresentableText().toLowerCase(Locale.ROOT));
   }
 
+  @Test
   public void testAllResourcesForSameProviderHasSamePrefix() {
     final TfTypeModel model = TypeModelProvider.Companion.getGlobalModel();
     assertNotNull(model);
@@ -172,11 +190,12 @@ public class TfModelProviderTest extends LightPlatformTestCase {
         });
       }
       if (!names.isEmpty() && !exceptions.contains(providerFullName)) {
-        assertSame("%s does not have the same prefix for its resources".formatted(providerFullName), 1, names.size());
+        assertSame(1, names.size(), "%s does not have the same prefix for its resources".formatted(providerFullName));
       }
     });
   }
 
+  @Test
   public void testAllDataSourcesForSameProviderHasSamePrefix() {
     final TfTypeModel model = TypeModelProvider.Companion.getGlobalModel();
     assertNotNull(model);
@@ -194,12 +213,13 @@ public class TfModelProviderTest extends LightPlatformTestCase {
         });
       }
       if (!names.isEmpty() && !exceptions.contains(providerFullName)) {
-        assertSame("%s does not have the same prefix for its datasources".formatted(providerFullName), 1, names.size());
+        assertSame(1, names.size(), "%s does not have the same prefix for its datasources".formatted(providerFullName));
       }
     });
   }
 
 
+  @Test
   public void testResourceWithSimilarNameInDifferentProviders() {
     final TfTypeModel model = TypeModelProvider.Companion.getGlobalModel();
     assertNotNull(model);
@@ -217,16 +237,18 @@ public class TfModelProviderTest extends LightPlatformTestCase {
         datasources.add(it.getType()+": "+it.getProvider().getFullName());
       }
     });
-    assertContainsElements(resources, "google_sql_database: DrFaust92/google", "google_sql_database: hashicorp/google-beta", "google_sql_database: hashicorp/google");
-    assertContainsElements(datasources, "google_compute_instance: DrFaust92/google", "google_compute_instance: hashicorp/google-beta", "google_compute_instance: hashicorp/google");
+    assertThat(resources).contains("google_sql_database: DrFaust92/google", "google_sql_database: hashicorp/google-beta", "google_sql_database: hashicorp/google");
+    assertThat(datasources).contains("google_compute_instance: DrFaust92/google", "google_compute_instance: hashicorp/google-beta", "google_compute_instance: hashicorp/google");
   }
 
+  @Test
   public void testProvisionersLoaded() {
     final TfTypeModel model = TypeModelProvider.Companion.getGlobalModel();
     List<String> provisionerTypes = ContainerUtil.map(model.getProvisioners(), ProvisionerType::getType);
     assertEquals(List.of("file", "local-exec", "remote-exec"), provisionerTypes);
   }
 
+  @Test
   public void testBuiltinFunctionsLoaded() {
     final TfTypeModel model = TypeModelProvider.Companion.getGlobalModel();
     assertNotNull(model);
@@ -239,7 +261,7 @@ public class TfModelProviderTest extends LightPlatformTestCase {
 
     TfFunction coalesce = model.getFunction("coalesce");
     assertNotNull(coalesce);
-    assertEmpty(coalesce.getArguments());
+    assertThat(coalesce.getArguments()).isEmpty();
     assertNotNull(coalesce.getVariadic());
 
     assertNotNull(model.getFunction("templatestring"));

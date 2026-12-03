@@ -2,6 +2,7 @@
 package org.intellij.terraform.config.model
 
 import com.intellij.ide.trustedProjects.TrustedProjects
+import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.ex.ActionUtil
 import com.intellij.openapi.application.EDT
 import com.intellij.openapi.application.readAction
@@ -9,16 +10,22 @@ import com.intellij.openapi.application.writeIntentReadAction
 import com.intellij.openapi.components.service
 import com.intellij.openapi.options.advanced.AdvancedSettings
 import com.intellij.openapi.options.advanced.withAdvancedSettingValue
+import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Disposer
 import com.intellij.platform.backend.workspace.WorkspaceModel
 import com.intellij.platform.backend.workspace.virtualFile
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
 import com.intellij.testFramework.TrustedProjectsTestUtil
 import com.intellij.testFramework.common.timeoutRunBlocking
 import com.intellij.testFramework.common.waitUntil
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture
 import com.intellij.testFramework.fixtures.impl.CodeInsightTestFixtureImpl
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.TestDisposable
+import com.intellij.testFramework.junit5.fixture.TestFixture
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.assertj.core.api.Assertions.assertThat
 import org.intellij.terraform.config.inspection.HclBlockMissingPropertyInspection
 import org.intellij.terraform.config.model.local.TERRAFORM_LOCK_FILE_NAME
 import org.intellij.terraform.config.model.local.TfLocalMetaEntity
@@ -26,33 +33,44 @@ import org.intellij.terraform.config.model.local.TfLocalSchemaService
 import org.intellij.terraform.config.util.TfCommandLineServiceMock
 import org.intellij.terraform.install.TfToolType
 import org.intellij.terraform.runtime.TfProjectSettings
-import org.junit.Assert
-import org.junit.Assume
+import org.intellij.terraform.tfCodeInsightFixture
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeFalse
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.nio.file.Files
 
-internal abstract class TfBaseLocalMetadataTest : BasePlatformTestCase() {
-
-  override fun tearDown() {
-    try {
-      TfCommandLineServiceMock.instance.throwErrorsIfAny()
-    }
-    catch (e: Throwable) {
-      addSuppressedException(e)
-    }
-    finally {
-      super.tearDown()
-    }
+@TestApplication
+internal abstract class TfBaseLocalMetadataTest {
+  companion object {
+    @JvmStatic
+    protected val projectFixture: TestFixture<Project> = sharedCodeInsightProjectFixture()
   }
 
-  override fun setUp() {
-    super.setUp()
+  protected val myFixture: CodeInsightTestFixture by tfCodeInsightFixture(projectFixture)
+
+  @TestDisposable
+  lateinit var testRootDisposable: Disposable
+
+  protected val project: Project
+    get() = myFixture.project
+
+  @AfterEach
+  fun tearDownLocalMetadata() {
+    TfCommandLineServiceMock.instance.throwErrorsIfAny()
+  }
+
+  @BeforeEach
+  fun setUpLocalMetadata() {
     (myFixture as CodeInsightTestFixtureImpl).canChangeDocumentDuringHighlighting(true)
     TfCommandLineServiceMock.instance.clear() // to avoid getting errors from previous tests
     TypeModelProvider.globalModel // ensure loaded, to avoid falling on the timeout
     myFixture.project.service<TfProjectSettings>().toolPath = TfToolType.TERRAFORM.executableName
   }
-
-  override fun runInDispatchThread(): Boolean = false
 
   protected fun genDoModel(dummyPropName: String) = """
     {
@@ -169,6 +187,7 @@ internal abstract class TfBaseLocalMetadataTest : BasePlatformTestCase() {
     myFixture.testHighlighting("main.tf")
   }
 
+  @Test
   fun testLocalMetadataLoaded() {
     loadAndCheckDoMetadata("dummyProp")
     timeoutRunBlocking {
@@ -178,6 +197,7 @@ internal abstract class TfBaseLocalMetadataTest : BasePlatformTestCase() {
     }
   }
 
+  @Test
   fun testLocalMetadataUpdated() {
     // setup prev meta
     loadAndCheckDoMetadata("dummyProp")
@@ -185,16 +205,18 @@ internal abstract class TfBaseLocalMetadataTest : BasePlatformTestCase() {
     loadAndCheckDoMetadata("dummyPro2")
   }
 
+  @Test
   fun testLocalMetadataWorksInTrustedProject() {
     TrustedProjectsTestUtil.withTrustedProjectsCheckEnabled {
       TrustedProjects.setProjectTrusted(project, true)
       assertTrue(TrustedProjects.isProjectTrusted(project))
 
       loadAndCheckDoMetadata("dummyProp")
-      assertNotEmpty(TfCommandLineServiceMock.instance.requestsToVerify())
+      assertThat(TfCommandLineServiceMock.instance.requestsToVerify()).isNotEmpty()
     }
   }
 
+  @Test
   fun testLocalMetadataRequiresTrust() {
     TrustedProjectsTestUtil.withTrustedProjectsCheckEnabled {
       TrustedProjects.setProjectTrusted(project, false)
@@ -204,25 +226,26 @@ internal abstract class TfBaseLocalMetadataTest : BasePlatformTestCase() {
         val file = myFixture.configureByText("main.tf", genInspectedMain("dummyProp")).virtualFile
         assertNull(tfLocalSchemaService.getModel(file))
         timeoutRunBlocking {
-          assertEmpty(tfLocalSchemaService.scheduleModelRebuild(setOf(lock)).getValue())
-          assertEmpty(tfLocalSchemaService.scheduleModelRebuild(setOf(lock), explicitlyAllowRunningProcess = true).getValue())
+          assertThat(tfLocalSchemaService.scheduleModelRebuild(setOf(lock)).getValue()).isEmpty()
+          assertThat(tfLocalSchemaService.scheduleModelRebuild(setOf(lock), explicitlyAllowRunningProcess = true).getValue()).isEmpty()
           tfLocalSchemaService.awaitModelsReady()
         }
-        assertEmpty(TfCommandLineServiceMock.instance.requestsToVerify())
+        assertThat(TfCommandLineServiceMock.instance.requestsToVerify()).isEmpty()
       }
       finally {
         TrustedProjects.setProjectTrusted(project, true)
       }
 
       loadAndCheckDoMetadata("dummyProp")
-      assertNotEmpty(TfCommandLineServiceMock.instance.requestsToVerify())
+      assertThat(TfCommandLineServiceMock.instance.requestsToVerify()).isNotEmpty()
     }
   }
 
+  @Test
   fun testLocalMetadataNotUpdatedIfForbidden() {
     // setup prev meta
     loadAndCheckDoMetadata("dummyProp1")
-    assertFalse("Commands should have been executed", TfCommandLineServiceMock.instance.requestsToVerify().isEmpty())
+    assertFalse(TfCommandLineServiceMock.instance.requestsToVerify().isEmpty(), "Commands should have been executed")
 
     withAdvancedSettingValue("org.intellij.terraform.config.build.metadata.auto", false) {
       // testing no process was started implicitly
@@ -233,11 +256,12 @@ internal abstract class TfBaseLocalMetadataTest : BasePlatformTestCase() {
         tfLocalSchemaService.awaitModelsReady()
       }
       myFixture.testHighlighting("main.tf")
-      assertTrue("Commands should have been not executed", TfCommandLineServiceMock.instance.requestsToVerify().isEmpty())
+      assertTrue(TfCommandLineServiceMock.instance.requestsToVerify().isEmpty(), "Commands should have been not executed")
     }
   }
 
-  fun testActionWorksEvenIfLoadingIsForbidden() =
+  @Test
+  fun testActionWorksEvenIfLoadingIsForbidden(): Unit =
     withAdvancedSettingValue("org.intellij.terraform.config.build.metadata.auto", false) {
       timeoutRunBlocking {
         TfCommandLineServiceMock.instance.mockCommandLine(
@@ -258,6 +282,7 @@ internal abstract class TfBaseLocalMetadataTest : BasePlatformTestCase() {
       }
     }
 
+  @Test
   fun testPickUpOldMetaOnError() {
     loadAndCheckDoMetadata("dummyProp")
     TfCommandLineServiceMock.instance.mockCommandLine(
@@ -276,6 +301,7 @@ internal abstract class TfBaseLocalMetadataTest : BasePlatformTestCase() {
     myFixture.testHighlighting("main.tf")
   }
 
+  @Test
   fun testNotPumpOnError() {
     TfCommandLineServiceMock.instance.mockCommandLine(
       "$terraformExe providers schema -json", "", 1,
@@ -302,8 +328,10 @@ internal abstract class TfBaseLocalMetadataTest : BasePlatformTestCase() {
   }
 }
 
+@TestApplication
 internal class TfLazyLocalMetadataTest : TfBaseLocalMetadataTest() {
 
+  @Test
   fun testNewLockNotPickedUpIfLazy() {
     val lock = myFixture.configureByText(TERRAFORM_LOCK_FILE_NAME, lockFileText)
 
@@ -314,18 +342,19 @@ internal class TfLazyLocalMetadataTest : TfBaseLocalMetadataTest() {
         val entities = WorkspaceModel.getInstance(project).currentSnapshot.entities(TfLocalMetaEntity::class.java)
           .filter { it.lockFile.virtualFile != lock.virtualFile }
           .toList()
-        assertEmpty(entities)
+        assertThat(entities).isEmpty()
       }
     }
   }
 }
 
+@TestApplication
 internal class TfEagerLocalMetadataTest : TfBaseLocalMetadataTest() {
 
-  override fun setUp() {
-    super.setUp()
+  @BeforeEach
+  fun setUpEager() {
     val currentValue = AdvancedSettings.getBoolean("org.intellij.terraform.config.build.metadata.eagerly")
-    Assume.assumeFalse(currentValue)
+    assumeFalse(currentValue)
     AdvancedSettings.setBoolean("org.intellij.terraform.config.build.metadata.eagerly", true)
 
     Disposer.register(testRootDisposable) {
@@ -333,6 +362,7 @@ internal class TfEagerLocalMetadataTest : TfBaseLocalMetadataTest() {
     }
   }
 
+  @Test
   fun testNewLockPickedUp() {
     TfCommandLineServiceMock.instance.mockCommandLine(
       "$terraformExe providers schema -json", genDoModel("dummyProp"),
@@ -345,7 +375,7 @@ internal class TfEagerLocalMetadataTest : TfBaseLocalMetadataTest() {
       tfLocalSchemaService.awaitModelsReady()
       readAction {
         val entities = WorkspaceModel.getInstance(project).currentSnapshot.entities(TfLocalMetaEntity::class.java).toList()
-        Assert.assertEquals(entities.single().lockFile.virtualFile, lockFile.virtualFile)
+        assertEquals(entities.single().lockFile.virtualFile, lockFile.virtualFile)
       }
     }
   }

@@ -1,8 +1,11 @@
 // Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.intellij.terraform.config
 
+import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.openapi.progress.EmptyProgressIndicator
 import com.intellij.openapi.progress.ProgressManager
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiPolyVariantReference
@@ -11,8 +14,9 @@ import com.intellij.psi.impl.source.resolve.reference.impl.PsiMultiReference
 import com.intellij.psi.util.parentOfType
 import com.intellij.testFramework.findAllReferencesByText
 import com.intellij.testFramework.findReferenceByText
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.testFramework.junit5.TestApplication
 import com.intellij.util.asSafely
+import org.assertj.core.api.Assertions.assertThat
 import org.intellij.terraform.config.inspection.TfIncorrectVariableTypeInspection
 import org.intellij.terraform.config.patterns.TfPsiPatterns
 import org.intellij.terraform.hcl.psi.HCLBlock
@@ -22,12 +26,21 @@ import org.intellij.terraform.hcl.psi.HCLStringLiteral
 import org.intellij.terraform.hcl.psi.getNameElementUnquoted
 import org.intellij.terraform.hil.inspection.HILUnknownResourceTypeInspection
 import org.intellij.terraform.hil.inspection.HILUnresolvedReferenceInspection
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.junit.runners.JUnit4
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertIterableEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
-@RunWith(JUnit4::class)
-class TfReferencesTest : BasePlatformTestCase() {
+@TestApplication
+class TfReferencesTest {
+
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
+
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
 
   @Test
   fun forEachOnObject() {
@@ -127,17 +140,19 @@ class TfReferencesTest : BasePlatformTestCase() {
 
     ProgressManager.getInstance().executeProcessUnderProgress(
       {
-        when (ref) {
-          is PsiMultiReference ->
-            ref.references.map { ref ->
-              ref.resolve().also { if (ref.isSoft.not()) assertNotNull("reference $ref should be resolved", it) }
-            }.map(::asAssertString).toList()
-          is PsiPolyVariantReference ->
-            ref.multiResolve(false).map { (it.element as HCLProperty).name }.toList()
-          else ->
-            listOf(asAssertString(ref.resolve()))
+        runReadActionBlocking {
+          when (ref) {
+            is PsiMultiReference ->
+              ref.references.map { ref ->
+                ref.resolve().also { if (ref.isSoft.not()) assertNotNull(it, "reference $ref should be resolved") }
+              }.map(::asAssertString).toList()
+            is PsiPolyVariantReference ->
+              ref.multiResolve(false).map { (it.element as HCLProperty).name }.toList()
+            else ->
+              listOf(asAssertString(ref.resolve()))
+          }
         }.let { strings ->
-          assertOrderedEquals(strings, *names)
+          assertIterableEquals(names.toList(), strings)
         }
       }, EmptyProgressIndicator())
   }
@@ -175,9 +190,11 @@ class TfReferencesTest : BasePlatformTestCase() {
       }
     """.trimIndent())
 
-    assertResolvedNames(file.findReferenceByText("each.value.ami", -1), "ami")
-    assertResolvedNames(file.findReferenceByText("each.value.type", -1), "type")
-    assertResolvedNames(file.findReferenceByText("each.value.name", -1), "name")
+    runReadActionBlocking {
+      assertResolvedNames(file.findReferenceByText("each.value.ami", -1), "ami")
+      assertResolvedNames(file.findReferenceByText("each.value.type", -1), "type")
+      assertResolvedNames(file.findReferenceByText("each.value.name", -1), "name")
+    }
   }
 
   @Test
@@ -221,9 +238,11 @@ class TfReferencesTest : BasePlatformTestCase() {
       }
     """.trimIndent())
 
-    assertResolvedNames(file.findReferenceByText("each.value.name", -1), "name")
-    assertResolvedNames(file.findReferenceByText("each.value.record", -1), "record")
-    assertResolvedNames(file.findReferenceByText("each.value.type", -1), "type")
+    runReadActionBlocking {
+      assertResolvedNames(file.findReferenceByText("each.value.name", -1), "name")
+      assertResolvedNames(file.findReferenceByText("each.value.record", -1), "record")
+      assertResolvedNames(file.findReferenceByText("each.value.type", -1), "type")
+    }
   }
 
   @Test
@@ -235,9 +254,11 @@ class TfReferencesTest : BasePlatformTestCase() {
             }
           ]""")
 
-    assertResolvedNames(file.findReferenceByText("user.username", -1), "username")
-    assertResolvedNames(file.findReferenceByText("user.innerarr", -1), "innerarr")
-    assertResolvedNames(file.findReferenceByText("p.name1", -1), "name1")
+    runReadActionBlocking {
+      assertResolvedNames(file.findReferenceByText("user.username", -1), "username")
+      assertResolvedNames(file.findReferenceByText("user.innerarr", -1), "innerarr")
+      assertResolvedNames(file.findReferenceByText("p.name1", -1), "name1")
+    }
   }
 
   @Test
@@ -248,7 +269,7 @@ class TfReferencesTest : BasePlatformTestCase() {
             }
           ]""")
 
-    assertContainsElements(myFixture.getCompletionVariants("main.tf")!!, "user")
+    assertThat(myFixture.getCompletionVariants("main.tf")!!).contains("user")
   }
 
   @Test
@@ -260,17 +281,17 @@ class TfReferencesTest : BasePlatformTestCase() {
           ]""")
 
     val completionVariants = myFixture.getCompletionVariants("main.tf")!!
-    assertContainsElements(completionVariants, "username")
-    assertDoesntContain(completionVariants, "user")
-    assertDoesntContain(completionVariants, "name1", "name2", "aa", "key1")
+    assertThat(completionVariants).contains("username")
+    assertThat(completionVariants).doesNotContain("user")
+    assertThat(completionVariants).doesNotContain("name1", "name2", "aa", "key1")
   }
 
   @Test
   fun nonLoopVariableSelectCompletion() {
     terraformFIle("""local.users.<caret>""")
     val completionVariants = myFixture.getCompletionVariants("main.tf")!!
-    assertContainsElements(completionVariants, "aa")
-    assertDoesntContain(completionVariants, "name1", "name2", "key1", "username", "innerarr")
+    assertThat(completionVariants).contains("aa")
+    assertThat(completionVariants).doesNotContain("name1", "name2", "key1", "username", "innerarr")
   }
 
   @Test
@@ -283,7 +304,7 @@ class TfReferencesTest : BasePlatformTestCase() {
           ]""")
 
     val completionVariants = myFixture.getCompletionVariants("main.tf")!!
-    assertContainsElements(completionVariants, "innerarr")
+    assertThat(completionVariants).contains("innerarr")
   }
 
   @Test
@@ -296,8 +317,8 @@ class TfReferencesTest : BasePlatformTestCase() {
           ]""")
 
     val completionVariants = myFixture.getCompletionVariants("main.tf")!!
-    assertContainsElements(completionVariants, "name1")
-    assertDoesntContain(completionVariants, "username")
+    assertThat(completionVariants).contains("name1")
+    assertThat(completionVariants).doesNotContain("username")
   }
 
   private fun terraformFIle(loop: String): PsiFile = myFixture.configureByText("main.tf", """
@@ -354,7 +375,7 @@ class TfReferencesTest : BasePlatformTestCase() {
         }
     """.trimIndent())
     myFixture.checkHighlighting()
-    for (psiReference in file.findAllReferencesByText("item.aa", -1).toList().also { assertSize(3, it) }) {
+    for (psiReference in runReadActionBlocking { file.findAllReferencesByText("item.aa", -1).toList() }.also { assertEquals(3, it.size) }) {
       assertResolvedNames(psiReference, "aa", "aa")
     }
   }
@@ -384,7 +405,7 @@ class TfReferencesTest : BasePlatformTestCase() {
     """.trimIndent())
 
     val completionVariants = myFixture.getCompletionVariants("main.tf")!!
-    assertContainsElements(completionVariants, "aa")
+    assertThat(completionVariants).contains("aa")
   }
 
   @Test
@@ -410,12 +431,12 @@ class TfReferencesTest : BasePlatformTestCase() {
     """.trimIndent())
 
     myFixture.checkHighlighting()
-    assertResolvedNames(file.findReferenceByText("each.f1", -1), "f1", null)
-    val psiReference = file.findReferenceByText("each.value.f2", -1)
+    runReadActionBlocking { assertResolvedNames(file.findReferenceByText("each.f1", -1), "f1", null) }
+    val psiReference = runReadActionBlocking { file.findReferenceByText("each.value.f2", -1) }
     assertResolvedNames(psiReference, "f2")
 
     val completionVariants = myFixture.getCompletionVariants("main.tf")!!
-    assertContainsElements(completionVariants, "f1", "f2", "f3", "f4")
+    assertThat(completionVariants).contains("f1", "f2", "f3", "f4")
   }
 
   @Test
@@ -440,10 +461,10 @@ class TfReferencesTest : BasePlatformTestCase() {
     """.trimIndent())
 
     myFixture.checkHighlighting()
-    assertResolvedNames(file.findReferenceByText("local_variable.attribute_one", -1), "attribute_one")
+    runReadActionBlocking { assertResolvedNames(file.findReferenceByText("local_variable.attribute_one", -1), "attribute_one") }
 
     val completionVariants = myFixture.getCompletionVariants("main.tf")!!
-    assertContainsElements(completionVariants, "attribute_one", "attribute_three", "attribute_two")
+    assertThat(completionVariants).contains("attribute_one", "attribute_three", "attribute_two")
   }
 
   @Test
@@ -466,10 +487,10 @@ class TfReferencesTest : BasePlatformTestCase() {
     """.trimIndent())
 
     myFixture.checkHighlighting()
-    assertResolvedNames(file.findReferenceByText("service.name", -1), "name")
+    runReadActionBlocking { assertResolvedNames(file.findReferenceByText("service.name", -1), "name") }
 
     val completionVariants = myFixture.getCompletionVariants("main.tf")!!
-    assertContainsElements(completionVariants, "name", "role_name")
+    assertThat(completionVariants).contains("name", "role_name")
   }
 
   @Test
@@ -515,14 +536,18 @@ class TfReferencesTest : BasePlatformTestCase() {
       }
       """)
     myFixture.checkHighlighting()
-    val targetResource = myFixture.file.findElementAt(myFixture.caretOffset)
-      ?.parentOfType<HCLIdentifier>()
-      ?.reference
-      ?.resolve()
-    assertInstanceOf(targetResource, HCLBlock::class.java)
+    val targetResource = runReadActionBlocking {
+      myFixture.file.findElementAt(myFixture.caretOffset)
+        ?.parentOfType<HCLIdentifier>()
+        ?.reference
+        ?.resolve()
+    }
+    assertInstanceOf(HCLBlock::class.java, targetResource)
     targetResource as HCLBlock
-    assertEquals("MyName", targetResource.name)
-    assertEquals("sub.tf", targetResource.containingFile.name)
+    runReadActionBlocking {
+      assertEquals("MyName", targetResource.name)
+      assertEquals("sub.tf", targetResource.containingFile.name)
+    }
   }
 
   @Test
@@ -551,8 +576,8 @@ class TfReferencesTest : BasePlatformTestCase() {
     """.trimIndent())
 
     myFixture.checkHighlighting()
-    assertResolvedNames(file.findReferenceByText("output_structure.arn", -1), "arn")
-    assertContainsElements(myFixture.getCompletionVariants("main.tf")!!, "arn", "name", "nested_field")
+    runReadActionBlocking { assertResolvedNames(file.findReferenceByText("output_structure.arn", -1), "arn") }
+    assertThat(myFixture.getCompletionVariants("main.tf")!!).contains("arn", "name", "nested_field")
   }
 
   @Test
@@ -576,15 +601,19 @@ class TfReferencesTest : BasePlatformTestCase() {
       """)
 
     myFixture.checkHighlighting()
-    val targetResource = myFixture.file.findElementAt(myFixture.caretOffset)
-      ?.parentOfType<HCLIdentifier>()
-      ?.reference
-      ?.resolve()
-    assertInstanceOf(targetResource, HCLBlock::class.java)
+    val targetResource = runReadActionBlocking {
+      myFixture.file.findElementAt(myFixture.caretOffset)
+        ?.parentOfType<HCLIdentifier>()
+        ?.reference
+        ?.resolve()
+    }
+    assertInstanceOf(HCLBlock::class.java, targetResource)
 
     targetResource as HCLBlock
-    assertEquals("example1", targetResource.name)
-    assertEquals("main.tf", targetResource.containingFile.name)
+    runReadActionBlocking {
+      assertEquals("example1", targetResource.name)
+      assertEquals("main.tf", targetResource.containingFile.name)
+    }
   }
 
   @Test
@@ -603,15 +632,19 @@ class TfReferencesTest : BasePlatformTestCase() {
     """.trimIndent())
 
     myFixture.checkHighlighting()
-    val targetAction = myFixture.file.findElementAt(myFixture.caretOffset)
-      ?.parentOfType<HCLIdentifier>()
-      ?.reference
-      ?.resolve()
-    assertInstanceOf(targetAction, HCLBlock::class.java)
+    val targetAction = runReadActionBlocking {
+      myFixture.file.findElementAt(myFixture.caretOffset)
+        ?.parentOfType<HCLIdentifier>()
+        ?.reference
+        ?.resolve()
+    }
+    assertInstanceOf(HCLBlock::class.java, targetAction)
 
     targetAction as HCLBlock
-    assertEquals("local_command", targetAction.getNameElementUnquoted(1))
-    assertEquals("bash_example", targetAction.name)
+    runReadActionBlocking {
+      assertEquals("local_command", targetAction.getNameElementUnquoted(1))
+      assertEquals("bash_example", targetAction.name)
+    }
   }
 
   @Test
@@ -628,8 +661,10 @@ class TfReferencesTest : BasePlatformTestCase() {
       }
     """.trimIndent())
 
-    assertResolvedNames(file.findReferenceByText("local.dev", -1), "dev")
-    assertResolvedNames(file.findReferenceByText("local.test", -1), "test")
+    runReadActionBlocking {
+      assertResolvedNames(file.findReferenceByText("local.dev", -1), "dev")
+      assertResolvedNames(file.findReferenceByText("local.test", -1), "test")
+    }
   }
 
   @Test
@@ -661,12 +696,16 @@ class TfReferencesTest : BasePlatformTestCase() {
     val requiredPropertyReference = myFixture.getReferenceAtCaretPosition()
     assertNotNull(requiredPropertyReference)
 
-    val requiredProvider = requiredPropertyReference?.resolve() as? HCLProperty
-                           ?: throw AssertionError("Expected HCLProperty, got ${requiredPropertyReference?.javaClass}")
-    assertEquals("aws", requiredProvider.name)
+    val requiredProvider = runReadActionBlocking {
+      requiredPropertyReference?.resolve() as? HCLProperty
+                             ?: throw AssertionError("Expected HCLProperty, got ${requiredPropertyReference?.javaClass}")
+    }
+    runReadActionBlocking {
+      assertEquals("aws", requiredProvider.name)
 
-    val requiredProviderBlock = requiredProvider.parentOfType<HCLBlock>()
-    assertTrue(TfPsiPatterns.TfRequiredProvidersBlock.accepts(requiredProviderBlock))
+      val requiredProviderBlock = requiredProvider.parentOfType<HCLBlock>()
+      assertTrue(TfPsiPatterns.TfRequiredProvidersBlock.accepts(requiredProviderBlock))
+    }
   }
 
   @Test
@@ -686,13 +725,17 @@ class TfReferencesTest : BasePlatformTestCase() {
 
     myFixture.checkHighlighting()
     val reference = myFixture.getReferenceAtCaretPosition()
-    assertNotNull("Expected a reference on the aliased provider", reference)
+    assertNotNull(reference, "Expected a reference on the aliased provider")
 
-    val providerBlock = reference?.resolve() as? HCLBlock
-                        ?: throw AssertionError("Expected HCLBlock, got ${reference?.javaClass}")
+    val providerBlock = runReadActionBlocking {
+      reference?.resolve() as? HCLBlock
+                          ?: throw AssertionError("Expected HCLBlock, got ${reference?.javaClass}")
+    }
     assertEquals("provider", providerBlock.getNameElementUnquoted(0))
-    assertEquals("aws", providerBlock.getNameElementUnquoted(1))
-    assertEquals("global_region", (providerBlock.`object`?.findProperty("alias")?.value as? HCLStringLiteral)?.value)
+    runReadActionBlocking {
+      assertEquals("aws", providerBlock.getNameElementUnquoted(1))
+      assertEquals("global_region", (providerBlock.`object`?.findProperty("alias")?.value as? HCLStringLiteral)?.value)
+    }
   }
 
   @Test
@@ -716,13 +759,17 @@ class TfReferencesTest : BasePlatformTestCase() {
 
     myFixture.checkHighlighting()
     val reference = myFixture.getReferenceAtCaretPosition()
-    assertNotNull("Expected a reference on the aliased provider", reference)
+    assertNotNull(reference, "Expected a reference on the aliased provider")
 
-    val providerBlock = reference?.resolve() as? HCLBlock
-                        ?: throw AssertionError("Expected HCLBlock, got ${reference?.javaClass}")
+    val providerBlock = runReadActionBlocking {
+      reference?.resolve() as? HCLBlock
+                          ?: throw AssertionError("Expected HCLBlock, got ${reference?.javaClass}")
+    }
     assertEquals("provider", providerBlock.getNameElementUnquoted(0))
-    assertEquals("aws", providerBlock.getNameElementUnquoted(1))
-    assertEquals("usw3", (providerBlock.`object`?.findProperty("alias")?.value as? HCLStringLiteral)?.value)
+    runReadActionBlocking {
+      assertEquals("aws", providerBlock.getNameElementUnquoted(1))
+      assertEquals("usw3", (providerBlock.`object`?.findProperty("alias")?.value as? HCLStringLiteral)?.value)
+    }
   }
 
   @Test
@@ -750,12 +797,14 @@ class TfReferencesTest : BasePlatformTestCase() {
     """.trimIndent())
 
     myFixture.checkHighlighting()
-    val reference = myFixture.getReferenceAtCaretPosition()
-    assertNotNull("Expected a reference on the aliased provider key", reference)
+    val reference = runReadActionBlocking { myFixture.getReferenceAtCaretPosition() }
+    assertNotNull(reference, "Expected a reference on the aliased provider key")
 
-    val resolved = reference?.resolve()
-                   ?: throw AssertionError("'aws.east_region' should resolve to the child module's configuration_aliases entry")
-    assertEquals("aws.east_region", resolved.text)
+    val resolved = runReadActionBlocking {
+      reference?.resolve()
+                     ?: throw AssertionError("'aws.east_region' should resolve to the child module's configuration_aliases entry")
+    }
+    runReadActionBlocking { assertEquals("aws.east_region", resolved.text) }
   }
 
   private val DLR = "$"

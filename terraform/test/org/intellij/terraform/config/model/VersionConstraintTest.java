@@ -1,17 +1,23 @@
 // Copyright 2000-2023 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.intellij.terraform.config.model;
 
-import junit.framework.TestCase;
 import org.intellij.terraform.config.model.version.MalformedConstraintException;
 import org.intellij.terraform.config.model.version.Version;
 import org.intellij.terraform.config.model.version.VersionConstraint;
-import org.junit.Assert;
+import org.junit.jupiter.api.Test;
 
-public class VersionConstraintTest extends TestCase {
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.fail;
+
+public class VersionConstraintTest {
+  @Test
   public void testAnyVersionParsed() {
     assertNotNull(VersionConstraint.Companion.getAnyVersion());
   }
 
+  @Test
   public void testConstraintParsed() throws Exception {
     Object[][] params = {
         {">= 1.2", 1, false},
@@ -33,13 +39,14 @@ public class VersionConstraintTest extends TestCase {
   private void doConstraintParseTest(String s, int count, boolean error) throws Exception {
     try {
       VersionConstraint constraint = VersionConstraint.Companion.parse(s);
-      Assert.assertFalse("Exception should have raised for " + s, error);
-      Assert.assertEquals("Count mismatch for " + s, count, constraint.getConstraints().size());
+      assertFalse(error, "Exception should have raised for " + s);
+      assertEquals(count, constraint.getConstraints().size(), "Count mismatch for " + s);
     } catch (MalformedConstraintException e) {
-      if (!error) Assert.fail("On \"" + s + "\": " + e.getMessage());
+      if (!error) fail("On \"" + s + "\": " + e.getMessage());
     }
   }
 
+  @Test
   public void testConstraintCheck() throws Exception {
     Object[][] params = {
         {">= 1.0, < 1.2", "1.1.5", true},
@@ -87,9 +94,10 @@ public class VersionConstraintTest extends TestCase {
     VersionConstraint constraint = VersionConstraint.Companion.parse(c);
     Version version = Version.Companion.parse(v);
     boolean actual = constraint.check(version);
-    assertEquals(String.format("For constraint '%s' and version '%s' expected %b, got %b", c, v, expected, actual), expected, actual);
+    assertEquals(expected, actual, String.format("For constraint '%s' and version '%s' expected %b, got %b", c, v, expected, actual));
   }
 
+  @Test
   public void testConstraintEmptyCheck() throws Exception {
     Object[][] params = {
         {"= 1.0, 1.0.0", false},
@@ -140,7 +148,7 @@ public class VersionConstraintTest extends TestCase {
   private void doConstraintEmptyCheckTest(String c, boolean expected) throws Exception {
     VersionConstraint constraint = VersionConstraint.Companion.parse(c);
     boolean actual = constraint.isEmpty();
-    assertEquals(String.format("For constraint '%s' emptiness expected %b, got %b", c, expected, actual), expected, actual);
+    assertEquals(expected, actual, String.format("For constraint '%s' emptiness expected %b, got %b", c, expected, actual));
   }
 
 

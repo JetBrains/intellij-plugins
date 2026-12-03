@@ -1,10 +1,20 @@
 // Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.intellij.terraform.hil.inspection
 
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.junit5.TestApplication
+import org.junit.jupiter.api.Test
 
-internal class UnresolvedReferenceInspectionTest: BasePlatformTestCase() {
+@TestApplication
+internal class UnresolvedReferenceInspectionTest {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
 
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+
+  @Test
   fun testSimpleReference(){
     myFixture.configureByText("vars.tf", """
       provider "aws" {
@@ -26,6 +36,7 @@ internal class UnresolvedReferenceInspectionTest: BasePlatformTestCase() {
     myFixture.checkHighlighting()
   }
 
+  @Test
   fun testWrongReference(){
     myFixture.configureByText("vars.tf", """
       provider "aws" {
@@ -48,6 +59,7 @@ internal class UnresolvedReferenceInspectionTest: BasePlatformTestCase() {
   }
 
 
+  @Test
   fun testSkipPackerFiles(){
     myFixture.configureByText("image.pkr.hcl", """
       variable "ssh_username" {
@@ -72,6 +84,7 @@ internal class UnresolvedReferenceInspectionTest: BasePlatformTestCase() {
     myFixture.checkHighlighting()
   }
 
+  @Test
   fun testEphemeralRecourseResolve() {
     myFixture.configureByText("main.tf", """
       ephemeral "azurerm_key_vault_secret" "db_password1" {

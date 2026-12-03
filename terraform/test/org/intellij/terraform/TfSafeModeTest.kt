@@ -10,6 +10,7 @@ import com.intellij.formatting.service.FormattingService
 import com.intellij.ide.macro.Macro
 import com.intellij.ide.trustedProjects.TrustedProjects
 import com.intellij.openapi.actionSystem.ex.ActionUtil
+import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.openapi.application.EDT
 import com.intellij.openapi.application.runReadAction
@@ -22,17 +23,19 @@ import com.intellij.openapi.util.JDOMUtil
 import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
 import com.intellij.psi.PsiFile
 import com.intellij.testFramework.TrustedProjectsTestUtil
 import com.intellij.testFramework.VfsTestUtil
 import com.intellij.testFramework.common.runAll
 import com.intellij.testFramework.common.timeoutRunBlocking
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
-import com.intellij.testFramework.fixtures.TempDirTestFixture
 import com.intellij.testFramework.fixtures.impl.CodeInsightTestFixtureImpl
-import com.intellij.testFramework.fixtures.impl.TempDirTestFixtureImpl
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.TestDisposable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.assertj.core.api.Assertions.assertThat
 import org.intellij.terraform.config.actions.TfExternalToolsAction
 import org.intellij.terraform.config.inspection.HclBlockMissingPropertyInspection
 import org.intellij.terraform.config.model.local.TERRAFORM_LOCK_FILE_NAME
@@ -42,6 +45,14 @@ import org.intellij.terraform.hcl.formatter.TfAsyncFormattingService
 import org.intellij.terraform.install.TfToolType
 import org.intellij.terraform.macros.TfExecutableMacro
 import org.intellij.terraform.runtime.TfProjectSettings
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
@@ -52,16 +63,24 @@ import java.nio.file.Path
  * The tests load the tool path from the `.idea/terraform.xml` state after the project becomes untrusted.
  * They do not cover the load order of the component store.
  */
-internal class TfSafeModeTest : BasePlatformTestCase() {
+@TestApplication
+internal class TfSafeModeTest {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
+
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+
+  @TestDisposable
+  lateinit var testRootDisposable: Disposable
+
+  private val project get() = myFixture.project
+
   private lateinit var toolPath: Path
   private var moduleDir: VirtualFile? = null
 
-  override fun runInDispatchThread(): Boolean = false
-
-  override fun createTempDirTestFixture(): TempDirTestFixture = TempDirTestFixtureImpl()
-
-  override fun setUp() {
-    super.setUp()
+  @BeforeEach
+  fun setUp() {
     toolPath = Files.createTempFile("terraform-test", null)
     File(toolPath.toString()).setExecutable(true)
     TrustedProjectsTestUtil.enableTrustedProjectsCheck(testRootDisposable)
@@ -70,27 +89,29 @@ internal class TfSafeModeTest : BasePlatformTestCase() {
     TfCommandLineServiceMock.instance.clear()
   }
 
-  override fun tearDown() {
+  @AfterEach
+  fun tearDown() {
     runAll(
       { timeoutRunBlocking { tfLocalSchemaService.awaitModelsReady() } },
       { TfCommandLineServiceMock.instance.throwErrorsIfAny() },
       { moduleDir?.let { VfsTestUtil.deleteFile(it) } },
       { TrustedProjects.setProjectTrusted(project, true) },
       { if (::toolPath.isInitialized) Files.deleteIfExists(toolPath) },
-      { super.tearDown() },
     )
   }
 
-  fun testFormatActionDoesNotRunInUntrustedProject() = timeoutRunBlocking {
+  @Test
+  fun testFormatActionDoesNotRunInUntrustedProject(): Unit = timeoutRunBlocking {
     configureFormatAction()
 
     invokeFormatAction()
     TfExternalToolsAction.awaitTfExternalToolsActions(project)
 
-    assertEmpty(TfCommandLineServiceMock.instance.requestsToVerify())
+    assertThat(TfCommandLineServiceMock.instance.requestsToVerify()).isEmpty()
   }
 
-  fun testFormatActionRunsInTrustedProject() = timeoutRunBlocking {
+  @Test
+  fun testFormatActionRunsInTrustedProject(): Unit = timeoutRunBlocking {
     val command = configureFormatAction()
     TrustedProjects.setProjectTrusted(project, true)
 
@@ -100,6 +121,7 @@ internal class TfSafeModeTest : BasePlatformTestCase() {
     assertEquals(listOf(command), TfCommandLineServiceMock.instance.requestsToVerify())
   }
 
+  @Test
   fun testLocalSchemaIsNotBuiltOnTfFileOpenInUntrustedProject() {
     val mainFile = configureTfModule()
 
@@ -107,9 +129,10 @@ internal class TfSafeModeTest : BasePlatformTestCase() {
     timeoutRunBlocking { tfLocalSchemaService.awaitModelsReady() }
 
     assertNull(runReadAction { tfLocalSchemaService.getModel(mainFile) })
-    assertEmpty(TfCommandLineServiceMock.instance.requestsToVerify())
+    assertThat(TfCommandLineServiceMock.instance.requestsToVerify()).isEmpty()
   }
 
+  @Test
   fun testLocalSchemaIsBuiltOnTfFileOpenInTrustedProject() {
     val mainFile = configureTfModule()
     val command = "${executablePath()} providers schema -json"
@@ -123,17 +146,20 @@ internal class TfSafeModeTest : BasePlatformTestCase() {
     assertNotNull(runReadAction { tfLocalSchemaService.getModel(mainFile) })
   }
 
+  @Test
   fun testExecutableMacroCancelsExecutionInUntrustedProject() {
     // Global File Watchers run in Safe Mode projects, so the macro they expand must not start a process.
     assertThrows(Macro.ExecutionCancelledException::class.java) { expandExecutableMacro() }
   }
 
+  @Test
   fun testExecutableMacroExpandsToolPathInTrustedProject() {
     TrustedProjects.setProjectTrusted(project, true)
 
     assertEquals(executablePath(), expandExecutableMacro())
   }
 
+  @Test
   fun testExecutableMacroExpandsBinaryNameWhenToolPathIsEmpty() {
     loadToolPathFromProjectXml("")
     TrustedProjects.setProjectTrusted(project, true)
@@ -141,11 +167,12 @@ internal class TfSafeModeTest : BasePlatformTestCase() {
     assertEquals(TfToolType.TERRAFORM.getBinaryName(), expandExecutableMacro())
   }
 
+  @Test
   fun testFormattingTaskDoesNotRunInUntrustedProject() {
     val request = runFormattingTask()
 
     // Only the trust gate ends the task this way: the tool itself either reports formatted text or an error.
-    assertTrue("the formatting task must finish without touching the document", request.isTextReady)
+    assertTrue(request.isTextReady, "the formatting task must finish without touching the document")
     assertNull(request.updatedText)
     assertNull(request.error)
   }
@@ -173,7 +200,7 @@ internal class TfSafeModeTest : BasePlatformTestCase() {
    * The module is under the source root, because inspections do not run on files outside the project content.
    */
   private fun configureTfModule(): VirtualFile {
-    val root = ModuleRootManager.getInstance(module).sourceRoots.first()
+    val root = ModuleRootManager.getInstance(myFixture.module).sourceRoots.first()
     val dir = VfsTestUtil.createDir(root, "module")
     moduleDir = dir
     VfsTestUtil.createFile(dir, TERRAFORM_LOCK_FILE_NAME, LOCK_FILE_TEXT)

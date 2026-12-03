@@ -1,9 +1,14 @@
 // Copyright 2000-2023 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.intellij.terraform.config.model;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
-public class RegistryModuleUtilTest extends TestCase {
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+public class RegistryModuleUtilTest {
+  @Test
   public void testParseRegistryModule() {
     doTestParseRegistryModuleOk("namespace/id/provider", null, "namespace/id/provider");
     doTestParseRegistryModuleOk("registry.com/namespace/id/provider", "registry.com", "namespace/id/provider");

@@ -1,10 +1,20 @@
 package org.intellij.terraform.hcl.editor
 
 import com.intellij.openapi.actionSystem.IdeActions
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.junit5.TestApplication
+import org.junit.jupiter.api.Test
 
-class HCLEnterInLineCommentHandlerTest : BasePlatformTestCase() {
+@TestApplication
+class HCLEnterInLineCommentHandlerTest {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
 
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+
+  @Test
   fun testLineHashComment() {
     myFixture.configureByText("main.tf", """
       // Here are <caret> end-of-line comments
@@ -22,6 +32,7 @@ class HCLEnterInLineCommentHandlerTest : BasePlatformTestCase() {
     """.trimIndent())
   }
 
+  @Test
   fun testDoubleSlashComment() {
     myFixture.configureByText("main.tf", """
       # Another test <caret> end-of-line comments

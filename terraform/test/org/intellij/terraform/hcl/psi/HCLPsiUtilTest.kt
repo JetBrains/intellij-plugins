@@ -1,10 +1,23 @@
 // Copyright 2000-2023 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.intellij.terraform.hcl.psi
 
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.openapi.application.runReadActionBlocking
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.junit5.TestApplication
 import org.intellij.terraform.hcl.psi.HCLPsiUtil.stripQuotes
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
-class HCLPsiUtilTest : BasePlatformTestCase() {
+@TestApplication
+class HCLPsiUtilTest {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
+
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+
+  @Test
   fun testStripQuotes() {
     doTestStripQuotes("'a'", "a")
     doTestStripQuotes("\"b\"", "b")
@@ -13,6 +26,7 @@ class HCLPsiUtilTest : BasePlatformTestCase() {
     doTestStripQuotes("'\${\"e\"}'", "\${\"e\"}")
   }
 
+  @Test
   fun testStripQuotesUnfinished() {
     doTestStripQuotes("'", "")
     doTestStripQuotes("\"", "")
@@ -25,6 +39,7 @@ class HCLPsiUtilTest : BasePlatformTestCase() {
     doTestStripQuotes("'\${\"f\"}", "\${\"f\"}")
   }
 
+  @Test
   fun testGetIdentifierPsi() {
     val psiFile = myFixture.configureByText("main.tf", """
       variable "instance_type" {
@@ -45,7 +60,7 @@ class HCLPsiUtilTest : BasePlatformTestCase() {
       }
       """.trimIndent())
 
-    val blocks = psiFile.children.mapNotNull { it as? HCLBlock }
+    val blocks = runReadActionBlocking { psiFile.children.mapNotNull { it as? HCLBlock } }
     checkIdentifierPsi("instance_type", blocks.first())
     checkIdentifierPsi("ubuntu", blocks[1])
 

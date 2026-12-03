@@ -2,10 +2,12 @@
 package org.intellij.terraform.config;
 
 import com.intellij.openapi.application.ReadAction;
+import com.intellij.openapi.project.Project;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
 import com.intellij.psi.PsiFileFactory;
-import com.intellij.testFramework.LightPlatformTestCase;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import org.intellij.terraform.config.model.HclType;
 import org.intellij.terraform.hcl.psi.HCLExpression;
 import org.intellij.terraform.hcl.psi.HCLProperty;
@@ -13,9 +15,20 @@ import org.intellij.terraform.hcl.psi.common.BaseExpression;
 import org.intellij.terraform.hil.psi.TypeCachedValueProvider;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.junit.jupiter.api.Test;
 
-public class TfTypesResolvingTest extends LightPlatformTestCase {
+import static com.intellij.testFramework.junit5.fixture.FixturesKt.projectFixture;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
+@TestApplication
+public class TfTypesResolvingTest {
+  private static final TestFixture<Project> projectFixture = projectFixture();
+
+
+  @Test
   public void testSimpleLiterals() throws Exception {
     doTypeResolveTest("1", "number");
     doTypeResolveTest("1.0", "number");
@@ -26,6 +39,7 @@ public class TfTypesResolvingTest extends LightPlatformTestCase {
     doTypeResolveTest("<<EOF\ntext\nEOF", "string");
   }
 
+  @Test
   public void testUnaryExpression() throws Exception {
     doTypeResolveTest("!true", "bool");
     doTypeResolveTest("!false", "bool");
@@ -39,6 +53,7 @@ public class TfTypesResolvingTest extends LightPlatformTestCase {
     //doTypeResolveTest("++1", "number");
   }
 
+  @Test
   public void testBinaryLogicalExpression() throws Exception {
     doTypeResolveTest("true || false", "bool");
     doTypeResolveTest("true && true", "bool");
@@ -47,6 +62,7 @@ public class TfTypesResolvingTest extends LightPlatformTestCase {
     doTypeResolveTest("true || ", "bool");
   }
 
+  @Test
   public void testBinaryArithmeticalExpression() throws Exception {
     doTypeResolveTest("1 + 1", "number");
     doTypeResolveTest("1 - 1", "number");
@@ -64,6 +80,7 @@ public class TfTypesResolvingTest extends LightPlatformTestCase {
     doTypeResolveTest("1 + ", "number");
   }
 
+  @Test
   public void testBinaryNumericalCompareExpression() throws Exception {
     doTypeResolveTest("1 < 2", "bool");
     doTypeResolveTest("1 > 2", "bool");
@@ -74,6 +91,7 @@ public class TfTypesResolvingTest extends LightPlatformTestCase {
     doTypeResolveTest("1 >= ", "bool");
   }
 
+  @Test
   public void testBinaryEqualsExpression() throws Exception {
     doTypeResolveTest("1 == 1", "bool");
     doTypeResolveTest("1 != 2", "bool");
@@ -88,6 +106,7 @@ public class TfTypesResolvingTest extends LightPlatformTestCase {
     doTypeResolveTest("1 == ", "bool");
   }
 
+  @Test
   public void testConditionalExpression() throws Exception {
     doTypeResolveTest("true?true:false", "bool");
     doTypeResolveTest("true?1:2", "number");
@@ -103,6 +122,7 @@ public class TfTypesResolvingTest extends LightPlatformTestCase {
     doTypeResolveTest("true?:1", "number");
   }
 
+  @Test
   public void testParenthesesAroundSimpleExpressions() throws Exception {
     doTypeResolveTest("()", "any");
     doTypeResolveTest("(\"\")", "string");
@@ -110,6 +130,7 @@ public class TfTypesResolvingTest extends LightPlatformTestCase {
     doTypeResolveTest("(true)", "bool");
   }
 
+  @Test
   public void testParenthesesAroundComplexExpressions() throws Exception {
     doTypeResolveTest("(1 + 1)", "number");
     doTypeResolveTest("(1 == 1)", "bool");
@@ -118,6 +139,7 @@ public class TfTypesResolvingTest extends LightPlatformTestCase {
     doTypeResolveTest("()", "any");
   }
 
+  @Test
   public void testListExpression() throws Exception {
     doTypeResolveTest("[]", "list");
 
@@ -139,16 +161,19 @@ public class TfTypesResolvingTest extends LightPlatformTestCase {
     doTypeResolveTest("[[true],[\"false\"]]", "list(list(bool))");
   }
 
+  @Test
   public void testObjectExpression() throws Exception {
     doTypeResolveTest("{}", "object");
     doTypeResolveTest("{a=1}", "object({a=number})");
   }
 
+  @Test
   public void testForExpressions() throws Exception {
     doTypeResolveTest("[for i in []: i]", "list(any)");
     doTypeResolveTest("{for i in []: i=>i}", "map(any)");
   }
 
+  @Test
   public void testSelectIndexExpression() {
     doTypeResolveTest("[true].0", "bool");
     doTypeResolveTest("[42].1", "number");
@@ -170,12 +195,14 @@ public class TfTypesResolvingTest extends LightPlatformTestCase {
     doTypeResolveTest("(42).*", "list(number)");
   }
 
+  @Test
   public void testTerraformFunctions() {
     // simple functions
     doTypeResolveTest("abs(-10)", "number");
     doTypeResolveTest("signum(-10)", "number");
   }
 
+  @Test
   public void testTerraformFunctionsSpecial() {
     doTypeResolveTest("totuple()", "tuple([])");
     doTypeResolveTest("totuple(1)", "tuple([number])");
@@ -213,28 +240,23 @@ public class TfTypesResolvingTest extends LightPlatformTestCase {
 //    doTypeResolveTest("", "");
   }
 
-  @Override
-  protected boolean runInDispatchThread() {
-    return false;
-  }
-
   private void doTypeResolveTest(@NotNull String text, @Nullable String expected) {
     final String fileText = "x=" + text;
     ReadAction.computeBlocking(() -> {
-      final PsiFile psiFile = PsiFileFactory.getInstance(getProject()).createFileFromText("a.tf", TerraformFileType.INSTANCE, fileText);
+      final PsiFile psiFile = PsiFileFactory.getInstance(projectFixture.get()).createFileFromText("a.tf", TerraformFileType.INSTANCE, fileText);
       assertEquals(TerraformLanguage.INSTANCE, psiFile.getLanguage());
       PsiElement root = psiFile.getFirstChild();
       assertNotNull(root);
-      assertInstanceOf(root, HCLProperty.class);
+      assertInstanceOf(HCLProperty.class, root);
       HCLExpression value = ((HCLProperty)root).getValue();
       assertNotNull(value);
-      assertInstanceOf(value, BaseExpression.class);
+      assertInstanceOf(BaseExpression.class, value);
       HclType type = TypeCachedValueProvider.Companion.getType(value);
       if (expected == null) {
         assertNull(type);
       }
       else {
-        assertNotNull("Expected: " + expected + ", got null", type);
+        assertNotNull(type, "Expected: " + expected + ", got null");
         assertEquals(expected, type.getPresentableText());
       }
       return null;

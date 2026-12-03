@@ -1,15 +1,31 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.intellij.terraform.stack
 
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.openapi.application.readAction
+import com.intellij.openapi.application.runReadActionBlocking
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.common.timeoutRunBlocking
+import com.intellij.testFramework.junit5.TestApplication
 import org.intellij.terraform.config.patterns.TfPsiPatterns
 import org.intellij.terraform.hcl.psi.HCLBlock
 import org.intellij.terraform.hcl.psi.HCLProperty
 import org.intellij.terraform.stack.component.TF_COMPONENT_EXTENSION
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
-internal class TfComponentReferenceTest : BasePlatformTestCase() {
+@TestApplication
+internal class TfComponentReferenceTest {
   val fileName: String = "test.$TF_COMPONENT_EXTENSION"
 
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
+
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+
+  @Test
   fun testInputsReference() {
     myFixture.addFileToProject("eks-addon/variables.tf", """
       variable "cluster_certificate_authority_data" {
@@ -33,12 +49,19 @@ internal class TfComponentReferenceTest : BasePlatformTestCase() {
       }
     """.trimIndent())
 
-    val variable = myFixture.getReferenceAtCaretPosition()?.resolve() as? HCLBlock
-                   ?: throw AssertionError("Expected variable block")
-    assertEquals("oidc_binding_id", variable.name)
-    assertTrue(TfPsiPatterns.VariableRootBlock.accepts(variable))
+    val variable = timeoutRunBlocking {
+      readAction {
+        myFixture.getReferenceAtCaretPosition()?.resolve() as? HCLBlock
+                       ?: throw AssertionError("Expected variable block")
+      }
+    }
+    runReadActionBlocking {
+      assertEquals("oidc_binding_id", variable.name)
+      assertTrue(TfPsiPatterns.VariableRootBlock.accepts(variable))
+    }
   }
 
+  @Test
   fun testProvidersReference() {
     myFixture.addFileToProject("k8s-namespace/versions.tf", """
       terraform {
@@ -66,9 +89,11 @@ internal class TfComponentReferenceTest : BasePlatformTestCase() {
         inputs = { }
       }
     """.trimIndent())
-    val requiredProvider = myFixture.getReferenceAtCaretPosition()?.resolve() as? HCLProperty
-                           ?: throw AssertionError("Expected required provider property")
+    val requiredProvider = runReadActionBlocking {
+      myFixture.getReferenceAtCaretPosition()?.resolve() as? HCLProperty
+                             ?: throw AssertionError("Expected required provider property")
+    }
     assertEquals("helm", requiredProvider.name)
-    assertTrue(TfPsiPatterns.RequiredProvidersProperty.accepts(requiredProvider))
+    runReadActionBlocking { assertTrue(TfPsiPatterns.RequiredProvidersProperty.accepts(requiredProvider)) }
   }
 }

@@ -1,11 +1,13 @@
 // Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.intellij.terraform.util
 
-import junit.framework.TestCase
 import org.intellij.terraform.hcl.formatter.normalizeAnsiText
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
-internal class TfFmtErrorMessageTest : TestCase() {
+internal class TfFmtErrorMessageTest {
 
+  @Test
   fun testResourceErrorMessage() {
     val before = """
       [31m[31m╷[0m[0m
@@ -32,6 +34,7 @@ internal class TfFmtErrorMessageTest : TestCase() {
     """.trimIndent(), after)
   }
 
+  @Test
   fun testTfBlockErrorMessage() {
     val before = """
       [31m[31m╷[0m[0m

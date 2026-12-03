@@ -2,9 +2,9 @@
 package org.intellij.terraform.hil
 
 import org.intellij.terraform.hil.GoUtil.isBoolean
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
 class GoUtilTest {
   @Test

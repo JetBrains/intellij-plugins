@@ -1,13 +1,17 @@
 // Copyright 2000-2023 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.intellij.terraform.config.model;
 
-import junit.framework.TestCase;
 import org.intellij.terraform.config.model.version.MalformedVersionException;
 import org.intellij.terraform.config.model.version.Version;
-import org.junit.Assert;
+import org.junit.jupiter.api.Test;
 
-public class VersionTest extends TestCase {
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.fail;
 
+public class VersionTest {
+
+  @Test
   public void testVersionParsed() throws Exception {
     Object[][] params = {
         {"", true},
@@ -43,12 +47,13 @@ public class VersionTest extends TestCase {
   private void doVersionTest(String s, boolean error) throws Exception {
     try {
       Version.Companion.parse(s);
-      Assert.assertFalse("Exception should have raised for " + s, error);
+      assertFalse(error, "Exception should have raised for " + s);
     } catch (MalformedVersionException e) {
-      if (!error) Assert.fail("On \"" + s + "\": " + e.getMessage());
+      if (!error) fail("On \"" + s + "\": " + e.getMessage());
     }
   }
 
+  @Test
   public void testVersionCompare() throws Exception {
     Object[][] params = {
         {"1.2.3", "1.4.5", -1},
@@ -75,6 +80,7 @@ public class VersionTest extends TestCase {
     }
   }
 
+  @Test
   public void testPrereleasesCompare() throws Exception {
     Object[][] params = {
         {"1.2-beta.2", "1.2-beta.2", 0},
@@ -106,6 +112,6 @@ public class VersionTest extends TestCase {
     Version v2 = Version.Companion.parse(b);
 
     int actual = v1.compareTo(v2);
-    Assert.assertEquals(String.format("Comparison error for %s and %s, got %d expected %d", a, b, actual, expected), expected, actual);
+    assertEquals(expected, actual, String.format("Comparison error for %s and %s, got %d expected %d", a, b, actual, expected));
   }
 }

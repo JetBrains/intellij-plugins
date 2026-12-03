@@ -27,34 +27,29 @@ Observing a command only proves that execution started.
 If another operation needs a wait helper, expose a narrow suspendable method on its owner.
 Await the operation jobs and their children. Do not join the service's lifetime job.
 
-## Files in light tests
+## Fixtures
 
-The default light fixture uses an in-memory filesystem that cannot supply a NIO path.
-`TfFmtFileAction` needs a real path for its EEL conversion.
-Keep the light project and select a disk-backed temporary fixture:
+The tests use JUnit 6 with `@TestApplication`.
+A code insight test declares `sharedCodeInsightProjectFixture()` in its companion and `sharedCodeInsightFixture(projectFixture)` as an instance property.
+The tests of a class share one project and one module. The fixture deletes the files of each test.
+When the file type depends on the full file name, for example `terragrunt.hcl`, use [tfCodeInsightFixture](test/org/intellij/terraform/TfCodeInsightFixture.kt).
+It keeps the exact file names.
 
-```kotlin
-import com.intellij.testFramework.fixtures.TempDirTestFixture
-import com.intellij.testFramework.fixtures.impl.TempDirTestFixtureImpl
-
-override fun createTempDirTestFixture(): TempDirTestFixture = TempDirTestFixtureImpl()
-```
-
-The fixture provides VFS access and deletes its files during teardown.
-See [TfBaseRunConfigurationTest](test/org/intellij/terraform/runtime/TfBaseRunConfigurationTest.kt) for the same fixture choice.
+The fixtures keep the files on disk, so `TfFmtFileAction` gets a real path for its EEL conversion.
 Do not change `TfFmtFileAction` or its path conversion solely to accommodate test files.
 
 ## Setup and cleanup
 
-- Use `setUp()` and `tearDown()` for resources that the fixture does not own.
+- Use `@BeforeEach` and `@AfterEach` for resources that the fixture does not own. When several classes share a setup, write a fixture, for example [tfRunConfigurationFixture](test/org/intellij/terraform/runtime/TfRunConfigurationFixture.kt).
 - Create each temporary executable in setup and delete it during teardown. Do not create unmanaged files in companion objects or static initializers.
-- Handle partial setup and assertion failures. Run each cleanup step with `com.intellij.testFramework.common.runAll`, and put `super.tearDown()` last. `runAll` keeps the later steps and the cleanup exceptions:
+- JUnit 6 runs `@AfterEach` also after a failed `@BeforeEach`, so check for fields that are not set. Run each cleanup step with `com.intellij.testFramework.common.runAll`. `runAll` keeps the later steps and the cleanup exceptions:
 
   ```kotlin
-  override fun tearDown() {
+  @AfterEach
+  fun tearDown() {
     runAll(
       { releaseMyResource() },
-      { super.tearDown() },
+      { releaseOtherResource() },
     )
   }
   ```

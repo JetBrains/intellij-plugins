@@ -2,15 +2,22 @@
 package org.intellij.terraform.runtime
 
 import com.intellij.openapi.util.JDOMUtil
+import com.intellij.testFramework.junit5.TestApplication
 import com.intellij.util.xmlb.XmlSerializer
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 
-internal class TfProjectSettingsTest : TfBaseRunConfigurationTest() {
+@TestApplication
+internal class TfProjectSettingsTest {
 
+  @Test
   fun testLoadingSimpleTfSettings() {
-    val element = JDOMUtil.load(Paths.get("${getTestDataPath()}/tf-project-settings-simple.xml"))
+    val element = JDOMUtil.load(Paths.get("$tfRuntimeTestDataPath/tf-project-settings-simple.xml"))
     val settings = XmlSerializer.deserialize(element, TfProjectSettings::class.java)
 
     assertEquals("/path/to/terraform", settings.toolPath)
@@ -20,6 +27,7 @@ internal class TfProjectSettingsTest : TfBaseRunConfigurationTest() {
     assertFalse(settings.isIgnoredTemplateCandidate("/not/added_file"))
   }
 
+  @Test
   fun testSerializationAndDeserialization() {
     val settings = TfProjectSettings().apply {
       toolPath = "/opt/homebrew/bin/terraform"
@@ -28,7 +36,7 @@ internal class TfProjectSettingsTest : TfBaseRunConfigurationTest() {
       addIgnoredTemplateCandidate("/path/to/ignored_file2")
     }
 
-    val path: Path = Paths.get("${getTestDataPath()}/tf-project-settings.xml")
+    val path: Path = Paths.get("$tfRuntimeTestDataPath/tf-project-settings.xml")
     val element = XmlSerializer.serialize(settings)
     Files.newBufferedWriter(path).use { writer ->
       JDOMUtil.writeElement(element, writer, "\n")

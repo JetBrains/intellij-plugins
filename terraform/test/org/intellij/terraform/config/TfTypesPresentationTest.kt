@@ -1,11 +1,12 @@
 // Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.intellij.terraform.config
 
+import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFileFactory
-import com.intellij.testFramework.LightPlatformTestCase
-import com.intellij.testFramework.UsefulTestCase
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.fixture.projectFixture
 import org.intellij.terraform.config.inspection.TypeSpecificationValidator
 import org.intellij.terraform.config.model.HclType
 import org.intellij.terraform.config.model.ListType
@@ -16,14 +17,26 @@ import org.intellij.terraform.config.model.TupleType
 import org.intellij.terraform.config.model.Types
 import org.intellij.terraform.hcl.psi.HCLProperty
 import org.intellij.terraform.hcl.psi.common.BaseExpression
-import org.junit.Assert
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.fail
 
-class TfTypesPresentationTest : LightPlatformTestCase() {
+@TestApplication
+class TfTypesPresentationTest {
+  companion object {
+    private val projectFixture = projectFixture()
+  }
+
+  private val project get() = projectFixture.get()
+  @Test
   fun testPrimitiveTypes() {
     doTest(Types.Number, "number")
     doTest(Types.Boolean, "bool")
   }
 
+  @Test
   fun testComplex() {
     doTest(ListType(null), "list")
     doTest(ListType(Types.Any), "list(any)")
@@ -50,22 +63,22 @@ class TfTypesPresentationTest : LightPlatformTestCase() {
   }
 
   private fun doTest(type: HclType, expected: String) {
-    Assert.assertEquals(expected, type.presentableText)
+    assertEquals(expected, type.presentableText)
     val validator: TypeSpecificationValidator = object : TypeSpecificationValidator(null, true, true) {
       override fun error(element: PsiElement, description: String, range: TextRange?): HclType? {
-        Assert.fail("Error at element '" + element.text + "': " + description)
+        fail("Error at element '" + element.text + "': " + description)
         return null
       }
     }
     val text = "x=$expected"
-    val psiFile = PsiFileFactory.getInstance(getProject()).createFileFromText("a.tf", TerraformFileType, text)
-    Assert.assertEquals(TerraformLanguage, psiFile.language)
+    val psiFile = runReadActionBlocking { PsiFileFactory.getInstance(project).createFileFromText("a.tf", TerraformFileType, text) }
+    assertEquals(TerraformLanguage, psiFile.language)
     val root = psiFile.firstChild
-    Assert.assertNotNull(root)
-    UsefulTestCase.assertInstanceOf(root, HCLProperty::class.java)
+    assertNotNull(root)
+    assertInstanceOf(HCLProperty::class.java, root)
     val value = (root as HCLProperty).value
-    Assert.assertNotNull(value)
-    UsefulTestCase.assertInstanceOf(value, BaseExpression::class.java)
+    assertNotNull(value)
+    assertInstanceOf(BaseExpression::class.java, value)
     validator.getType(value!!)
   }
 }

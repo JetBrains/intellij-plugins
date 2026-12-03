@@ -1,18 +1,34 @@
 package org.intellij.terraform
 
+import com.intellij.openapi.application.EDT
 import com.intellij.openapi.application.WriteAction
+import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.openapi.roots.ModuleRootModificationUtil
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.common.timeoutRunBlocking
+import com.intellij.testFramework.junit5.TestApplication
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.intellij.terraform.config.inspection.TfDuplicatedVariableInspection
 import org.intellij.terraform.config.inspection.TfVARSIncorrectElementInspection
 import org.intellij.terraform.config.model.Module
 import org.intellij.terraform.config.model.local.TERRAFORM_LOCK_FILE_NAME
 import org.intellij.terraform.hil.inspection.HILUnresolvedReferenceInspection
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
-internal class TfVarsTest : BasePlatformTestCase() {
+@TestApplication
+internal class TfVarsTest {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
 
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+
+  @Test
   fun testSameDir() {
     myFixture.enableInspections(TfVARSIncorrectElementInspection::class.java)
     myFixture.configureByText("simple.tf", """
@@ -32,6 +48,7 @@ internal class TfVarsTest : BasePlatformTestCase() {
     myFixture.testHighlighting("local.tfvars")
   }
 
+  @Test
   fun testHCLModule() {
     myFixture.enableInspections(TfVARSIncorrectElementInspection::class.java)
     val file = myFixture.configureByText("simple.HCL", """
@@ -43,10 +60,11 @@ internal class TfVarsTest : BasePlatformTestCase() {
         type = "map"
       }
     """.trimIndent())
-    assertEquals(Module.getModule(file).moduleRoot, file.containingDirectory)
+    runReadActionBlocking { assertEquals(Module.getModule(file).moduleRoot, file.containingDirectory) }
   }
 
 
+  @Test
   fun testFindUsagesAndRename() {
     myFixture.configureByText("local.tfvars", """
       foo = "9000"
@@ -61,9 +79,9 @@ internal class TfVarsTest : BasePlatformTestCase() {
         type = "map"
       }
     """.trimIndent())
-    val usages = myFixture.findUsages(myFixture.elementAtCaret)
+    val usages = runReadActionBlocking { myFixture.findUsages(myFixture.elementAtCaret) }
     assertEquals(1, usages.size)
-    myFixture.renameElementAtCaret("newFoo")
+    timeoutRunBlocking { withContext(Dispatchers.EDT) { myFixture.renameElementAtCaret("newFoo") } }
     myFixture.checkResult("""
       variable "newFoo" {
         default = "42"
@@ -79,6 +97,7 @@ internal class TfVarsTest : BasePlatformTestCase() {
     """.trimIndent(), true)
   }
 
+  @Test
   fun testDifferentDirsWithLock() {
 
     myFixture.enableInspections(TfVARSIncorrectElementInspection::class.java)
@@ -103,6 +122,7 @@ internal class TfVarsTest : BasePlatformTestCase() {
     myFixture.testHighlighting(fileName)
   }
 
+  @Test
   fun testNoDifferentDirsDuplicates() {
 
     myFixture.enableInspections(TfDuplicatedVariableInspection::class.java)
@@ -134,6 +154,7 @@ internal class TfVarsTest : BasePlatformTestCase() {
 
   }
 
+  @Test
   fun testCompletionFromMultipleSources() {
 
     myFixture.enableInspections(TfVARSIncorrectElementInspection::class.java)
@@ -167,6 +188,7 @@ internal class TfVarsTest : BasePlatformTestCase() {
     myFixture.testCompletionVariants("dir/prod/prod.tfvars", "foo2", "baz2") // not "foo1","baz1"
   }
 
+  @Test
   fun testUnresolvedVarsNoIndex() {
     myFixture.enableInspections(HILUnresolvedReferenceInspection::class.java)
 

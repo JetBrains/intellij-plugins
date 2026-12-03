@@ -1,11 +1,22 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.intellij.terraform.hil.inspection
 
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.junit5.TestApplication
+import org.assertj.core.api.Assertions.assertThat
 import org.intellij.terraform.hcl.HCLBundle
+import org.junit.jupiter.api.Test
 
-internal class HCLSimplifyExpressionTest: BasePlatformTestCase() {
+@TestApplication
+internal class HCLSimplifyExpressionTest {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
 
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+
+  @Test
   fun testSimplifyExistingExpression() {
     myFixture.configureByText("main.tf", """
       variable "instance_types" {
@@ -44,6 +55,7 @@ internal class HCLSimplifyExpressionTest: BasePlatformTestCase() {
     """.trimIndent())
   }
 
+  @Test
   fun testDoNotSuggestFixForComplexExpression() {
     myFixture.configureByText("main.tf", """
       output "selected_list_element" {
@@ -53,7 +65,7 @@ internal class HCLSimplifyExpressionTest: BasePlatformTestCase() {
     """.trimIndent())
     myFixture.enableInspections(HCLSimplifyExpressionInspection())
     myFixture.checkHighlighting()
-    assertEmpty(myFixture.filterAvailableIntentions(replaceWithListIndexingQuickFixText))
+    assertThat(myFixture.filterAvailableIntentions(replaceWithListIndexingQuickFixText)).isEmpty()
   }
 
   private val replaceWithListIndexingQuickFixText: String

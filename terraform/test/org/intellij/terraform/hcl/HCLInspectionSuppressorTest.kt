@@ -1,15 +1,27 @@
 // Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.intellij.terraform.hcl
 
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.junit5.TestApplication
 import org.intellij.terraform.hil.inspection.HILUnresolvedReferenceInspection
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
-class HCLInspectionSuppressorTest : BasePlatformTestCase() {
-  override fun setUp() {
-    super.setUp()
+@TestApplication
+class HCLInspectionSuppressorTest {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
+
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+
+  @BeforeEach
+  fun setUp() {
     myFixture.enableInspections(HILUnresolvedReferenceInspection::class.java)
   }
 
+  @Test
   fun testInspectionSuppressedProperty() {
     myFixture.configureByText("main.tf", """
       provider "aws" {
@@ -26,6 +38,7 @@ class HCLInspectionSuppressorTest : BasePlatformTestCase() {
     myFixture.checkHighlighting()
   }
 
+  @Test
   fun testInspectionSuppressedBlock() {
     myFixture.configureByText("main.tf", """
        # noinspection HILUnresolvedReference
@@ -39,6 +52,7 @@ class HCLInspectionSuppressorTest : BasePlatformTestCase() {
     myFixture.checkHighlighting()
   }
 
+  @Test
   fun testSuppressUnresolvedProperty() {
     myFixture.configureByText("main.tf", """
       resource "aws_servicequotas_service_quota" "managed_by_code" {
@@ -63,6 +77,7 @@ class HCLInspectionSuppressorTest : BasePlatformTestCase() {
     """.trimIndent())
   }
 
+  @Test
   fun testSuppressUnresolvedBlock() {
     myFixture.configureByText("main.tf", """
       resource "aws_servicequotas_service_quota" "managed_by_code" {

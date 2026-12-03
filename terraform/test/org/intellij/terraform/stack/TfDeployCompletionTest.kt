@@ -1,9 +1,11 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.intellij.terraform.stack
 
-import com.intellij.lang.Language
-import org.intellij.terraform.config.CompletionTestCase
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.junit5.TestApplication
+import org.assertj.core.api.Assertions.assertThat
 import org.intellij.terraform.config.codeinsight.TfConfigCompletionTest.Companion.assertNoTfRootBlocks
+import org.intellij.terraform.config.hclCompletionFixture
 import org.intellij.terraform.hcl.HCLLanguage
 import org.intellij.terraform.stack.TfComponentCompletionTest.Companion.assertNoTfComponentBlocks
 import org.intellij.terraform.stack.deployment.TF_DEPLOY_EXTENSION
@@ -11,23 +13,24 @@ import org.intellij.terraform.stack.deployment.TfDeployRootBlocks
 import org.intellij.terraform.terragrunt.TerragruntCompletionTest.Companion.assertNoStackBlocks
 import org.intellij.terraform.terragrunt.TerragruntCompletionTest.Companion.assertNoTerragruntBlocks
 import org.intellij.terraform.terragrunt.doAutoInsertCompletionTest
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
-internal class TfDeployCompletionTest : CompletionTestCase() {
+@TestApplication
+internal class TfDeployCompletionTest {
+  private val completion by hclCompletionFixture(projectFixture, "example.$TF_DEPLOY_EXTENSION", HCLLanguage)
 
-  override fun getFileName(): String = "example.$TF_DEPLOY_EXTENSION"
-  override fun getExpectedLanguage(): Language = HCLLanguage
-  override fun runInDispatchThread(): Boolean = false
-
+  @Test
   fun testTfDeployRootBlocksCompletion() {
-    doBasicCompletionTest("<caret> ", TfDeployBlockKeywords)
-    doBasicCompletionTest("<caret> {}", TfDeployBlockKeywords)
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("<caret> ", TfDeployBlockKeywords)
+    completion.doBasicCompletionTest("<caret> {}", TfDeployBlockKeywords)
+    completion.doBasicCompletionTest("""
       deployment "some_deploy" {
         inputs = {}
       }
       <caret>
     """.trimIndent(), TfDeployBlockKeywords)
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       deployment "some_deploy" {
         inputs = {}
       }
@@ -35,10 +38,11 @@ internal class TfDeployCompletionTest : CompletionTestCase() {
     """.trimIndent(), TfDeployBlockKeywords)
   }
 
+  @Test
   fun testAllowedRootBlocksInTfDeploy() {
-    val file = myFixture.configureByText(fileName, "<caret>")
-    val completionVariants = myFixture.getCompletionVariants(file.virtualFile.name).orEmpty()
-    assertNotEmpty(completionVariants)
+    val file = completion.fixture.configureByText(completion.fileName, "<caret>")
+    val completionVariants = completion.fixture.getCompletionVariants(file.virtualFile.name).orEmpty()
+    assertThat(completionVariants).isNotEmpty()
 
     val fileExtension = TF_DEPLOY_EXTENSION
     val commonRootBlocks = listOf("locals")
@@ -49,14 +53,15 @@ internal class TfDeployCompletionTest : CompletionTestCase() {
     assertNoStackBlocks(fileExtension, completionVariants, commonRootBlocks)
   }
 
+  @Test
   fun testAutoInsertCompletion() {
-    doAutoInsertCompletionTest(myFixture, fileName, "iden<caret>", """
+    doAutoInsertCompletionTest(completion.fixture, completion.fileName, "iden<caret>", """
       identity_token "" {
         audience = []
       }
     """.trimIndent())
 
-    doAutoInsertCompletionTest(myFixture, fileName, "deployment_auto<caret>", """
+    doAutoInsertCompletionTest(completion.fixture, completion.fileName, "deployment_auto<caret>", """
       deployment_auto_approve "" {
         check {
           condition = false
@@ -66,25 +71,28 @@ internal class TfDeployCompletionTest : CompletionTestCase() {
     """.trimIndent())
   }
 
+  @Test
   fun testPropertiesCompletion() {
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       deployment "test" {
         inputs = {}
         de<caret>
       }
     """.trimIndent(), 2, "destroy", "deployment_group")
 
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       upstream_input "" {
         source = ""
         <caret> = ""
       }
     """.trimIndent(), 1, "type")
 
-    doBasicCompletionTest("deployment_auto_approve \"test\" { check { <caret> } }", 2, "condition", "reason")
+    completion.doBasicCompletionTest("deployment_auto_approve \"test\" { check { <caret> } }", 2, "condition", "reason")
   }
 
   companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+
     val TfDeployBlockKeywords: List<String> = TfDeployRootBlocks.map { it.name }
 
     fun assertNoTfDeployBlocks(
@@ -94,8 +102,8 @@ internal class TfDeployCompletionTest : CompletionTestCase() {
     ) {
       val unexpectedBlocks = TfDeployBlockKeywords.filter { it in completionVariants && it !in commonRootBlocks }
       assertTrue(
-        "These Tf Deploy-only root blocks should not appear in $fileExtension file: $unexpectedBlocks",
-        unexpectedBlocks.isEmpty()
+        unexpectedBlocks.isEmpty(),
+        "These Tf Deploy-only root blocks should not appear in $fileExtension file: $unexpectedBlocks"
       )
     }
   }

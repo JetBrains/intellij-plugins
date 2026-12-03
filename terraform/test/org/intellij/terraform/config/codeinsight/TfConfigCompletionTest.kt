@@ -2,7 +2,11 @@
 package org.intellij.terraform.config.codeinsight
 
 import com.intellij.codeInsight.completion.CompletionType
-import com.intellij.openapi.util.registry.Registry
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.junit5.RegistryKey
+import com.intellij.testFramework.junit5.TestApplication
+import org.assertj.core.api.Assertions.assertThat
+import org.intellij.terraform.config.HclCompletionFixture.Matcher
 import org.intellij.terraform.config.TerraformFileType
 import org.intellij.terraform.config.model.ActionType
 import org.intellij.terraform.config.model.DataSourceType
@@ -12,48 +16,58 @@ import org.intellij.terraform.config.model.ProviderTier
 import org.intellij.terraform.config.model.ResourceType
 import org.intellij.terraform.config.model.TfTypeModel
 import org.intellij.terraform.config.model.TypeModelProvider.Companion.globalModel
+import org.intellij.terraform.config.tfCompletionFixture
 import org.intellij.terraform.stack.TfComponentCompletionTest.Companion.assertNoTfComponentBlocks
 import org.intellij.terraform.stack.TfDeployCompletionTest.Companion.assertNoTfDeployBlocks
 import org.intellij.terraform.terragrunt.TerragruntCompletionTest.Companion.assertNoStackBlocks
 import org.intellij.terraform.terragrunt.TerragruntCompletionTest.Companion.assertNoTerragruntBlocks
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
-internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
+@TestApplication
+@RegistryKey(key = "ide.completion.variant.limit", value = "$COMPLETION_VARIANTS_LIMIT")
+internal class TfConfigCompletionTest {
+  private val completion by tfCompletionFixture(projectFixture)
 
-  override fun setUp() {
-    super.setUp()
-    Registry.get("ide.completion.variant.limit").setValue(COMPLETION_VARIANTS_LIMIT, testRootDisposable)
-  }
+  private val commonResourceProperties: List<String> = TfTypeModel.AbstractResource.properties.values
+    .filter { it.configurable }
+    .map { it.name }
 
-  override fun tearDown() {
-    super.tearDown()
-  }
+  private val commonDataSourceProperties: List<String> = TfTypeModel.AbstractDataSource.properties.values
+    .filter { it.configurable }
+    .map { it.name }
 
+  @Test
   fun testBlockKeywordCompletion() {
-    doBasicCompletionTest("<caret> {}", TfRootBlockKeywords)
-    doBasicCompletionTest("a=1\n<caret> {}", TfRootBlockKeywords)
+    completion.doBasicCompletionTest("<caret> {}", TfRootBlockKeywords)
+    completion.doBasicCompletionTest("a=1\n<caret> {}", TfRootBlockKeywords)
 
-    doBasicCompletionTest("<caret> ", TfRootBlockKeywords)
-    doBasicCompletionTest("a=1\n<caret> ", TfRootBlockKeywords)
+    completion.doBasicCompletionTest("<caret> ", TfRootBlockKeywords)
+    completion.doBasicCompletionTest("a=1\n<caret> ", TfRootBlockKeywords)
 
-    doBasicCompletionTest("\"<caret>\" {}", TfRootBlockKeywords)
-    doBasicCompletionTest("\"<caret> {}", TfRootBlockKeywords)
-    doBasicCompletionTest("a=1\n\"<caret>\" {}", TfRootBlockKeywords)
-    doBasicCompletionTest("a=1\n\"<caret> {}", TfRootBlockKeywords)
+    completion.doBasicCompletionTest("\"<caret>\" {}", TfRootBlockKeywords)
+    completion.doBasicCompletionTest("\"<caret> {}", TfRootBlockKeywords)
+    completion.doBasicCompletionTest("a=1\n\"<caret>\" {}", TfRootBlockKeywords)
+    completion.doBasicCompletionTest("a=1\n\"<caret> {}", TfRootBlockKeywords)
 
-    doBasicCompletionTest("\"<caret>\" ", TfRootBlockKeywords)
-    doBasicCompletionTest("\"<caret> ", TfRootBlockKeywords)
-    doBasicCompletionTest("a=1\n\"<caret>\" ", TfRootBlockKeywords)
-    doBasicCompletionTest("a=1\n\"<caret> ", TfRootBlockKeywords)
+    completion.doBasicCompletionTest("\"<caret>\" ", TfRootBlockKeywords)
+    completion.doBasicCompletionTest("\"<caret> ", TfRootBlockKeywords)
+    completion.doBasicCompletionTest("a=1\n\"<caret>\" ", TfRootBlockKeywords)
+    completion.doBasicCompletionTest("a=1\n\"<caret> ", TfRootBlockKeywords)
   }
 
+  @Test
   fun testNoBlockKeywordCompletion() {
-    doBasicCompletionTest("a={\n<caret>\n}", 0)
+    completion.doBasicCompletionTest("a={\n<caret>\n}", 0)
   }
 
+  @Test
   fun testAllowedRootBlockInTerraform() {
-    val file = myFixture.configureByText("test.tf", "<caret>")
-    val completionVariants = myFixture.getCompletionVariants(file.virtualFile.name).orEmpty()
-    assertNotEmpty(completionVariants)
+    val file = completion.fixture.configureByText("test.tf", "<caret>")
+    val completionVariants = completion.fixture.getCompletionVariants(file.virtualFile.name).orEmpty()
+    assertThat(completionVariants).isNotEmpty()
 
     val fileExtension = TerraformFileType.defaultExtension
     assertNoTerragruntBlocks(fileExtension, completionVariants, listOf("terraform", "locals"))
@@ -63,15 +77,16 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
     assertNoTfDeployBlocks(fileExtension, completionVariants)
   }
 
+  @Test
   fun testResourceTypeCompletion() {
-    val matcher = getPartialMatcher(collectTypeNames<ResourceType>())
+    val matcher = completion.getPartialMatcher(collectTypeNames<ResourceType>())
 
-    doBasicCompletionTest("resource <caret>", matcher)
-    doBasicCompletionTest("resource <caret> {}", matcher)
-    doBasicCompletionTest("resource <caret> \"aaa\" {}", matcher)
-    doBasicCompletionTest("\"resource\" <caret>", matcher)
-    doBasicCompletionTest("\"resource\" <caret> {}", matcher)
-    doBasicCompletionTest("\"resource\" <caret> \"aaa\" {}", matcher)
+    completion.doBasicCompletionTest("resource <caret>", matcher)
+    completion.doBasicCompletionTest("resource <caret> {}", matcher)
+    completion.doBasicCompletionTest("resource <caret> \"aaa\" {}", matcher)
+    completion.doBasicCompletionTest("\"resource\" <caret>", matcher)
+    completion.doBasicCompletionTest("\"resource\" <caret> {}", matcher)
+    completion.doBasicCompletionTest("\"resource\" <caret> \"aaa\" {}", matcher)
   }
 
   private inline fun <reified T : ProviderDefinedType> collectTypeNames(): List<String> {
@@ -90,53 +105,59 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
       .toList()
   }
 
+  @Test
   fun testResourceQuotedTypeCompletion() {
-    val matcher = getPartialMatcher(collectTypeNames<ResourceType>())
+    val matcher = completion.getPartialMatcher(collectTypeNames<ResourceType>())
 
-    doBasicCompletionTest("resource \"<caret>", matcher)
-    doBasicCompletionTest("resource '<caret>", matcher)
-    doBasicCompletionTest("resource \"<caret>\n{}", matcher)
-    doBasicCompletionTest("resource '<caret>\n{}", matcher)
-    doBasicCompletionTest("resource \"<caret>\" {}", matcher)
-    doBasicCompletionTest("resource \"<caret>\" \"aaa\" {}", matcher)
+    completion.doBasicCompletionTest("resource \"<caret>", matcher)
+    completion.doBasicCompletionTest("resource '<caret>", matcher)
+    completion.doBasicCompletionTest("resource \"<caret>\n{}", matcher)
+    completion.doBasicCompletionTest("resource '<caret>\n{}", matcher)
+    completion.doBasicCompletionTest("resource \"<caret>\" {}", matcher)
+    completion.doBasicCompletionTest("resource \"<caret>\" \"aaa\" {}", matcher)
   }
 
+  @Test
   fun testResourceQuotedKeywordCompletion() {
-    val matcher = getPartialMatcher(collectTypeNames<ResourceType>())
+    val matcher = completion.getPartialMatcher(collectTypeNames<ResourceType>())
 
-    doBasicCompletionTest("\"resource\" \"<caret>", matcher)
-    doBasicCompletionTest("\"resource\" '<caret>", matcher)
-    doBasicCompletionTest("\"resource\" \"<caret>\n{}", matcher)
-    doBasicCompletionTest("\"resource\" '<caret>\n{}", matcher)
-    doBasicCompletionTest("\"resource\" \"<caret>\" {}", matcher)
-    doBasicCompletionTest("\"resource\" \"<caret>\" \"aaa\" {}", matcher)
+    completion.doBasicCompletionTest("\"resource\" \"<caret>", matcher)
+    completion.doBasicCompletionTest("\"resource\" '<caret>", matcher)
+    completion.doBasicCompletionTest("\"resource\" \"<caret>\n{}", matcher)
+    completion.doBasicCompletionTest("\"resource\" '<caret>\n{}", matcher)
+    completion.doBasicCompletionTest("\"resource\" \"<caret>\" {}", matcher)
+    completion.doBasicCompletionTest("\"resource\" \"<caret>\" \"aaa\" {}", matcher)
   }
 
+  @Test
   fun testResourceCommonPropertyCompletion() {
-    doBasicCompletionTest("resource abc {\n<caret>\n}", commonResourceProperties)
+    completion.doBasicCompletionTest("resource abc {\n<caret>\n}", commonResourceProperties)
 
     val propertiesWithoutId = commonResourceProperties.toMutableList().apply { remove("id") }
-    doBasicCompletionTest("resource \"x\" {\nid='a'\n<caret>\n}", propertiesWithoutId)
-    doBasicCompletionTest("resource abc {\n<caret> = true\n}", emptyList())
-    doBasicCompletionTest("resource abc {\n<caret> {}\n}", listOf("lifecycle", "connection", "provisioner", "dynamic"))
+    completion.doBasicCompletionTest("resource \"x\" {\nid='a'\n<caret>\n}", propertiesWithoutId)
+    completion.doBasicCompletionTest("resource abc {\n<caret> = true\n}", emptyList())
+    completion.doBasicCompletionTest("resource abc {\n<caret> {}\n}", listOf("lifecycle", "connection", "provisioner", "dynamic"))
 
-    doBasicCompletionTest("resource abc {\n<caret>lifecycle {}\n}", listOf("connection", "dynamic", "lifecycle", "provisioner"))
+    completion.doBasicCompletionTest("resource abc {\n<caret>lifecycle {}\n}", listOf("connection", "dynamic", "lifecycle", "provisioner"))
   }
 
+  @Test
   fun testResourceDynamicCompletion() {
-    doBasicCompletionTest("resource abc {\n dynamic x {<caret>}\n}", "for_each", "labels", "iterator", "content")
-    doBasicCompletionTest("resource abc {\n dynamic <caret> \n}", Matcher.not("lifecycle", "provisioner", "dynamic"))
-    doBasicCompletionTest("resource abc {\n dynamic <caret> {}\n}", Matcher.not("lifecycle", "provisioner", "dynamic"))
+    completion.doBasicCompletionTest("resource abc {\n dynamic x {<caret>}\n}", "for_each", "labels", "iterator", "content")
+    completion.doBasicCompletionTest("resource abc {\n dynamic <caret> \n}", Matcher.not("lifecycle", "provisioner", "dynamic"))
+    completion.doBasicCompletionTest("resource abc {\n dynamic <caret> {}\n}", Matcher.not("lifecycle", "provisioner", "dynamic"))
   }
 
+  @Test
   fun testResourceForEachCompletion() {
-    doBasicCompletionTest("resource 'null_resource' 'x' { id = <caret>}", Matcher.not("each"))
-    doBasicCompletionTest("resource 'null_resource' 'x' { for_each={}\n id = <caret>}", "each")
-    doBasicCompletionTest("resource 'null_resource' 'x' { for_each={}\n id = each.<caret>}", 2, "key", "value")
+    completion.doBasicCompletionTest("resource 'null_resource' 'x' { id = <caret>}", Matcher.not("each"))
+    completion.doBasicCompletionTest("resource 'null_resource' 'x' { for_each={}\n id = <caret>}", "each")
+    completion.doBasicCompletionTest("resource 'null_resource' 'x' { for_each={}\n id = each.<caret>}", 2, "key", "value")
   }
 
+  @Test
   fun testResourceEachValueCompletion() {
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         resource "aws_instance" "resource-name-test0" {
           for_each = {"vm1" = { type = "t2.micro", ami = "ami-052efd3df9dad4825", name = "resource-terraform-test0" }}
@@ -148,7 +169,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
         }
         """.trimIndent(), 3, "ami", "name", "type")
 
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         variable "servers" {
           type = map(object({
@@ -176,6 +197,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
         """.trimIndent(), 2, "ami", "instance_type")
   }
 
+  @Test
   fun testResourceCommonPropertyCompletionFromModel() {
     val properties = commonResourceProperties.toHashSet()
 
@@ -183,50 +205,51 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
     assertNotNull(azureResource)
     azureResource?.properties?.values?.filter { it.configurable }?.forEach { properties.add(it.name) }
 
-    doBasicCompletionTest("resource azurerm_linux_virtual_machine x {\n<caret>\n}", properties)
-    doBasicCompletionTest("resource azurerm_linux_virtual_machine x {\n<caret> = \"name\"\n}", "size", "location")
-    doBasicCompletionTest("resource azurerm_linux_virtual_machine x {\n<caret> = true\n}", "allow_extension_operations",
+    completion.doBasicCompletionTest("resource azurerm_linux_virtual_machine x {\n<caret>\n}", properties)
+    completion.doBasicCompletionTest("resource azurerm_linux_virtual_machine x {\n<caret> = \"name\"\n}", "size", "location")
+    completion.doBasicCompletionTest("resource azurerm_linux_virtual_machine x {\n<caret> = true\n}", "allow_extension_operations",
                           "bypass_platform_safety_checks_on_user_schedule_enabled")
-    doBasicCompletionTest("resource azurerm_linux_virtual_machine x {\n<caret> {}\n}", "additional_capabilities")
+    completion.doBasicCompletionTest("resource azurerm_linux_virtual_machine x {\n<caret> {}\n}", "additional_capabilities")
 
     //doBasicCompletionTest("resource azurerm_linux_virtual_machine x {\n\"<caret>\"\n}", properties)
-    doBasicCompletionTest("resource azurerm_linux_virtual_machine x {\n\"<caret>\" = \"name\"\n}", "size", "location")
-    doBasicCompletionTest("resource azurerm_linux_virtual_machine x {\n\"<caret>\" = true\n}", "allow_extension_operations",
+    completion.doBasicCompletionTest("resource azurerm_linux_virtual_machine x {\n\"<caret>\" = \"name\"\n}", "size", "location")
+    completion.doBasicCompletionTest("resource azurerm_linux_virtual_machine x {\n\"<caret>\" = true\n}", "allow_extension_operations",
                           "bypass_platform_safety_checks_on_user_schedule_enabled")
-    doBasicCompletionTest("resource azurerm_linux_virtual_machine x {\n\"<caret>\" {}\n}", "additional_capabilities")
+    completion.doBasicCompletionTest("resource azurerm_linux_virtual_machine x {\n\"<caret>\" {}\n}", "additional_capabilities")
 
     // Should understand a interpolation result
-    doBasicCompletionTest($$"resource azurerm_linux_virtual_machine x {\n<caret> = \"${true}\"\n}") { items ->
+    completion.doBasicCompletionTest($$"resource azurerm_linux_virtual_machine x {\n<caret> = \"${true}\"\n}") { items ->
       items.containsAll(listOf("allow_extension_operations", "bypass_platform_safety_checks_on_user_schedule_enabled")) &&
       listOf("additional_capabilities", "size", "location").none { it in items }
     }
     // Or not
-    doBasicCompletionTest($$"resource azurerm_linux_virtual_machine x {\n<caret> = \"${}\"\n}") { items ->
+    completion.doBasicCompletionTest($$"resource azurerm_linux_virtual_machine x {\n<caret> = \"${}\"\n}") { items ->
       items.containsAll(listOf("allow_extension_operations", "bypass_platform_safety_checks_on_user_schedule_enabled", "size", "location")) &&
       "additional_capabilities" !in items
     }
   }
 
+  @Test
   fun testResourceCommonPropertyAlreadyDefinedNotShownAgain() {
     val type = globalModel.getResourceType("azurerm_linux_virtual_machine", null)
     assertNotNull(type)
 
     // Should not add existing props to completion variants
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         resource azurerm_linux_virtual_machine x {
           <caret>  admin_username = ""
           location = ""
         }
         """.trimIndent(), Matcher.not("admin_username", "location"))
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         resource azurerm_linux_virtual_machine x {
           admin_username = ""
           <caret>  location = ""
         }
         """.trimIndent(), Matcher.not("admin_username", "location"))
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         resource azurerm_linux_virtual_machine x {
           admin_username = ""
@@ -236,30 +259,32 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
         """.trimIndent(), Matcher.not("admin_username", "location"))
 
     // yet should advice if we stand on it
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         resource azurerm_linux_virtual_machine x {
           admin_username = ""
           <caret>location = ""
         }""".trimIndent(), Matcher.not("admin_username", "location"))
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       resource azurerm_linux_virtual_machine x {
         <caret>admin_username = ""
         location = ""
       }""".trimIndent(), Matcher.not("location", "admin_username"))
   }
 
+  @Test
   fun testResourceProviderCompletionFromModel() {
-    doBasicCompletionTest("provider Z {}\nresource a b {provider=<caret>}", "Z")
-    doBasicCompletionTest("provider Z {}\nresource a b {provider='<caret>'}", "Z")
-    doBasicCompletionTest("provider Z {}\nresource a b {provider=\"<caret>\"}", "Z")
-    doBasicCompletionTest("provider Z {alias='Y'}\nresource a b {provider=<caret>}", "Z.Y")
-    doBasicCompletionTest("provider Z {alias='Y'}\nresource a b {provider='<caret>'}", "Z.Y")
-    doBasicCompletionTest("provider Z {alias='Y'}\nresource a b {provider=\"<caret>\"}", "Z.Y")
+    completion.doBasicCompletionTest("provider Z {}\nresource a b {provider=<caret>}", "Z")
+    completion.doBasicCompletionTest("provider Z {}\nresource a b {provider='<caret>'}", "Z")
+    completion.doBasicCompletionTest("provider Z {}\nresource a b {provider=\"<caret>\"}", "Z")
+    completion.doBasicCompletionTest("provider Z {alias='Y'}\nresource a b {provider=<caret>}", "Z.Y")
+    completion.doBasicCompletionTest("provider Z {alias='Y'}\nresource a b {provider='<caret>'}", "Z.Y")
+    completion.doBasicCompletionTest("provider Z {alias='Y'}\nresource a b {provider=\"<caret>\"}", "Z.Y")
   }
 
+  @Test
   fun testProviderCompletionWithAliases() {
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       terraform {
         required_providers {
           aws = {
@@ -279,35 +304,38 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
     """.trimIndent(), 3, "aws", "aws.foo", "aws.bar")
   }
 
+  @Test
   fun testResourcePropertyCompletionBeforeInnerBlock() {
-    doBasicCompletionTest("resource abc {\n<caret>\nsome_block {}\n}", commonResourceProperties)
+    completion.doBasicCompletionTest("resource abc {\n<caret>\nsome_block {}\n}", commonResourceProperties)
 
     val propertiesWithoutId = commonResourceProperties.filter { it != "id" }
-    doBasicCompletionTest("resource \"x\" {\nid='a'\n<caret>\nsome_block {}\n}", propertiesWithoutId)
-    doBasicCompletionTest("resource abc {\n<caret> = true\nsome_block {}\n}", emptyList())
+    completion.doBasicCompletionTest("resource \"x\" {\nid='a'\n<caret>\nsome_block {}\n}", propertiesWithoutId)
+    completion.doBasicCompletionTest("resource abc {\n<caret> = true\nsome_block {}\n}", emptyList())
   }
 
+  @Test
   fun testResourceDependsOnCompletion() {
-    doBasicCompletionTest("resource x y {}\nresource a b {depends_on=['<caret>']}", 1, "x.y")
-    doBasicCompletionTest("resource x y {}\nresource a b {depends_on=[\"<caret>\"]}", 1, "x.y")
-    doBasicCompletionTest("data x y {}\nresource a b {depends_on=['<caret>']}", 1, "data.x.y")
-    doBasicCompletionTest("data x y {}\nresource a b {depends_on=[\"<caret>\"]}", 1, "data.x.y")
+    completion.doBasicCompletionTest("resource x y {}\nresource a b {depends_on=['<caret>']}", 1, "x.y")
+    completion.doBasicCompletionTest("resource x y {}\nresource a b {depends_on=[\"<caret>\"]}", 1, "x.y")
+    completion.doBasicCompletionTest("data x y {}\nresource a b {depends_on=['<caret>']}", 1, "data.x.y")
+    completion.doBasicCompletionTest("data x y {}\nresource a b {depends_on=[\"<caret>\"]}", 1, "data.x.y")
 
-    doBasicCompletionTest("resource x y {}\nresource a b {depends_on=[<caret>]}", 1, "x.y")
-    doBasicCompletionTest("data x y {}\nresource a b {depends_on=[<caret>]}", 1, "data.x.y")
+    completion.doBasicCompletionTest("resource x y {}\nresource a b {depends_on=[<caret>]}", 1, "x.y")
+    completion.doBasicCompletionTest("data x y {}\nresource a b {depends_on=[<caret>]}", 1, "data.x.y")
 
-    doBasicCompletionTest("variable v{}\nresource x y {}\nresource a b {depends_on=[<caret>]}", 2, "x.y", "var.v")
-    doBasicCompletionTest("variable v{}\ndata x y {}\nresource a b {depends_on=[<caret>]}", 2, "data.x.y", "var.v")
+    completion.doBasicCompletionTest("variable v{}\nresource x y {}\nresource a b {depends_on=[<caret>]}", 2, "x.y", "var.v")
+    completion.doBasicCompletionTest("variable v{}\ndata x y {}\nresource a b {depends_on=[<caret>]}", 2, "data.x.y", "var.v")
   }
 
 
+  @Test
   fun testResourceTypeCompletionGivenDefinedProvidersOrForNoPropsProviders() {
     containsResourceTypes("template_file", "vault_kv_secret")
 
-    val matcher = getPartialMatcher(collectTypeNames<ResourceType>())
-    doBasicCompletionTest("provider aws {}\nresource <caret>", matcher)
-    doBasicCompletionTest("provider aws {}\nresource <caret> {}", matcher)
-    doBasicCompletionTest("provider aws {}\nresource <caret> \"aaa\" {}", matcher)
+    val matcher = completion.getPartialMatcher(collectTypeNames<ResourceType>())
+    completion.doBasicCompletionTest("provider aws {}\nresource <caret>", matcher)
+    completion.doBasicCompletionTest("provider aws {}\nresource <caret> {}", matcher)
+    completion.doBasicCompletionTest("provider aws {}\nresource <caret> \"aaa\" {}", matcher)
   }
 
   private fun containsResourceTypes(vararg elements: String): Boolean = globalModel.allResources()
@@ -316,8 +344,9 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
     .toList()
     .containsAll(elements.toList())
 
+  @Test
   fun testResourceNonConfigurablePropertyIsNotAdvised() {
-    doBasicCompletionTest("resource \"random_string\" \"x\" { <caret> }") {
+    completion.doBasicCompletionTest("resource \"random_string\" \"x\" { <caret> }") {
       "result" !in it
     }
   }
@@ -325,16 +354,18 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
   //</editor-fold>
   //<editor-fold desc="Data Sources completion tests">
 
+  @Test
   fun testDataSourceTypeCompletion() {
-    val matcher = getPartialMatcher(collectTypeNames<DataSourceType>())
-    doBasicCompletionTest("data <caret>", matcher)
-    doBasicCompletionTest("data <caret> {}", matcher)
-    doBasicCompletionTest("data <caret> \"aaa\" {}", matcher)
+    val matcher = completion.getPartialMatcher(collectTypeNames<DataSourceType>())
+    completion.doBasicCompletionTest("data <caret>", matcher)
+    completion.doBasicCompletionTest("data <caret> {}", matcher)
+    completion.doBasicCompletionTest("data <caret> \"aaa\" {}", matcher)
   }
 
+  @Test
   fun testCheckBlockCompletion() {
-    doBasicCompletionTest("check {<caret>}", "assert", "data")
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest("check {<caret>}", "assert", "data")
+    completion.doBasicCompletionTest(
       $$"""
         check "certificate" {
           assert {
@@ -346,7 +377,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
           }"
         }
         """.trimIndent(), commonDataSourceProperties)
-    doTheOnlyVariantCompletionTest(
+    completion.doTheOnlyVariantCompletionTest(
       """
         check "certificate" {
           dat<caret>
@@ -360,9 +391,10 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
     )
   }
 
+  @Test
   fun testRemovedBlockCompletion() {
-    doBasicCompletionTest("removed {<caret>}", 2, "from", "lifecycle")
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest("removed {<caret>}", 2, "from", "lifecycle")
+    completion.doBasicCompletionTest(
       """
         removed {
           from = test
@@ -373,108 +405,118 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
         """.trimIndent(), 1, "destroy")
   }
 
+  @Test
   fun testDataSourceQuotedTypeCompletion() {
-    val matcher = getPartialMatcher(collectTypeNames<DataSourceType>())
+    val matcher = completion.getPartialMatcher(collectTypeNames<DataSourceType>())
 
-    doBasicCompletionTest("data \"<caret>", matcher)
-    doBasicCompletionTest("data '<caret>", matcher)
-    doBasicCompletionTest("data \"<caret>\n{}", matcher)
-    doBasicCompletionTest("data '<caret>\n{}", matcher)
-    doBasicCompletionTest("data \"<caret>\" {}", matcher)
-    doBasicCompletionTest("data \"<caret>\" \"aaa\" {}", matcher)
+    completion.doBasicCompletionTest("data \"<caret>", matcher)
+    completion.doBasicCompletionTest("data '<caret>", matcher)
+    completion.doBasicCompletionTest("data \"<caret>\n{}", matcher)
+    completion.doBasicCompletionTest("data '<caret>\n{}", matcher)
+    completion.doBasicCompletionTest("data \"<caret>\" {}", matcher)
+    completion.doBasicCompletionTest("data \"<caret>\" \"aaa\" {}", matcher)
   }
 
+  @Test
   fun testDataSourceQuotedKeywordCompletion() {
-    val matcher = getPartialMatcher(collectTypeNames<DataSourceType>())
+    val matcher = completion.getPartialMatcher(collectTypeNames<DataSourceType>())
 
-    doBasicCompletionTest("\"data\" \"<caret>", matcher)
-    doBasicCompletionTest("\"data\" '<caret>", matcher)
-    doBasicCompletionTest("\"data\" \"<caret>\n{}", matcher)
-    doBasicCompletionTest("\"data\" '<caret>\n{}", matcher)
-    doBasicCompletionTest("\"data\" \"<caret>\" {}", matcher)
-    doBasicCompletionTest("\"data\" \"<caret>\" \"aaa\" {}", matcher)
+    completion.doBasicCompletionTest("\"data\" \"<caret>", matcher)
+    completion.doBasicCompletionTest("\"data\" '<caret>", matcher)
+    completion.doBasicCompletionTest("\"data\" \"<caret>\n{}", matcher)
+    completion.doBasicCompletionTest("\"data\" '<caret>\n{}", matcher)
+    completion.doBasicCompletionTest("\"data\" \"<caret>\" {}", matcher)
+    completion.doBasicCompletionTest("\"data\" \"<caret>\" \"aaa\" {}", matcher)
   }
 
+  @Test
   fun testDataSourceCommonPropertyCompletion() {
-    doBasicCompletionTest("data abc {\n<caret>\n}", commonDataSourceProperties)
+    completion.doBasicCompletionTest("data abc {\n<caret>\n}", commonDataSourceProperties)
     val propertiesWithoutId = commonDataSourceProperties.toHashSet().apply { remove("id") }
-    doBasicCompletionTest("data \"x\" {\nid='a'\n<caret>\n}", propertiesWithoutId)
-    doBasicCompletionTest("data abc {\n<caret> = true\n}", emptyList())
+    completion.doBasicCompletionTest("data \"x\" {\nid='a'\n<caret>\n}", propertiesWithoutId)
+    completion.doBasicCompletionTest("data abc {\n<caret> = true\n}", emptyList())
 
     // lifecycle block for DataSource, that's why size=1
-    doBasicCompletionTest("data abc {\n<caret> {}\n}", 1, "lifecycle")
+    completion.doBasicCompletionTest("data abc {\n<caret> {}\n}", 1, "lifecycle")
   }
 
+  @Test
   fun testDataSourceCommonPropertyCompletionFromModel() {
     val properties = commonDataSourceProperties.toHashSet()
     val azureDataSource = globalModel.getDataSourceType("azurerm_kubernetes_cluster_node_pool", null)
     assertNotNull(azureDataSource)
     azureDataSource?.properties?.values?.filter { it.configurable }?.forEach { properties.add(it.name) }
 
-    doBasicCompletionTest("data azurerm_kubernetes_cluster_node_pool x {\n<caret>\n}", properties)
-    doBasicCompletionTest("data azurerm_kubernetes_cluster_node_pool x {\n<caret> = \"name\"\n}",
+    completion.doBasicCompletionTest("data azurerm_kubernetes_cluster_node_pool x {\n<caret>\n}", properties)
+    completion.doBasicCompletionTest("data azurerm_kubernetes_cluster_node_pool x {\n<caret> = \"name\"\n}",
                           "kubernetes_cluster_name",
                           "resource_group_name",
                           "provider"
     )
-    doBasicCompletionTest("data azurerm_storage_account_blob_container_sas x {\n<caret> = true\n}", "https_only")
-    doBasicCompletionTest("data azurerm_storage_account_blob_container_sas x {\n<caret> {}\n}", "lifecycle", "permissions", "timeouts")
+    completion.doBasicCompletionTest("data azurerm_storage_account_blob_container_sas x {\n<caret> = true\n}", "https_only")
+    completion.doBasicCompletionTest("data azurerm_storage_account_blob_container_sas x {\n<caret> {}\n}", "lifecycle", "permissions", "timeouts")
 
     // Should understand interpolation result
-    doBasicCompletionTest($$"data  azurerm_storage_account_sas x {\n<caret> = \"${true}\"\n}") { items ->
+    completion.doBasicCompletionTest($$"data  azurerm_storage_account_sas x {\n<caret> = \"${true}\"\n}") { items ->
       items.contains("https_only") && listOf("connection_string", "services").none { it in items }
     }
   }
 
+  @Test
   fun testDataSourceProviderCompletionFromModel() {
-    doBasicCompletionTest("provider Z {}\ndata a b {provider=<caret>}", "Z")
-    doBasicCompletionTest("provider Z {}\ndata a b {provider='<caret>'}", "Z")
-    doBasicCompletionTest("provider Z {}\ndata a b {provider=\"<caret>\"}", "Z")
-    doBasicCompletionTest("provider Z {alias='Y'}\ndata a b {provider=<caret>}", "Z.Y")
-    doBasicCompletionTest("provider Z {alias='Y'}\ndata a b {provider='<caret>'}", "Z.Y")
-    doBasicCompletionTest("provider Z {alias='Y'}\ndata a b {provider=\"<caret>\"}", "Z.Y")
+    completion.doBasicCompletionTest("provider Z {}\ndata a b {provider=<caret>}", "Z")
+    completion.doBasicCompletionTest("provider Z {}\ndata a b {provider='<caret>'}", "Z")
+    completion.doBasicCompletionTest("provider Z {}\ndata a b {provider=\"<caret>\"}", "Z")
+    completion.doBasicCompletionTest("provider Z {alias='Y'}\ndata a b {provider=<caret>}", "Z.Y")
+    completion.doBasicCompletionTest("provider Z {alias='Y'}\ndata a b {provider='<caret>'}", "Z.Y")
+    completion.doBasicCompletionTest("provider Z {alias='Y'}\ndata a b {provider=\"<caret>\"}", "Z.Y")
   }
 
+  @Test
   fun testDataSourceDependsOnCompletion() {
-    doBasicCompletionTest("resource x y {}\ndata a b {depends_on=['<caret>']}", 1, "x.y")
-    doBasicCompletionTest("resource x y {}\ndata a b {depends_on=[\"<caret>\"]}", 1, "x.y")
-    doBasicCompletionTest("data x y {}\ndata a b {depends_on=['<caret>']}", 1, "data.x.y")
-    doBasicCompletionTest("data x y {}\ndata a b {depends_on=[\"<caret>\"]}", 1, "data.x.y")
+    completion.doBasicCompletionTest("resource x y {}\ndata a b {depends_on=['<caret>']}", 1, "x.y")
+    completion.doBasicCompletionTest("resource x y {}\ndata a b {depends_on=[\"<caret>\"]}", 1, "x.y")
+    completion.doBasicCompletionTest("data x y {}\ndata a b {depends_on=['<caret>']}", 1, "data.x.y")
+    completion.doBasicCompletionTest("data x y {}\ndata a b {depends_on=[\"<caret>\"]}", 1, "data.x.y")
 
-    doBasicCompletionTest("resource x y {}\ndata a b {depends_on=[<caret>]}", 1, "x.y")
-    doBasicCompletionTest("data x y {}\ndata a b {depends_on=[<caret>]}", 1, "data.x.y")
+    completion.doBasicCompletionTest("resource x y {}\ndata a b {depends_on=[<caret>]}", 1, "x.y")
+    completion.doBasicCompletionTest("data x y {}\ndata a b {depends_on=[<caret>]}", 1, "data.x.y")
 
-    doBasicCompletionTest("variable v{}\nresource x y {}\ndata a b {depends_on=[<caret>]}", 2, "x.y", "var.v")
-    doBasicCompletionTest("variable v{}\ndata x y {}\ndata a b {depends_on=[<caret>]}", 2, "data.x.y", "var.v")
+    completion.doBasicCompletionTest("variable v{}\nresource x y {}\ndata a b {depends_on=[<caret>]}", 2, "x.y", "var.v")
+    completion.doBasicCompletionTest("variable v{}\ndata x y {}\ndata a b {depends_on=[<caret>]}", 2, "data.x.y", "var.v")
   }
 
+  @Test
   fun testDataSourceTypeCompletionGivenDefinedProviders() {
     val dataSources = collectTypeNames<DataSourceType>()
     dataSources.containsAll(listOf("template_file", "vault_kv_secret"))
 
-    val matcher = getPartialMatcher(dataSources)
-    doBasicCompletionTest("provider aws {}\ndata <caret>", matcher)
-    doBasicCompletionTest("provider aws {}\ndata <caret> {}", matcher)
-    doBasicCompletionTest("provider aws {}\ndata <caret> \"aaa\" {}", matcher)
+    val matcher = completion.getPartialMatcher(dataSources)
+    completion.doBasicCompletionTest("provider aws {}\ndata <caret>", matcher)
+    completion.doBasicCompletionTest("provider aws {}\ndata <caret> {}", matcher)
+    completion.doBasicCompletionTest("provider aws {}\ndata <caret> \"aaa\" {}", matcher)
   }
 
+  @Test
   fun testOutputBasicCompletion() {
-    doBasicCompletionTest("output test1 {<caret>}", 8, "value", "ephemeral", "sensitive")
-    doBasicCompletionTest("output test2 {\np<caret>}", "precondition", "description", "depends_on", "deprecated", "type")
+    completion.doBasicCompletionTest("output test1 {<caret>}", 8, "value", "ephemeral", "sensitive")
+    completion.doBasicCompletionTest("output test2 {\np<caret>}", "precondition", "description", "depends_on", "deprecated", "type")
   }
 
+  @Test
   fun testVariableBasicCompletion() {
-    doBasicCompletionTest("variable test1 {\n<caret>}", 9, "type", "const")
-    doBasicCompletionTest("variable test2 {\ns<caret>}", "sensitive", "description")
-    doBasicCompletionTest("variable test3 {\nn<caret>}", "nullable", "validation")
-    doBasicCompletionTest("variable test4 {\nd<caret>}", "default", "deprecated")
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest("variable test1 {\n<caret>}", 9, "type", "const")
+    completion.doBasicCompletionTest("variable test2 {\ns<caret>}", "sensitive", "description")
+    completion.doBasicCompletionTest("variable test3 {\nn<caret>}", "nullable", "validation")
+    completion.doBasicCompletionTest("variable test4 {\nd<caret>}", "default", "deprecated")
+    completion.doBasicCompletionTest(
       "variable test5 {\ne<caret>}", "ephemeral", "type", "sensitive", "description", "nullable", "default"
     )
   }
 
+  @Test
   fun testLifecycleBasicCompletion() {
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         resource null_resource test {
           lifecycle {
@@ -485,7 +527,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
       "precondition", "prevent_destroy", "replace_triggered_by"
     )
 
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         data "abbey_identity" "test" {
           id = ""
@@ -495,7 +537,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
         }
         """.trimIndent(), 2, "precondition", "postcondition")
 
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         resource null_resource test {
           lifecycle {
@@ -505,45 +547,49 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
         """.trimIndent(), "false")
   }
 
+  @Test
   fun testOutputDependsOnCompletion() {
-    doBasicCompletionTest("output o {<caret>}", "depends_on")
+    completion.doBasicCompletionTest("output o {<caret>}", "depends_on")
 
-    doBasicCompletionTest("resource x y {}\noutput o {depends_on=[<caret>]}", 1, "x.y")
-    doBasicCompletionTest("resource x y {}\noutput o {depends_on=['<caret>']}", 1, "x.y")
-    doBasicCompletionTest("resource x y {}\noutput o {depends_on=[\"<caret>\"]}", 1, "x.y")
-    doBasicCompletionTest("data x y {}\noutput o {depends_on=[<caret>]}", 1, "data.x.y")
-    doBasicCompletionTest("data x y {}\noutput o {depends_on=['<caret>']}", 1, "data.x.y")
-    doBasicCompletionTest("data x y {}\noutput o {depends_on=[\"<caret>\"]}", 1, "data.x.y")
+    completion.doBasicCompletionTest("resource x y {}\noutput o {depends_on=[<caret>]}", 1, "x.y")
+    completion.doBasicCompletionTest("resource x y {}\noutput o {depends_on=['<caret>']}", 1, "x.y")
+    completion.doBasicCompletionTest("resource x y {}\noutput o {depends_on=[\"<caret>\"]}", 1, "x.y")
+    completion.doBasicCompletionTest("data x y {}\noutput o {depends_on=[<caret>]}", 1, "data.x.y")
+    completion.doBasicCompletionTest("data x y {}\noutput o {depends_on=['<caret>']}", 1, "data.x.y")
+    completion.doBasicCompletionTest("data x y {}\noutput o {depends_on=[\"<caret>\"]}", 1, "data.x.y")
 
-    doBasicCompletionTest("variable v{}\nresource x y {}\noutput o {depends_on=[<caret>]}", 2, "x.y", "var.v")
-    doBasicCompletionTest("variable v{}\ndata x y {}\noutput o {depends_on=[<caret>]}", 2, "data.x.y", "var.v")
+    completion.doBasicCompletionTest("variable v{}\nresource x y {}\noutput o {depends_on=[<caret>]}", 2, "x.y", "var.v")
+    completion.doBasicCompletionTest("variable v{}\ndata x y {}\noutput o {depends_on=[<caret>]}", 2, "data.x.y", "var.v")
   }
 
+  @Test
   fun testVariableTypeCompletion() {
-    myCompleteInvocationCount = 1 // Ensure there would not be 'null', 'true' and 'false' variants
-    doBasicCompletionTest("variable v { type = <caret> }", 9,
+    completion.completeInvocationCount = 1 // Ensure there would not be 'null', 'true' and 'false' variants
+    completion.doBasicCompletionTest("variable v { type = <caret> }", 9,
                           "any", "string", "number", "bool", "list", "set", "map", "object", "tuple")
-    doBasicCompletionTest("variable v { type = object(x=<caret>) }", 10,
+    completion.doBasicCompletionTest("variable v { type = object(x=<caret>) }", 10,
                           "any", "string", "number", "bool", "list", "set", "map", "object", "tuple", "optional")
-    doBasicCompletionTest("variable v { type = object(x=optional(<caret>)) }", 9,
+    completion.doBasicCompletionTest("variable v { type = object(x=optional(<caret>)) }", 9,
                           "any", "string", "number", "bool", "list", "set", "map", "object", "tuple")
-    doBasicCompletionTest("variable v { type = object(x=list(<caret>)) }", 9,
+    completion.doBasicCompletionTest("variable v { type = object(x=list(<caret>)) }", 9,
                           "any", "string", "number", "bool", "list", "set", "map", "object", "tuple")
 
-    doBasicCompletionTest("variable v { type = object(x=<caret>optional()) }", 10,
+    completion.doBasicCompletionTest("variable v { type = object(x=<caret>optional()) }", 10,
                           "any", "string", "number", "bool", "list", "set", "map", "object", "tuple", "optional")
   }
 
+  @Test
   fun testSpecialHasDynamicAttributesPropertyNotAdvised() {
-    doBasicCompletionTest("data \"terraform_remote_state\" \"x\" { <caret> }") { items ->
+    completion.doBasicCompletionTest("data \"terraform_remote_state\" \"x\" { <caret> }") { items ->
       items.contains("backend") && "__has_dynamic_attributes" !in items
     }
   }
 
+  @Test
   fun testModuleProvidersPropertyCompletion() {
-    myFixture.addFileToProject("module/a.tf", "provider aws {}\nprovider aws {alias=\"second\"}")
+    completion.fixture.addFileToProject("module/a.tf", "provider aws {}\nprovider aws {alias=\"second\"}")
     // via TfPropertyObjectKeyCompletionProvider
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         module x {
           source = "./module/"
@@ -552,7 +598,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
           }
         }
         """.trimIndent(), listOf("aws", "aws.second"))
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         module x {
           source = "./module/"
@@ -561,7 +607,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
           }
         }
         """.trimIndent(), listOf("aws", "aws.second"))
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         module x {
           source = "./module/"
@@ -570,7 +616,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
           }
         }
         """.trimIndent(), listOf("aws", "aws.second"))
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         module x {
           source = "./module/"
@@ -579,7 +625,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
           }
         }
         """.trimIndent(), listOf("aws", "aws.second"))
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         module x {
           source = "./module/"
@@ -588,7 +634,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
           }
         }
         """.trimIndent(), listOf("aws", "aws.second"))
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         module x {
           source = "./module/"
@@ -597,7 +643,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
           }
         }
         """.trimIndent(), listOf("aws", "aws.second"))
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         module x {
           source = "./module/"
@@ -606,7 +652,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
           }
         }
         """.trimIndent(), listOf("aws", "aws.second"))
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         module x {
           source = "./module/"
@@ -615,7 +661,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
           }
         }
         """.trimIndent(), listOf("aws", "aws.second"))
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         module x {
           source = "./module/"
@@ -625,7 +671,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
           }
         }
         """.trimIndent(), "aws.second")
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         module x {
           source = "./module/"
@@ -637,7 +683,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
         """.trimIndent(), "aws.second")
 
 
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         module x {
           source = "./module/"
@@ -648,9 +694,10 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
         """.trimIndent(), 0)
   }
 
+  @Test
   fun testModuleProvidersBlockCompletion() {
-    myFixture.addFileToProject("module/a.tf", "provider aws {}\nprovider aws {alias=\"second\"}")
-    doBasicCompletionTest(
+    completion.fixture.addFileToProject("module/a.tf", "provider aws {}\nprovider aws {alias=\"second\"}")
+    completion.doBasicCompletionTest(
       """
         module x {
           source = "./module/"
@@ -659,7 +706,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
           }
         }
         """.trimIndent(), listOf("aws", "aws.second"))
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         module x {
           source = "./module/"
@@ -668,7 +715,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
           }
         }
         """.trimIndent(), listOf("aws", "aws.second"))
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         module x {
           source = "./module/"
@@ -677,7 +724,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
           }
         }
         """.trimIndent(), listOf("aws", "aws.second"))
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         module x {
           source = "./module/"
@@ -686,7 +733,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
           }
         }
         """.trimIndent(), listOf("aws", "aws.second"))
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         module x {
           source = "./module/"
@@ -695,7 +742,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
           }
         }
         """.trimIndent(), listOf("aws", "aws.second"))
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         module x {
           source = "./module/"
@@ -704,7 +751,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
           }
         }
         """.trimIndent(), listOf("aws", "aws.second"))
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         module x {
           source = "./module/"
@@ -713,7 +760,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
           }
         }
         """.trimIndent(), listOf("aws", "aws.second"))
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         module x {
           source = "./module/"
@@ -722,7 +769,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
           }
         }
         """.trimIndent(), listOf("aws", "aws.second"))
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         module x {
           source = "./module/"
@@ -732,7 +779,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
           }
         }
         """.trimIndent(), "aws.second")
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         module x {
           source = "./module/"
@@ -742,7 +789,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
           }
         }
         """.trimIndent(), "aws.second")
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         module x {
           source = "./module/"
@@ -753,8 +800,9 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
         """.trimIndent(), 0)
   }
 
+  @Test
   fun testModuleObjectVariableCompletion() {
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         variable "obj-var" {
           type = object({
@@ -785,7 +833,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
         }
       """.trimIndent(), listOf("var6", "var7", "var8"))
 
-    myFixture.addFileToProject("directory/sub_directory/variables.tf", """
+    completion.fixture.addFileToProject("directory/sub_directory/variables.tf", """
       variable "obj-var" {
         type = object({
           var1 = string
@@ -797,7 +845,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
         })
       }
     """.trimIndent())
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         module "test" {
           source = "./directory/sub_directory"
@@ -809,10 +857,11 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
       """.trimIndent(), 3, "var1", "var2", "var3")
   }
 
+  @Test
   fun testModuleProvidersValueCompletion() {
-    myFixture.addFileToProject("module/a.tf", "provider aws {}\nprovider aws {alias=\"second\"}")
+    completion.fixture.addFileToProject("module/a.tf", "provider aws {}\nprovider aws {alias=\"second\"}")
     // via TfPropertyObjectKeyCompletionProvider
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         provider aws {}module x {
           source = "./module/"
@@ -821,7 +870,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
           }
         }
         """.trimIndent(), "aws")
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         provider aws {alias="first"}module x {
           source = "./module/"
@@ -830,7 +879,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
           }
         }
         """.trimIndent(), "aws.first")
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         provider aws {alias="first"}module x {
           source = "./module/"
@@ -841,39 +890,43 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
         """.trimIndent(), "aws.first")
   }
 
+  @Test
   fun testModuleForEachCompletion() {
-    doBasicCompletionTest("module 'x' { id = <caret>}", Matcher.not("each"))
-    doBasicCompletionTest("module 'x' { for_each={}\n id = <caret>}", "each")
-    doBasicCompletionTest("module 'x' { for_each={}\n id = each.<caret>}", 2, "key", "value")
+    completion.doBasicCompletionTest("module 'x' { id = <caret>}", Matcher.not("each"))
+    completion.doBasicCompletionTest("module 'x' { for_each={}\n id = <caret>}", "each")
+    completion.doBasicCompletionTest("module 'x' { for_each={}\n id = each.<caret>}", 2, "key", "value")
   }
 
+  @Test
   fun testModuleDependsOnCompletion() {
-    doBasicCompletionTest("resource x y {}\nmodule b {depends_on=['<caret>']}", 1, "x.y")
-    doBasicCompletionTest("resource x y {}\nmodule b {depends_on=[\"<caret>\"]}", 1, "x.y")
-    doBasicCompletionTest("data x y {}\nmodule b {depends_on=['<caret>']}", 1, "data.x.y")
-    doBasicCompletionTest("data x y {}\nmodule b {depends_on=[\"<caret>\"]}", 1, "data.x.y")
+    completion.doBasicCompletionTest("resource x y {}\nmodule b {depends_on=['<caret>']}", 1, "x.y")
+    completion.doBasicCompletionTest("resource x y {}\nmodule b {depends_on=[\"<caret>\"]}", 1, "x.y")
+    completion.doBasicCompletionTest("data x y {}\nmodule b {depends_on=['<caret>']}", 1, "data.x.y")
+    completion.doBasicCompletionTest("data x y {}\nmodule b {depends_on=[\"<caret>\"]}", 1, "data.x.y")
 
-    doBasicCompletionTest("resource x y {}\nmodule b {depends_on=[<caret>]}", 1, "x.y")
-    doBasicCompletionTest("data x y {}\nmodule b {depends_on=[<caret>]}", 1, "data.x.y")
+    completion.doBasicCompletionTest("resource x y {}\nmodule b {depends_on=[<caret>]}", 1, "x.y")
+    completion.doBasicCompletionTest("data x y {}\nmodule b {depends_on=[<caret>]}", 1, "data.x.y")
 
-    doBasicCompletionTest("variable v{}\nresource x y {}\nmodule b {depends_on=[<caret>]}", 2, "x.y", "var.v")
-    doBasicCompletionTest("variable v{}\ndata x y {}\nmodule b {depends_on=[<caret>]}", 2, "data.x.y", "var.v")
+    completion.doBasicCompletionTest("variable v{}\nresource x y {}\nmodule b {depends_on=[<caret>]}", 2, "x.y", "var.v")
+    completion.doBasicCompletionTest("variable v{}\ndata x y {}\nmodule b {depends_on=[<caret>]}", 2, "data.x.y", "var.v")
   }
 
+  @Test
   fun testImportBlockProperties() {
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       import {
         <caret>
       }
     """.trimIndent(), "id", "to", "provider", "for_each")
   }
 
+  @Test
   fun testCompleteResourceFromAnotherModuleInImportBlock() {
-    myFixture.addFileToProject("submodule/sub.tf", """
+    completion.fixture.addFileToProject("submodule/sub.tf", """
       resource "MyType" "MyName" {}
       
       """.trimIndent())
-    myFixture.configureByText("main.tf", """
+    completion.fixture.configureByText("main.tf", """
       import {
         id = "terraform"
         to = module.submodule.<caret>
@@ -884,15 +937,16 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
       }
       
       """.trimIndent())
-    myFixture.testCompletionVariants("main.tf", "MyType.MyName")
+    completion.fixture.testCompletionVariants("main.tf", "MyType.MyName")
   }
 
+  @Test
   fun testCompleteResourceFromMovedBlock() {
-    myFixture.addFileToProject("modules/compute/main.tf", """ 
+    completion.fixture.addFileToProject("modules/compute/main.tf", """ 
       resource "aws_instance" "example1" { }
       resource "aws_instance" "example" { }
       """.trimIndent())
-    myFixture.configureByText("main.tf", """
+    completion.fixture.configureByText("main.tf", """
       module "ec2_instance" {
         source         = "./modules/compute"
         security_group = module.web_security_group.security_group_id
@@ -905,14 +959,15 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
       }
       
       """.trimIndent())
-    myFixture.testCompletionVariants("main.tf", "aws_instance.example", "aws_instance.example1")
+    completion.fixture.testCompletionVariants("main.tf", "aws_instance.example", "aws_instance.example1")
   }
 
+  @Test
   fun testOfficialResourcesVariants() {
-    myFixture.configureByText("main.tf", """ 
+    completion.fixture.configureByText("main.tf", """ 
       resource "aws_ec2_host<caret>"
       """.trimIndent())
-    val lookupElements = myFixture.complete(CompletionType.BASIC, 1)
+    val lookupElements = completion.fixture.complete(CompletionType.BASIC, 1)
     assertEquals(2, lookupElements.size)
 
     val lookupStrings = lookupElements.map { element ->
@@ -925,11 +980,12 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
     assertEquals(listOf("aws_ec2_host hashicorp/aws", "awscc_ec2_host hashicorp/awscc"), lookupStrings)
   }
 
+  @Test
   fun testAllResourcesVariants() {
-    myFixture.configureByText("main.tf", """ 
+    completion.fixture.configureByText("main.tf", """ 
       resource "aws_ec2_host<caret>"
       """.trimIndent())
-    val lookupElements = myFixture.complete(CompletionType.BASIC, 2)
+    val lookupElements = completion.fixture.complete(CompletionType.BASIC, 2)
 
     val lookupStrings = lookupElements.map { element ->
       val resourceType = element.`object` as ResourceType
@@ -944,64 +1000,69 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
     )
   }
 
+  @Test
   fun testTerraformBlockCompletion() {
-    myFixture.configureByText("main.tf", """
+    completion.fixture.configureByText("main.tf", """
       terraform {
         <caret>
       }
     """.trimIndent())
-    myFixture.testCompletionVariants("main.tf", "backend", "cloud", "experiments", "provider_meta", "required_providers",
+    completion.fixture.testCompletionVariants("main.tf", "backend", "cloud", "experiments", "provider_meta", "required_providers",
                                      "required_version")
   }
 
+  @Test
   fun testTerraformBlockCompletionBackend() {
-    myFixture.configureByText("main.tf", """
+    completion.fixture.configureByText("main.tf", """
       terraform {
         backend "<caret>" {}
       }
     """.trimIndent())
     val model = globalModel
     val backends = model.backends.map { it.type }.toTypedArray()
-    myFixture.testCompletionVariants("main.tf", *backends)
+    completion.fixture.testCompletionVariants("main.tf", *backends)
   }
 
+  @Test
   fun testAllEphemeralResourcesCompletion() {
-    val matcher = getPartialMatcher(collectTypeNames<EphemeralType>())
+    val matcher = completion.getPartialMatcher(collectTypeNames<EphemeralType>())
 
-    doBasicCompletionTest("ephemeral \"<caret>\"", matcher)
-    doBasicCompletionTest("ephemeral \"<caret>\" \"test_name\"", matcher)
-    doBasicCompletionTest("ephemeral \"<caret>\" \"test_name\" {}", matcher)
-    doBasicCompletionTest("ephemeral \"<caret>\" \"test_name\"\n{}", matcher)
+    completion.doBasicCompletionTest("ephemeral \"<caret>\"", matcher)
+    completion.doBasicCompletionTest("ephemeral \"<caret>\" \"test_name\"", matcher)
+    completion.doBasicCompletionTest("ephemeral \"<caret>\" \"test_name\" {}", matcher)
+    completion.doBasicCompletionTest("ephemeral \"<caret>\" \"test_name\"\n{}", matcher)
   }
 
+  @Test
   fun testEphemeralPropertiesCompletion() {
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
         ephemeral "test_ephemeral" "test_name" { <caret> }
         """.trimIndent(), 5, "depends_on", "count", "for_each", "provider", "lifecycle"
     )
 
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       "ephemeral \"azurerm_key_vault_certificate\" \"example\" { <caret> }",
       "name", "key_vault_id", "version"
     )
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       "ephemeral \"google_service_account_id_token\" \"test1\" { <caret> }",
       "target_audience", "target_service_account", "delegates", "include_email"
     )
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       "ephemeral \"aws_ssm_parameter\" \"test2\" { <caret> }",
       "arn", "with_decryption"
     )
   }
 
+  @Test
   fun testEphemeralExpressionCompletion() {
-    doBasicCompletionTest(buildEphemeralTestText("ephemeral.<caret>"), 2, "aws_kms_secrets", "kubernetes_token_request_v1")
-    doBasicCompletionTest(buildEphemeralTestText("ephemeral.aws_kms_secrets.<caret>"), 2, "test1", "test2")
-    doBasicCompletionTest(buildEphemeralTestText("ephemeral.kubernetes_token_request_v1.<caret>"), 1, "test3")
+    completion.doBasicCompletionTest(buildEphemeralTestText("ephemeral.<caret>"), 2, "aws_kms_secrets", "kubernetes_token_request_v1")
+    completion.doBasicCompletionTest(buildEphemeralTestText("ephemeral.aws_kms_secrets.<caret>"), 2, "test1", "test2")
+    completion.doBasicCompletionTest(buildEphemeralTestText("ephemeral.kubernetes_token_request_v1.<caret>"), 1, "test3")
 
-    doBasicCompletionTest(buildEphemeralTestText("ephemeral.aws_kms_secrets.test2.<caret>"), "plaintext")
-    doBasicCompletionTest(buildEphemeralTestText("ephemeral.kubernetes_token_request_v1.test3.<caret>"), "token")
+    completion.doBasicCompletionTest(buildEphemeralTestText("ephemeral.aws_kms_secrets.test2.<caret>"), "plaintext")
+    completion.doBasicCompletionTest(buildEphemeralTestText("ephemeral.kubernetes_token_request_v1.test3.<caret>"), "token")
   }
 
   private fun buildEphemeralTestText(expression: String): String = String.format(
@@ -1016,19 +1077,21 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
     """.trimIndent(), expression
   )
 
+  @Test
   fun testAllActionCompletion() {
-    val matcher = getPartialMatcher(collectTypeNames<ActionType>())
+    val matcher = completion.getPartialMatcher(collectTypeNames<ActionType>())
 
-    doBasicCompletionTest("action \"<caret>\"", matcher)
-    doBasicCompletionTest("action \"<caret>\" \"example\"", matcher)
-    doBasicCompletionTest("action \"<caret>\" \"example\" {}", matcher)
-    doBasicCompletionTest("action \"<caret>\" \"example\"\n{}", matcher)
+    completion.doBasicCompletionTest("action \"<caret>\"", matcher)
+    completion.doBasicCompletionTest("action \"<caret>\" \"example\"", matcher)
+    completion.doBasicCompletionTest("action \"<caret>\" \"example\" {}", matcher)
+    completion.doBasicCompletionTest("action \"<caret>\" \"example\"\n{}", matcher)
   }
 
+  @Test
   fun testActionPropertiesCompletion() {
-    doBasicCompletionTest("action \"test_action\" \"example\" { <caret> }", 4, "config", "count", "for_each", "provider")
+    completion.doBasicCompletionTest("action \"test_action\" \"example\" { <caret> }", 4, "config", "count", "for_each", "provider")
 
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       action "aws_lambda_invoke" "example" {
         config {
           function_name = "123456789012:function:my-function:1"
@@ -1040,15 +1103,16 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
       Matcher.not("function_name"))
     )
 
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       action "local_command" "bash_example" {
         config { <caret> }
       }
     """.trimIndent(), "command", "arguments", "stdin", "working_directory")
   }
 
+  @Test
   fun testCompletionInActionTriggerBlock() {
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       resource "aws_lambda_function" "example" {
         lifecycle {
           action_trigger {
@@ -1062,7 +1126,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
       action "local_command" "bash_example" { }
     """.trimIndent(), "aws_lambda_invoke", "local_command")
 
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       resource "aws_lambda_function" "example" {
         lifecycle {
           action_trigger {
@@ -1080,11 +1144,12 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
     )
   }
 
+  @Test
   fun testRequiredProvidersCompletion() {
-    val matcher = getPartialMatcher(collectBundledProviders())
+    val matcher = completion.getPartialMatcher(collectBundledProviders())
 
-    doBasicCompletionTest("terraform { required_providers { <caret> } }", matcher)
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest("terraform { required_providers { <caret> } }", matcher)
+    completion.doBasicCompletionTest(
       """
         terraform {
           required_providers {
@@ -1094,7 +1159,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
       """.trimIndent(), "aws", "azurerm", "google", "kubernetes", "alicloud", "oci"
     )
 
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       terraform {
         required_providers {
           aws = {
@@ -1105,8 +1170,9 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
     """.trimIndent(), 3, "source", "version", "configuration_aliases")
   }
 
+  @Test
   fun testRequiredProvidersCompletionAfterProperty() {
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       terraform {
         required_providers {
           aws = {
@@ -1117,7 +1183,7 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
       }
     """.trimIndent(), 2, "version", "configuration_aliases")
 
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       terraform {
         required_providers {
           aws = {
@@ -1130,8 +1196,9 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
     """.trimIndent(), 1, "configuration_aliases")
   }
 
+  @Test
   fun testSelfReferenceInPostCondition() {
-    doBasicCompletionTest(
+    completion.doBasicCompletionTest(
       """
       resource "aws_instance" "example" {
         instance_type = "t2.micro"
@@ -1148,9 +1215,10 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
       "arn", "id", "instance_state", "password_data", "public_ip")
   }
 
+  @Test
   fun testNoCompletionsForEmptyDefaults() {
-    doBasicCompletionTest("resource \"aws_instance\" \"test\" { ami = \"<caret>\" }", 0)
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("resource \"aws_instance\" \"test\" { ami = \"<caret>\" }", 0)
+    completion.doBasicCompletionTest("""
       data "aws_eks_addon" "instance" {
         addon_name   = ""
         cluster_name = "<caret>"
@@ -1159,6 +1227,8 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
   }
 
   companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+
     private val TfRootBlockKeywords = TfTypeModel.getAllRootBlocks(TerraformFileType).map { it.literal }
 
     fun collectBundledProviders(): List<String> = globalModel.allProviders().filter { it.tier in ProviderTier.PreferedProviders }
@@ -1175,8 +1245,8 @@ internal class TfConfigCompletionTest : TfBaseCompletionTestCase() {
     ) {
       val unexpectedBlocks = TfRootBlockKeywords.filter { it in completionVariants && it !in commonRootBlocks }
       assertTrue(
-        "These Terraform-only root blocks should not appear in $fileExtension file: $unexpectedBlocks",
-        unexpectedBlocks.isEmpty()
+        unexpectedBlocks.isEmpty(),
+        "These Terraform-only root blocks should not appear in $fileExtension file: $unexpectedBlocks"
       )
     }
   }

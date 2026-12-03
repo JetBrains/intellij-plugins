@@ -1,29 +1,42 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.intellij.terraform.opentofu
 
-import org.intellij.terraform.config.codeinsight.TfBaseCompletionTestCase
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.junit5.TestApplication
+import org.assertj.core.api.Assertions.assertThat
+import org.intellij.terraform.config.tfCompletionFixture
 import org.intellij.terraform.stack.TfComponentCompletionTest.Companion.assertNoTfComponentBlocks
 import org.intellij.terraform.stack.TfDeployCompletionTest.Companion.assertNoTfDeployBlocks
 import org.intellij.terraform.terragrunt.TerragruntCompletionTest.Companion.assertNoStackBlocks
 import org.intellij.terraform.terragrunt.TerragruntCompletionTest.Companion.assertNoTerragruntBlocks
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Test
 
-internal class OpenTofuConfigCompletionTest : TfBaseCompletionTestCase() {
+@TestApplication
+internal class OpenTofuConfigCompletionTest {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
 
+  private val completion by tfCompletionFixture(projectFixture)
+
+  @Test
   fun testTofuBlockCompletion() {
-    val file = myFixture.configureByText("main.tofu", """ 
+    val file = completion.fixture.configureByText("main.tofu", """ 
       terraform {
         <caret>
       }
       """)
-    myFixture.testCompletionVariants(file.virtualFile.name, "backend", "cloud", "encryption", "experiments", "provider_meta",
+    completion.fixture.testCompletionVariants(file.virtualFile.name, "backend", "cloud", "encryption", "experiments", "provider_meta",
                                      "required_providers", "required_version")
   }
 
+  @Test
   fun testAllowedRootBlockInTofu() {
-    val file = myFixture.configureByText("main.tofu", "<caret>")
-    val completionVariants = myFixture.getCompletionVariants(file.virtualFile.name).orEmpty()
-    assertNotEmpty(completionVariants)
-    assertFalse("Terraform-only action block should not appear in .tofu file", "action" in completionVariants)
+    val file = completion.fixture.configureByText("main.tofu", "<caret>")
+    val completionVariants = completion.fixture.getCompletionVariants(file.virtualFile.name).orEmpty()
+    assertThat(completionVariants).isNotEmpty()
+    assertFalse("action" in completionVariants, "Terraform-only action block should not appear in .tofu file")
 
     val fileExtension = OpenTofuFileType.defaultExtension
     assertNoTerragruntBlocks(fileExtension, completionVariants, listOf("terraform", "locals"))
@@ -33,31 +46,34 @@ internal class OpenTofuConfigCompletionTest : TfBaseCompletionTestCase() {
     assertNoTfDeployBlocks(fileExtension, completionVariants)
   }
 
+  @Test
   fun testTofuEncryptionBlockPropertiesCompletion() {
-    val file = myFixture.configureByText("main.tofu", """ 
+    val file = completion.fixture.configureByText("main.tofu", """ 
       terraform {
         encryption {
           <caret>
         }
       }
       """)
-    myFixture.testCompletionVariants(file.virtualFile.name, "key_provider", "method", "state", "plan", "remote_state_data_sources")
+    completion.fixture.testCompletionVariants(file.virtualFile.name, "key_provider", "method", "state", "plan", "remote_state_data_sources")
   }
 
 
+  @Test
   fun testTofuEncryptionProvidersCompletion() {
-    val file = myFixture.configureByText("main.tofu", """ 
+    val file = completion.fixture.configureByText("main.tofu", """ 
       terraform {
         encryption {
           key_provider "<caret>" "" { }
         }
       }
       """)
-    myFixture.testCompletionVariants(file.virtualFile.name, "pbkdf2", "aws_kms", "gcp_kms")
+    completion.fixture.testCompletionVariants(file.virtualFile.name, "pbkdf2", "aws_kms", "gcp_kms")
   }
 
+  @Test
   fun testTofuPbkdf2EncryptionProviderPropertiesCompletion() {
-    val file = myFixture.configureByText("main.tofu", """ 
+    val file = completion.fixture.configureByText("main.tofu", """ 
       terraform {
         encryption {
           key_provider "pbkdf2" "" {
@@ -66,11 +82,12 @@ internal class OpenTofuConfigCompletionTest : TfBaseCompletionTestCase() {
         }
       }
       """.trimIndent())
-    myFixture.testCompletionVariants(file.virtualFile.name, "passphrase", "key_length", "iterations", "salt_length", "hash_function")
+    completion.fixture.testCompletionVariants(file.virtualFile.name, "passphrase", "key_length", "iterations", "salt_length", "hash_function")
   }
 
+  @Test
   fun testTofuAwsKmsEncryptionProviderPropertiesCompletion() {
-    val file = myFixture.configureByText("main.tofu", """ 
+    val file = completion.fixture.configureByText("main.tofu", """ 
       terraform {
         encryption {
           key_provider "aws_kms" "" {
@@ -79,11 +96,12 @@ internal class OpenTofuConfigCompletionTest : TfBaseCompletionTestCase() {
         }
       }
       """.trimIndent())
-    myFixture.testCompletionVariants(file.virtualFile.name, "kms_key_id", "key_spec", "region")
+    completion.fixture.testCompletionVariants(file.virtualFile.name, "kms_key_id", "key_spec", "region")
   }
 
+  @Test
   fun testTofuGcpKmsEncryptionProviderPropertiesCompletion() {
-    val file = myFixture.configureByText("main.tofu", """ 
+    val file = completion.fixture.configureByText("main.tofu", """ 
       terraform {
         encryption {
           key_provider "gcp_kms" "" {
@@ -92,22 +110,24 @@ internal class OpenTofuConfigCompletionTest : TfBaseCompletionTestCase() {
         }
       }
       """.trimIndent())
-    myFixture.testCompletionVariants(file.virtualFile.name, "kms_encryption_key", "key_length")
+    completion.fixture.testCompletionVariants(file.virtualFile.name, "kms_encryption_key", "key_length")
   }
 
+  @Test
   fun testEncryptionMethodTypesCompletion() {
-    val file = myFixture.configureByText("main.tofu", """ 
+    val file = completion.fixture.configureByText("main.tofu", """ 
       terraform {
         encryption {
           method "<caret>" "" { }
         }
       }
       """.trimIndent())
-    myFixture.testCompletionVariants(file.virtualFile.name, "unencrypted", "aes_gcm")
+    completion.fixture.testCompletionVariants(file.virtualFile.name, "unencrypted", "aes_gcm")
   }
 
+  @Test
   fun testAesGcmEncryptionMethodPropertiesCompletion() {
-    val file = myFixture.configureByText("main.tofu", """ 
+    val file = completion.fixture.configureByText("main.tofu", """ 
       terraform {
         encryption {
           method "aes_gcm" "aes_enc" {
@@ -116,11 +136,12 @@ internal class OpenTofuConfigCompletionTest : TfBaseCompletionTestCase() {
         }
       }
       """.trimIndent())
-    myFixture.testCompletionVariants(file.virtualFile.name, "keys")
+    completion.fixture.testCompletionVariants(file.virtualFile.name, "keys")
   }
 
+  @Test
   fun testAesGcmEncryptionMethodPropertyValueCompletion() {
-    val file = myFixture.configureByText("main.tofu", """ 
+    val file = completion.fixture.configureByText("main.tofu", """ 
       terraform {
         encryption {
           method "aes_gcm" "aes_enc" {
@@ -129,12 +150,13 @@ internal class OpenTofuConfigCompletionTest : TfBaseCompletionTestCase() {
         }
       }
       """.trimIndent())
-    myFixture.testCompletionVariants(file.virtualFile.name, "key_provider")
+    completion.fixture.testCompletionVariants(file.virtualFile.name, "key_provider")
   }
 
 
+  @Test
   fun testUnencryptedEncryptionMethodPropertiesCompletion() {
-    val file = myFixture.configureByText("main.tofu", """ 
+    val file = completion.fixture.configureByText("main.tofu", """ 
       terraform {
         encryption {
           method "unencrypted" "migrate" {
@@ -143,11 +165,12 @@ internal class OpenTofuConfigCompletionTest : TfBaseCompletionTestCase() {
         }
       }
       """.trimIndent())
-    myFixture.testCompletionVariants(file.virtualFile.name)
+    completion.fixture.testCompletionVariants(file.virtualFile.name)
   }
 
+  @Test
   fun testStatePropertiesCompletion() {
-    val file = myFixture.configureByText("main.tofu", """ 
+    val file = completion.fixture.configureByText("main.tofu", """ 
       terraform {
         encryption {
           state {
@@ -156,11 +179,12 @@ internal class OpenTofuConfigCompletionTest : TfBaseCompletionTestCase() {
         }
       }
       """.trimIndent())
-    myFixture.testCompletionVariants(file.virtualFile.name, "enforced", "fallback", "method")
+    completion.fixture.testCompletionVariants(file.virtualFile.name, "enforced", "fallback", "method")
   }
 
+  @Test
   fun testStateFallbackPropertiesCompletion() {
-    val file = myFixture.configureByText("main.tofu", """ 
+    val file = completion.fixture.configureByText("main.tofu", """ 
       terraform {
         encryption {
           state {
@@ -172,11 +196,12 @@ internal class OpenTofuConfigCompletionTest : TfBaseCompletionTestCase() {
         }
       }
       """.trimIndent())
-    myFixture.testCompletionVariants(file.virtualFile.name, "method")
+    completion.fixture.testCompletionVariants(file.virtualFile.name, "method")
   }
 
+  @Test
   fun testPlanPropertiesCompletion() {
-    val file = myFixture.configureByText("main.tofu", """ 
+    val file = completion.fixture.configureByText("main.tofu", """ 
       terraform {
         encryption {
           plan {
@@ -185,11 +210,12 @@ internal class OpenTofuConfigCompletionTest : TfBaseCompletionTestCase() {
         }
       }
       """.trimIndent())
-    myFixture.testCompletionVariants(file.virtualFile.name, "enforced", "fallback", "method")
+    completion.fixture.testCompletionVariants(file.virtualFile.name, "enforced", "fallback", "method")
   }
 
+  @Test
   fun testPlanFallbackPropertiesCompletion() {
-    val file = myFixture.configureByText("main.tofu", """ 
+    val file = completion.fixture.configureByText("main.tofu", """ 
       terraform {
         encryption {
           plan {
@@ -201,11 +227,12 @@ internal class OpenTofuConfigCompletionTest : TfBaseCompletionTestCase() {
         }
       }
       """.trimIndent())
-    myFixture.testCompletionVariants(file.virtualFile.name, "method")
+    completion.fixture.testCompletionVariants(file.virtualFile.name, "method")
   }
 
+  @Test
   fun testKeyProviderTypesCompletionTest() {
-    val file = myFixture.configureByText("main.tofu", """ 
+    val file = completion.fixture.configureByText("main.tofu", """ 
       terraform {
         encryption {
           key_provider "some_key_provider" "some_name" {
@@ -222,11 +249,12 @@ internal class OpenTofuConfigCompletionTest : TfBaseCompletionTestCase() {
           }
       }
       """.trimIndent())
-    myFixture.testCompletionVariants(file.virtualFile.name, "some_key_provider", "another_key_provider")
+    completion.fixture.testCompletionVariants(file.virtualFile.name, "some_key_provider", "another_key_provider")
   }
 
+  @Test
   fun testKeyProviderNamesCompletionTest() {
-    val file = myFixture.configureByText("main.tofu", """ 
+    val file = completion.fixture.configureByText("main.tofu", """ 
       terraform {
         encryption {
           key_provider "some_key_provider" "some_name" {
@@ -243,11 +271,12 @@ internal class OpenTofuConfigCompletionTest : TfBaseCompletionTestCase() {
           }
       }
       """.trimIndent())
-    myFixture.testCompletionVariants(file.virtualFile.name, "some_name")
+    completion.fixture.testCompletionVariants(file.virtualFile.name, "some_name")
   }
 
+  @Test
   fun testMethodTypesCompletionTest() {
-    val file = myFixture.configureByText("main.tofu", """ 
+    val file = completion.fixture.configureByText("main.tofu", """ 
       terraform {
         encryption {
           key_provider "some_key_provider" "some_name" {
@@ -271,11 +300,12 @@ internal class OpenTofuConfigCompletionTest : TfBaseCompletionTestCase() {
           
       }
       """.trimIndent())
-    myFixture.testCompletionVariants(file.virtualFile.name, "some_method", "another_method")
+    completion.fixture.testCompletionVariants(file.virtualFile.name, "some_method", "another_method")
   }
 
+  @Test
   fun testMethodPrefixCompletionTest() {
-    val file = myFixture.configureByText("main.tofu", """ 
+    val file = completion.fixture.configureByText("main.tofu", """ 
       terraform {
         encryption {
           key_provider "some_key_provider" "some_name" {
@@ -299,12 +329,13 @@ internal class OpenTofuConfigCompletionTest : TfBaseCompletionTestCase() {
           
       }
       """.trimIndent())
-    myFixture.testCompletionVariants(file.virtualFile.name, "method")
+    completion.fixture.testCompletionVariants(file.virtualFile.name, "method")
   }
 
 
+  @Test
   fun testMethodIdsCompletionTest() {
-    val file = myFixture.configureByText("main.tofu", """ 
+    val file = completion.fixture.configureByText("main.tofu", """ 
       terraform {
         encryption {
           key_provider "some_key_provider" "some_name" {
@@ -333,13 +364,14 @@ internal class OpenTofuConfigCompletionTest : TfBaseCompletionTestCase() {
           
       }
       """.trimIndent())
-    myFixture.testCompletionVariants(file.virtualFile.name, "some_method_name", "some_method_name2")
+    completion.fixture.testCompletionVariants(file.virtualFile.name, "some_method_name", "some_method_name2")
   }
 
+  @Test
   fun testEphemeralResourcesAtTopLevel() {
-    val file = myFixture.configureByText("main.tofu", """
+    val file = completion.fixture.configureByText("main.tofu", """
        al<caret>
      """.trimIndent())
-    myFixture.testCompletionVariants(file.virtualFile.name, "ephemeral", "locals")
+    completion.fixture.testCompletionVariants(file.virtualFile.name, "ephemeral", "locals")
   }
 }

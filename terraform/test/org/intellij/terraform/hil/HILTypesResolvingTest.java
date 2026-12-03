@@ -1,25 +1,39 @@
 // Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.intellij.terraform.hil;
 
+import com.intellij.openapi.application.ReadAction;
+import com.intellij.openapi.project.Project;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
 import com.intellij.psi.PsiFileFactory;
-import com.intellij.testFramework.LightPlatformTestCase;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import org.intellij.terraform.config.model.HclType;
 import org.intellij.terraform.config.model.Types;
 import org.intellij.terraform.hil.psi.ILExpression;
 import org.intellij.terraform.hil.psi.TypeCachedValueProvider;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.junit.jupiter.api.Test;
 
-public class HILTypesResolvingTest extends LightPlatformTestCase {
+import static com.intellij.testFramework.junit5.fixture.FixturesKt.projectFixture;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
+@TestApplication
+public class HILTypesResolvingTest {
+  private static final TestFixture<Project> projectFixture = projectFixture();
+
+
+  @Test
   public void testExpressionHolder() throws Exception {
     doTypeResolveTest("${}", Types.INSTANCE.getAny());
     doTypeResolveTest("${1}", Types.INSTANCE.getNumber());
     doTypeResolveTest("${\"text\"}", Types.INSTANCE.getString());
   }
 
+  @Test
   public void testSimpleLiterals() throws Exception {
     doTypeResolveTest("1", Types.INSTANCE.getNumber());
     doTypeResolveTest("1.0", Types.INSTANCE.getNumber());
@@ -29,6 +43,7 @@ public class HILTypesResolvingTest extends LightPlatformTestCase {
     doTypeResolveTest("\"string\"", Types.INSTANCE.getString());
   }
 
+  @Test
   public void testUnaryExpression() throws Exception {
     doTypeResolveTest("!true", Types.INSTANCE.getBoolean());
     doTypeResolveTest("!false", Types.INSTANCE.getBoolean());
@@ -45,6 +60,7 @@ public class HILTypesResolvingTest extends LightPlatformTestCase {
     doTypeResolveTest("true || ", Types.INSTANCE.getBoolean());
   }
 
+  @Test
   public void testBinaryLogicalExpression() throws Exception {
     doTypeResolveTest("true || false", Types.INSTANCE.getBoolean());
     doTypeResolveTest("true && true", Types.INSTANCE.getBoolean());
@@ -53,6 +69,7 @@ public class HILTypesResolvingTest extends LightPlatformTestCase {
     doTypeResolveTest("true || ", Types.INSTANCE.getBoolean());
   }
 
+  @Test
   public void testBinaryArithmeticalExpression() throws Exception {
     doTypeResolveTest("1 + 1", Types.INSTANCE.getNumber());
     doTypeResolveTest("1 - 1", Types.INSTANCE.getNumber());
@@ -70,6 +87,7 @@ public class HILTypesResolvingTest extends LightPlatformTestCase {
     doTypeResolveTest("1 + ", Types.INSTANCE.getNumber());
   }
 
+  @Test
   public void testBinaryNumericalCompareExpression() throws Exception {
     doTypeResolveTest("1 < 2", Types.INSTANCE.getBoolean());
     doTypeResolveTest("1 > 2", Types.INSTANCE.getBoolean());
@@ -80,6 +98,7 @@ public class HILTypesResolvingTest extends LightPlatformTestCase {
     doTypeResolveTest("1 >= ", Types.INSTANCE.getBoolean());
   }
 
+  @Test
   public void testBinaryEqualsExpression() throws Exception {
     doTypeResolveTest("1 == 1", Types.INSTANCE.getBoolean());
     doTypeResolveTest("1 != 2", Types.INSTANCE.getBoolean());
@@ -94,6 +113,7 @@ public class HILTypesResolvingTest extends LightPlatformTestCase {
     doTypeResolveTest("1 == ", Types.INSTANCE.getBoolean());
   }
 
+  @Test
   public void testConditionalExpression() throws Exception {
     doTypeResolveTest("true?true:false", Types.INSTANCE.getBoolean());
     doTypeResolveTest("true?1:2", Types.INSTANCE.getNumber());
@@ -109,6 +129,7 @@ public class HILTypesResolvingTest extends LightPlatformTestCase {
     doTypeResolveTest("true?:1", Types.INSTANCE.getNumber());
   }
 
+  @Test
   public void testParenthesesAroundSimpleExpressions() throws Exception {
     doTypeResolveTest("()", Types.INSTANCE.getAny());
     doTypeResolveTest("(\"\")", Types.INSTANCE.getString());
@@ -116,6 +137,7 @@ public class HILTypesResolvingTest extends LightPlatformTestCase {
     doTypeResolveTest("(true)", Types.INSTANCE.getBoolean());
   }
 
+  @Test
   public void testParenthesesAroundComplexExpressions() throws Exception {
     doTypeResolveTest("(1 + 1)", Types.INSTANCE.getNumber());
     doTypeResolveTest("(1 == 1)", Types.INSTANCE.getBoolean());
@@ -126,12 +148,15 @@ public class HILTypesResolvingTest extends LightPlatformTestCase {
     if (!text.startsWith("${") && !text.endsWith("}")) {
       text = "${" + text + "}";
     }
-    final PsiFile psiFile = PsiFileFactory.getInstance(getProject()).createFileFromText("a.hil", HILFileType.INSTANCE, text);
-    assertEquals(HILLanguage.INSTANCE, psiFile.getLanguage());
-    PsiElement root = psiFile.getFirstChild();
-    assertNotNull(root);
-    assertInstanceOf(root, ILExpression.class);
-    HclType type = TypeCachedValueProvider.Companion.getType((ILExpression)root);
-    assertEquals(type, expected);
+    final String fileText = text;
+    ReadAction.runBlocking(() -> {
+      final PsiFile psiFile = PsiFileFactory.getInstance(projectFixture.get()).createFileFromText("a.hil", HILFileType.INSTANCE, fileText);
+      assertEquals(HILLanguage.INSTANCE, psiFile.getLanguage());
+      PsiElement root = psiFile.getFirstChild();
+      assertNotNull(root);
+      assertInstanceOf(ILExpression.class, root);
+      HclType type = TypeCachedValueProvider.Companion.getType((ILExpression)root);
+      assertEquals(type, expected);
+    });
   }
 }

@@ -1,8 +1,9 @@
 // Copyright 2000-2023 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.intellij.terraform.hcl.psi.impl
 
-import org.junit.Assert
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.fail
 
 class HCLQuoterTest {
   @Test
@@ -71,18 +72,18 @@ class HCLQuoterTest {
 
   private fun doUnquoteTest(text: String, expected: String, safe: Boolean = false) {
     val unquote = HCLQuoter.unquote(text, safe = safe)
-    Assert.assertEquals(expected, unquote)
+    assertEquals(expected, unquote)
   }
 
   private fun doEscapeTest(text: String, expected: String) {
     val unquote = HCLQuoter.escape(text)
-    Assert.assertEquals(expected, unquote)
+    assertEquals(expected, unquote)
   }
 
   private fun doFailedUnquoteTest(text: String) {
     try {
       HCLQuoter.unquote(text)
-      Assert.fail("Exception expected for input $text")
+      fail("Exception expected for input $text")
     } catch(e: Exception) {
     }
   }

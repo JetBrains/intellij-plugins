@@ -2,16 +2,33 @@
 package org.intellij.terraform.config.documentation
 
 import com.intellij.codeInsight.navigation.actions.GotoDeclarationAction
+import com.intellij.openapi.application.EDT
+import com.intellij.openapi.application.readAction
+import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.openapi.util.text.StringUtil
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
 import com.intellij.psi.util.childrenOfType
 import com.intellij.psi.util.startOffset
-import com.intellij.testFramework.UsefulTestCase
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.testFramework.common.timeoutRunBlocking
+import com.intellij.testFramework.junit5.TestApplication
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.assertj.core.api.Assertions.assertThat
 import org.intellij.terraform.config.psi.TfDocumentPsi
 import org.intellij.terraform.hcl.psi.HCLBlock
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
-internal class DocReferenceTestCase : BasePlatformTestCase() {
+@TestApplication
+internal class DocReferenceTestCase {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
 
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+
+  @Test
   fun testCorrectDocReferencesPresent() {
     val terraformConfigFile = myFixture.configureByText("main.tf", """
         terraform {
@@ -43,19 +60,24 @@ internal class DocReferenceTestCase : BasePlatformTestCase() {
           value = var.foo
         }
       """.trimIndent())
-    val namedConfigBlocks = terraformConfigFile.childrenOfType<HCLBlock>().filter { it.nameElements.size > 1 }
-    assertSize(5, namedConfigBlocks)
-    val (documented, unDocumented) = namedConfigBlocks.map { it.nameElements[1] }.partition {
-      val offset = it.startOffset + 1
-      myFixture.editor.caretModel.moveToOffset(offset)
-      myFixture.elementAtCaret is TfDocumentPsi
+    val namedConfigBlocks = runReadActionBlocking { terraformConfigFile.childrenOfType<HCLBlock>().filter { it.nameElements.size > 1 } }
+    assertEquals(5, namedConfigBlocks.size)
+    val (documented, unDocumented) = timeoutRunBlocking {
+      withContext(Dispatchers.EDT) {
+        namedConfigBlocks.map { it.nameElements[1] }.partition {
+          val offset = it.startOffset + 1
+          myFixture.editor.caretModel.moveToOffset(offset)
+          myFixture.elementAtCaret is TfDocumentPsi
+        }
+      }
     }
-    assertSize(2, documented)
-    assertSize(3, unDocumented)
-    assertSameElements(documented.map { StringUtil.unquoteString(it.text) }, listOf("docker_image", "docker_container"))
-    assertSameElements(unDocumented.map { StringUtil.unquoteString(it.text) }, listOf("docker", "foo", "foo"))
+    assertEquals(2, documented.size)
+    assertEquals(3, unDocumented.size)
+    assertThat(runReadActionBlocking { documented.map { StringUtil.unquoteString(it.text) } }).containsExactlyInAnyOrderElementsOf(listOf("docker_image", "docker_container"))
+    assertThat(runReadActionBlocking { unDocumented.map { StringUtil.unquoteString(it.text) } }).containsExactlyInAnyOrderElementsOf(listOf("docker", "foo", "foo"))
   }
 
+  @Test
   fun testDocReferenceDoesntBreakVarDeclaration() {
     myFixture.configureByText("main.tf", """
         variable "fo<caret>o" {
@@ -74,16 +96,21 @@ internal class DocReferenceTestCase : BasePlatformTestCase() {
           description = var.foo
         }
       """.trimIndent())
-    val elementAtCaret = myFixture.elementAtCaret
-    val findUsages = myFixture.findUsages(elementAtCaret)
-    UsefulTestCase.assertSize(2, findUsages)
-    findUsages.forEach { usage ->
-      assertEquals(usage.element?.text, "foo")
+    timeoutRunBlocking {
+      readAction {
+        val elementAtCaret = myFixture.elementAtCaret
+        val findUsages = myFixture.findUsages(elementAtCaret)
+        assertEquals(2, findUsages.size)
+        findUsages.forEach { usage ->
+          assertEquals(usage.element?.text, "foo")
+        }
+        val targetElements = GotoDeclarationAction.findAllTargetElements(myFixture.project, myFixture.editor, myFixture.caretOffset)
+        assertEquals(0, targetElements.size)
+      }
     }
-    val targetElements = GotoDeclarationAction.findAllTargetElements(project, myFixture.editor, myFixture.caretOffset)
-    UsefulTestCase.assertSize(0, targetElements)
   }
 
+  @Test
   fun testDocReferenceDoesntBreakVarReference() {
     myFixture.configureByText("main.tf", """
         variable "foo" {
@@ -102,21 +129,26 @@ internal class DocReferenceTestCase : BasePlatformTestCase() {
           description = var.fo<caret>o
         }
       """.trimIndent())
-    val elementAtCaret = myFixture.elementAtCaret
-    val findUsages = myFixture.findUsages(elementAtCaret)
-    assertSize(2, findUsages)
-    findUsages.forEach { usage ->
-      assertEquals(usage.element?.text, "foo")
-    }
-    val targetElements = GotoDeclarationAction.findAllTargetElements(project, myFixture.editor, myFixture.caretOffset)
-    assertSize(1, targetElements)
-    assertEquals(targetElements[0].text, """
-        variable "foo" {
-          type = string
+    timeoutRunBlocking {
+      readAction {
+        val elementAtCaret = myFixture.elementAtCaret
+        val findUsages = myFixture.findUsages(elementAtCaret)
+        assertEquals(2, findUsages.size)
+        findUsages.forEach { usage ->
+          assertEquals(usage.element?.text, "foo")
         }
-    """.trimIndent())
+        val targetElements = GotoDeclarationAction.findAllTargetElements(myFixture.project, myFixture.editor, myFixture.caretOffset)
+        assertEquals(1, targetElements.size)
+        assertEquals(targetElements[0].text, """
+            variable "foo" {
+              type = string
+            }
+        """.trimIndent())
+      }
+    }
   }
 
+  @Test
   fun testDocReferenceDoesntBreakBlockDeclaration() {
     myFixture.configureByText("main.tf", """
         variable "foo" {
@@ -135,16 +167,21 @@ internal class DocReferenceTestCase : BasePlatformTestCase() {
           description = var.foo
         }
       """.trimIndent())
-    val elementAtCaret = myFixture.elementAtCaret
-    val findUsages = myFixture.findUsages(elementAtCaret)
-    UsefulTestCase.assertSize(2, findUsages)
-    findUsages.forEach { usage ->
-      assertEquals(usage.element?.text, "foo")
+    timeoutRunBlocking {
+      readAction {
+        val elementAtCaret = myFixture.elementAtCaret
+        val findUsages = myFixture.findUsages(elementAtCaret)
+        assertEquals(2, findUsages.size)
+        findUsages.forEach { usage ->
+          assertEquals(usage.element?.text, "foo")
+        }
+        val targetElements = GotoDeclarationAction.findAllTargetElements(myFixture.project, myFixture.editor, myFixture.caretOffset)
+        assertEquals(0, targetElements.size)
+      }
     }
-    val targetElements = GotoDeclarationAction.findAllTargetElements(project, myFixture.editor, myFixture.caretOffset)
-    UsefulTestCase.assertSize(0, targetElements)
   }
 
+  @Test
   fun testDocReferenceDoesntBreakBlockReference() {
     myFixture.configureByText("main.tf", """
         variable "foo" {
@@ -163,20 +200,24 @@ internal class DocReferenceTestCase : BasePlatformTestCase() {
           description = var.foo
         }
       """.trimIndent())
-    val elementAtCaret = myFixture.elementAtCaret
-    val findUsages = myFixture.findUsages(elementAtCaret)
-    UsefulTestCase.assertSize(2, findUsages)
-    findUsages.forEach { usage ->
-      assertEquals(usage.element?.text, "foo")
-    }
-    val targetElements = GotoDeclarationAction.findAllTargetElements(project, myFixture.editor, myFixture.caretOffset)
-    UsefulTestCase.assertSize(1, targetElements)
-    assertEquals(targetElements[0].text, """
-        resource "docker_container" "foo" {
-          image = "nginx:latest"
-          name  = var.foo
+    timeoutRunBlocking {
+      readAction {
+        val elementAtCaret = myFixture.elementAtCaret
+        val findUsages = myFixture.findUsages(elementAtCaret)
+        assertEquals(2, findUsages.size)
+        findUsages.forEach { usage ->
+          assertEquals(usage.element?.text, "foo")
         }
-    """.trimIndent())
+        val targetElements = GotoDeclarationAction.findAllTargetElements(myFixture.project, myFixture.editor, myFixture.caretOffset)
+        assertEquals(1, targetElements.size)
+        assertEquals(targetElements[0].text, """
+            resource "docker_container" "foo" {
+              image = "nginx:latest"
+              name  = var.foo
+            }
+        """.trimIndent())
+      }
+    }
   }
 
 

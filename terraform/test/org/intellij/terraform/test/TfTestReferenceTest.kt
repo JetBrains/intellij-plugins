@@ -1,12 +1,29 @@
 package org.intellij.terraform.test
 
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.openapi.application.readAction
+import com.intellij.openapi.application.runReadActionBlocking
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.common.timeoutRunBlocking
+import com.intellij.testFramework.junit5.TestApplication
 import org.intellij.terraform.config.patterns.TfPsiPatterns
 import org.intellij.terraform.hcl.psi.HCLBlock
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
-internal class TfTestReferenceTest : BasePlatformTestCase() {
+@TestApplication
+internal class TfTestReferenceTest {
   val fileName: String = "base.$TF_TEST_EXTENSION"
 
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
+
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+
+  @Test
   fun testVariablesReference() {
     myFixture.addFileToProject("variables.tf", """
       variable "region" {
@@ -24,12 +41,19 @@ internal class TfTestReferenceTest : BasePlatformTestCase() {
       }
     """.trimIndent())
 
-    val variable = myFixture.getReferenceAtCaretPosition()?.resolve() as? HCLBlock
-                   ?: throw AssertionError("Expected variable block")
-    assertEquals("region", variable.name)
-    assertTrue(TfPsiPatterns.VariableRootBlock.accepts(variable))
+    val variable = timeoutRunBlocking {
+      readAction {
+        myFixture.getReferenceAtCaretPosition()?.resolve() as? HCLBlock
+                       ?: throw AssertionError("Expected variable block")
+      }
+    }
+    runReadActionBlocking {
+      assertEquals("region", variable.name)
+      assertTrue(TfPsiPatterns.VariableRootBlock.accepts(variable))
+    }
   }
 
+  @Test
   fun testVariablesReferenceBasedOnModuleSource() {
     myFixture.addFileToProject("credentials/variables.tf", """
       variable "access_key" {
@@ -48,15 +72,21 @@ internal class TfTestReferenceTest : BasePlatformTestCase() {
       }
     """.trimIndent())
 
-    val variable = myFixture.getReferenceAtCaretPosition()?.resolve() as? HCLBlock
-                   ?: throw AssertionError("Expected variable block")
-    assertEquals("access_key", variable.name)
+    val variable = timeoutRunBlocking {
+      readAction {
+        myFixture.getReferenceAtCaretPosition()?.resolve() as? HCLBlock
+                       ?: throw AssertionError("Expected variable block")
+      }
+    }
+    runReadActionBlocking {
+      assertEquals("access_key", variable.name)
 
-    val variableDirectory = variable.containingFile.virtualFile?.parent
-    assertNotNull(variableDirectory)
-    assertTrue("Expected directory", variableDirectory?.isDirectory == true)
-    assertEquals("credentials", variableDirectory?.name)
+      val variableDirectory = variable.containingFile.virtualFile?.parent
+      assertNotNull(variableDirectory)
+      assertTrue(variableDirectory?.isDirectory == true, "Expected directory")
+      assertEquals("credentials", variableDirectory?.name)
 
-    assertTrue(TfPsiPatterns.VariableRootBlock.accepts(variable))
+      assertTrue(TfPsiPatterns.VariableRootBlock.accepts(variable))
+    }
   }
 }

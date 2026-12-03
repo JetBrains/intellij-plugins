@@ -2,12 +2,15 @@
 package org.intellij.terraform.stack
 
 import com.intellij.codeInsight.completion.CompletionType
-import com.intellij.lang.Language
-import com.intellij.openapi.util.registry.Registry
-import org.intellij.terraform.config.CompletionTestCase
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.junit5.RegistryKey
+import com.intellij.testFramework.junit5.TestApplication
+import org.assertj.core.api.Assertions.assertThat
+import org.intellij.terraform.config.HclCompletionFixture.Matcher
 import org.intellij.terraform.config.codeinsight.COMPLETION_VARIANTS_LIMIT
 import org.intellij.terraform.config.codeinsight.TfConfigCompletionTest
 import org.intellij.terraform.config.codeinsight.TfConfigCompletionTest.Companion.assertNoTfRootBlocks
+import org.intellij.terraform.config.hclCompletionFixture
 import org.intellij.terraform.config.model.ProviderType
 import org.intellij.terraform.hcl.HCLLanguage
 import org.intellij.terraform.stack.TfDeployCompletionTest.Companion.assertNoTfDeployBlocks
@@ -16,42 +19,43 @@ import org.intellij.terraform.stack.component.TfComponentRootBlocks
 import org.intellij.terraform.terragrunt.TerragruntCompletionTest.Companion.assertNoStackBlocks
 import org.intellij.terraform.terragrunt.TerragruntCompletionTest.Companion.assertNoTerragruntBlocks
 import org.intellij.terraform.terragrunt.doAutoInsertCompletionTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
-internal class TfComponentCompletionTest : CompletionTestCase() {
-  override fun setUp() {
-    super.setUp()
-    Registry.get("ide.completion.variant.limit").setValue(COMPLETION_VARIANTS_LIMIT, testRootDisposable)
-  }
+@TestApplication
+@RegistryKey(key = "ide.completion.variant.limit", value = "$COMPLETION_VARIANTS_LIMIT")
+internal class TfComponentCompletionTest {
+  private val completion by hclCompletionFixture(projectFixture, "test.$TF_COMPONENT_EXTENSION", HCLLanguage)
 
-  override fun getFileName(): String = "test.$TF_COMPONENT_EXTENSION"
-  override fun getExpectedLanguage(): Language = HCLLanguage
-  override fun runInDispatchThread(): Boolean = false
-
+  @Test
   fun testKeywordsCompletionInArray() {
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       component "test_component" {
         some_array_property = [<caret>]
       }
     """.trimIndent(), "null", "true", "false")
 
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       component "test_component" {
         some_array_property = [component.some_component, <caret>]
       }
     """.trimIndent(), "null", "true", "false")
   }
 
+  @Test
   fun testTfComponentRootBlocksCompletion() {
-    doBasicCompletionTest("<caret> ", TfComponentBlockKeywords)
-    doBasicCompletionTest("<caret> {}", TfComponentBlockKeywords)
-    doBasicCompletionTest("locals {}\n<caret> ", TfComponentBlockKeywords)
-    doBasicCompletionTest("locals {}\n<caret> {}", TfComponentBlockKeywords)
+    completion.doBasicCompletionTest("<caret> ", TfComponentBlockKeywords)
+    completion.doBasicCompletionTest("<caret> {}", TfComponentBlockKeywords)
+    completion.doBasicCompletionTest("locals {}\n<caret> ", TfComponentBlockKeywords)
+    completion.doBasicCompletionTest("locals {}\n<caret> {}", TfComponentBlockKeywords)
   }
 
+  @Test
   fun testAllowedRootBlocksInTfComponent() {
-    val file = myFixture.configureByText(fileName, "<caret>")
-    val completionVariants = myFixture.getCompletionVariants(file.virtualFile.name).orEmpty()
-    assertNotEmpty(completionVariants)
+    val file = completion.fixture.configureByText(completion.fileName, "<caret>")
+    val completionVariants = completion.fixture.getCompletionVariants(file.virtualFile.name).orEmpty()
+    assertThat(completionVariants).isNotEmpty()
 
     val fileExtension = TF_COMPONENT_EXTENSION
     assertNoTfRootBlocks(fileExtension, completionVariants, listOf("provider", "locals", "output", "removed", "variable"))
@@ -61,8 +65,9 @@ internal class TfComponentCompletionTest : CompletionTestCase() {
     assertNoStackBlocks(fileExtension, completionVariants, listOf("locals", "stack"))
   }
 
+  @Test
   fun testAutoInsertCompletion() {
-    doAutoInsertCompletionTest(myFixture, fileName, "remo<caret>", """
+    doAutoInsertCompletionTest(completion.fixture, completion.fileName, "remo<caret>", """
       removed {
         from   = ""
         providers = {}
@@ -70,23 +75,24 @@ internal class TfComponentCompletionTest : CompletionTestCase() {
       }
     """.trimIndent())
 
-    doAutoInsertCompletionTest(myFixture, fileName, "var", """
+    doAutoInsertCompletionTest(completion.fixture, completion.fileName, "var", """
       variable "" {
         type = ""
       }
     """.trimIndent())
   }
 
+  @Test
   fun testPropertiesCompletion() {
-    doBasicCompletionTest("component \"component1\" { <caret> }", 6,
+    completion.doBasicCompletionTest("component \"component1\" { <caret> }", 6,
                           "source", "version", "inputs", "providers", "depends_on", "for_each")
 
-    doBasicCompletionTest("output \"test1\" { <caret> }", Matcher.and(
+    completion.doBasicCompletionTest("output \"test1\" { <caret> }", Matcher.and(
       Matcher.all("type", "value", "description", "sensitive", "ephemeral"),
       Matcher.not("precondition"))
     )
 
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       provider "aws" "main" {
         for_each = var.regions
         <caret>
@@ -94,24 +100,25 @@ internal class TfComponentCompletionTest : CompletionTestCase() {
     """.trimIndent(), "config")
   }
 
+  @Test
   fun testRequiredProvidersCompletion() {
-    val matcher = getPartialMatcher(TfConfigCompletionTest.collectBundledProviders())
-    doBasicCompletionTest("required_providers { <caret> }", matcher)
-    doBasicCompletionTest("""
+    val matcher = completion.getPartialMatcher(TfConfigCompletionTest.collectBundledProviders())
+    completion.doBasicCompletionTest("required_providers { <caret> }", matcher)
+    completion.doBasicCompletionTest("""
       required_providers {
         <caret>
       }
     """.trimIndent(), "aws", "azurerm", "google", "kubernetes", "alicloud", "oci")
 
     // Properties of required_provider completion
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       required_providers {
         kubernetes = {
           <caret>
         }
       }
     """.trimIndent(), Matcher.and(Matcher.all("source", "version"), Matcher.not("configuration_aliases")))
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       required_providers {
         kubernetes = {
           source = "hashicorp/kubernetes"
@@ -121,8 +128,9 @@ internal class TfComponentCompletionTest : CompletionTestCase() {
     """.trimIndent(), 1, "version")
   }
 
+  @Test
   fun testComponentInputsCompletion() {
-    myFixture.addFileToProject("aws-eks-fargate/variables.tf", """
+    completion.fixture.addFileToProject("aws-eks-fargate/variables.tf", """
       variable "vpc_id" {
         type = string
       }
@@ -138,7 +146,7 @@ internal class TfComponentCompletionTest : CompletionTestCase() {
       }
     """.trimIndent())
 
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       component "eks" {
         source = "./aws-eks-fargate"
         inputs = {
@@ -146,7 +154,7 @@ internal class TfComponentCompletionTest : CompletionTestCase() {
         }
       }
     """.trimIndent(), "vpc_id", "kubernetes_version", "tfc_hostname", "tfc_kubernetes_audience")
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       component "eks" {
         source = "./aws-eks-fargate"
         inputs = {
@@ -157,8 +165,9 @@ internal class TfComponentCompletionTest : CompletionTestCase() {
     """.trimIndent(), "tfc_kubernetes_audience", "kubernetes_version")
   }
 
+  @Test
   fun testInputsCompletionInStack() {
-    myFixture.addFileToProject("aws-eks-addon/main.tf", """
+    completion.fixture.addFileToProject("aws-eks-addon/main.tf", """
       locals {
         tags = {
           Blueprint = var.cluster_name
@@ -176,7 +185,7 @@ internal class TfComponentCompletionTest : CompletionTestCase() {
       }
     """.trimIndent())
 
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       stack "test" {
         inputs = { <caret> }
         source  = "./aws-eks-addon"
@@ -184,8 +193,9 @@ internal class TfComponentCompletionTest : CompletionTestCase() {
     """.trimIndent(), "vpc_id", "cluster_name", "cluster_endpoint")
   }
 
+  @Test
   fun testComponentProvidersCompletion() {
-    myFixture.addFileToProject("aws-vpc/providers.tf", """
+    completion.fixture.addFileToProject("aws-vpc/providers.tf", """
       terraform {
         required_providers {
           aws = {
@@ -200,13 +210,13 @@ internal class TfComponentCompletionTest : CompletionTestCase() {
       }
     """.trimIndent())
 
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       component "vpc" {
         source = "./aws-vpc"
         providers = { <caret> }
       }
     """.trimIndent(), "aws", "kubernetes")
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       component "vpc" {
         source = "./aws-vpc"
         providers = {
@@ -217,18 +227,20 @@ internal class TfComponentCompletionTest : CompletionTestCase() {
     """.trimIndent(), "kubernetes")
   }
 
+  @Test
   fun testProviderTypeCompletion() {
-    val providers = getPartialMatcher(TfConfigCompletionTest.collectBundledProviders())
+    val providers = completion.getPartialMatcher(TfConfigCompletionTest.collectBundledProviders())
 
-    doBasicCompletionTest("provider <caret>", providers)
-    doBasicCompletionTest("provider <caret> {}", providers)
-    doBasicCompletionTest("provider <caret> \"some_name\" {}", providers)
-    doBasicCompletionTest("provider \"<caret>\" \"test_name\" {}", providers)
+    completion.doBasicCompletionTest("provider <caret>", providers)
+    completion.doBasicCompletionTest("provider <caret> {}", providers)
+    completion.doBasicCompletionTest("provider <caret> \"some_name\" {}", providers)
+    completion.doBasicCompletionTest("provider \"<caret>\" \"test_name\" {}", providers)
   }
 
+  @Test
   fun testNonOfficialProvidersCompletion() {
-    myFixture.configureByText(fileName, """provider "kubernet<caret>" """.trimIndent())
-    val lookupElements = myFixture.complete(CompletionType.BASIC, 2)
+    completion.fixture.configureByText(completion.fileName, """provider "kubernet<caret>" """.trimIndent())
+    val lookupElements = completion.fixture.complete(CompletionType.BASIC, 2)
 
     val lookupStrings = lookupElements.map { element ->
       val providerType = element.`object` as ProviderType
@@ -240,8 +252,9 @@ internal class TfComponentCompletionTest : CompletionTestCase() {
     )
   }
 
+  @Test
   fun testProviderConfigCompletion() {
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       provider "aws" "this" {
         config {
           <caret>
@@ -249,7 +262,7 @@ internal class TfComponentCompletionTest : CompletionTestCase() {
       }
     """.trimIndent(), "region", "assume_role_with_web_identity", "default_tags")
 
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       provider "vault" "test" {
         config {
           address = "some_address"
@@ -260,6 +273,8 @@ internal class TfComponentCompletionTest : CompletionTestCase() {
   }
 
   companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+
     val TfComponentBlockKeywords: List<String> = TfComponentRootBlocks.map { it.name }
 
     fun assertNoTfComponentBlocks(
@@ -269,8 +284,8 @@ internal class TfComponentCompletionTest : CompletionTestCase() {
     ) {
       val unexpectedBlocks = TfComponentBlockKeywords.filter { it in completionVariants && it !in commonRootBlocks }
       assertTrue(
-        "These Tf Component-only root blocks should not appear in $fileExtension file: $unexpectedBlocks",
-        unexpectedBlocks.isEmpty()
+        unexpectedBlocks.isEmpty(),
+        "These Tf Component-only root blocks should not appear in $fileExtension file: $unexpectedBlocks"
       )
     }
   }

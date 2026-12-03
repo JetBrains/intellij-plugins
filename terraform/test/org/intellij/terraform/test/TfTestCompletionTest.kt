@@ -1,10 +1,13 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.intellij.terraform.test
 
-import com.intellij.lang.Language
-import org.intellij.terraform.config.CompletionTestCase
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.junit5.TestApplication
+import org.assertj.core.api.Assertions.assertThat
+import org.intellij.terraform.config.HclCompletionFixture.Matcher
 import org.intellij.terraform.config.codeinsight.TfConfigCompletionTest
 import org.intellij.terraform.config.codeinsight.TfConfigCompletionTest.Companion.assertNoTfRootBlocks
+import org.intellij.terraform.config.hclCompletionFixture
 import org.intellij.terraform.hcl.HCLLanguage
 import org.intellij.terraform.stack.TfComponentCompletionTest.Companion.assertNoTfComponentBlocks
 import org.intellij.terraform.stack.TfDeployCompletionTest.Companion.assertNoTfDeployBlocks
@@ -12,23 +15,25 @@ import org.intellij.terraform.terragrunt.TerragruntCompletionTest.Companion.asse
 import org.intellij.terraform.terragrunt.TerragruntCompletionTest.Companion.assertNoTerragruntBlocks
 import org.intellij.terraform.terragrunt.doAutoInsertCompletionTest
 import org.intellij.terraform.test.model.TfTestRootBlocks
+import org.junit.jupiter.api.Test
 
-internal class TfTestCompletionTest : CompletionTestCase() {
-  override fun getFileName(): String = "main.$TF_TEST_EXTENSION"
-  override fun getExpectedLanguage(): Language = HCLLanguage
-  override fun runInDispatchThread(): Boolean = false
+@TestApplication
+internal class TfTestCompletionTest {
+  private val completion by hclCompletionFixture(projectFixture, "main.$TF_TEST_EXTENSION", HCLLanguage)
 
+  @Test
   fun testRootBlocksCompletion() {
-    doBasicCompletionTest("<caret> ", TfTestRootBlockKeywords)
-    doBasicCompletionTest("<caret> {}", TfTestRootBlockKeywords)
-    doBasicCompletionTest("variables {}\n<caret> ", TfTestRootBlockKeywords)
-    doBasicCompletionTest("variables {}\n<caret> {}", TfTestRootBlockKeywords)
+    completion.doBasicCompletionTest("<caret> ", TfTestRootBlockKeywords)
+    completion.doBasicCompletionTest("<caret> {}", TfTestRootBlockKeywords)
+    completion.doBasicCompletionTest("variables {}\n<caret> ", TfTestRootBlockKeywords)
+    completion.doBasicCompletionTest("variables {}\n<caret> {}", TfTestRootBlockKeywords)
   }
 
+  @Test
   fun testAllowedRootBlocksInTfTest() {
-    val file = myFixture.configureByText(fileName, "<caret>")
-    val completionVariants = myFixture.getCompletionVariants(file.virtualFile.name).orEmpty()
-    assertNotEmpty(completionVariants)
+    val file = completion.fixture.configureByText(completion.fileName, "<caret>")
+    val completionVariants = completion.fixture.getCompletionVariants(file.virtualFile.name).orEmpty()
+    assertThat(completionVariants).isNotEmpty()
 
     val fileExtension = TF_TEST_EXTENSION
     assertNoTfRootBlocks(fileExtension, completionVariants, listOf("provider"))
@@ -39,12 +44,13 @@ internal class TfTestCompletionTest : CompletionTestCase() {
     assertNoStackBlocks(fileExtension, completionVariants)
   }
 
+  @Test
   fun testAllowedRootBlocksInTfMock() {
-    val file = myFixture.configureByText("aws.$TF_MOCK_EXTENSION", "<caret>")
-    val completionVariants = myFixture.getCompletionVariants(file.virtualFile.name).orEmpty()
-    assertNotEmpty(completionVariants)
+    val file = completion.fixture.configureByText("aws.$TF_MOCK_EXTENSION", "<caret>")
+    val completionVariants = completion.fixture.getCompletionVariants(file.virtualFile.name).orEmpty()
+    assertThat(completionVariants).isNotEmpty()
 
-    assertContainsElements(completionVariants, "mock_resource", "mock_data")
+    assertThat(completionVariants).contains("mock_resource", "mock_data")
 
     val fileExtension = TF_MOCK_EXTENSION
     assertNoTfRootBlocks(fileExtension, completionVariants)
@@ -52,8 +58,9 @@ internal class TfTestCompletionTest : CompletionTestCase() {
     assertNoTfDeployBlocks(fileExtension, completionVariants, emptyList())
   }
 
+  @Test
   fun testAutoInsertCompletion() {
-    doAutoInsertCompletionTest(myFixture, fileName, "run \"valid_string_concat\" {\n  as<caret>\n}", """
+    doAutoInsertCompletionTest(completion.fixture, completion.fileName, "run \"valid_string_concat\" {\n  as<caret>\n}", """
       run "valid_string_concat" {
         assert {
           condition     = false
@@ -62,39 +69,41 @@ internal class TfTestCompletionTest : CompletionTestCase() {
       }
     """.trimIndent())
 
-    doAutoInsertCompletionTest(myFixture, fileName, "override_da<caret>", """
+    doAutoInsertCompletionTest(completion.fixture, completion.fileName, "override_da<caret>", """
       override_data {
         target = ""
       }
     """.trimIndent())
   }
 
+  @Test
   fun testRunBlockPropertiesCompletion() {
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       run "create_test_infrastructure" {
         <caret>
       }
     """.trimIndent(), "assert", "plan_options", "variables", "module", "providers", "command", "expect_failures", "state_key", "parallel")
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       run "create_nothing" {
         command = <caret>
       }
     """.trimIndent(), "apply", "plan")
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       run "create_oidc_provider_only" {
         plan_options { <caret> }
       }
     """.trimIndent(), "mode", "refresh", "replace", "target")
 
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       mock_provider "tls" {
         override_during = <caret>
       }
     """.trimIndent(), "apply", "plan")
   }
 
+  @Test
   fun testFunctionCompletionInTfTest() {
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       run "create_test_infrastructure" {
         assert {
           condition = <caret>
@@ -105,29 +114,31 @@ internal class TfTestCompletionTest : CompletionTestCase() {
     )
   }
 
+  @Test
   fun testBlockTypeNameCompletion() {
-    val providers = getPartialMatcher(TfConfigCompletionTest.collectBundledProviders())
-    doBasicCompletionTest("provider <caret>", providers)
-    doBasicCompletionTest("mock_provider <caret>", providers)
-    doBasicCompletionTest("provider \"<caret>\"", providers)
-    doBasicCompletionTest("mock_provider \"<caret>\"", providers)
+    val providers = completion.getPartialMatcher(TfConfigCompletionTest.collectBundledProviders())
+    completion.doBasicCompletionTest("provider <caret>", providers)
+    completion.doBasicCompletionTest("mock_provider <caret>", providers)
+    completion.doBasicCompletionTest("provider \"<caret>\"", providers)
+    completion.doBasicCompletionTest("mock_provider \"<caret>\"", providers)
 
-    doBasicCompletionTest("resource \"aws_s3<caret>\"", "aws_s3_bucket", "aws_s3_access_point", "aws_s3_bucket_acl")
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("resource \"aws_s3<caret>\"", "aws_s3_bucket", "aws_s3_access_point", "aws_s3_bucket_acl")
+    completion.doBasicCompletionTest("""
       mock_provider "aws" {
         mock_resource "aws_vp<caret>" {
       }  
     """.trimIndent(), "aws_vpc", "aws_vpc_endpoint")
 
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       mock_provider "google" {
         mock_data "google_compute<>" { }
       }
     """.trimIndent(), "google_compute_address", "google_compute_disk", "google_compute_image", "google_compute_instance")
   }
 
+  @Test
   fun testProviderPropertiesCompletionInTfTest() {
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       provider "aws" {
         access_key = "dev-tfstate-backend"
         secret_key = "dev-tfstate-backend"
@@ -137,7 +148,7 @@ internal class TfTestCompletionTest : CompletionTestCase() {
                                   Matcher.not("access_key", "secret_key"))
     )
 
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       provider "aws" {
         endpoints {
           iam = "http://localhost:4566"
@@ -148,8 +159,9 @@ internal class TfTestCompletionTest : CompletionTestCase() {
     """.trimIndent(), "acm", "amg", "amp")
   }
 
+  @Test
   fun testDefaultsPropertiesCompletion() {
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       mock_provider "aws" {
         mock_resource "aws_vpc" {
           defaults = {
@@ -163,23 +175,24 @@ internal class TfTestCompletionTest : CompletionTestCase() {
                                   Matcher.not("id"))
     )
 
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       mock_data "azurerm_storage_account" {
         defaults = { primary_web_<caret> }
       }
     """.trimIndent(), "primary_web_host", "primary_web_endpoint", "primary_web_internet_host")
   }
 
+  @Test
   fun testVariablesBlockPropertiesCompletion() {
     addTerraformVariables()
 
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       variables {
         <caret>
       }
     """.trimIndent(), "region", "instance_count", "tags")
 
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       run "create_test_infrastructure" {
         variables {
           instance_count = 1
@@ -189,11 +202,12 @@ internal class TfTestCompletionTest : CompletionTestCase() {
     """.trimIndent(), Matcher.and(Matcher.all("region", "tags"), Matcher.not("instance_count", "undeclared")))
   }
 
+  @Test
   fun testVariablesCompletionBasedOnModuleSource() {
     addTerraformVariables()
     addCredentialsModuleVariables()
 
-    doBasicCompletionTest("""
+    completion.doBasicCompletionTest("""
       run "credentials" {
         module {
           source = "./credentials"
@@ -209,11 +223,13 @@ internal class TfTestCompletionTest : CompletionTestCase() {
   }
 
   companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+
     private val TfTestRootBlockKeywords: List<String> = TfTestRootBlocks.map { it.name }
   }
 
   private fun addTerraformVariables() {
-    myFixture.addFileToProject("variables.tf", """
+    completion.fixture.addFileToProject("variables.tf", """
       variable "region" {
         type = string
       }
@@ -229,7 +245,7 @@ internal class TfTestCompletionTest : CompletionTestCase() {
   }
 
   private fun addCredentialsModuleVariables() {
-    myFixture.addFileToProject("credentials/variables.tf", """
+    completion.fixture.addFileToProject("credentials/variables.tf", """
       variable "access_key" {
         type = string
       }

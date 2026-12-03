@@ -1,7 +1,6 @@
 // Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.intellij.terraform.config
 
-import com.intellij.testFramework.UsefulTestCase
 import org.intellij.terraform.config.model.HclType
 import org.intellij.terraform.config.model.ListType
 import org.intellij.terraform.config.model.MapType
@@ -14,8 +13,12 @@ import org.intellij.terraform.config.model.Types.Null
 import org.intellij.terraform.config.model.Types.Number
 import org.intellij.terraform.config.model.Types.String
 import org.intellij.terraform.config.model.isConvertibleTo
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
-class TfTypesConvertibilityTest : UsefulTestCase() {
+class TfTypesConvertibilityTest {
+  @Test
   fun testPrimitiveTypes() {
     doTest(String, Number, true)
     doTest(String, Number, true)
@@ -33,6 +36,7 @@ class TfTypesConvertibilityTest : UsefulTestCase() {
     doTest(Boolean, Number, false)
   }
 
+  @Test
   fun testListTypes() {
     doTest(ListType(null), ListType(null), true)
     doTest(ListType(null), ListType(Any), true)
@@ -50,6 +54,7 @@ class TfTypesConvertibilityTest : UsefulTestCase() {
     doTest(ListType(Boolean), ListType(Number), false)
   }
 
+  @Test
   fun testSetTypes() {
     doTest(SetType(null), SetType(null), true)
     doTest(SetType(null), SetType(Any), true)
@@ -65,6 +70,7 @@ class TfTypesConvertibilityTest : UsefulTestCase() {
     doTest(SetType(Boolean), SetType(Number), false)
   }
 
+  @Test
   fun testListToSetTypes() {
     doTest(ListType(null), SetType(null), true)
     doTest(ListType(null), SetType(Any), true)
@@ -78,6 +84,7 @@ class TfTypesConvertibilityTest : UsefulTestCase() {
     doTest(ListType(Boolean), SetType(Number), false)
   }
 
+  @Test
   fun testSetToListTypes() {
     doTest(SetType(null), ListType(null), true)
     doTest(SetType(null), ListType(Any), true)
@@ -91,6 +98,7 @@ class TfTypesConvertibilityTest : UsefulTestCase() {
     doTest(SetType(Boolean), ListType(Number), false)
   }
 
+  @Test
   fun testObjectTypes() {
     doTest(ObjectType(null), ObjectType(null), true)
 
@@ -109,6 +117,7 @@ class TfTypesConvertibilityTest : UsefulTestCase() {
     doTest(ObjectType(mapOf("x" to Any, "y" to Any)), ObjectType(mapOf("x" to Any)), true)
   }
 
+  @Test
   fun testMapTypes() {
     doTest(MapType(null), MapType(null), true)
     doTest(MapType(Any), MapType(null), true)
@@ -121,6 +130,7 @@ class TfTypesConvertibilityTest : UsefulTestCase() {
     doTest(MapType(Number), MapType(String), true)
   }
 
+  @Test
   fun testObjectToMapTypes() {
     doTest(ObjectType(null), MapType(null), true)
     doTest(ObjectType(null), MapType(Any), true)
@@ -141,6 +151,7 @@ class TfTypesConvertibilityTest : UsefulTestCase() {
     doTest(ObjectType(mapOf("x" to Number)), MapType(Boolean), false)
   }
 
+  @Test
   fun testMapToObjectTypes() {
     doTest(MapType(null), ObjectType(null), true)
     doTest(MapType(Any), ObjectType(null), true)
@@ -160,6 +171,7 @@ class TfTypesConvertibilityTest : UsefulTestCase() {
     doTest(MapType(Number), ObjectType(mapOf("x" to Boolean)), false)
   }
 
+  @Test
   fun testOptionalTypes() {
     doTest(String, OptionalType(String), true)
     doTest(ObjectType(mapOf("x" to String)), ObjectType(mapOf("x" to String, "y" to OptionalType(String))), true)

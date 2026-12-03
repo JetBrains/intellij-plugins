@@ -16,8 +16,8 @@ import com.intellij.psi.TokenType;
 import com.intellij.psi.impl.source.tree.CompositeElement;
 import com.intellij.psi.impl.source.tree.RecursiveTreeElementWalkingVisitor;
 import com.intellij.psi.impl.source.tree.TreeElement;
+import com.intellij.testFramework.PlatformTestUtil;
 import com.intellij.testFramework.TestDataPath;
-import com.intellij.testFramework.UsefulTestCase;
 import com.intellij.testFramework.junit5.fixture.TestFixture;
 import org.intellij.terraform.TfTestUtils;
 import org.intellij.terraform.config.model.HclType;
@@ -108,7 +108,7 @@ public abstract class TfExpressionTypesTest {
     assertInstanceOf(TreeElement.class, node);
     ((TreeElement) node).acceptTree(new TreeToBuffer(node, buffer));
     String actual = buffer.toString().trim();
-    UsefulTestCase.assertSameLinesWithFile(expectedFileName, actual);
+    PlatformTestUtil.assertSameLinesWithFile(expectedFileName, actual);
   }
 
   private static class TreeToBuffer extends RecursiveTreeElementWalkingVisitor {

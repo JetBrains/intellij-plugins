@@ -1,16 +1,22 @@
 // Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.intellij.terraform.config.util
 
-import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.testFramework.LightVirtualFile
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.testFramework.junit5.TestApplication
 import org.intellij.terraform.install.TfToolType
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 
-class TfExecutorUtilTest : BasePlatformTestCase() {
+@TestApplication
+class TfExecutorUtilTest {
+  @TempDir
+  lateinit var tempDir: File
 
+  @Test
   fun testTerraformFileDetection() {
-    val tempDir = FileUtil.createTempDirectory(this.name, null)
     val file1 = tempDir.resolve("file1.tf")
     val file2 = tempDir.resolve("file2.tf")
     file1.writeText("resource \"aws_instance\" \"example\" {}")
@@ -23,8 +29,8 @@ class TfExecutorUtilTest : BasePlatformTestCase() {
     assertEquals(TfToolType.TERRAFORM, toolType)
   }
 
+  @Test
   fun testTofuFileDetection() {
-    val tempDir = FileUtil.createTempDirectory(this.name, null)
     val file1 = tempDir.resolve("file1.tofu")
     val file2 = tempDir.resolve("file2.tofu")
     file1.writeText("resource \"aws_instance\" \"example\" {}")
@@ -37,8 +43,8 @@ class TfExecutorUtilTest : BasePlatformTestCase() {
     assertEquals(TfToolType.OPENTOFU, toolType)
   }
 
+  @Test
   fun testMixedFileDetection() {
-    val tempDir = FileUtil.createTempDirectory(this.name, null)
     val file1 = tempDir.resolve("file1.tf")
     val file2 = tempDir.resolve("file2.tofu")
     file1.writeText("resource \"aws_instance\" \"example\" {}")
@@ -56,12 +62,14 @@ class TfExecutorUtilTest : BasePlatformTestCase() {
     assertEquals(TfToolType.OPENTOFU, toolTypeTofu)
   }
 
+  @Test
   fun testNoParentTerraformFileDetection() {
     val vFile = LightVirtualFile("test.tf", "resource \"aws_instance\" \"example\" {}")
     val toolType = getApplicableToolType(vFile)
     assertEquals(TfToolType.TERRAFORM, toolType)
   }
 
+  @Test
   fun testNoParentTofuFileDetection() {
     val vFile = LightVirtualFile("test.tofu", "resource \"aws_instance\" \"example\" {}")
     val toolType = getApplicableToolType(vFile)

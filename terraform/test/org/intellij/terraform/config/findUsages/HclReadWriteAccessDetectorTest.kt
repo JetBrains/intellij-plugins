@@ -2,19 +2,32 @@
 package org.intellij.terraform.config.findUsages
 
 import com.intellij.codeInsight.highlighting.ReadWriteUtil
+import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.openapi.util.TextRange
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.util.childrenOfType
 import com.intellij.psi.util.descendantsOfType
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.testFramework.junit5.TestApplication
 import org.intellij.terraform.hcl.psi.HCLBlock
 import org.intellij.terraform.hcl.psi.HCLProperty
 import org.intellij.terraform.hcl.psi.getNameElementUnquoted
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
 
-internal class HclReadWriteAccessDetectorTest : BasePlatformTestCase() {
+@TestApplication
+internal class HclReadWriteAccessDetectorTest {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
 
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+
+  @Test
   fun testVariableAccessUsages() {
     val variables = myFixture.addFileToProject("modules/app/variables.tf", """
       variable "bucket_name" {
@@ -45,6 +58,7 @@ internal class HclReadWriteAccessDetectorTest : BasePlatformTestCase() {
     """.trimIndent(), variableBlock)
   }
 
+  @Test
   fun testLocalAccessUsages() {
     myFixture.configureByText("simple.tf", """
       locals {
@@ -55,9 +69,10 @@ internal class HclReadWriteAccessDetectorTest : BasePlatformTestCase() {
       }
     """.trimIndent())
 
-    assertAccess("simple.tf: value = local.prefix -> Read", myFixture.elementAtCaret)
+    assertAccess("simple.tf: value = local.prefix -> Read", runReadActionBlocking { myFixture.elementAtCaret })
   }
 
+  @Test
   fun testResourceAccessUsages() {
     val config = myFixture.configureByText("simple.tf", """
       resource "aws_s3_bucket" "this" {
@@ -72,6 +87,7 @@ internal class HclReadWriteAccessDetectorTest : BasePlatformTestCase() {
     assertAccess("simple.tf: value = aws_s3_bucket.this.arn -> Read", resourceBlock)
   }
 
+  @Test
   fun testDataSourceAccessUsages() {
     myFixture.configureByText("simple.tf", """
       data "aws_ami" "ubu<caret>ntu" {
@@ -82,9 +98,10 @@ internal class HclReadWriteAccessDetectorTest : BasePlatformTestCase() {
       }
     """.trimIndent())
 
-    assertAccess("simple.tf: value = data.aws_ami.ubuntu.id -> Read", myFixture.elementAtCaret)
+    assertAccess("simple.tf: value = data.aws_ami.ubuntu.id -> Read", runReadActionBlocking { myFixture.elementAtCaret })
   }
 
+  @Test
   fun testUnknownTargetStaysUnclassified() {
     val config = myFixture.configureByText("simple.tf", """
       resource "aws_s3_bucket" "this" {
@@ -93,22 +110,24 @@ internal class HclReadWriteAccessDetectorTest : BasePlatformTestCase() {
     """.trimIndent())
 
     val property = config.descendantsOfType<HCLProperty>().first { it.name == "bucket" }
-    assertNull(ReadWriteUtil.getReadWriteAccess(arrayOf(property), property))
+    runReadActionBlocking { assertNull(ReadWriteUtil.getReadWriteAccess(arrayOf(property), property)) }
   }
 
   private fun assertAccess(expected: String, target: PsiElement) {
-    val accessReport = myFixture.findUsages(target)
-      .mapNotNull { it.element }
-      .map { "${describe(it)} -> ${ReadWriteUtil.getReadWriteAccess(arrayOf(target), it) ?: "unclassified"}" }
-      .sorted()
-      .joinToString("\n")
+    val accessReport = runReadActionBlocking {
+      myFixture.findUsages(target)
+        .mapNotNull { it.element }
+        .map { "${describe(it)} -> ${ReadWriteUtil.getReadWriteAccess(arrayOf(target), it) ?: "unclassified"}" }
+        .sorted()
+        .joinToString("\n")
+    }
 
     assertEquals(expected, accessReport)
   }
 
   fun describe(element: PsiElement): String {
-    val file = element.containingFile
-    val document = PsiDocumentManager.getInstance(project).getDocument(file)
+    val file = runReadActionBlocking { element.containingFile }
+    val document = PsiDocumentManager.getInstance(myFixture.project).getDocument(file)
                    ?: throw AssertionError("Document not found for file: ${file.name}")
 
     val line = document.getLineNumber(element.textRange.startOffset)
@@ -116,6 +135,7 @@ internal class HclReadWriteAccessDetectorTest : BasePlatformTestCase() {
     return "${file.name}: ${text.trim()}"
   }
 
-  private fun findHclBlockInFile(file: PsiFile, type: String, name: String): HCLBlock =
+  private fun findHclBlockInFile(file: PsiFile, type: String, name: String): HCLBlock = runReadActionBlocking {
     file.childrenOfType<HCLBlock>().first { it.getNameElementUnquoted(0) == type && it.name == name }
+  }
 }

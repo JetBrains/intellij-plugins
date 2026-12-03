@@ -2,11 +2,14 @@
 package org.intellij.terraform.hil;
 
 import com.intellij.openapi.util.TextRange;
-import com.intellij.testFramework.UsefulTestCase;
+import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 
-public class HILInjectorTest extends UsefulTestCase {
+import static org.assertj.core.api.Assertions.assertThat;
+
+public class HILInjectorTest {
+  @Test
   public void testOneInjection() throws Exception {
     doTestRanges("${}", 0, 3);
     doTestRanges("  ${}  ", 2, 3);
@@ -16,6 +19,7 @@ public class HILInjectorTest extends UsefulTestCase {
     doTestRanges("{${}}", 1, 3);
   }
 
+  @Test
   public void testInceptionInjection() throws Exception {
     doTestRanges("${${}}", 0, 6);
     doTestRanges("  ${${}}  ", 2, 6);
@@ -24,6 +28,7 @@ public class HILInjectorTest extends UsefulTestCase {
     doTestRanges("\"${${{}}}\"", 1, 8);
   }
 
+  @Test
   public void testIncorrectInceptionInjection() throws Exception {
     doTestRanges("${${}", 0, 5);
     doTestRanges("  ${${}  ", 2, 7);
@@ -33,6 +38,7 @@ public class HILInjectorTest extends UsefulTestCase {
     doTestRanges("${${${}${}", 0, 10);
   }
 
+  @Test
   public void testMultipleInjections() throws Exception {
     doTestRanges("${}${}", 0, 3, 3, 3);
     doTestRanges("${}}${}", 0, 3, 4, 3);
@@ -42,15 +48,18 @@ public class HILInjectorTest extends UsefulTestCase {
     doTestRanges("\"${}' '${}\"", 1, 3, 7, 3);
   }
 
+  @Test
   public void testComplexInjection() throws Exception {
     doTestRanges("${a(\"b\",12)}", 0, 12);
   }
 
+  @Test
   public void testInjectionWithEscapes() throws Exception {
     String text = "${join(\"\\\",\\\"\", values(var.developers))}";
     doTestRanges(text, 0, text.length());
   }
 
+  @Test
   public void testNoInjection() throws Exception {
     doTestRanges("$${}");
     doTestRanges("  $${}  ");
@@ -62,6 +71,7 @@ public class HILInjectorTest extends UsefulTestCase {
     doTestRanges("\"%%{}\"");
   }
 
+  @Test
   public void testMultilineInjection() throws Exception {
     doTestRanges("${\n}", 0, 4);
     doTestRanges("  ${\n}  ", 2, 4);
@@ -69,11 +79,13 @@ public class HILInjectorTest extends UsefulTestCase {
     doTestRanges("\"${\n}\"", 1, 4);
   }
 
+  @Test
   public void testClosingBraceInString() throws Exception {
     doTestRanges("${\"}\"}", 0, 6);
     doTestRanges("${replace(\"}\", \"$\")}", 0, 20);
   }
 
+  @Test
   public void testOneTemplate() throws Exception {
     doTestRanges("%{}", 0, 3);
     doTestRanges("%{else}", 0, 7);
@@ -82,6 +94,7 @@ public class HILInjectorTest extends UsefulTestCase {
     doTestRanges("\"%{}\"", 1, 3);
   }
 
+  @Test
   public void testMixEscapingTemplate() throws Exception {
     doTestRanges("$%{}", 1, 3);
     doTestRanges("  %${}  ", 3, 3);
@@ -100,6 +113,6 @@ public class HILInjectorTest extends UsefulTestCase {
       expected.add(new TextRange(start, end));
     }
     final ArrayList<TextRange> actual = ILLanguageInjector.Companion.getILRangesInText(text, ILLanguageInjector.Type.ANY);
-    assertSameElements(actual, expected);
+    assertThat(actual).containsExactlyInAnyOrderElementsOf(expected);
   }
 }
