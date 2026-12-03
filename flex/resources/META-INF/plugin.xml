@@ -379,6 +379,8 @@
     <completion.contributor language="ECMA Script Level 4" id="ActionScriptMethodsCompletionContributor" order="before JSPatternBasedCompletionContributor" implementationClass="com.intellij.lang.javascript.flex.completion.ActionScriptMethodsCompletionContributor"/>
     <completion.contributor language="XML" implementationClass="com.intellij.javascript.flex.completion.FlexTextReferenceCompletionProvider"
                             order="after JSCompletionContributor"/>
+    <completion.contributor language="ECMA Script Level 4" order="before JSCompletionContributor"
+                            implementationClass="com.intellij.javascript.flex.completion.FlexPropertyReferenceCompletionContributor"/>
     <completion.contributor language="ECMA Script Level 4" implementationClass="com.intellij.javascript.flex.completion.FlexTextReferenceCompletionProvider"
                             order="after JSCompletionContributor"/>
 
