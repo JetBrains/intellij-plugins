@@ -19,7 +19,6 @@ import com.intellij.testFramework.junit5.TestApplication;
 import com.intellij.testFramework.junit5.fixture.TestFixture;
 import com.intellij.util.text.VersionComparatorUtil;
 import org.jetbrains.plugins.cucumber.java.CucumberJavaTestUtil;
-import org.jetbrains.plugins.cucumber.refactoring.rename.GherkinStepParameterRenameTest;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -33,7 +32,7 @@ import static com.intellij.testFramework.junit5.fixture.FixturesKt.tempPathFixtu
 import static com.intellij.testFramework.junit5.fixture.FixturesKt.testNameFixture;
 import static org.jetbrains.plugins.cucumber.java.CucumberJavaVersionUtil.CUCUMBER_CORE_VERSION_5;
 
-/// Tests that [GherkinStepParameterRenameTest][GherkinStepParameterRenameTest]
+/// Tests that `org.jetbrains.plugins.cucumber.refactoring.rename.GherkinStepParameterRenameTest`
 /// works fine in a language-specific setting (Java).
 ///
 /// The "language-specific-setting" part matters! To learn why, see IDEA-376182.
