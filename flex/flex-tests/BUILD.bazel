@@ -104,7 +104,7 @@ jvm_library(
         "@community//platform/testFramework/junit5/codeInsight",
         "//platform/duplicates",
         "@community//platform/duplicates-analysis",
-        "//platform/duplicates:duplicates-tests_test_lib",
+        "//platform/duplicates:duplicates-testFramework",
         "//duplicatedetector:duplicatesDetector",
         "//plugins/JavaScriptLanguage/javascript-duplicates-detection:javascript-duplicatesDetection",
         "@community//platform/todo",
