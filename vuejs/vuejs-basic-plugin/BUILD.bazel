@@ -1,0 +1,38 @@
+load("@community//build:jps_module.bzl", "jps_module")
+load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
+load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+### auto-generated section `build intellij.vuejs.basic.plugin` start
+jvm_library(
+    name = "basic-plugin",
+    srcs = glob(
+        [],
+        allow_empty = True,
+    ),
+    module_name = "intellij.vuejs.basic.plugin",
+    resource_strip_prefix = "resources",
+    resources = glob(
+        ["resources/**/*"],
+    ),
+    visibility = ["//visibility:public"],
+    runtime_deps = ["//contrib/vuejs/vuejs-common:common"],
+)
+### auto-generated section `build intellij.vuejs.basic.plugin` end
+
+### auto-generated section `plugin intellij.vuejs.basic.plugin` start
+ij_plugin(
+    name = "basic-plugin_plugin",
+    descriptor_module = ":basic-plugin",
+    content_modules = ["//contrib/vuejs/vuejs-common:common"],
+    visibility = ["//visibility:public"],
+)
+### auto-generated section `plugin intellij.vuejs.basic.plugin` end
+
+### auto-generated section `iml intellij.vuejs.basic.plugin` start
+jps_module(
+    name = "intellij.vuejs.basic.plugin",
+    descriptors = ["resources/META-INF/plugin.xml"],
+    plugin = True,
+    target = "basic-plugin",
+)
+### auto-generated section `iml intellij.vuejs.basic.plugin` end

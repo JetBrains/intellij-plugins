@@ -1,0 +1,22 @@
+<!-- BUILD_USING_BAZEL_MARKER: this plugin is also packaged by the `ij_plugin` Bazel rule, and IjPluginDistributionEquivalenceTest
+     checks that the result matches the distribution produced by the build scripts. See IJPL-251444. -->
+<idea-plugin allow-bundled-update="true" implementation-detail="true">
+  <id>org.jetbrains.plugins.vue.basic</id>
+  <!--suppress PluginXmlCapitalization -->
+  <name>Vue.js Basic Syntax Highlighting</name>
+  <description><![CDATA[
+    Adds basic support for Vue.js single-file components: lexer-based syntax highlighting, the parsers and PSI, formatting, brace matching, and the quote handler.
+    The Vue.js plugin adds code analysis, completion, inspections, refactorings, and the other coding assistance features.
+  ]]></description>
+
+  <vendor>JetBrains</vendor>
+  <category>JavaScript Frameworks and Tools</category>
+
+  <dependencies>
+    <plugin id="com.intellij.modules.lang"/>
+  </dependencies>
+
+  <content namespace="jetbrains">
+    <module name="intellij.vuejs.common" loading="embedded"/>
+  </content>
+</idea-plugin>
