@@ -5,7 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.intellij.javascript.karma.server.KarmaServer;
 import com.intellij.javascript.karma.server.StreamEventHandler;
-import com.intellij.javascript.nodejs.execution.NodeTargetRun;
+import com.intellij.javascript.nodejs.execution.eel.NodeEelRun;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.util.io.NioFiles;
 import com.intellij.openapi.util.text.StringUtil;
@@ -16,7 +16,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -74,8 +73,8 @@ public class KarmaCoveragePeer {
           String projectRoot = JsonUtil.getChildAsString(coverageData, "projectRoot");
           KarmaCoverageResultPaths coverageResultPaths = null;
           if (StringUtil.isNotEmpty(lcovFilePath) && StringUtil.isNotEmpty(projectRoot)) {
-            Path localLcovFilePath = convertTargetPathToLocal(server.getTargetRun(), lcovFilePath, "lcovFilePath");
-            Path localProjectRoot = convertTargetPathToLocal(server.getTargetRun(), projectRoot, "projectRoot");
+            Path localLcovFilePath = convertTargetPathToLocal(server.getEelRun(), lcovFilePath, "lcovFilePath");
+            Path localProjectRoot = convertTargetPathToLocal(server.getEelRun(), projectRoot, "projectRoot");
             if (localLcovFilePath != null && localProjectRoot != null) {
               coverageResultPaths = new KarmaCoverageResultPaths(localLcovFilePath, localProjectRoot);
             }
@@ -86,23 +85,12 @@ public class KarmaCoveragePeer {
     });
   }
 
-  private static @Nullable Path convertTargetPathToLocal(@NotNull NodeTargetRun targetRun,
+  private static @Nullable Path convertTargetPathToLocal(@NotNull NodeEelRun eelRun,
                                                          @NotNull String targetFilePath,
                                                          @NotNull String pathName) {
-    String localPath;
-    try {
-      localPath = targetRun.convertTargetPathToLocalPath(targetFilePath);
-    }
-    catch (IllegalArgumentException e) {
-      Logger.getInstance(KarmaCoveragePeer.class).warn("Cannot convert " + pathName, e);
-      return null;
-    }
-    Path path;
-    try {
-      path = Path.of(localPath);
-    }
-    catch (InvalidPathException e) {
-      Logger.getInstance(KarmaCoveragePeer.class).warn("Cannot find path for " + localPath + " (" + pathName + ")", e);
+    Path path = eelRun.convertTargetPathToLocal(targetFilePath);
+    if (path == null) {
+      Logger.getInstance(KarmaCoveragePeer.class).warn("Cannot convert " + targetFilePath + " to a local path (" + pathName + ")");
       return null;
     }
     if (!Files.exists(path)) {

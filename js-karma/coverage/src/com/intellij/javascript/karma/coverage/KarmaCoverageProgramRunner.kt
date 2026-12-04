@@ -21,7 +21,7 @@ import com.intellij.javascript.karma.execution.KarmaRunConfiguration
 import com.intellij.javascript.karma.execution.KarmaRunProgramRunner
 import com.intellij.javascript.karma.server.KarmaServer
 import com.intellij.javascript.karma.util.KarmaUtil
-import com.intellij.javascript.nodejs.execution.NodeTargetRun
+import com.intellij.javascript.nodejs.execution.eel.NodeEelRun
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.application.ReadAction
@@ -29,6 +29,7 @@ import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.fileChooser.FileChooser
 import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
 import com.intellij.openapi.ui.Messages
+import com.intellij.openapi.util.Disposer
 import org.jetbrains.concurrency.Promise
 import java.nio.file.Files
 import java.nio.file.Path
@@ -51,14 +52,15 @@ class KarmaCoverageProgramRunner : AsyncProgramRunner<RunnerSettings>() {
         server.onBrowsersReady { ExecutionUtil.restartIfActive(descriptor) }
       }
       else {
-        Handler.listenForCoverageFile(environment, server, NodeTargetRun.getTargetRun(executionResult.processHandler))
+        Handler.listenForCoverageFile(environment, server)
       }
       return@then descriptor
     }
   }
 
   private object Handler { // not a companion object to load less bytecode simultaneously with KarmaCoverageProgramRunner
-    fun listenForCoverageFile(env: ExecutionEnvironment, server: KarmaServer, targetRun: NodeTargetRun) {
+    fun listenForCoverageFile(env: ExecutionEnvironment, server: KarmaServer) {
+      val eelRun = server.eelRun
       val runConfiguration = env.runProfile as RunConfigurationBase<*>
       val coverageEnabledConfiguration = CoverageEnabledConfiguration.getOrCreate(runConfiguration)
       CoverageHelper.resetCoverageSuit(runConfiguration)
@@ -70,7 +72,7 @@ class KarmaCoverageProgramRunner : AsyncProgramRunner<RunnerSettings>() {
             val project = env.project
             if (!project.isDisposed) {
               if (coverageResultPaths != null) {
-                processLcovInfoFile(coverageResultPaths, coverageFilePath, env, runConfiguration, targetRun)
+                processLcovInfoFile(coverageResultPaths, coverageFilePath, env, runConfiguration, eelRun)
                 return@run
               }
               ApplicationManager.getApplication().invokeLater(
@@ -94,7 +96,7 @@ class KarmaCoverageProgramRunner : AsyncProgramRunner<RunnerSettings>() {
                             if (!project.isDisposed) {
                               val paths = KarmaCoverageResultPaths(it, Path.of(
                                 (runConfiguration as KarmaRunConfiguration).runSettings.workingDirectorySystemDependent))
-                              processLcovInfoFile(paths, coverageFilePath, env, runConfiguration, targetRun)
+                              processLcovInfoFile(paths, coverageFilePath, env, runConfiguration, eelRun)
                             }
                           }
                         }
@@ -114,7 +116,7 @@ class KarmaCoverageProgramRunner : AsyncProgramRunner<RunnerSettings>() {
                                     toCoverageFilePath: String,
                                     env: ExecutionEnvironment,
                                     runConfiguration: RunConfigurationBase<*>,
-                                    targetRun: NodeTargetRun) {
+                                    eelRun: NodeEelRun) {
       val fromLcovFile = coverageResultPaths.localLcovFilePath
       if (!fromLcovFile.isAbsolute || !Files.isRegularFile(fromLcovFile)) {
         logger<KarmaCoverageProgramRunner>().error("Not a file $fromLcovFile")
@@ -129,7 +131,11 @@ class KarmaCoverageProgramRunner : AsyncProgramRunner<RunnerSettings>() {
       }
       env.runnerSettings?.let {
         val coverageRunner = KarmaCoverageRunner.getInstance()
-        coverageRunner.setTargetRun(targetRun)
+        coverageRunner.setEelRun(eelRun)
+        // The coverage runner is an application object, and the run holds the project.
+        if (!Disposer.tryRegister(env) { coverageRunner.clearEelRun(eelRun) }) {
+          coverageRunner.clearEelRun(eelRun)
+        }
         coverageRunner.setProjectRoot(coverageResultPaths.localProjectRoot)
         CoverageDataManager.getInstance(env.project).processGatheredCoverage(runConfiguration, it)
       }

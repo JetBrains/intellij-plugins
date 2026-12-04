@@ -80,6 +80,7 @@ ij_plugin_module(
         "@community//platform/lang-api:lang",
         "@community//platform/testRunner",
         "//plugins/JavaScriptLanguage/javascript-psi-impl",
+        "@community//platform/eel",
     ],
 )
 ### auto-generated section `build intellij.karma` end
@@ -124,7 +125,11 @@ jvm_library(
         ["testData/**/*"],
     ),
     visibility = ["//visibility:public"],
-    runtime_deps = ["@community//platform/main/intellij.platform.monolith.main:monolith-main"],
+    runtime_deps = [
+        # do not sort,
+        "@community//platform/main/intellij.platform.monolith.main:monolith-main",
+        "//contrib/js-karma/coverage",
+    ],
     deps = [
         # do not sort,
         "@community//platform/util/concurrency",

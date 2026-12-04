@@ -8,6 +8,7 @@ import com.intellij.coverage.CoverageRunner;
 import com.intellij.coverage.CoverageSuite;
 import com.intellij.coverage.FailedCoverageLoadingResult;
 import com.intellij.javascript.nodejs.execution.NodeTargetRun;
+import com.intellij.javascript.nodejs.execution.eel.NodeEelRun;
 import com.intellij.javascript.testing.coverage.CoverageProjectDataLoader;
 import com.intellij.openapi.diagnostic.Logger;
 import org.jetbrains.annotations.NotNull;
@@ -19,6 +20,7 @@ import java.util.Objects;
 public final class KarmaCoverageRunner extends CoverageRunner {
   private static final Logger LOG = Logger.getInstance(KarmaCoverageRunner.class);
   private NodeTargetRun myTargetRun;
+  private NodeEelRun myEelRun;
   private Path myLocalProjectRoot;
 
   public static @NotNull KarmaCoverageRunner getInstance() {
@@ -34,7 +36,11 @@ public final class KarmaCoverageRunner extends CoverageRunner {
     Path localProjectRoot = myLocalProjectRoot;
     if (localProjectRoot != null) {
       try {
-        return CoverageProjectDataLoader.readProjectData(sessionDataFile, localProjectRoot, myTargetRun, reporter);
+        NodeTargetRun targetRun = myTargetRun;
+        if (targetRun != null) {
+          return CoverageProjectDataLoader.readProjectData(sessionDataFile, localProjectRoot, targetRun, reporter);
+        }
+        return CoverageProjectDataLoader.readProjectData(sessionDataFile, localProjectRoot, myEelRun, reporter);
       }
       catch (Exception e) {
         LOG.warn("Can't read coverage data", e);
@@ -46,8 +52,27 @@ public final class KarmaCoverageRunner extends CoverageRunner {
     return new FailedCoverageLoadingResult(message);
   }
 
+  /**
+   * @deprecated Use {@link #setEelRun(NodeEelRun)}.
+   */
+  @Deprecated
   public void setTargetRun(@NotNull NodeTargetRun targetRun) {
     myTargetRun = targetRun;
+    myEelRun = null;
+  }
+
+  public void setEelRun(@NotNull NodeEelRun eelRun) {
+    myEelRun = eelRun;
+    myTargetRun = null;
+  }
+
+  /**
+   * Forgets {@code eelRun}. Does nothing when another run has replaced it.
+   */
+  public void clearEelRun(@NotNull NodeEelRun eelRun) {
+    if (myEelRun == eelRun) {
+      myEelRun = null;
+    }
   }
 
   public void setProjectRoot(@NotNull Path localProjectRoot) {

@@ -12,9 +12,6 @@ import com.intellij.execution.process.ProcessIOExecutorService;
 import com.intellij.execution.process.ProcessListener;
 import com.intellij.execution.process.ProcessTerminatedListener;
 import com.intellij.execution.process.ScriptRunnerUtil;
-import com.intellij.execution.target.ResolvedPortBinding;
-import com.intellij.execution.target.TargetedCommandLineBuilder;
-import com.intellij.execution.target.value.TargetValue;
 import com.intellij.execution.testframework.sm.SMTestRunnerConnectionUtil;
 import com.intellij.execution.testframework.sm.runner.ui.SMTRunnerConsoleView;
 import com.intellij.javascript.karma.KarmaBundle;
@@ -24,10 +21,9 @@ import com.intellij.javascript.karma.server.KarmaJsSourcesLocator;
 import com.intellij.javascript.karma.server.KarmaServer;
 import com.intellij.javascript.karma.server.KarmaServerTerminatedListener;
 import com.intellij.javascript.nodejs.NodeStackTraceFilter;
-import com.intellij.javascript.nodejs.execution.NodeTargetRun;
 import com.intellij.javascript.nodejs.execution.NodeTargetRunOptions;
+import com.intellij.javascript.nodejs.execution.eel.NodeEelRun;
 import com.intellij.javascript.nodejs.interpreter.NodeJsInterpreter;
-import com.intellij.javascript.nodejs.interpreter.remote.NodeJsRemoteInterpreter;
 import com.intellij.javascript.testFramework.util.JSTestNamePattern;
 import com.intellij.javascript.testing.JSTestRunnerUtil;
 import com.intellij.lang.javascript.ConsoleCommandLineFolder;
@@ -42,13 +38,13 @@ import com.intellij.util.ObjectUtils;
 import com.intellij.util.PathUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jetbrains.concurrency.Promise;
 import org.jetbrains.io.LocalFileFinder;
 
 import java.nio.file.Path;
 import java.util.List;
 
 import static com.intellij.javascript.nodejs.execution.NodeTargetRunOptions.shouldUsePtyForTestRunners;
+import static com.intellij.javascript.nodejs.execution.eel.NodeEelRunKt.NodeEelRun;
 
 public class KarmaExecutionSession {
 
@@ -141,54 +137,40 @@ public class KarmaExecutionSession {
 
   private @NotNull OSProcessHandler createOSProcessHandler(@NotNull KarmaServer server) throws ExecutionException {
     NodeJsInterpreter interpreter = myRunSettings.getInterpreterRef().resolveNotNull(myProject);
-    NodeTargetRun targetRun = createTargetRun(interpreter, server);
-    OSProcessHandler processHandler = targetRun.startProcessEx().getProcessHandler();
+    NodeEelRun eelRun = createEelRun(interpreter, server);
+    OSProcessHandler processHandler = eelRun.startProcessEx().getProcessHandler();
     server.getRestarter().onRunnerExecutionStarted(processHandler);
     ProcessTerminatedListener.attach(processHandler);
     return processHandler;
   }
 
-  private @NotNull NodeTargetRun createTargetRun(@NotNull NodeJsInterpreter interpreter, @NotNull KarmaServer server) throws ExecutionException {
-    NodeTargetRun targetRun = new NodeTargetRun(interpreter, myProject, null, NodeTargetRunOptions.of(shouldUsePtyForTestRunners(),
-                                                                                                      myRunConfiguration));
-    TargetedCommandLineBuilder commandLine = targetRun.getCommandLineBuilder();
-    commandLine.setWorkingDirectory(targetRun.path(myRunSettings.getWorkingDirectorySystemDependent()));
-    targetRun.addNodeOptionsWithExpandedMacros(false, myRunSettings.getNodeOptions());
+  private @NotNull NodeEelRun createEelRun(@NotNull NodeJsInterpreter interpreter, @NotNull KarmaServer server) throws ExecutionException {
+    NodeEelRun eelRun = NodeEelRun(interpreter, myProject, NodeTargetRunOptions.of(shouldUsePtyForTestRunners(), myRunConfiguration));
+    eelRun.setWorkingDirectory(eelRun.path(myRunSettings.getWorkingDirectorySystemDependent()));
+    eelRun.addNodeOptionsWithExpandedMacros(false, myRunSettings.getNodeOptions());
     //NodeCommandLineUtil.addNodeOptionsForDebugging(commandLine, Collections.emptyList(), 5858, false, interpreter, true);
 
     // upload karma-intellij/ folder to the remote if needed
-    targetRun.path(KarmaJsSourcesLocator.getInstance().getKarmaIntellijPackageDir());
+    eelRun.path(KarmaJsSourcesLocator.getInstance().getKarmaIntellijPackageDir());
     Path clientAppFile = KarmaJsSourcesLocator.getInstance().getClientAppFile();
-    commandLine.addParameter(targetRun.path(clientAppFile));
-    if (NodeJsRemoteInterpreter.isDocker(interpreter) || NodeJsRemoteInterpreter.isDockerCompose(interpreter)) {
-      // Workaround for Docker/Docker Compose: assume remove karma server port is forwarded to IDE host with the same port.
-      // Need to run karma-runner and karma server in the same Docker container, but it's not possible now.
-      Promise<ResolvedPortBinding> resolvedPortBinding = targetRun.localPortBinding(server.getServerPort());
-      commandLine.addParameter(TargetValue.create("--serverHost=127.0.0.1", resolvedPortBinding.then((portBinding) -> {
-        return "--serverHost=" + portBinding.getTargetEndpoint().getHost();
-      })));
-      commandLine.addParameter(TargetValue.create("--serverPort=" + server.getServerPort(), resolvedPortBinding.then((portBinding) -> {
-        return "--serverPort=" + portBinding.getTargetEndpoint().getPort();
-      })));
-    }
-    else {
-      commandLine.addParameter("--serverHost=127.0.0.1");
-      commandLine.addParameter("--serverPort=" + server.getServerPort());
-    }
+    eelRun.addParameter(eelRun.path(clientAppFile));
+    // The runner and the Karma server run in the same environment.
+    eelRun.addParameter("--serverHost=127.0.0.1");
+    eelRun.addParameter("--serverPort=" + server.getServerPort());
     KarmaConfig config = server.getKarmaConfig();
     if (config != null) {
-      commandLine.addParameter("--protocol=" + config.getProtocol());
-      commandLine.addParameter("--urlRoot=" + config.getUrlRoot());
+      eelRun.addParameter("--protocol=" + config.getProtocol());
+      eelRun.addParameter("--urlRoot=" + config.getUrlRoot());
     }
     if (isDebug()) {
-      commandLine.addParameter("--debug=true");
+      eelRun.addParameter("--debug=true");
     }
     String testNamesPattern = getTestNamesPattern();
     if (testNamesPattern != null) {
-      commandLine.addParameter("--testNamePattern=" + testNamesPattern);
+      eelRun.addParameter("--testNamePattern=" + testNamesPattern);
       myFolder.addPlaceholderText("--testNamePattern=" + testNamesPattern);
     }
-    return targetRun;
+    return eelRun;
   }
 
   private @Nullable String getTestNamesPattern() throws ExecutionException {

@@ -43,8 +43,11 @@ class KarmaRunConfigurationRunner: JsRunConfigurationRunner<KarmaRunConfiguratio
   }
 
   override fun executeConfiguration(configuration: KarmaRunConfiguration): ExecutionEnvironment {
-    val executor = DefaultRunExecutor.getRunExecutorInstance()
+    return executeConfiguration(configuration, DefaultRunExecutor.getRunExecutorInstance())
+  }
 
+  /** Starts the Karma server of [executor], then runs [configuration] with [executor] and waits until the run ends. */
+  fun executeConfiguration(configuration: KarmaRunConfiguration, executor: Executor): ExecutionEnvironment {
     // Should prepare Karma server before running tests, because the configuration execution has issue with waiting correct state in tests.
     startKarmaServerAndWaitBrowsersReady(configuration.project, configuration, executor)
 

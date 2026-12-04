@@ -10,8 +10,6 @@ import com.intellij.execution.process.ProcessHandler;
 import com.intellij.execution.process.ProcessListener;
 import com.intellij.execution.process.ProcessTerminatedListener;
 import com.intellij.execution.process.ScriptRunnerUtil;
-import com.intellij.execution.target.TargetedCommandLineBuilder;
-import com.intellij.execution.target.value.TargetValue;
 import com.intellij.javascript.karma.KarmaConfig;
 import com.intellij.javascript.karma.coverage.KarmaCoveragePeer;
 import com.intellij.javascript.karma.execution.KarmaServerSettings;
@@ -19,6 +17,7 @@ import com.intellij.javascript.karma.util.KarmaUtil;
 import com.intellij.javascript.karma.util.StreamEventListener;
 import com.intellij.javascript.nodejs.execution.NodeTargetRun;
 import com.intellij.javascript.nodejs.execution.NodeTargetRunOptions;
+import com.intellij.javascript.nodejs.execution.eel.NodeEelRun;
 import com.intellij.javascript.nodejs.interpreter.NodeJsInterpreter;
 import com.intellij.javascript.nodejs.library.yarn.pnp.YarnPnpNodePackage;
 import com.intellij.javascript.nodejs.util.NodePackage;
@@ -53,6 +52,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
+import static com.intellij.javascript.nodejs.execution.eel.NodeEelRunKt.NodeEelRun;
+
 public final class KarmaServer {
   private static final Logger LOG = Logger.getInstance(KarmaServer.class);
   private static final String RUN_WITH_NG_UNIT_TEST_BUILDER_ENV_VAR_NAME = "_JETBRAINS_RUN_WITH_NG_UNIT_TEST_BUILDER_";
@@ -73,13 +74,13 @@ public final class KarmaServer {
   private final MyDisposable myDisposable;
   private final KarmaServerRestarter myRestarter;
   private final int myProcessHashCode;
-  private final NodeTargetRun myTargetRun;
+  private final NodeEelRun myEelRun;
 
   public KarmaServer(@NotNull Project project, @NotNull KarmaServerSettings serverSettings) throws IOException {
     myServerSettings = serverSettings;
     myCoveragePeer = serverSettings.isWithCoverage() ? new KarmaCoveragePeer() : null;
     KillableProcessHandler processHandler = startServer(project, serverSettings, myCoveragePeer, myCommandLineFolder);
-    myTargetRun = NodeTargetRun.getTargetRun(processHandler);
+    myEelRun = Objects.requireNonNull(NodeEelRun.getRun(processHandler));
     myProcessHashCode = System.identityHashCode(processHandler.getProcess());
     String configurationFilePath = myServerSettings.getConfigurationFilePath();
     myState = new KarmaServerState(this, configurationFilePath, myServerSettings.getWorkingDirectorySystemDependent());
@@ -152,24 +153,32 @@ public final class KarmaServer {
     return myCommandLineFolder;
   }
 
+  /**
+   * @deprecated The server runs through {@link NodeEelRun}, so this method throws. Use {@link #getEelRun()}.
+   */
+  @Deprecated
   public @NotNull NodeTargetRun getTargetRun() {
-    return myTargetRun;
+    return NodeTargetRun.getTargetRun(getProcessHandler());
+  }
+
+  public @NotNull NodeEelRun getEelRun() {
+    return myEelRun;
   }
 
   private static @NotNull KillableProcessHandler startServer(@NotNull Project project,
                                                              @NotNull KarmaServerSettings serverSettings,
                                                              @Nullable KarmaCoveragePeer coveragePeer,
                                                              @NotNull ConsoleCommandLineFolder commandLineFolder) throws IOException {
-    NodeTargetRun targetRun;
+    NodeEelRun eelRun;
     try {
-      targetRun = createTargetRun(project, serverSettings, coveragePeer, commandLineFolder);
+      eelRun = createEelRun(project, serverSettings, coveragePeer, commandLineFolder);
     }
     catch (ExecutionException e) {
       throw new IOException("Cannot create command line", e);
     }
     KillableProcessHandler processHandler;
     try {
-      processHandler = targetRun.startProcessEx().getProcessHandler();
+      processHandler = eelRun.startProcessEx().getProcessHandler();
     }
     catch (ExecutionException e) {
       throw new IOException("Cannot start Karma server", e);
@@ -178,47 +187,46 @@ public final class KarmaServer {
     return processHandler;
   }
 
-  private static @NotNull NodeTargetRun createTargetRun(@NotNull Project project,
-                                                        @NotNull KarmaServerSettings serverSettings,
-                                                        @Nullable KarmaCoveragePeer coveragePeer,
-                                                        @NotNull ConsoleCommandLineFolder commandLineFolder)
+  private static @NotNull NodeEelRun createEelRun(@NotNull Project project,
+                                                  @NotNull KarmaServerSettings serverSettings,
+                                                  @Nullable KarmaCoveragePeer coveragePeer,
+                                                  @NotNull ConsoleCommandLineFolder commandLineFolder)
     throws IOException, ExecutionException {
-    NodeTargetRun targetRun = new NodeTargetRun(serverSettings.getNodeInterpreter(), project, null,
-                                                NodeTargetRunOptions.of(false, serverSettings.getRunConfiguration()));
-    targetRun.setEnvData(serverSettings.getEnvData());
-    TargetedCommandLineBuilder commandLine = targetRun.getCommandLineBuilder();
-    commandLine.setWorkingDirectory(targetRun.path(serverSettings.getWorkingDirectorySystemDependent()));
-    commandLine.setRedirectErrorStream(true);
-    targetRun.addNodeOptionsWithExpandedMacros(false, serverSettings.getNodeOptions());
+    NodeEelRun eelRun = NodeEelRun(serverSettings.getNodeInterpreter(), project,
+                                   NodeTargetRunOptions.of(false, serverSettings.getRunConfiguration()));
+    eelRun.setEnvData(serverSettings.getEnvData());
+    eelRun.setWorkingDirectory(eelRun.path(serverSettings.getWorkingDirectorySystemDependent()));
+    eelRun.setRedirectErrorStream(true);
+    eelRun.addNodeOptionsWithExpandedMacros(false, serverSettings.getNodeOptions());
     if (Boolean.parseBoolean(serverSettings.getEnvData().getEnvs().get("KARMA_SERVER_WITH_INSPECT_BRK"))) {
-      targetRun.addNodeOptionsWithExpandedMacros(false, "--inspect-brk=34598");
+      eelRun.addNodeOptionsWithExpandedMacros(false, "--inspect-brk=34598");
     }
     NodePackage pkg = serverSettings.getKarmaPackage();
     String configurationFilePath = serverSettings.getConfigurationFilePath();
     String userConfigFileName = PathUtil.getFileName(configurationFilePath);
     // upload karma-intellij/ folder to the remote if needed
-    targetRun.path(KarmaJsSourcesLocator.getInstance().getKarmaIntellijPackageDir());
+    eelRun.path(KarmaJsSourcesLocator.getInstance().getKarmaIntellijPackageDir());
     boolean angularCli = KarmaUtil.isAngularCliPkg(pkg);
     if (angularCli) {
       if (pkg instanceof YarnPnpNodePackage) {
-        ((YarnPnpNodePackage)pkg).addYarnRunToCommandLine(targetRun, null, true);
+        ((YarnPnpNodePackage)pkg).addYarnRunToCommandLine(eelRun, null, true);
       }
       else {
-        Path ngBinFile = findPackageBinFile(pkg, project, targetRun.getInterpreter(), KarmaUtil.ANGULAR_CLI__PACKAGE_NAME, "ng", "./bin/ng.js");
-        commandLine.addParameter(targetRun.path(ngBinFile));
+        Path ngBinFile = findPackageBinFile(pkg, project, eelRun.getInterpreter(), KarmaUtil.ANGULAR_CLI__PACKAGE_NAME, "ng", "./bin/ng.js");
+        eelRun.addParameter(eelRun.path(ngBinFile));
       }
-      commandLine.addParameter("test");
+      eelRun.addParameter("test");
       commandLineFolder.addPlaceholderTexts("ng", "test");
       Path configFile = KarmaJsSourcesLocator.getInstance().getIntellijConfigFile();
       SemVer version = pkg.getVersion();
       if (version == null || version.isGreaterOrEqualThan(6, 0, 0)) {
         String projectName = serverSettings.getAngularProjectName();
         if (projectName != null) {
-          commandLine.addParameter(projectName);
+          eelRun.addParameter(projectName);
           commandLineFolder.addPlaceholderText(projectName);
         }
 
-        TargetValue<String> configurationPath = targetRun.path(configFile);
+        String configurationPath = eelRun.path(configFile).toString();
 
         boolean shouldUseRunnerConfig = false;
         if (version != null && version.isGreaterOrEqualThan(21, 0, 0)) {
@@ -228,12 +236,10 @@ public final class KarmaServer {
         }
 
         if (shouldUseRunnerConfig) {
-          commandLine.addEnvironmentVariable(RUN_WITH_NG_UNIT_TEST_BUILDER_ENV_VAR_NAME, String.valueOf(true));
+          eelRun.addEnvironmentVariable(RUN_WITH_NG_UNIT_TEST_BUILDER_ENV_VAR_NAME, String.valueOf(true));
           // Since v21 passing config API was changed for unification with other test runners
           // see https://github.com/angular/angular-cli/commit/20079ed73dc138db3f22aea20eeaa4b0f8b46c52
-          commandLine.addParameter(
-            TargetValue.map(configurationPath, path -> "--runner-config=\"" + path + "\"")
-          );
+          eelRun.addParameter("--runner-config=\"" + configurationPath + "\"");
           commandLineFolder.addPlaceholderText("--runner-config=" + userConfigFileName);
 
           // Pass the 'watch' option to NG CLI builder to rebuild assets after file changes while the Karma server is running.
@@ -242,73 +248,72 @@ public final class KarmaServer {
           // Without it, the user has to restart the Karma server after editing the code.
           // The Karma's watch option will be set as 'false' in the IJ Karma's config.
           // See https://jetbrains.team/p/ij/repositories/ultimate/files/76354725b39c8f27b7b364367ca6b6e24153a018/contrib/js-karma/js_reporter/karma-intellij/lib/intellij.conf.js?tab=source&line=164
-          commandLine.addParameter("--watch");
+          eelRun.addParameter("--watch");
 
           // Note about passing `source-maps` in 21. The option was missed during the generalization wrappers above.
           // However long time ago it was changed to default for Karma https://github.com/angular/angular-cli/blob/8df6fcd43f4ca57594a3e483d9d0435bf9f5e33b/packages/angular/build/src/builders/karma/schema.json#L197.
           // So it's ok to ignore passing the option.
         } else {
-          commandLine.addParameter("--karma-config");
-          commandLine.addParameter(configurationPath);
+          eelRun.addParameter("--karma-config");
+          eelRun.addParameter(configurationPath);
           commandLineFolder.addPlaceholderText("--karma-config=" + userConfigFileName);
-          commandLine.addParameter("--source-map");
+          eelRun.addParameter("--source-map");
         }
 
       }
       else {
-        commandLine.addParameter("--config");
-        commandLine.addParameter(targetRun.path(configFile));
+        eelRun.addParameter("--config");
+        eelRun.addParameter(eelRun.path(configFile));
         commandLineFolder.addPlaceholderText("--config=" + userConfigFileName);
       }
     }
     else if (KarmaUtil.isNxPkg(pkg)) {
       if (pkg instanceof YarnPnpNodePackage) {
-        ((YarnPnpNodePackage)pkg).addYarnRunToCommandLine(targetRun, null, true);
+        ((YarnPnpNodePackage)pkg).addYarnRunToCommandLine(eelRun, null, true);
       }
       else {
-        Path nxBinFile = findPackageBinFile(pkg, project, targetRun.getInterpreter(), "nx", "nx", "./bin/nx.js");
-        commandLine.addParameter(targetRun.path(nxBinFile));
+        Path nxBinFile = findPackageBinFile(pkg, project, eelRun.getInterpreter(), "nx", "nx", "./bin/nx.js");
+        eelRun.addParameter(eelRun.path(nxBinFile));
       }
-      commandLine.addParameter("test");
+      eelRun.addParameter("test");
       commandLineFolder.addPlaceholderTexts("nx", "test");
 
       String projectName = serverSettings.getNxProjectName();
       if (projectName != null) {
-        commandLine.addParameter(projectName);
+        eelRun.addParameter(projectName);
         commandLineFolder.addPlaceholderText(projectName);
       }
-      commandLine.addParameter("--karmaConfig");
+      eelRun.addParameter("--karmaConfig");
       Path configFile = KarmaJsSourcesLocator.getInstance().getIntellijConfigFile();
-      commandLine.addParameter(targetRun.path(configFile));
+      eelRun.addParameter(eelRun.path(configFile));
     }
     else {
       if (pkg instanceof YarnPnpNodePackage) {
-        ((YarnPnpNodePackage)pkg).addYarnRunToCommandLine(targetRun, null, true);
+        ((YarnPnpNodePackage)pkg).addYarnRunToCommandLine(eelRun, null, true);
       }
       else {
-        Path karmaBinFile = findPackageBinFile(pkg, project, targetRun.getInterpreter(), KarmaUtil.KARMA_PACKAGE_NAME, "karma", "./bin/karma");
-        commandLine.addParameter(targetRun.path(karmaBinFile));
+        Path karmaBinFile = findPackageBinFile(pkg, project, eelRun.getInterpreter(), KarmaUtil.KARMA_PACKAGE_NAME, "karma", "./bin/karma");
+        eelRun.addParameter(eelRun.path(karmaBinFile));
       }
-      commandLine.addParameter("start");
-      commandLine.addParameter(targetRun.path(KarmaJsSourcesLocator.getInstance().getIntellijConfigFile()));
+      eelRun.addParameter("start");
+      eelRun.addParameter(eelRun.path(KarmaJsSourcesLocator.getInstance().getIntellijConfigFile()));
       commandLineFolder.addPlaceholderTexts("karma", "start", userConfigFileName);
     }
     List<String> karmaOptions = ParametersListUtil.parse(serverSettings.getKarmaOptions());
-    commandLine.addParameters(karmaOptions);
+    eelRun.addParameters(karmaOptions);
     commandLineFolder.addPlaceholderTexts(karmaOptions);
-    setIntellijParameter(commandLine, "user_config", configurationFilePath.isEmpty() ? TargetValue.fixed("")
-                                                                                     : targetRun.path(configurationFilePath));
+    setIntellijParameter(eelRun, "user_config", configurationFilePath.isEmpty() ? "" : eelRun.path(configurationFilePath).toString());
     if (coveragePeer != null) {
-      setIntellijParameter(commandLine, "coverage_temp_dir", targetRun.path(coveragePeer.getCoverageTempDir()));
+      setIntellijParameter(eelRun, "coverage_temp_dir", eelRun.path(coveragePeer.getCoverageTempDir()).toString());
       if (angularCli) {
-        commandLine.addParameter("--code-coverage");
+        eelRun.addParameter("--code-coverage");
         commandLineFolder.addPlaceholderText("--code-coverage");
       }
     }
     if (serverSettings.isDebug()) {
-      setIntellijParameter(commandLine, "debug", TargetValue.fixed("true"));
+      setIntellijParameter(eelRun, "debug", "true");
     }
-    return targetRun;
+    return eelRun;
   }
 
   private static @Nullable String resolveNgProjectTestBuilder(@NotNull KarmaServerSettings serverSettings) {
@@ -349,10 +354,8 @@ public final class KarmaServer {
     return binFile;
   }
 
-  private static void setIntellijParameter(@NotNull TargetedCommandLineBuilder commandLine,
-                                           @NotNull String name,
-                                           @NotNull TargetValue<String> value) {
-    commandLine.addEnvironmentVariable("_INTELLIJ_KARMA_INTERNAL_PARAMETER_" + name, value);
+  private static void setIntellijParameter(@NotNull NodeEelRun eelRun, @NotNull String name, @NotNull String value) {
+    eelRun.addEnvironmentVariable("_INTELLIJ_KARMA_INTERNAL_PARAMETER_" + name, value);
   }
 
   public void shutdownAsync() {
