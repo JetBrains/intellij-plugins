@@ -17,10 +17,12 @@ package com.intellij.protobuf.lang.resolve;
 
 import com.intellij.openapi.extensions.ExtensionPointName;
 import com.intellij.openapi.module.Module;
+import com.intellij.openapi.module.ModuleUtilCore;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.openapi.vfs.VirtualFileFilter;
 import com.intellij.protobuf.lang.PbFileType;
+import com.intellij.psi.PsiElement;
 import com.intellij.psi.search.GlobalSearchScope;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -104,6 +106,21 @@ public interface FileResolveProvider {
   }
 
   /**
+   * Find the file with the given path for an import in the given element, for example an import statement.
+   * A provider can use the file of the element to choose between files with the same path.
+   * By default, this calls {@link #findFile(String, Module)} for the module of the element,
+   * or {@link #findFile(String, Project)} when the element has no module.
+   *
+   * @param path The path to find.
+   * @param context The element that imports the path.
+   * @return The {@link VirtualFile} representing the located path, or <code>null</code>.
+   */
+  default @Nullable VirtualFile findFile(@NotNull String path, @NotNull PsiElement context) {
+    Module module = ModuleUtilCore.findModuleForPsiElement(context);
+    return module != null ? findFile(path, module) : findFile(path, context.getProject());
+  }
+
+  /**
    * Find children of the given path, filtering to files that should be accessible from the given
    * project. If the path does not represent a directory, return an empty list.
    *
@@ -128,6 +145,23 @@ public interface FileResolveProvider {
    */
   default @NotNull Collection<ChildEntry> getChildEntries(@NotNull String path, @NotNull Module module) {
     return getChildEntries(path, module.getProject());
+  }
+
+  /**
+   * Find children of the given path for an import in the given element, for example an import statement.
+   * A provider can use the file of the element to limit the children to files that this file can import.
+   * By default, this calls {@link #getChildEntries(String, Module)} for the module of the element,
+   * or {@link #getChildEntries(String, Project)} when the element has no module.
+   *
+   * <p>Only directories and protobuf files are returned.
+   *
+   * @param path The path to find.
+   * @param context The element that imports the path.
+   * @return A list of child proto file and directory names.
+   */
+  default @NotNull Collection<ChildEntry> getChildEntries(@NotNull String path, @NotNull PsiElement context) {
+    Module module = ModuleUtilCore.findModuleForPsiElement(context);
+    return module != null ? getChildEntries(path, module) : getChildEntries(path, context.getProject());
   }
 
   /**
@@ -159,6 +193,30 @@ public interface FileResolveProvider {
    */
   default boolean canFindFile(@NotNull Project project, @NotNull VirtualFile file) {
     return getSearchScope(project).contains(file);
+  }
+
+  /**
+   * Returns <code>true</code> if files of this provider take precedence over files from other providers.
+   * When this provider finds a file for an import path, resolver ignores files that other providers find.
+   * Resolver then reports no ambiguous import for this path.
+   *
+   * @param project the project
+   * @return <code>true</code> if this provider is authoritative in the given project.
+   */
+  default boolean isAuthoritative(@NotNull Project project) {
+    return false;
+  }
+
+  /**
+   * Returns <code>true</code> if only this provider resolves the imports of the given element, for example an import statement.
+   * Resolver then ignores all other providers for this element, also when this provider finds no file.
+   * A provider can return <code>true</code> when a build target owns the file of the element.
+   *
+   * @param context The element that imports a path.
+   * @return <code>true</code> if only this provider resolves the imports of the given element.
+   */
+  default boolean ownsContext(@NotNull PsiElement context) {
+    return false;
   }
 
   /**
