@@ -29,6 +29,7 @@
     <!-- region Generated dependencies - run `Generate Product Layouts` to regenerate -->
     <plugin id="JavaScript"/>
     <plugin id="org.intellij.plugins.postcss"/>
+    <plugin id="org.jetbrains.plugins.vue.basic"/>
     <!-- endregion -->
   </dependencies>
 
@@ -39,7 +40,6 @@
     <module name="intellij.vuejs.markdown"/>
 
     <module name="intellij.vuejs.free"/>
-    <module name="intellij.vuejs.common" loading="required"/>
     <module name="intellij.vuejs.backend"/>
     <module name="intellij.vuejs.eslint"/>
     <module name="intellij.vuejs.webpack"/>
