@@ -7,7 +7,6 @@ import com.intellij.lang.ecmascript6.psi.ES6ImportExportDeclaration
 import com.intellij.lang.ecmascript6.psi.ES6ImportedBinding
 import com.intellij.lang.ecmascript6.psi.JSClassExpression
 import com.intellij.lang.ecmascript6.psi.JSExportAssignment
-import com.intellij.lang.injection.InjectedLanguageManager
 import com.intellij.lang.javascript.DialectDetector
 import com.intellij.lang.javascript.JSElementTypes
 import com.intellij.lang.javascript.JSExtendedLanguagesTokenSetProvider
@@ -23,8 +22,6 @@ import com.intellij.lang.javascript.psi.JSArrayLiteralExpression
 import com.intellij.lang.javascript.psi.JSAssignmentExpression
 import com.intellij.lang.javascript.psi.JSCallExpression
 import com.intellij.lang.javascript.psi.JSDestructuringParameter
-import com.intellij.lang.javascript.psi.JSEmbeddedContent
-import com.intellij.lang.javascript.psi.JSExecutionScope
 import com.intellij.lang.javascript.psi.JSExpression
 import com.intellij.lang.javascript.psi.JSFile
 import com.intellij.lang.javascript.psi.JSImplicitElementProvider
@@ -79,7 +76,6 @@ import com.intellij.util.PathUtil
 import com.intellij.util.SmartList
 import com.intellij.util.asSafely
 import com.intellij.xml.util.HtmlUtil.SCRIPT_TAG_NAME
-import org.jetbrains.vuejs.codeInsight.SETUP_ATTRIBUTE_NAME
 import org.jetbrains.vuejs.codeInsight.VAPOR_ATTRIBUTE_NAME
 import org.jetbrains.vuejs.codeInsight.getTextIfLiteral
 import org.jetbrains.vuejs.codeInsight.resolveIfImportSpecifier
@@ -91,7 +87,6 @@ import org.jetbrains.vuejs.lang.html.parser.VueElementTypes
 import org.jetbrains.vuejs.libraries.componentDecorator.isComponentDecorator
 import org.jetbrains.vuejs.libraries.componentDecorator.isVueComponentDecoratorName
 import org.jetbrains.vuejs.model.getSlotTypeFromContext
-import org.jetbrains.vuejs.model.hasSrcReference
 import org.jetbrains.vuejs.model.source.COMPONENTS_PROP
 import org.jetbrains.vuejs.model.source.COMPONENT_FUN
 import org.jetbrains.vuejs.model.source.COMPUTED_PROP
@@ -135,7 +130,6 @@ import org.jetbrains.vuejs.model.source.VUE_NAMESPACE
 import org.jetbrains.vuejs.model.source.VueComponents
 import org.jetbrains.vuejs.model.source.VueComponents.isStrictComponentDefiningCall
 import org.jetbrains.vuejs.model.source.WITH_DEFAULTS_FUN
-import org.jetbrains.vuejs.model.tryResolveSrcReference
 import org.jetbrains.vuejs.model.typed.VueTypedEntitiesProvider
 import org.jetbrains.vuejs.types.VueCompleteType
 import org.jetbrains.vuejs.types.VueCompositionPropsTypeProvider
@@ -762,47 +756,10 @@ fun processScriptSetupTopLevelDeclarations(context: PsiElement, consumer: (JSPsi
 }
 
 @StubSafe
-fun findModule(element: PsiElement?, setup: Boolean): JSExecutionScope? =
-  element
-    ?.let { InjectedLanguageManager.getInstance(element.project) }
-    ?.getTopLevelFile(element)
-    ?.asSafely<XmlFile>()
-    ?.let { findScriptTag(it, setup) }
-    ?.let { tag ->
-      if (tag.hasSrcReference() && !setup) {
-        tag.tryResolveSrcReference().asSafely<JSFile>()
-      }
-      else {
-        PsiTreeUtil.getStubChildOfType(tag, JSEmbeddedContent::class.java)
-      }
-    }
-
-@StubSafe
-fun findScriptTag(xmlFile: XmlFile, setup: Boolean): XmlTag? =
-  findTopLevelVueTag(xmlFile, SCRIPT_TAG_NAME) {
-    val isSetupScript = it.stubSafeGetAttribute(SETUP_ATTRIBUTE_NAME) != null
-                        || it.stubSafeGetAttribute(VAPOR_ATTRIBUTE_NAME) != null
-
-    setup == isSetupScript
-  }
-
-@StubSafe
 internal fun findScriptVaporTag(xmlFile: XmlFile): XmlTag? =
   findTopLevelVueTag(xmlFile, SCRIPT_TAG_NAME) {
     it.stubSafeGetAttribute(VAPOR_ATTRIBUTE_NAME) != null
   }
-
-@StubSafe
-@OptIn(ExperimentalContracts::class)
-fun XmlTag?.isScriptSetupTag(): Boolean {
-  contract {
-    returns(true) implies (this@isScriptSetupTag != null)
-  }
-  return this != null
-         && name == SCRIPT_TAG_NAME
-         && (stubSafeGetAttribute(SETUP_ATTRIBUTE_NAME) != null
-             || stubSafeGetAttribute(VAPOR_ATTRIBUTE_NAME) != null)
-}
 
 @StubSafe
 @OptIn(ExperimentalContracts::class)
@@ -822,36 +779,6 @@ fun findAttribute(tag: XmlTag, attributeName: String): XmlAttribute? =
 @StubSafe
 fun hasAttribute(tag: XmlTag, attributeName: String): Boolean =
   PsiTreeUtil.getStubChildrenOfTypeAsList(tag, XmlAttribute::class.java).any { it.name == attributeName }
-
-@StubSafe
-fun findTopLevelVueTag(xmlFile: XmlFile, tagName: String, accept: ((XmlTag) -> Boolean)? = null): XmlTag? {
-  if (xmlFile.isVueFile) {
-    var result: XmlTag? = null
-    if (xmlFile is PsiFileImpl) {
-      xmlFile.stub?.let { stub ->
-        return stub.childrenStubs
-          .asSequence()
-          .mapNotNull { (it as? XmlTagStub<*>)?.psi }
-          .find {
-            it.localName.equals(tagName, ignoreCase = true)
-            && accept?.invoke(it) != false
-          }
-      }
-    }
-
-    xmlFile.accept(object : VueFileVisitor() {
-      override fun visitXmlTag(tag: XmlTag) {
-        if (result == null
-            && tag.localName.equals(tagName, ignoreCase = true)
-            && accept?.invoke(tag) != false) {
-          result = tag
-        }
-      }
-    })
-    return result
-  }
-  return null
-}
 
 fun findTopLevelVueTags(xmlFile: XmlFile, tagName: String): List<XmlTag> {
   if (xmlFile.isVueFile) {

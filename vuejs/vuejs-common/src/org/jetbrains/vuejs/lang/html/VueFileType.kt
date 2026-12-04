@@ -9,7 +9,9 @@ import com.intellij.openapi.fileTypes.FileTypeRegistry
 import com.intellij.openapi.util.ClearableLazyValue
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiFile
+import org.jetbrains.vuejs.VuejsIcons
 import org.jetbrains.vuejs.index.VUE_FILE_EXTENSION
+import javax.swing.Icon
 
 val PsiFile.isVueFile: Boolean
   get() = originalFile.virtualFile?.isVueFile
@@ -23,6 +25,8 @@ fun isVueFileName(name: CharSequence): Boolean =
   || vueFileTypeAssociations.value.any { it.acceptsCharSequence(name) }
 
 object VueFileType : WebFrameworkHtmlFileType(VueLanguage, "Vue.js", "vue") {
+  override fun getIcon(): Icon = VuejsIcons.Vue
+
   class FileTypeChangeListener : FileTypeListener {
     override fun fileTypesChanged(event: FileTypeEvent) {
       vueFileTypeAssociations.drop()

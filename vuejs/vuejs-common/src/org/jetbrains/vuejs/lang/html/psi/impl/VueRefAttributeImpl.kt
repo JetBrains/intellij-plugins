@@ -1,16 +1,10 @@
 // Copyright 2000-2022 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.jetbrains.vuejs.lang.html.psi.impl
 
-import com.intellij.javascript.web.js.WebJSTypesUtil
 import com.intellij.lang.ASTNode
-import com.intellij.lang.javascript.evaluation.JSTypeEvaluationLocationProvider.withTypeEvaluationLocation
 import com.intellij.lang.javascript.psi.JSType
-import com.intellij.lang.javascript.psi.JSVariable
 import com.intellij.lang.javascript.psi.ecma6.impl.JSLocalImplicitElementImpl
 import com.intellij.lang.javascript.psi.stubs.JSImplicitElement
-import com.intellij.lang.javascript.psi.types.JSArrayTypeImpl
-import com.intellij.lang.javascript.psi.types.JSCompositeTypeFactory
-import com.intellij.lang.javascript.psi.types.JSTypeSourceFactory
 import com.intellij.openapi.util.TextRange
 import com.intellij.pom.PomRenameableTarget
 import com.intellij.pom.PomTarget
@@ -25,12 +19,8 @@ import com.intellij.psi.util.PsiModificationTracker
 import com.intellij.psi.util.startOffset
 import org.jetbrains.vuejs.codeInsight.ATTR_DIRECTIVE_PREFIX
 import org.jetbrains.vuejs.codeInsight.attributes.VueAttributeNameParser.VueDirectiveKind
-import org.jetbrains.vuejs.codeInsight.resolveLocalComponent
-import org.jetbrains.vuejs.index.processScriptSetupTopLevelDeclarations
+import org.jetbrains.vuejs.lang.VuePsiResolveSupport
 import org.jetbrains.vuejs.lang.html.psi.VueRefAttribute
-import org.jetbrains.vuejs.model.VueComponent
-import org.jetbrains.vuejs.model.VueModelManager
-import org.jetbrains.vuejs.model.source.VueCompositionInfoHelper
 
 class VueRefAttributeImpl : XmlStubBasedAttributeBase<VueRefAttributeStubImpl>, VueRefAttribute {
 
@@ -57,37 +47,13 @@ class VueRefAttributeImpl : XmlStubBasedAttributeBase<VueRefAttributeStubImpl>, 
           ?.trim()
           ?.takeIf { it.isNotEmpty() }
           ?.let { name ->
-            findScriptSetupVar(name)?.let {
-              VueCompositionInfoHelper.getUnwrappedRefElement(it, this)
-            }
+            VuePsiResolveSupport.getInstance().findScriptSetupRefElement(this, name)
             //?: findSetupVar(name) // TODO implement support for references from setup() method
-            ?: VueRefDeclarationImpl(name, resolveTagType(), this, JSImplicitElement.Type.Property)
+            ?: VueRefDeclarationImpl(name, VuePsiResolveSupport.getInstance().resolveRefTagType(this), this,
+                                  JSImplicitElement.Type.Property)
           },
         PsiModificationTracker.MODIFICATION_COUNT)
     }
-
-  private fun resolveTagType(): JSType? {
-    val component = VueModelManager.findEnclosingContainer(this) as? VueComponent ?: return null
-    val source = JSTypeSourceFactory.createTypeSource(this, true)
-    return (resolveLocalComponent(component, containingTagName, containingFile.originalFile)
-              .takeIf { it.isNotEmpty() }
-              ?.map { it.thisType }
-              ?.let { JSCompositeTypeFactory.createUnionType(source, it) }
-            ?: withTypeEvaluationLocation(this) { WebJSTypesUtil.getHtmlElementClassType(source, containingTagName) })
-      .let { if (isList) JSArrayTypeImpl(it, it.source) else it }
-  }
-
-  private fun findScriptSetupVar(refName: String): JSVariable? {
-    var result: JSVariable? = null
-    processScriptSetupTopLevelDeclarations(this) { resolved ->
-      if (resolved is JSVariable && resolved.name == refName) {
-        result = resolved
-        false
-      }
-      else true
-    }
-    return result
-  }
 
   private class VueRefDeclarationImpl(
     name: String,

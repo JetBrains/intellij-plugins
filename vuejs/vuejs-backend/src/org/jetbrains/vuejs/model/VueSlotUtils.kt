@@ -10,15 +10,22 @@ import com.intellij.lang.javascript.psi.types.JSNamedType
 import com.intellij.polySymbols.PolySymbol
 import com.intellij.polySymbols.completion.PolySymbolCodeCompletionItem
 import com.intellij.polySymbols.html.HTML_SLOTS
+import com.intellij.polySymbols.html.attributes.HtmlAttributeSymbolDescriptor
 import com.intellij.polySymbols.html.elements.HtmlElementSymbolDescriptor
+import com.intellij.polySymbols.js.jsType
 import com.intellij.polySymbols.query.PolySymbolNameMatchQueryParams
 import com.intellij.polySymbols.query.PolySymbolQueryExecutorFactory
 import com.intellij.polySymbols.query.PolySymbolQueryStack
 import com.intellij.polySymbols.utils.match
+import com.intellij.psi.PsiElement
+import com.intellij.psi.util.parentOfType
+import com.intellij.psi.xml.XmlAttribute
 import com.intellij.psi.xml.XmlTag
 import com.intellij.util.asSafely
 import com.intellij.xml.impl.schema.AnyXmlElementDescriptor
 import com.intellij.xml.util.HtmlUtil.TEMPLATE_TAG_NAME
+import org.jetbrains.vuejs.codeInsight.attributes.VueAttributeNameParser
+import org.jetbrains.vuejs.types.asCompleteType
 import org.jetbrains.vuejs.web.symbols.VueAnySlot
 
 const val DEFAULT_SLOT_NAME: String = "default"
@@ -76,3 +83,17 @@ fun getSlotsTypeFromTypedProperty(property: JSProperty?): JSType? =
     ?.takeIf { JSNamedType.isNamedTypeWithName(it.type, "SlotsType") }
     ?.arguments
     ?.firstOrNull()
+
+fun getSlotTypeFromContext(context: PsiElement): JSType? =
+  context.parentOfType<XmlAttribute>()
+    ?.takeIf { attribute ->
+      VueAttributeNameParser.Companion.parse(attribute.name, attribute.parent).let {
+        it is VueAttributeNameParser.VueDirectiveInfo
+        && it.directiveKind == VueAttributeNameParser.VueDirectiveKind.SLOT
+      }
+    }
+    ?.descriptor
+    ?.asSafely<HtmlAttributeSymbolDescriptor>()
+    ?.symbol
+    ?.jsType
+    ?.asCompleteType()

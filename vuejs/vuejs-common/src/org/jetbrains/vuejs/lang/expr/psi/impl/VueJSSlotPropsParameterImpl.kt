@@ -14,8 +14,8 @@ import com.intellij.psi.util.CachedValueProvider
 import com.intellij.psi.util.CachedValuesManager
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.xml.XmlTag
+import org.jetbrains.vuejs.lang.VuePsiResolveSupport
 import org.jetbrains.vuejs.lang.expr.psi.VueJSSlotPropsParameter
-import org.jetbrains.vuejs.model.getSlotTypeFromContext
 import org.jetbrains.vuejs.types.asCompleteType
 
 class VueJSSlotPropsParameterImpl(node: ASTNode) : JSParameterImpl(node), VueJSSlotPropsParameter {
@@ -35,7 +35,7 @@ class VueJSSlotPropsParameterImpl(node: ASTNode) : JSParameterImpl(node), VueJSS
         val inferredOrFromDestructuringType =
           TypeScriptVariableImpl.calculateDestructuringTypeStubSafe(this)
           ?: JSDestructuringUtil.getTypeFromInitializer(this) {
-            getSlotTypeFromContext(this)
+            VuePsiResolveSupport.getInstance().getSlotTypeFromContext(this)
           }
         type = inferredOrFromDestructuringType?.asCompleteType()
       }

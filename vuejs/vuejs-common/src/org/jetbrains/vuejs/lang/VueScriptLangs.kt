@@ -10,6 +10,7 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiManager
 import com.intellij.psi.impl.PsiManagerEx
+import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.vuejs.lang.expr.highlighting.VueJSSyntaxHighlighter
 import org.jetbrains.vuejs.lang.expr.highlighting.VueTSSyntaxHighlighter
 import org.jetbrains.vuejs.lang.expr.parser.VueExprParser
@@ -19,8 +20,9 @@ import org.jetbrains.vuejs.lang.expr.parser.VueTSParser
 import org.jetbrains.vuejs.lang.expr.parser.VueTSParserDefinition
 import org.jetbrains.vuejs.lang.html.VueFile
 
-internal object VueScriptLangs {
-  internal val LANG_MODE = Key.create<LangMode>("LANG_MODE")
+@ApiStatus.Internal
+object VueScriptLangs {
+  val LANG_MODE = Key.create<LangMode>("LANG_MODE")
 
   fun createLexer(langMode: LangMode, project: Project?): Lexer {
     if (langMode == LangMode.HAS_TS) {

@@ -7,6 +7,7 @@ import com.intellij.psi.stubs.StubElement
 import com.intellij.psi.stubs.StubInputStream
 import com.intellij.psi.stubs.StubOutputStream
 import com.intellij.psi.tree.IElementType
+import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.vuejs.lang.html.psi.VueRefAttribute
 
 class VueRefAttributeStubImpl :
@@ -37,7 +38,8 @@ class VueRefAttributeStubImpl :
     containingTagName = psi.containingTagName
   }
 
-  internal fun serialize(stream: StubOutputStream) {
+  @ApiStatus.Internal
+  fun serialize(stream: StubOutputStream) {
     stream.writeName(value)
     stream.writeBoolean(isList)
     stream.writeName(containingTagName)

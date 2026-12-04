@@ -13,33 +13,36 @@ import com.intellij.lexer.Lexer
 import com.intellij.openapi.project.Project
 import com.intellij.psi.FileViewProvider
 import com.intellij.psi.tree.IFileElementType
-import org.jetbrains.vuejs.lang.expr.VueJSLanguage
+import org.jetbrains.annotations.ApiStatus
+import org.jetbrains.vuejs.lang.expr.VueTSLanguage
 
-internal val VUEJS_FILE: IFileElementType = JSFileElementType.create(VueJSLanguage)
+@ApiStatus.Internal
+val VUETS_FILE: IFileElementType = JSFileElementType.create(VueTSLanguage)
 
-class VueJSParserDefinition : JavascriptParserDefinition() {
+internal class VueTSParserDefinition : JavascriptParserDefinition() {
   object Util {
-    fun createLexer(): Lexer {
-      return JSFlexAdapter(DialectOptionHolder.JS_WITHOUT_JSX)
+    @Suppress("UNUSED_PARAMETER")
+    fun createLexer(project: Project?): Lexer {
+      return JSFlexAdapter(DialectOptionHolder.TS)
     }
   }
 
   override fun createParser(project: Project?): PsiParser {
     return object : VueExprParsing.PsiParserAdapter() {
-      override fun createExprParser(builder: PsiBuilder) = VueJSParser(builder)
+      override fun createExprParser(builder: PsiBuilder) = VueTSParser(builder)
     }
   }
 
   override fun createJSParser(builder: PsiBuilder): JavaScriptParser {
-    return VueJSParser(builder)
+    return VueTSParser(builder)
   }
 
   override fun createLexer(project: Project?): Lexer {
-    return Util.createLexer()
+    return Util.createLexer(project)
   }
 
   override fun getFileNodeType(): IFileElementType {
-    return VUEJS_FILE
+    return VUETS_FILE
   }
 
   override fun createFile(viewProvider: FileViewProvider): JSFile {

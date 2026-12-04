@@ -7,6 +7,7 @@
     <module name="intellij.javascript.web.common"/>
     <module name="intellij.platform.core"/>
     <module name="intellij.vuejs.backend"/>
+    <module name="intellij.vuejs.common"/>
   </dependencies>
   <!-- endregion -->
   <extensions defaultExtensionNs="com.jetbrains">

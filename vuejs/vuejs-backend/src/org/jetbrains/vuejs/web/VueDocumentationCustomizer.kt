@@ -15,7 +15,7 @@ import com.intellij.psi.util.parentOfType
 import com.intellij.psi.xml.XmlTag
 import org.jetbrains.vuejs.VueBundle
 import org.jetbrains.vuejs.context.isVueContext
-import org.jetbrains.vuejs.lang.expr.psi.impl.VueJSEmbeddedExpressionContentImpl
+import org.jetbrains.vuejs.lang.getVueTypeSubstitutorForGenerics
 
 class VueDocumentationCustomizer : PolySymbolDocumentationCustomizer {
   override fun customize(symbol: PolySymbol, location: PsiElement?, documentation: PolySymbolDocumentation): PolySymbolDocumentation {
@@ -51,7 +51,7 @@ class VueDocumentationCustomizer : PolySymbolDocumentationCustomizer {
 
   private fun getTypeSubstitutorFor(context: PsiElement?): JSTypeSubstitutor? =
     context?.parentOfType<XmlTag>()?.let {
-      VueJSEmbeddedExpressionContentImpl.getTypeSubstitutorForGenerics(it)
+      getVueTypeSubstitutorForGenerics(it)
     }
 
 }

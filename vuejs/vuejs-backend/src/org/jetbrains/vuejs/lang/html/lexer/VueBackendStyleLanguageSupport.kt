@@ -4,5 +4,7 @@ package org.jetbrains.vuejs.lang.html.lexer
 import com.intellij.lang.Language
 import org.intellij.plugins.postcss.styleLanguageOrPostCss
 
-fun styleLanguage(styleLang: String?): Language =
-  styleLanguageOrPostCss(styleLang)
+internal class VueBackendStyleLanguageSupport : VueStyleLanguageSupport {
+  override fun styleLanguage(styleLang: String?): Language =
+    styleLanguageOrPostCss(styleLang)
+}

@@ -2,7 +2,6 @@
 package org.jetbrains.vuejs.codeInsight
 
 import com.intellij.codeInsight.completion.CompletionUtil
-import com.intellij.extapi.psi.ASTWrapperPsiElement
 import com.intellij.javascript.nodejs.PackageJsonData
 import com.intellij.javascript.typeEngine.JSTypeEngineMode
 import com.intellij.javascript.typeEngine.getJSType
@@ -83,7 +82,6 @@ import com.intellij.psi.PsiPolyVariantReference
 import com.intellij.psi.impl.source.resolve.FileContextUtil
 import com.intellij.psi.tree.TokenSet
 import com.intellij.psi.util.parentOfType
-import com.intellij.psi.xml.XmlAttributeValue
 import com.intellij.psi.xml.XmlFile
 import com.intellij.psi.xml.XmlTag
 import com.intellij.util.asSafely
@@ -94,10 +92,8 @@ import org.jetbrains.vuejs.index.findScriptTag
 import org.jetbrains.vuejs.index.resolveLocally
 import org.jetbrains.vuejs.lang.expr.VueJSLanguage
 import org.jetbrains.vuejs.lang.expr.VueTSLanguage
-import org.jetbrains.vuejs.lang.expr.psi.VueJSEmbeddedExpressionContent
 import org.jetbrains.vuejs.lang.html.VueFile
 import org.jetbrains.vuejs.lang.html.VueFileType
-import org.jetbrains.vuejs.lang.html.VueLanguage
 import org.jetbrains.vuejs.lang.html.psi.impl.VueScriptSetupEmbeddedContentImpl
 import org.jetbrains.vuejs.model.VueComponent
 import org.jetbrains.vuejs.model.VueEntitiesContainer
@@ -142,25 +138,6 @@ fun fromAsset(name: String, hyphenBeforeDigit: Boolean = false): String {
           result.append('-')
         }
         result.append(ch)
-      }
-      else -> result.append(ch)
-    }
-  }
-  return result.toString()
-}
-
-/**
- * Convert to camel-case.
- */
-fun toAsset(name: String, capitalized: Boolean = false): String {
-  val result = StringBuilder()
-  var nextCapitalized = capitalized
-  for (ch in name) {
-    when {
-      ch == '-' -> nextCapitalized = true
-      nextCapitalized -> {
-        result.append(StringUtil.toUpperCase(ch))
-        nextCapitalized = false
       }
       else -> result.append(ch)
     }
@@ -458,22 +435,6 @@ fun getDefaultTypeFromPropOptions(expression: JSExpression?): JSType? =
     ?.findProperty(PROPS_DEFAULT_PROP)
     ?.getJSType(JSTypeEngineMode.Service)
     ?.substitute()
-
-inline fun <reified T : JSExpression> XmlAttributeValue.findJSExpression(): T? =
-  findVueJSEmbeddedExpressionContent()?.firstChild as? T
-
-fun XmlAttributeValue.findVueJSEmbeddedExpressionContent(): VueJSEmbeddedExpressionContent? {
-  val root = when {
-    language === VueLanguage ->
-      children.find { it is ASTWrapperPsiElement }
-    textLength >= 2 ->
-      InjectedLanguageManager.getInstance(project)
-        .findInjectedElementAt(containingFile, textOffset + 1)
-        ?.containingFile
-    else -> null
-  }
-  return root?.firstChild?.asSafely<VueJSEmbeddedExpressionContent>()
-}
 
 fun getFirstInjectedFile(element: PsiElement?): PsiFile? =
   element

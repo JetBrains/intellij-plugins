@@ -5,12 +5,14 @@ import com.intellij.openapi.fileTypes.SyntaxHighlighter
 import com.intellij.openapi.fileTypes.SyntaxHighlighterFactory
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
+import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.vuejs.lang.LangMode
 import org.jetbrains.vuejs.lang.VueScriptLangs
 import org.jetbrains.vuejs.lang.html.VueFileElementType
 import org.jetbrains.vuejs.lang.html.isVueFile
 
-internal class VueSyntaxHighlighterFactory : SyntaxHighlighterFactory() {
+@ApiStatus.Internal
+class VueSyntaxHighlighterFactory : SyntaxHighlighterFactory() {
   override fun getSyntaxHighlighter(project: Project?, virtualFile: VirtualFile?): SyntaxHighlighter {
     val langMode = VueScriptLangs.getLatestKnownLang(project, virtualFile)
     return Util.getSyntaxHighlighter(project, virtualFile, langMode)

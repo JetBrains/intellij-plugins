@@ -23,6 +23,7 @@ jvm_library(
         "//plugins/JavaScriptDebugger/backend",
         "//plugins/JavaScriptDebugger/debugger-ui:javascript-debugger-ui",
         "//contrib/vuejs/vuejs-backend:backend",
+        "//contrib/vuejs/vuejs-common:common",
         "@lib//:kotlin-stdlib",
         "@community//platform/core-api:core",
         "//plugins/JavaScriptLanguage/web-platform:javascript-web",

@@ -17,9 +17,6 @@ import com.intellij.util.asSafely
 import com.intellij.xml.util.HtmlUtil.SRC_ATTRIBUTE_NAME
 import org.jetbrains.vuejs.codeInsight.refs.STATIC_FILE_REF_PROVIDER
 
-fun XmlTag.hasSrcReference(): Boolean =
-  !stubSafeGetAttribute(SRC_ATTRIBUTE_NAME)?.value.isNullOrBlank()
-
 @StubSafe
 fun XmlTag.tryResolveSrcReference(): PsiElement? {
   val attribute = stubSafeGetAttribute(SRC_ATTRIBUTE_NAME)?.takeIf { !it.value.isNullOrBlank() }

@@ -4,30 +4,15 @@ package org.jetbrains.vuejs.lang.expr.psi.impl
 import com.intellij.lang.ASTNode
 import com.intellij.lang.Language
 import com.intellij.lang.injection.InjectedLanguageManager
-import com.intellij.lang.javascript.evaluation.JSExpressionTypeFactory
-import com.intellij.lang.javascript.psi.JSCallItem
 import com.intellij.lang.javascript.psi.JSElementVisitor
 import com.intellij.lang.javascript.psi.JSEmbeddedContent
-import com.intellij.lang.javascript.psi.JSExpression
 import com.intellij.lang.javascript.psi.JSSuppressionHolder
-import com.intellij.lang.javascript.psi.JSType
 import com.intellij.lang.javascript.psi.controlflow.JSControlFlowService
 import com.intellij.lang.javascript.psi.ecma6.TypeScriptTypeParameterList
 import com.intellij.lang.javascript.psi.ecma6.TypeScriptTypeParameterListOwner
 import com.intellij.lang.javascript.psi.impl.JSEmbeddedContentImpl
 import com.intellij.lang.javascript.psi.impl.JSStubElementImpl
-import com.intellij.lang.javascript.psi.resolve.generic.JSTypeSubstitutorImpl
-import com.intellij.lang.javascript.psi.types.JSBooleanLiteralTypeImpl
-import com.intellij.lang.javascript.psi.types.JSFunctionTypeImpl
-import com.intellij.lang.javascript.psi.types.JSParameterTypeDecoratorImpl
-import com.intellij.lang.javascript.psi.types.JSTypeSource
 import com.intellij.lang.javascript.psi.types.JSTypeSubstitutor
-import com.intellij.lang.javascript.psi.types.JSUnknownType
-import com.intellij.lang.typescript.resolve.TypeScriptGenericTypesEvaluator
-import com.intellij.polySymbols.html.attributes.HtmlAttributeSymbolDescriptor
-import com.intellij.polySymbols.html.elements.HtmlElementSymbolDescriptor
-import com.intellij.polySymbols.js.jsType
-import com.intellij.polySymbols.utils.unwrapMatchedSymbols
 import com.intellij.psi.HintedReferenceHost
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiElementVisitor
@@ -42,14 +27,12 @@ import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.util.parentOfType
 import com.intellij.psi.xml.XmlTag
 import com.intellij.util.CachedValuesManagerImpl
-import com.intellij.util.asSafely
-import org.jetbrains.vuejs.codeInsight.findJSExpression
 import org.jetbrains.vuejs.index.findModule
 import org.jetbrains.vuejs.index.isScriptSetupTag
+import org.jetbrains.vuejs.lang.VuePsiResolveSupport
 import org.jetbrains.vuejs.lang.expr.psi.VueJSEmbeddedExpressionContent
 import org.jetbrains.vuejs.lang.expr.stub.VueJSEmbeddedExpressionContentStub
 import org.jetbrains.vuejs.lang.html.psi.impl.VueScriptSetupEmbeddedContentImpl
-import org.jetbrains.vuejs.model.VueComponent
 
 class VueJSEmbeddedExpressionContentImpl :
   JSStubElementImpl<VueJSEmbeddedExpressionContentStub>, JSSuppressionHolder, VueJSEmbeddedExpressionContent,
@@ -116,62 +99,8 @@ class VueJSEmbeddedExpressionContentImpl :
     val tag = (InjectedLanguageManager.getInstance(project).getInjectionHost(this) ?: this)
                 .parentOfType<XmlTag>() ?: return null
     return CachedValuesManagerImpl.getCachedValue(tag) {
-      CachedValueProvider.Result.create(getTypeSubstitutorForGenerics(tag), PsiModificationTracker.MODIFICATION_COUNT)
+      CachedValueProvider.Result.create(VuePsiResolveSupport.getInstance().getTypeSubstitutorForGenerics(tag),
+                                        PsiModificationTracker.MODIFICATION_COUNT)
     }
   }
-
-  companion object {
-    fun getTypeSubstitutorForGenerics(tag: XmlTag): JSTypeSubstitutor {
-      val pairs = tag.attributes.mapNotNull { attr ->
-        val value = attr.valueElement
-        val expression = if (value != null)
-          value.findJSExpression<JSExpression>()
-          ?: return@mapNotNull null
-        else
-          null
-
-        val expectedType =
-          attr.descriptor
-            ?.asSafely<HtmlAttributeSymbolDescriptor>()
-            ?.symbol
-            ?.jsType
-        if (expectedType != null)
-          Pair(expectedType, expression)
-        else
-          null
-      }
-
-      val substitutor = TypeScriptGenericTypesEvaluator.getInstance().getTypeSubstitutorForCallItem(
-        JSFunctionTypeImpl(
-          JSTypeSource.EMPTY_TS,
-          pairs.map { (paramType, _) -> JSParameterTypeDecoratorImpl(paramType, false, false, true) },
-          null
-        ),
-        object : JSCallItem {
-          override fun getArgumentTypes(argumentTypeFactory: JSExpressionTypeFactory): List<JSType?> =
-            pairs.map { (_, expression) ->
-              if (expression == null) JSBooleanLiteralTypeImpl(true, false, JSTypeSource.EMPTY_TS)
-              else argumentTypeFactory.evaluate(expression)
-            }
-
-          override fun getArgumentSize(): Int = pairs.size
-
-          override fun getPsiContext(): PsiElement =
-            tag
-        }, null
-      ) as JSTypeSubstitutorImpl
-      val component = (tag.descriptor as? HtmlElementSymbolDescriptor)
-        ?.symbol
-        ?.unwrapMatchedSymbols()
-        ?.firstNotNullOfOrNull { it as? VueComponent }
-      component?.typeParameters?.forEach {
-        if (!substitutor.containsId(it.genericId)) {
-          substitutor.put(it.genericId, JSUnknownType.TS_INSTANCE)
-        }
-      }
-      return substitutor
-    }
-  }
-
-
 }
