@@ -74,6 +74,19 @@ class PrismaTypesCompletionTest : PrismaCompletionTestBase("completion/types") {
     assertDoesntContain(lookupElements.strings, PrismaConstants.PrimitiveTypes.DECIMAL)
   }
 
+  fun testContractNoUnsupportedType() {
+    val lookupElements = getLookupElements(
+      """
+                // use prisma-8
+                model M {
+                  id <caret>
+                }
+            """.trimIndent(),
+    )
+    assertThat(lookupElements.strings).contains(PrismaConstants.PrimitiveTypes.STRING)
+    assertThat(lookupElements.strings).doesNotContain(PrismaConstants.PrimitiveTypes.UNSUPPORTED)
+  }
+
   fun testUnsupportedType() {
     val lookupElements = completeSelected(
       """

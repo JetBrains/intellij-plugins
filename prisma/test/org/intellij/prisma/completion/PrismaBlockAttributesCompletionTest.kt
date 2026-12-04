@@ -1,5 +1,6 @@
 package org.intellij.prisma.completion
 
+import org.assertj.core.api.Assertions.assertThat
 import org.intellij.prisma.lang.PrismaConstants.BlockAttributes
 
 class PrismaBlockAttributesCompletionTest : PrismaCompletionTestBase("completion/blockAttributes") {
@@ -24,6 +25,21 @@ class PrismaBlockAttributesCompletionTest : PrismaCompletionTestBase("completion
     )
     assertSameElements(lookupElements.strings, BlockAttributes.ALL - BlockAttributes.SCHEMA)
     checkLookupDocumentation(lookupElements, "@@id")
+  }
+
+  fun testContractNoPrisma7OnlyBlockAttributes() {
+    val lookupElements = getLookupElements(
+      """
+          // use prisma-8
+          model M {
+            id Int
+            <caret>
+          }
+      """.trimIndent()
+    )
+    assertThat(lookupElements.strings).containsExactlyInAnyOrder(
+      BlockAttributes.ID, BlockAttributes.MAP, BlockAttributes.UNIQUE, BlockAttributes.INDEX,
+    )
   }
 
   fun testBlockAttributesPrefixAt() {

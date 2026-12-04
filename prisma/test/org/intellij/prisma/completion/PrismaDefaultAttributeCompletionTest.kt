@@ -1,5 +1,6 @@
 package org.intellij.prisma.completion
 
+import org.assertj.core.api.Assertions.assertThat
 import org.intellij.prisma.lang.PrismaConstants.Functions
 
 class PrismaDefaultAttributeCompletionTest : PrismaCompletionTestBase("completion/defaultAttribute") {
@@ -132,6 +133,29 @@ class PrismaDefaultAttributeCompletionTest : PrismaCompletionTestBase("completio
       Functions.DBGENERATED
     )
     assertSameElements(lookupElements.strings, Functions.DBGENERATED, Functions.AUTOINCREMENT)
+  }
+
+  fun testContractIntField() {
+    val lookupElements = getLookupElements(
+      """
+                // use prisma-8
+                model M {
+                    id Int @default(<caret>)
+                }
+            """.trimIndent()
+    )
+    assertThat(lookupElements.strings).containsExactly(Functions.AUTOINCREMENT)
+  }
+
+  fun testContractNoGeneratorsInDefault() {
+    noCompletion(
+      """
+                // use prisma-8
+                model M {
+                    id String @default(<caret>)
+                }
+            """.trimIndent()
+    )
   }
 
   fun testAutoincrementOnlyOnNumeric() {

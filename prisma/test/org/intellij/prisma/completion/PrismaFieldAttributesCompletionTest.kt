@@ -1,5 +1,6 @@
 package org.intellij.prisma.completion
 
+import org.assertj.core.api.Assertions.assertThat
 import org.intellij.prisma.lang.PrismaConstants.FieldAttributes
 
 class PrismaFieldAttributesCompletionTest : PrismaCompletionTestBase("completion/fieldAttributes") {
@@ -187,6 +188,19 @@ class PrismaFieldAttributesCompletionTest : PrismaCompletionTestBase("completion
       """.trimIndent()
     )
     assertContainsElements(lookupElements.strings, FieldAttributes.UPDATED_AT)
+  }
+
+  fun testContractNoPrisma7OnlyFieldAttributes() {
+    val lookupElements = getLookupElements(
+      """
+          // use prisma-8
+          model M {
+            updated DateTime <caret>
+          }
+      """.trimIndent()
+    )
+    assertThat(lookupElements.strings).contains(FieldAttributes.DEFAULT, FieldAttributes.MAP)
+    assertThat(lookupElements.strings).doesNotContain(FieldAttributes.UPDATED_AT, FieldAttributes.IGNORE, FieldAttributes.SHARD_KEY)
   }
 
   fun testFieldAttributeNoIdIfBlockAttributeExists() {

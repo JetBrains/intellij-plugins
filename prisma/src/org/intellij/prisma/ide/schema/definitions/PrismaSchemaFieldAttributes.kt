@@ -195,20 +195,27 @@ val PRISMA_SCHEMA_FIELD_ATTRIBUTES = schema {
     element {
       label = FieldAttributes.UPDATED_AT
       documentation = "Automatically stores the time when a record was last updated."
-      pattern = PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java)
+      pattern = StandardPatterns.and(
+        PrismaPsiPatterns.inDialectWithPrisma7OnlyElements,
+        PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java),
+      )
     }
 
     element {
       label = FieldAttributes.IGNORE
       documentation =
         "A field with an `@ignore` attribute can be kept in sync with the database schema using Prisma Migrate and Introspection, but won't be exposed in Prisma Client."
-      pattern = PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java)
+      pattern = StandardPatterns.and(
+        PrismaPsiPatterns.inDialectWithPrisma7OnlyElements,
+        PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java),
+      )
     }
 
     element {
       label = FieldAttributes.SHARD_KEY
       documentation = "The `@shardKey` attribute is only compatible with [PlanetScale](https://planetscale.com/) databases. It enables you to define a [shard key](https://planetscale.com/docs/vitess/sharding) on multiple fields of your model."
       pattern = StandardPatterns.and(
+        PrismaPsiPatterns.inDialectWithPrisma7OnlyElements,
         PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java),
         PrismaPsiPatterns.withFieldType { type, _ -> type is PrismaPrimitiveType },
       )
