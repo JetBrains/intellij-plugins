@@ -1,6 +1,7 @@
 package org.intellij.prisma
 
 import com.intellij.polySymbols.testFramework.checkGotoDeclaration
+import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import org.intellij.prisma.lang.psi.PrismaNamedElement
 
@@ -248,6 +249,26 @@ class PrismaResolveTest : PrismaTestCase("resolve") {
         }
       """.trimIndent()
     )
+  }
+
+  fun testContractResolvesModelOfOtherContract() {
+    myFixture.addFileToProject("user.prisma", "// use prisma-8\nmodel User {\n  id Int\n}")
+    assertEquals("user.prisma", resolveInOtherFile("// use prisma-8\nmodel Post {\n  author Us<caret>er\n}")?.containingFile?.name)
+  }
+
+  fun testContractIgnoresModelOfPrisma7Schema() {
+    myFixture.addFileToProject("user.prisma", "model User {\n  id Int\n}")
+    assertNull(resolveInOtherFile("// use prisma-8\nmodel Post {\n  author Us<caret>er\n}"))
+  }
+
+  fun testPrisma7SchemaIgnoresModelOfContract() {
+    myFixture.addFileToProject("user.prisma", "// use prisma-8\nmodel User {\n  id Int\n}")
+    assertNull(resolveInOtherFile("model Post {\n  author Us<caret>er\n}"))
+  }
+
+  private fun resolveInOtherFile(source: String): PsiElement? {
+    val file = myFixture.configureByText("post.prisma", source)
+    return file.findReferenceAt(myFixture.caretOffset)?.resolve()
   }
 
   private fun checkLocalResolve(source: String): PrismaNamedElement {
