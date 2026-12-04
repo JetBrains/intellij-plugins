@@ -78,6 +78,8 @@ export let ngTranspiledTemplates = new Map<string, AngularTranspiledTemplate>()
 // Project.prototype.updateGraph (see patchProjectUpdateGraphToRestoreNgRoots) to
 // re-add those roots after such a reload.
 function restoreNgTranspiledTemplateRoots(ts: TypeScript, project: ts.server.Project): boolean {
+  // An inferred project accepts only the files that the client opened as roots (see InferredProject.addRoot).
+  if (project.projectKind === ts.server.ProjectKind.Inferred) return false
   let restoredAny = false
   ngTranspiledTemplates.forEach((transpiledTemplate, fileName) => {
     if (!project.containsFile(ts.server.toNormalizedPath(fileName))) return
