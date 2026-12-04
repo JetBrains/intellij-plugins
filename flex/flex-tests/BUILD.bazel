@@ -29,6 +29,7 @@ jvm_library(
         "@community//plugins/jcef/plugin",
         "@community//platform/todo/plugin",
         "//plugins/w3validators",
+        "@community//xml/relaxng",
         "@community//platform/main/intellij.platform.monolith.main:monolith-main",
         "@community//json/plugin",
         "//plugins/JavaScriptLanguage/tests/unitTests/flex:flex_test_lib",
