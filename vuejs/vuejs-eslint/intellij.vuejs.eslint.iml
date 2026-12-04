@@ -20,6 +20,7 @@
     <orderEntry type="module" module-name="intellij.xml.ui.common" />
     <orderEntry type="module" module-name="intellij.json" />
     <orderEntry type="module" module-name="intellij.javascript.web" />
+    <orderEntry type="module" module-name="intellij.javascript.web.common" />
     <orderEntry type="module" module-name="intellij.javascript.eslint" />
     <orderEntry type="module" module-name="intellij.vuejs.common" />
     <orderEntry type="module" module-name="intellij.vuejs.backend" />

@@ -96,6 +96,7 @@ jvm_library(
         "//plugins/JavaScriptLanguage/javascript-common",
         "@community//libraries/opentelemetry",
         "//plugins/JavaScriptLanguage/javascript-psi-impl",
+        "//plugins/JavaScriptLanguage/web-common:javascript-web-common",
         "//plugins/css/common/psi",
         "//plugins/css/backend",
         "@community//platform/backend/workspace",

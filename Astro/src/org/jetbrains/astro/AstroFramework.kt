@@ -5,8 +5,8 @@ import com.intellij.codeInsight.completion.CompletionParameters
 import com.intellij.codeInsight.completion.InsertHandler
 import com.intellij.codeInsight.completion.XmlAttributeValueQuotationHandler
 import com.intellij.codeInsight.lookup.LookupElement
-import com.intellij.javascript.web.WebFramework
-import com.intellij.javascript.web.html.WebFrameworkHtmlFileType
+import com.intellij.javascript.web.common.WebFramework
+import com.intellij.javascript.web.common.html.WebFrameworkHtmlFileType
 import com.intellij.lang.Language
 import com.intellij.lang.javascript.psi.JSTypeUtils
 import com.intellij.lang.javascript.psi.types.JSPrimitiveLiteralType

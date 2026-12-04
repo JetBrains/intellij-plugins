@@ -40,6 +40,7 @@ jvm_library(
         "@community//platform/polySymbols/web",
         "@community//xml/xml-psi-impl:psi-impl",
         "//plugins/JavaScriptLanguage/javascript-psi-impl",
+        "//plugins/JavaScriptLanguage/web-common:javascript-web-common",
         "@community//platform/ide-core",
         "@community//platform/editor-ui-api:editor-ui",
     ],

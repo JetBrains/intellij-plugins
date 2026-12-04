@@ -2,6 +2,7 @@
   <!-- region Generated dependencies - run `Generate Product Layouts` to regenerate -->
   <dependencies>
     <module name="intellij.javascript.web"/>
+    <module name="intellij.javascript.web.common"/>
     <module name="intellij.markdown"/>
     <module name="intellij.platform.analysis"/>
     <module name="intellij.platform.core"/>

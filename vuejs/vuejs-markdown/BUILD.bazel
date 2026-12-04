@@ -27,6 +27,7 @@ jvm_library(
         "@community//platform/analysis-api:analysis",
         "@community//platform/core-api:core",
         "//plugins/JavaScriptLanguage/web-platform:javascript-web",
+        "//plugins/JavaScriptLanguage/web-common:javascript-web-common",
         "@community//xml/xml-parser:parser",
         "@community//platform/util",
     ],

@@ -2,7 +2,7 @@
 package org.jetbrains.vuejs.context
 
 import com.intellij.javascript.nodejs.PackageJsonData
-import com.intellij.javascript.web.WebFramework
+import com.intellij.javascript.web.common.WebFramework
 import com.intellij.javascript.web.hasFilesOfType
 import com.intellij.lang.javascript.buildTools.npm.PackageJsonUtil
 import com.intellij.lang.javascript.modules.NodeModuleUtil

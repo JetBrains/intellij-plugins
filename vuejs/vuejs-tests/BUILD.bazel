@@ -94,6 +94,7 @@ jvm_library(
         "@community//platform/core-ui",
         "@community//platform/core-impl",
         "//plugins/JavaScriptLanguage/web-platform:javascript-web",
+        "//plugins/JavaScriptLanguage/web-common:javascript-web-common",
         "//plugins/webpack",
         "@community//platform/lsp",
         "@community//platform/lang-core",

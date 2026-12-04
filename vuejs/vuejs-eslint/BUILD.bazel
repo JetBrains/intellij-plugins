@@ -35,6 +35,7 @@ jvm_library(
         "@community//xml/xml-ui-common:ui-common",
         "@community//json",
         "//plugins/JavaScriptLanguage/web-platform:javascript-web",
+        "//plugins/JavaScriptLanguage/web-common:javascript-web-common",
         "//contrib/javascript/eslint",
         "//contrib/vuejs/vuejs-common:common",
         "//contrib/vuejs/vuejs-backend:backend",

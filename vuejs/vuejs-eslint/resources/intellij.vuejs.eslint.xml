@@ -3,6 +3,7 @@
   <dependencies>
     <plugin id="intellij.javascript.eslint"/>
     <module name="intellij.javascript.web"/>
+    <module name="intellij.javascript.web.common"/>
     <module name="intellij.json"/>
     <module name="intellij.platform.codeStyle"/>
     <module name="intellij.platform.core"/>

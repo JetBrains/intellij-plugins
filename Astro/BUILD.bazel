@@ -81,6 +81,7 @@ ij_plugin_module(
         "//plugins/JavaScriptLanguage/web-platform:javascript-web",
         "@community//xml/impl",
         "//plugins/JavaScriptLanguage/javascript-psi-impl",
+        "//plugins/JavaScriptLanguage/web-common:javascript-web-common",
         "@community//libraries/fastutil",
         "//plugins/JavaScriptLanguage/javascript-backend",
         "@community//platform/code-style-impl:codeStyle-impl",

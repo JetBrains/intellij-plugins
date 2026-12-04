@@ -103,6 +103,7 @@ jvm_library(
         "@community//platform/core-api:core",
         "@community//platform/analysis-impl",
         "//plugins/JavaScriptLanguage/javascript-psi-impl",
+        "//plugins/JavaScriptLanguage/web-common:javascript-web-common",
         "//plugins/JavaScriptLanguage/javascript-backend",
         "@community//xml/impl",
         "@community//spellchecker",

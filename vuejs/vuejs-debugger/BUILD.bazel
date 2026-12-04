@@ -26,6 +26,7 @@ jvm_library(
         "@lib//:kotlin-stdlib",
         "@community//platform/core-api:core",
         "//plugins/JavaScriptLanguage/web-platform:javascript-web",
+        "//plugins/JavaScriptLanguage/web-common:javascript-web-common",
     ],
 )
 ### auto-generated section `build intellij.vuejs.debugger` end

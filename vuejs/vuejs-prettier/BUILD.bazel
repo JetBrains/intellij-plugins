@@ -26,6 +26,7 @@ jvm_library(
         "@community//platform/code-style-api:codeStyle",
         "//contrib/vuejs/vuejs-backend:backend",
         "//plugins/JavaScriptLanguage/web-platform:javascript-web",
+        "//plugins/JavaScriptLanguage/web-common:javascript-web-common",
         "@community//platform/util",
         "//contrib/vuejs/vuejs-common:common",
         "@community//xml/xml-parser:parser",
