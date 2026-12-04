@@ -108,18 +108,18 @@ private Declaration ::=
     | GenericBlockDeclaration
     | <<consumeInvalid "parser.unsupported.declaration">>
 
-ModelDeclaration ::= <<keyword "MODEL">> Identifier FieldBody {
+ModelDeclaration ::= <<keyword "MODEL">> IDENTIFIER FieldBody {
   mixin="org.intellij.prisma.lang.psi.impl.PrismaTableEntityDeclarationMixin<org.intellij.prisma.lang.psi.stubs.PrismaModelDeclarationStub>"
   implements="com.intellij.psi.StubBasedPsiElement<org.intellij.prisma.lang.psi.stubs.PrismaModelDeclarationStub>"
   stubClass="org.intellij.prisma.lang.psi.stubs.PrismaModelDeclarationStub"
 }
-TypeDeclaration ::= <<keyword "TYPE">> Identifier FieldBody {
+TypeDeclaration ::= <<keyword "TYPE">> IDENTIFIER FieldBody {
   mixin="org.intellij.prisma.lang.psi.impl.PrismaTableEntityDeclarationMixin<org.intellij.prisma.lang.psi.stubs.PrismaTypeDeclarationStub>"
   implements="com.intellij.psi.StubBasedPsiElement<org.intellij.prisma.lang.psi.stubs.PrismaTypeDeclarationStub>"
   stubClass="org.intellij.prisma.lang.psi.stubs.PrismaTypeDeclarationStub"
 }
 /* As in the `prisma-7` grammar of the Prisma 8 parser, a `view` body reads as model fields. */
-ViewDeclaration ::= VIEW Identifier FieldBody {
+ViewDeclaration ::= VIEW IDENTIFIER FieldBody {
   mixin="org.intellij.prisma.lang.psi.impl.PrismaTableEntityDeclarationMixin<org.intellij.prisma.lang.psi.stubs.PrismaViewDeclarationStub>"
   implements="com.intellij.psi.StubBasedPsiElement<org.intellij.prisma.lang.psi.stubs.PrismaViewDeclarationStub>"
   stubClass="org.intellij.prisma.lang.psi.stubs.PrismaViewDeclarationStub"
@@ -223,13 +223,13 @@ EnumValueDeclaration ::= IDENTIFIER KeyValueAssignment? FieldAttribute* {
     pin=1
 }
 
-DatasourceDeclaration ::= DATASOURCE Identifier KeyValueBody {
+DatasourceDeclaration ::= DATASOURCE IDENTIFIER KeyValueBody {
     mixin="org.intellij.prisma.lang.psi.impl.PrismaKeyValueDeclarationMixin<org.intellij.prisma.lang.psi.stubs.PrismaDatasourceDeclarationStub>"
     implements="com.intellij.psi.StubBasedPsiElement<org.intellij.prisma.lang.psi.stubs.PrismaDatasourceDeclarationStub>"
     stubClass="org.intellij.prisma.lang.psi.stubs.PrismaDatasourceDeclarationStub"
     pin=1
 }
-GeneratorDeclaration ::= GENERATOR Identifier KeyValueBody {
+GeneratorDeclaration ::= GENERATOR IDENTIFIER KeyValueBody {
     mixin="org.intellij.prisma.lang.psi.impl.PrismaKeyValueDeclarationMixin<org.intellij.prisma.lang.psi.stubs.PrismaGeneratorDeclarationStub>"
     implements="com.intellij.psi.StubBasedPsiElement<org.intellij.prisma.lang.psi.stubs.PrismaGeneratorDeclarationStub>"
     stubClass="org.intellij.prisma.lang.psi.stubs.PrismaGeneratorDeclarationStub"
@@ -345,7 +345,7 @@ ArgumentsList ::= '(' [<<onMemberLine>> Argument (',' <<onMemberLine>> Argument)
     ]
 }
 Argument ::= NamedArgument | ValueArgument
-NamedArgument ::= Identifier ':' (<<memberLineEnd "parser.value.expected">> | Expression) {
+NamedArgument ::= IDENTIFIER ':' (<<memberLineEnd "parser.value.expected">> | Expression) {
     pin=2
     mixin="org.intellij.prisma.lang.psi.impl.PrismaNamedArgumentMixin"
     implements="org.intellij.prisma.lang.psi.PrismaReferenceElement"
@@ -405,8 +405,6 @@ PathExpression ::= Path PathMemberAccess* {
 }
 
 /* Path */
-Path ::= Identifier { elementType=PathExpression }
+Path ::= IDENTIFIER { elementType=PathExpression }
 /* A path segment stays on its line, and a `.` needs a name after it, as in the Prisma 8 parser. */
 left PathMemberAccess ::= !<<isNewLine>> '.' <<pathMemberName>> { elementType=PathExpression }
-
-private Identifier ::= IDENTIFIER

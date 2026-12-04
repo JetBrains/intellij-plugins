@@ -296,16 +296,15 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // DATASOURCE Identifier KeyValueBody
+  // DATASOURCE IDENTIFIER KeyValueBody
   public static boolean DatasourceDeclaration(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "DatasourceDeclaration")) return false;
     if (!nextTokenIs(b, DATASOURCE)) return false;
     boolean r, p;
     Marker m = enter_section_(b, l, _NONE_, DATASOURCE_DECLARATION, null);
-    r = consumeToken(b, DATASOURCE);
+    r = consumeTokens(b, 1, DATASOURCE, IDENTIFIER);
     p = r; // pin = 1
-    r = r && report_error_(b, Identifier(b, l + 1));
-    r = p && KeyValueBody(b, l + 1) && r;
+    r = r && KeyValueBody(b, l + 1);
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
@@ -707,16 +706,15 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // GENERATOR Identifier KeyValueBody
+  // GENERATOR IDENTIFIER KeyValueBody
   public static boolean GeneratorDeclaration(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "GeneratorDeclaration")) return false;
     if (!nextTokenIs(b, GENERATOR)) return false;
     boolean r, p;
     Marker m = enter_section_(b, l, _NONE_, GENERATOR_DECLARATION, null);
-    r = consumeToken(b, GENERATOR);
+    r = consumeTokens(b, 1, GENERATOR, IDENTIFIER);
     p = r; // pin = 1
-    r = r && report_error_(b, Identifier(b, l + 1));
-    r = p && KeyValueBody(b, l + 1) && r;
+    r = r && KeyValueBody(b, l + 1);
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
@@ -761,12 +759,6 @@ public class PrismaParser implements PsiParser, LightPsiParser {
     r = consumeToken(b, LBRACE);
     exit_section_(b, l, m, r, false, null);
     return r;
-  }
-
-  /* ********************************************************** */
-  // IDENTIFIER
-  static boolean Identifier(PsiBuilder b, int l) {
-    return consumeToken(b, IDENTIFIER);
   }
 
   /* ********************************************************** */
@@ -1048,14 +1040,14 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // <<keyword "MODEL">> Identifier FieldBody
+  // <<keyword "MODEL">> IDENTIFIER FieldBody
   public static boolean ModelDeclaration(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "ModelDeclaration")) return false;
     boolean r, p;
     Marker m = enter_section_(b, l, _NONE_, MODEL_DECLARATION, "<model declaration>");
     r = keyword(b, l + 1, "MODEL");
     p = r; // pin = 1
-    r = r && report_error_(b, Identifier(b, l + 1));
+    r = r && report_error_(b, consumeToken(b, IDENTIFIER));
     r = p && FieldBody(b, l + 1) && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
@@ -1076,14 +1068,13 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // Identifier ':' (<<memberLineEnd "parser.value.expected">> | Expression)
+  // IDENTIFIER ':' (<<memberLineEnd "parser.value.expected">> | Expression)
   public static boolean NamedArgument(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "NamedArgument")) return false;
     if (!nextTokenIs(b, IDENTIFIER)) return false;
     boolean r, p;
     Marker m = enter_section_(b, l, _NONE_, NAMED_ARGUMENT, null);
-    r = Identifier(b, l + 1);
-    r = r && consumeToken(b, COLON);
+    r = consumeTokens(b, 2, IDENTIFIER, COLON);
     p = r; // pin = 2
     r = r && NamedArgument_2(b, l + 1);
     exit_section_(b, l, m, r, p, null);
@@ -1436,13 +1427,13 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // Identifier
+  // IDENTIFIER
   public static boolean Path(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "Path")) return false;
     if (!nextTokenIs(b, IDENTIFIER)) return false;
     boolean r;
     Marker m = enter_section_(b);
-    r = Identifier(b, l + 1);
+    r = consumeToken(b, IDENTIFIER);
     exit_section_(b, m, PATH_EXPRESSION, r);
     return r;
   }
@@ -1672,14 +1663,14 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // <<keyword "TYPE">> Identifier FieldBody
+  // <<keyword "TYPE">> IDENTIFIER FieldBody
   public static boolean TypeDeclaration(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "TypeDeclaration")) return false;
     boolean r, p;
     Marker m = enter_section_(b, l, _NONE_, TYPE_DECLARATION, "<type declaration>");
     r = keyword(b, l + 1, "TYPE");
     p = r; // pin = 1
-    r = r && report_error_(b, Identifier(b, l + 1));
+    r = r && report_error_(b, consumeToken(b, IDENTIFIER));
     r = p && FieldBody(b, l + 1) && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
@@ -1906,16 +1897,15 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // VIEW Identifier FieldBody
+  // VIEW IDENTIFIER FieldBody
   public static boolean ViewDeclaration(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "ViewDeclaration")) return false;
     if (!nextTokenIs(b, VIEW)) return false;
     boolean r, p;
     Marker m = enter_section_(b, l, _NONE_, VIEW_DECLARATION, null);
-    r = consumeToken(b, VIEW);
+    r = consumeTokens(b, 1, VIEW, IDENTIFIER);
     p = r; // pin = 1
-    r = r && report_error_(b, Identifier(b, l + 1));
-    r = p && FieldBody(b, l + 1) && r;
+    r = r && FieldBody(b, l + 1);
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
