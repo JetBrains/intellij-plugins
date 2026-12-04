@@ -3,6 +3,7 @@ package org.intellij.prisma
 import com.intellij.openapi.application.EDT
 import com.intellij.openapi.application.readAction
 import com.intellij.polySymbols.testFramework.checkGotoDeclaration
+import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.testFramework.common.timeoutRunBlocking
 import com.intellij.testFramework.junit5.TestApplication
@@ -278,6 +279,29 @@ class PrismaResolveTest {
         }
       """.trimIndent()
     )
+  }
+
+  @Test
+  fun testContractResolvesModelOfOtherContract(): Unit = timeoutRunBlocking {
+    prisma.fixture.addFileToProject("user.prisma", "// use prisma-8\nmodel User {\n  id Int\n}")
+    assertEquals("user.prisma", resolveInOtherFile("// use prisma-8\nmodel Post {\n  author Us<caret>er\n}")?.containingFile?.name)
+  }
+
+  @Test
+  fun testContractIgnoresModelOfPrisma7Schema(): Unit = timeoutRunBlocking {
+    prisma.fixture.addFileToProject("user.prisma", "model User {\n  id Int\n}")
+    assertNull(resolveInOtherFile("// use prisma-8\nmodel Post {\n  author Us<caret>er\n}"))
+  }
+
+  @Test
+  fun testPrisma7SchemaIgnoresModelOfContract(): Unit = timeoutRunBlocking {
+    prisma.fixture.addFileToProject("user.prisma", "// use prisma-8\nmodel User {\n  id Int\n}")
+    assertNull(resolveInOtherFile("model Post {\n  author Us<caret>er\n}"))
+  }
+
+  private suspend fun resolveInOtherFile(source: String): PsiElement? {
+    val file = prisma.fixture.configureByText("post.prisma", source)
+    return readAction { file.findReferenceAt(prisma.fixture.caretOffset)?.resolve() }
   }
 
   private suspend fun checkLocalResolve(source: String): PrismaNamedElement {

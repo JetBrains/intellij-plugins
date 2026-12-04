@@ -27,6 +27,7 @@ import org.intellij.prisma.ide.indexing.PRISMA_ENTITIES_INDEX_KEY
 import org.intellij.prisma.ide.indexing.PRISMA_KEY_VALUE_DECL_INDEX_KEY
 import org.intellij.prisma.lang.PrismaConstants
 import org.intellij.prisma.lang.PrismaFileType
+import org.intellij.prisma.lang.prismaDialect
 import org.intellij.prisma.lang.psi.PrismaArrayExpression
 import org.intellij.prisma.lang.psi.PrismaDatasourceDeclaration
 import org.intellij.prisma.lang.psi.PrismaEntityDeclaration
@@ -91,6 +92,9 @@ fun processLocalFileDeclarations(
   return file.processDeclarations(processor, state, null, element)
 }
 
+/**
+ * Processes the entity declarations in [scope] that are in a file of the dialect of the file of [element].
+ */
 fun processGlobalEntityDeclarations(
   processor: PrismaProcessor,
   state: ResolveState,
@@ -115,8 +119,10 @@ private fun processGlobalEntityDeclarations(
   key: String,
   scope: GlobalSearchScope,
 ): Boolean {
+  val dialect = element.containingFile.prismaDialect
   for (declaration in StubIndex.getElements(PRISMA_ENTITIES_INDEX_KEY, key, element.project, scope,
                                             PrismaEntityDeclaration::class.java)) {
+    if (declaration.containingFile.prismaDialect != dialect) continue
     if (!processor.execute(declaration, state)) return false
   }
   return true
