@@ -23,6 +23,11 @@ enum class PrismaDialect(
   /** `datasource` and `generator` blocks, their fields, and the native type attributes such as `@db.VarChar` exist. */
   val hasDatasources: Boolean,
   /**
+   * The Prisma 7 elements that Prisma 8 does not have exist: `@updatedAt`, `@ignore`, `@@ignore`, `@@schema`, `@@fulltext`,
+   * `@shardKey`, `@@shardKey`, the `Unsupported` type, and the `@default` functions other than `now()` and `autoincrement()`.
+   */
+  val hasPrisma7OnlyElements: Boolean,
+  /**
    * The Prisma 8 constructs exist: a generic block, `namespace`, `types`, a mixin, a mixin inclusion, a qualified type, type arguments,
    * `T?[]`, a tagged literal, an object literal, an enum value with a value, and a key without a value.
    * An enum can have no name, and a member can start on the line of the member before it.
@@ -60,6 +65,7 @@ enum class PrismaDialect(
   PRISMA_7(
     hasKeywordTokens = true,
     hasDatasources = true,
+    hasPrisma7OnlyElements = true,
     hasPrisma8Syntax = false,
     isServedByPrisma7Server = true,
     formatsAsPrisma8 = false,
@@ -70,6 +76,7 @@ enum class PrismaDialect(
   PRISMA_8(
     hasKeywordTokens = false,
     hasDatasources = false,
+    hasPrisma7OnlyElements = false,
     hasPrisma8Syntax = true,
     isServedByPrisma7Server = false,
     formatsAsPrisma8 = true,

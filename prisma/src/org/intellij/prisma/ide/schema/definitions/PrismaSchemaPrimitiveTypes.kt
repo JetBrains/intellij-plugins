@@ -6,6 +6,7 @@ import org.intellij.prisma.ide.schema.builder.schema
 import org.intellij.prisma.ide.schema.types.PrismaDatasourceProviderType
 import org.intellij.prisma.ide.schema.types.PrismaDatasourceProviderType.MONGODB
 import org.intellij.prisma.lang.PrismaConstants.PrimitiveTypes
+import org.intellij.prisma.lang.psi.PrismaPsiPatterns
 
 val PRISMA_SCHEMA_PRIMITIVE_TYPES = schema {
   group(PrismaSchemaKind.PRIMITIVE_TYPE) {
@@ -51,6 +52,7 @@ val PRISMA_SCHEMA_PRIMITIVE_TYPES = schema {
         "An arbitrary database column type, for which Prisma has no syntax. Fields of type `Unsupported` work with Prisma Migrate and introspection, but are not exposed in Prisma Client."
       signature = "Unsupported(name: String)"
       insertHandler = PrismaInsertHandler.PARENS_QUOTED_ARGUMENT
+      pattern = PrismaPsiPatterns.inDialectWithPrisma7OnlyElements
 
       param {
         label = "name"

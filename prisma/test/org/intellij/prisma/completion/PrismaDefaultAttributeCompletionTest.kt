@@ -148,6 +148,31 @@ class PrismaDefaultAttributeCompletionTest {
   }
 
   @Test
+  fun testContractIntField(): Unit = timeoutRunBlocking {
+    val lookupElements = prisma.getLookupElements(
+      """
+                // use prisma-8
+                model M {
+                    id Int @default(<caret>)
+                }
+            """.trimIndent()
+    )
+    assertThat(lookupElements.strings).containsExactly(Functions.AUTOINCREMENT)
+  }
+
+  @Test
+  fun testContractNoGeneratorsInDefault(): Unit = timeoutRunBlocking {
+    prisma.noCompletion(
+      """
+                // use prisma-8
+                model M {
+                    id String @default(<caret>)
+                }
+            """.trimIndent()
+    )
+  }
+
+  @Test
   fun testAutoincrementOnlyOnNumeric(): Unit = timeoutRunBlocking {
     val lookupElements = prisma.getLookupElements(
       """

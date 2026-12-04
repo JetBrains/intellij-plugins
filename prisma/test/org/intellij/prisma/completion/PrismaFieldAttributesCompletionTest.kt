@@ -197,6 +197,20 @@ class PrismaFieldAttributesCompletionTest {
   }
 
   @Test
+  fun testContractNoPrisma7OnlyFieldAttributes(): Unit = timeoutRunBlocking {
+    val lookupElements = prisma.getLookupElements(
+      """
+          // use prisma-8
+          model M {
+            updated DateTime <caret>
+          }
+      """.trimIndent()
+    )
+    assertThat(lookupElements.strings).contains(FieldAttributes.DEFAULT, FieldAttributes.MAP)
+    assertThat(lookupElements.strings).doesNotContain(FieldAttributes.UPDATED_AT, FieldAttributes.IGNORE, FieldAttributes.SHARD_KEY)
+  }
+
+  @Test
   fun testFieldAttributeNoIdIfBlockAttributeExists(): Unit = timeoutRunBlocking {
     val lookupElements = prisma.getLookupElements(
       """

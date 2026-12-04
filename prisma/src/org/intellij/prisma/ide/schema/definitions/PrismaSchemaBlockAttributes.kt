@@ -1,5 +1,6 @@
 package org.intellij.prisma.ide.schema.definitions
 
+import com.intellij.patterns.StandardPatterns
 import org.intellij.prisma.ide.completion.PrismaInsertHandler
 import org.intellij.prisma.ide.schema.PrismaSchemaKind
 import org.intellij.prisma.ide.schema.builder.PrismaSchemaParameterLocation
@@ -17,6 +18,12 @@ import org.intellij.prisma.lang.psi.PrismaEnumDeclaration
 import org.intellij.prisma.lang.psi.PrismaModelDeclaration
 import org.intellij.prisma.lang.psi.PrismaPsiPatterns
 import java.util.EnumSet
+
+/** Accepts a model in a dialect that has the Prisma 7 attributes that Prisma 8 does not have. */
+private val PRISMA_7_ONLY_MODEL_ATTRIBUTE_PATTERN = StandardPatterns.and(
+  PrismaPsiPatterns.inDialectWithPrisma7OnlyElements,
+  PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java),
+)
 
 val PRISMA_SCHEMA_BLOCK_ATTRIBUTES = schema {
   group(PrismaSchemaKind.BLOCK_ATTRIBUTE) {
@@ -142,7 +149,7 @@ val PRISMA_SCHEMA_BLOCK_ATTRIBUTES = schema {
       insertHandler = PrismaInsertHandler.PARENS_LIST_ARGUMENT
       documentation = "Defines a full-text index on the model."
       datasources = EnumSet.of(MYSQL, MONGODB)
-      pattern = PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java)
+      pattern = PRISMA_7_ONLY_MODEL_ATTRIBUTE_PATTERN
 
       param {
         label = ParameterNames.FIELDS
@@ -162,14 +169,14 @@ val PRISMA_SCHEMA_BLOCK_ATTRIBUTES = schema {
       label = BlockAttributes.IGNORE
       documentation =
         "A model with an `@@ignore` attribute can be kept in sync with the database schema using Prisma Migrate and Introspection, but won't be exposed in Prisma Client."
-      pattern = PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java)
+      pattern = PRISMA_7_ONLY_MODEL_ATTRIBUTE_PATTERN
     }
 
     element {
       label = BlockAttributes.SCHEMA
       insertHandler = PrismaInsertHandler.PARENS_QUOTED_ARGUMENT
       documentation = "Designate which schema this belongs to. [Learn more](https://pris.ly/d/multi-schema-configuration)"
-      pattern = PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java)
+      pattern = PRISMA_7_ONLY_MODEL_ATTRIBUTE_PATTERN
       datasources = EnumSet.of(POSTGRESQL, COCKROACHDB, SQLSERVER)
 
       param {
@@ -187,7 +194,7 @@ val PRISMA_SCHEMA_BLOCK_ATTRIBUTES = schema {
     element {
       label = BlockAttributes.SHARD_KEY
       documentation = "The `@@shardKey` attribute is only compatible with [PlanetScale](https://planetscale.com/) databases. It enables you to define a [shard key](https://planetscale.com/docs/vitess/sharding) on multiple fields of your model."
-      pattern = PrismaPsiPatterns.insideEntityDeclaration(PrismaModelDeclaration::class.java)
+      pattern = PRISMA_7_ONLY_MODEL_ATTRIBUTE_PATTERN
       insertHandler = PrismaInsertHandler.PARENS_LIST_ARGUMENT
       datasources = EnumSet.of(MYSQL)
 

@@ -85,6 +85,20 @@ class PrismaTypesCompletionTest {
   }
 
   @Test
+  fun testContractNoUnsupportedType(): Unit = timeoutRunBlocking {
+    val lookupElements = prisma.getLookupElements(
+      """
+                // use prisma-8
+                model M {
+                  id <caret>
+                }
+            """.trimIndent(),
+    )
+    assertThat(lookupElements.strings).contains(PrismaConstants.PrimitiveTypes.STRING)
+    assertThat(lookupElements.strings).doesNotContain(PrismaConstants.PrimitiveTypes.UNSUPPORTED)
+  }
+
+  @Test
   fun testUnsupportedType(): Unit = timeoutRunBlocking {
     val lookupElements = prisma.completeSelected(
       """

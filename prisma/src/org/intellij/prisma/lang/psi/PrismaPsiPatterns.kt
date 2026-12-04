@@ -36,6 +36,15 @@ object PrismaPsiPatterns {
     element.containingFile?.prismaDialect?.hasDatasources != false
   }
 
+  /**
+   * Accepts an element of a file whose dialect has the Prisma 7 elements that Prisma 8 does not have,
+   * see [org.intellij.prisma.lang.PrismaDialect.hasPrisma7OnlyElements].
+   */
+  val inDialectWithPrisma7OnlyElements: PsiElementPattern.Capture<PsiElement> =
+    psiElement().with("inDialectWithPrisma7OnlyElements") { element ->
+      element.containingFile?.prismaDialect?.hasPrisma7OnlyElements != false
+    }
+
   val typeReference: PsiElementPattern.Capture<PsiElement> =
     psiElement(PrismaElementTypes.IDENTIFIER).withParent(psiElement(PrismaTypeReference::class.java))
 

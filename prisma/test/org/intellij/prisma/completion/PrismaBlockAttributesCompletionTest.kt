@@ -35,6 +35,22 @@ class PrismaBlockAttributesCompletionTest {
   }
 
   @Test
+  fun testContractNoPrisma7OnlyBlockAttributes(): Unit = timeoutRunBlocking {
+    val lookupElements = prisma.getLookupElements(
+      """
+          // use prisma-8
+          model M {
+            id Int
+            <caret>
+          }
+      """.trimIndent()
+    )
+    assertThat(lookupElements.strings).containsExactlyInAnyOrder(
+      BlockAttributes.ID, BlockAttributes.MAP, BlockAttributes.UNIQUE, BlockAttributes.INDEX,
+    )
+  }
+
+  @Test
   fun testBlockAttributesPrefixAt(): Unit = timeoutRunBlocking {
     val lookupElements = prisma.completeSelected(
       """
