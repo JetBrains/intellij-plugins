@@ -4,8 +4,8 @@ import com.intellij.polySymbols.testFramework.checkGotoDeclaration
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiReference
 import com.intellij.psi.util.PsiTreeUtil
+import org.intellij.prisma.lang.psi.PrismaDeclaration
 import org.intellij.prisma.lang.psi.PrismaNamedElement
-import org.intellij.prisma.lang.psi.namespaceName
 
 private const val CARET = "<caret>"
 private const val TARGET = "<target>"
@@ -248,7 +248,7 @@ class PrismaResolveTest : PrismaTestCase("resolve") {
   fun testContractQualifiedTypeResolvesInNamespaceOfOtherFile() {
     myFixture.addFileToProject("user.prisma", "// use prisma-8\nmodel User {\n  id Int\n}\nnamespace auth {\n  model User {\n    id Int\n  }\n}")
     val target = resolveInOtherFile("// use prisma-8\nmodel Post {\n  author auth.Us<caret>er\n}")
-    assertEquals("auth", target?.namespaceName)
+    assertEquals("auth", (target as? PrismaDeclaration)?.namespaceName)
   }
 
   fun testContractTypeWithSpaceHasNoReference() {

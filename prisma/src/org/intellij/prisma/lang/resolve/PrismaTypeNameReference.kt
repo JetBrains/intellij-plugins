@@ -3,10 +3,11 @@ package org.intellij.prisma.lang.resolve
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import com.intellij.psi.ResolveState
+import com.intellij.psi.util.parentOfType
+import org.intellij.prisma.lang.psi.PrismaDeclaration
+import org.intellij.prisma.lang.psi.PrismaNamespaceDeclaration
 import org.intellij.prisma.lang.psi.PrismaReferenceElement
 import org.intellij.prisma.lang.psi.PrismaTypeReference
-import org.intellij.prisma.lang.psi.namespaceName
-import org.intellij.prisma.lang.psi.namespaceQualifier
 
 class PrismaTypeNameReference(
   element: PsiElement,
@@ -21,13 +22,13 @@ class PrismaTypeNameReference(
    * The other namespaces come last, because the default namespace of the target can be one of them.
    */
   override fun processCandidates(processor: PrismaProcessor, state: ResolveState, element: PsiElement) {
-    val qualifier = (element as? PrismaTypeReference)?.namespaceQualifier?.text
+    val qualifier = (element as? PrismaTypeReference)?.namespaceQualifierName
     if (qualifier != null) {
       processNamespaces(processor, state, element) { it == qualifier }
       return
     }
 
-    val namespace = element.namespaceName
+    val namespace = element.parentOfType<PrismaNamespaceDeclaration>()?.name
     if (namespace != null && !processNamespaces(processor, state, element) { it == namespace }) return
     if (!processNamespaces(processor, state, element) { it == null }) return
     processNamespaces(processor, state, element) { it != null && it != namespace }
@@ -39,7 +40,7 @@ class PrismaTypeNameReference(
     element: PsiElement,
     accepts: (namespace: String?) -> Boolean,
   ): Boolean {
-    processor.filter = { accepts(it.namespaceName) }
+    processor.filter = { accepts((it as? PrismaDeclaration)?.namespaceName) }
     return processEntityDeclarations(processor, state, element)
   }
 

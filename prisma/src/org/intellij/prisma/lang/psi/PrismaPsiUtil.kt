@@ -3,11 +3,9 @@ package org.intellij.prisma.lang.psi
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.PsiWhiteSpace
-import com.intellij.psi.tree.IElementType
 import com.intellij.psi.tree.TokenSet
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.util.elementType
-import com.intellij.psi.util.parentOfType
 import org.intellij.prisma.ide.schema.types.PrismaDatasourceProviderType
 
 fun PrismaPathExpression.findTopmostPathParent(): PsiElement? {
@@ -44,31 +42,8 @@ val PrismaMixinDeclaration.memberDeclarationClass: Class<out PrismaEntityDeclara
 
 private val MIXIN_KEYWORDS = TokenSet.create(PrismaElementTypes.MODEL, PrismaElementTypes.TYPE, PrismaElementTypes.ENUM)
 
-/**
- * The namespace of a qualified type: `auth` in `auth.User` and in `supabase:auth.User`.
- */
-val PrismaTypeReference.namespaceQualifier: PsiElement?
-  get() = qualifierBefore(PrismaElementTypes.DOT)
-
-/**
- * The contract space of a qualified type: `supabase` in `supabase:auth.User`.
- * Another contract declares such a type.
- */
-val PrismaTypeReference.spaceQualifier: PsiElement?
-  get() = qualifierBefore(PrismaElementTypes.COLON)
-
 val PrismaTypeReference.isQualified: Boolean
-  get() = spaceQualifier != null || namespaceQualifier != null
-
-private fun PrismaTypeReference.qualifierBefore(separator: IElementType): PsiElement? =
-  node.findChildByType(separator)?.psi.skipWhitespacesBackwardWithoutNewLines()
-    ?.takeIf { it.elementType == PrismaElementTypes.IDENTIFIER }
-
-/**
- * The name of the namespace that holds the element, or `null` at the top level of the file.
- */
-val PsiElement.namespaceName: String?
-  get() = parentOfType<PrismaNamespaceDeclaration>()?.name
+  get() = spaceQualifierName != null || namespaceQualifierName != null
 
 val PsiElement.isKeyword: Boolean
   get() = elementType in PRISMA_KEYWORDS
