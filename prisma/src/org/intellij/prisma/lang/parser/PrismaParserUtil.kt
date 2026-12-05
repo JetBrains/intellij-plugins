@@ -418,8 +418,6 @@ class PrismaParserUtil : GeneratedParserUtilBase() {
      */
     @JvmStatic
     fun withLeftover(b: PsiBuilder, level: Int, part: Parser, @PropertyKey(resourceBundle = PRISMA_BUNDLE) messageKey: String): Boolean {
-      // Reading the token type skips the whitespace, so the offset is the start of the part
-      b.tokenType
       val start = b.currentOffset
       if (!part.parse(b, level)) return false
       // The bracket count reads only the token types, so a closed part does not read the text
