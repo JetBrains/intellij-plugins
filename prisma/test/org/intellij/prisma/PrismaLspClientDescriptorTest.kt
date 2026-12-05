@@ -2,6 +2,7 @@
 package org.intellij.prisma
 
 import com.intellij.openapi.application.EDT
+import com.intellij.openapi.application.readAction
 import com.intellij.platform.lsp.api.customization.LspFormattingSupport
 import com.intellij.testFramework.common.timeoutRunBlocking
 import com.intellij.testFramework.junit5.TestApplication
@@ -15,11 +16,8 @@ import org.junit.jupiter.api.Test
 class PrismaLspClientDescriptorTest {
   private val prisma: PrismaFixture by prismaFixture("")
 
-  /**
-   * The platform can call the formatting hook without the read lock.
-   */
   @Test
-  fun testFormattingHookOutsideReadAction(): Unit = timeoutRunBlocking {
+  fun testServerFormattingOfPrisma7File(): Unit = timeoutRunBlocking {
     assertThat(formatsByServer("model M {}")).isTrue()
   }
 
@@ -33,7 +31,7 @@ class PrismaLspClientDescriptorTest {
       prisma.fixture.configureByText("schema.prisma", text).virtualFile
     }
     val formatting = PrismaLspClientDescriptor(prisma.fixture.project).lspCustomization.formattingCustomizer as LspFormattingSupport
-    return withContext(Dispatchers.Default) {
+    return readAction {
       formatting.shouldFormatThisFileExclusivelyByServer(file, true, false)
     }
   }

@@ -6,8 +6,6 @@ import com.intellij.codeInsight.intention.IntentionAction
 import com.intellij.lang.annotation.AnnotationHolder
 import com.intellij.lang.typescript.lsp.JSNodeLspClientDescriptor
 import com.intellij.markdown.utils.convertMarkdownToHtml
-import com.intellij.openapi.fileEditor.FileDocumentManager
-import com.intellij.openapi.fileEditor.impl.LoadTextUtil
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.NlsSafe
 import com.intellij.openapi.util.TextRange
@@ -39,13 +37,13 @@ import com.intellij.platform.lsp.api.customization.LspSemanticTokensDisabled
 import com.intellij.platform.lsp.api.customization.LspSignatureHelpCustomizer
 import com.intellij.platform.lsp.api.customization.LspSignatureHelpDisabled
 import com.intellij.platform.lsp.util.messageIfStringOrEmpty
+import com.intellij.psi.PsiManager
 import org.eclipse.lsp4j.ConfigurationItem
 import org.eclipse.lsp4j.Diagnostic
 import org.intellij.prisma.PrismaBundle
 import org.intellij.prisma.ide.formatter.settings.PrismaCodeStyleSettings
 import org.intellij.prisma.lang.PrismaFileType
 import org.intellij.prisma.lang.prismaDialect
-import org.intellij.prisma.lang.prismaDialectOf
 
 class PrismaLspClientDescriptor(project: Project)
   : JSNodeLspClientDescriptor(project, PrismaLspServerActivationRule, PrismaBundle.message("prisma.framework.name")) {
@@ -82,9 +80,8 @@ class PrismaLspClientDescriptor(project: Project)
       override fun shouldFormatThisFileExclusivelyByServer(file: VirtualFile, ideCanFormatThisFileItself: Boolean, serverExplicitlyWantsToFormatThisFile: Boolean): Boolean {
         if (file.fileType != PrismaFileType) return false
         // The Prisma 7 server returns no edits for a contract, and the native formatter follows the Prisma 8 formatter.
-        // The platform can call the hook without the read lock, so the hook reads the document text, not the PSI.
-        val text = FileDocumentManager.getInstance().getCachedDocument(file)?.immutableCharSequence ?: LoadTextUtil.loadText(file)
-        if (!prismaDialectOf(text).isServedByPrisma7Server) return false
+        val psiFile = PsiManager.getInstance(project).findFile(file) ?: return false
+        if (!psiFile.prismaDialect.isServedByPrisma7Server) return false
         return CodeStyle.getSettings(project).getCustomSettings(PrismaCodeStyleSettings::class.java).RUN_PRISMA_FMT_ON_REFORMAT
       }
     }

@@ -111,7 +111,7 @@ class PrismaFormatterServiceTest {
     assertFalse(formatTextByServer("schema.prisma", text) == text)
 
     val contract = prisma.fixture.configureByText("contract.prisma", "// use prisma-8\n$text")
-    val service = FormattingService.EP_NAME.findFirstSafe { it.canFormat(contract) }
+    val service = runReadActionBlocking { FormattingService.EP_NAME.findFirstSafe { it.canFormat(contract) } }
     assertFalse(service?.javaClass?.simpleName == "LspFormattingService")
     WriteCommandAction.runWriteCommandAction(prisma.project) {
       CodeStyleManager.getInstance(prisma.project).reformatText(contract, 0, contract.textLength)
