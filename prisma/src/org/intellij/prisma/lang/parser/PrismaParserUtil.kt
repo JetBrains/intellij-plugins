@@ -384,8 +384,6 @@ class PrismaParserUtil : GeneratedParserUtilBase() {
      * Consumes the current token as a leaf of [type]. Unlike a token remap, a rollback undoes it.
      */
     private fun consumeAs(b: PsiBuilder, type: IElementType) {
-      // Reading the token type skips the whitespace, so the marker starts at the token
-      b.tokenType
       val marker = b.mark()
       b.advanceLexer()
       marker.collapse(type)
