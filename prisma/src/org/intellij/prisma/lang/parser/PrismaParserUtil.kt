@@ -15,13 +15,10 @@ import org.intellij.prisma.lang.psi.PrismaElementTypes
 import org.jetbrains.annotations.PropertyKey
 
 /**
- * The keywords that do not open a generic block (`RESERVED_BLOCK_KEYWORDS` in the Prisma 8 parser).
- */
-private val RESERVED_BLOCK_KEYWORDS = setOf("model", "namespace", "type", "types")
-
-/**
  * The keywords that the parser accepts as a keyword token or as an identifier with the keyword text.
- * The Prisma 7 lexer gives a keyword token at the top level, and the contract lexer gives an identifier.
+ * The Prisma 7 lexer gives `model`, `type` and `enum` a keyword token at the top level.
+ * It gives `Unsupported` a keyword token in each position.
+ * The contract lexer gives an identifier. No lexer gives a token for `namespace`, `types` or `mixin`.
  * The key is the token name in the grammar. Grammar-Kit passes a token text as a token parser, not as a string.
  */
 private val KEYWORDS: Map<String, Keyword> = mapOf(
@@ -38,11 +35,6 @@ private val KEYWORDS: Map<String, Keyword> = mapOf(
  * A keyword of [KEYWORDS]: the keyword token and the text of the keyword in the source.
  */
 private class Keyword(val type: IElementType, val text: String)
-
-/**
- * The keywords that have their own mixin rule. A generic block mixin cannot start with one of them.
- */
-private val MIXIN_RULE_KEYWORDS = setOf("model", "type", "enum", "namespace", "types")
 
 /**
  * The keywords that have no mixins (`KEYWORDS_WITHOUT_MIXINS` in the Prisma 8 parser).
@@ -71,6 +63,10 @@ private val CLOSING_BRACKETS = setOf(PrismaElementTypes.RPAREN, PrismaElementTyp
 
 class PrismaParserUtil : GeneratedParserUtilBase() {
   companion object {
+    /**
+     * Parses [rule] and reports the tokens that it consumes as the error [messageKey].
+     * Returns `false` and consumes nothing when [rule] fails.
+     */
     @JvmStatic
     fun consumeWithError(
       b: PsiBuilder,
@@ -152,7 +148,9 @@ class PrismaParserUtil : GeneratedParserUtilBase() {
      * Consumes the keyword [tokenName]: the keyword token of the Prisma 7 lexer,
      * or an identifier with the keyword text of the contract lexer as that keyword token.
      * The parser reads the dialect from the tokens, not from the directive.
-     * The Prisma 7 lexer gives keyword tokens only at the top level, so a keyword in a block is an identifier in both dialects.
+     * The Prisma 7 lexer gives the token of a declaration keyword only at the top level.
+     * So such a keyword in a block is an identifier in both dialects.
+     * `Unsupported` is a keyword token in each position of a Prisma 7 file.
      * The identifier becomes a collapsed marker, so a rollback restores the identifier. A token remap does not survive a rollback.
      */
     @JvmStatic
@@ -160,31 +158,29 @@ class PrismaParserUtil : GeneratedParserUtilBase() {
       val keyword = KEYWORDS.getValue(tokenName)
       when {
         b.tokenType == keyword.type -> b.advanceLexer()
-        isIdentifierWithText(b, keyword) -> consumeAs(b, keyword.type)
+        isIdentifier(b, keyword.text) -> consumeAs(b, keyword.type)
         else -> return false
       }
       return true
     }
 
-    private fun isIdentifierWithText(b: PsiBuilder, keyword: Keyword): Boolean =
-      b.tokenType == PrismaElementTypes.IDENTIFIER && b.tokenText == keyword.text
+    private fun isIdentifier(b: PsiBuilder, text: String): Boolean = b.tokenType == PrismaElementTypes.IDENTIFIER && b.tokenText == text
+
+    private fun isKeyword(b: PsiBuilder, keyword: Keyword): Boolean = b.tokenType == keyword.type || isIdentifier(b, keyword.text)
 
     /**
      * `true` when the current token is an identifier with [text]. Consumes nothing.
      */
     @JvmStatic
-    fun atText(b: PsiBuilder, @Suppress("UNUSED_PARAMETER") level: Int, text: String): Boolean =
-      b.tokenType == PrismaElementTypes.IDENTIFIER && b.tokenText == text
+    fun atText(b: PsiBuilder, @Suppress("UNUSED_PARAMETER") level: Int, text: String): Boolean = isIdentifier(b, text)
 
     /**
      * `true` when the current token is the keyword [tokenName], as a token or as an identifier with the keyword text.
      * Consumes nothing.
      */
     @JvmStatic
-    fun atKeyword(b: PsiBuilder, @Suppress("UNUSED_PARAMETER") level: Int, tokenName: String): Boolean {
-      val keyword = KEYWORDS.getValue(tokenName)
-      return b.tokenType == keyword.type || isIdentifierWithText(b, keyword)
-    }
+    fun atKeyword(b: PsiBuilder, @Suppress("UNUSED_PARAMETER") level: Int, tokenName: String): Boolean =
+      isKeyword(b, KEYWORDS.getValue(tokenName))
 
     /**
      * Reports an error before the current token and consumes nothing, so the parser still reads the construct.
@@ -201,11 +197,10 @@ class PrismaParserUtil : GeneratedParserUtilBase() {
 
     /**
      * Reports an error right after the previous token, so the enclosing element does not take the next line.
+     * The builder puts an error without tokens before the whitespace.
      */
     private fun errorAfterPreviousToken(b: PsiBuilder, @PropertyKey(resourceBundle = PRISMA_BUNDLE) messageKey: String) {
-      val marker = b.mark()
-      marker.error(PrismaBundle.message(messageKey))
-      marker.setCustomEdgeTokenBinders(WhitespacesBinders.DEFAULT_RIGHT_BINDER, WhitespacesBinders.DEFAULT_RIGHT_BINDER)
+      b.mark().error(PrismaBundle.message(messageKey))
     }
 
     /**
@@ -317,7 +312,7 @@ class PrismaParserUtil : GeneratedParserUtilBase() {
     }
 
     /**
-     * Consumes `keyword mixin` when the identifier `mixin` follows the keyword [tokenName], a keyword name of [keyword].
+     * Consumes `keyword mixin` when the identifier `mixin` follows the keyword [tokenName], a keyword name of [KEYWORDS].
      * The keyword is a keyword token or an identifier.
      * After a keyword token of the Prisma 7 lexer, `mixin` is a keyword only when a mixin name follows it on its line.
      * Without that name, `mixin` is the name of the declaration, as in the Prisma 7 parser: `model mixin {` is a model.
@@ -326,7 +321,7 @@ class PrismaParserUtil : GeneratedParserUtilBase() {
     @JvmStatic
     fun mixinHeader(b: PsiBuilder, level: Int, tokenName: String): Boolean {
       val keyword = KEYWORDS.getValue(tokenName)
-      if (b.tokenType != keyword.type && !isIdentifierWithText(b, keyword)) return false
+      if (!isKeyword(b, keyword)) return false
       if (b.tokenType == keyword.type && !isNameAfterMixin(b, level)) return false
       return consumeMixinHeader(b, keyword.type)
     }
@@ -346,10 +341,11 @@ class PrismaParserUtil : GeneratedParserUtilBase() {
     /**
      * Consumes `keyword mixin` when the identifier `mixin` follows a generic block keyword.
      * A generic block keyword is an identifier that has no mixin rule of its own.
+     * The mixin rules of `model`, `type`, `enum`, `namespace` and `types` come first in the grammar and take their keywords.
      */
     @JvmStatic
     fun blockMixinHeader(b: PsiBuilder, @Suppress("UNUSED_PARAMETER") level: Int): Boolean {
-      if (b.tokenType != PrismaElementTypes.IDENTIFIER || b.tokenText in MIXIN_RULE_KEYWORDS) return false
+      if (b.tokenType != PrismaElementTypes.IDENTIFIER) return false
       return consumeMixinHeader(b, PrismaElementTypes.BLOCK_KEYWORD)
     }
 
@@ -374,18 +370,20 @@ class PrismaParserUtil : GeneratedParserUtilBase() {
     private fun isMixinAhead(b: PsiBuilder): Boolean {
       val marker = b.mark()
       b.advanceLexer()
-      val result = b.tokenType == PrismaElementTypes.IDENTIFIER && b.tokenText == KEYWORDS.getValue("MIXIN").text
+      val result = isIdentifier(b, KEYWORDS.getValue("MIXIN").text)
       marker.rollbackTo()
       return result
     }
 
     /**
      * Consumes the keyword of a generic block: an identifier that is not a reserved keyword.
+     * The rules of the reserved keywords `model`, `namespace`, `type` and `types` come first in the grammar and take their keywords
+     * (`RESERVED_BLOCK_KEYWORDS` in the Prisma 8 parser).
      * A keyword token of the Prisma 7 lexer never opens a generic block.
      */
     @JvmStatic
     fun blockKeyword(b: PsiBuilder, @Suppress("UNUSED_PARAMETER") level: Int): Boolean {
-      if (b.tokenType != PrismaElementTypes.IDENTIFIER || b.tokenText in RESERVED_BLOCK_KEYWORDS) return false
+      if (b.tokenType != PrismaElementTypes.IDENTIFIER) return false
       consumeAs(b, PrismaElementTypes.BLOCK_KEYWORD)
       return true
     }
@@ -401,22 +399,24 @@ class PrismaParserUtil : GeneratedParserUtilBase() {
 
     /**
      * Reports a block declaration without `{` and skips to the end of the line or to `}`, as `recoverToSyncPoint` of the Prisma 8 parser.
-     * The skipped tokens go into the error. Returns `false` at `{`.
+     * The skipped tokens go into the error.
+     * The block rule of the body comes first in the grammar and takes `{`, so this rule always succeeds.
      */
     @JvmStatic
     fun missingBlock(b: PsiBuilder, level: Int): Boolean {
-      if (b.tokenType == PrismaElementTypes.LBRACE) return false
       val marker = b.mark()
-      var skipped = false
+      skipToLineEnd(b, level)
+      marker.error(PrismaBundle.message("parser.block.lbrace.expected"))
+      return true
+    }
+
+    /**
+     * Skips the tokens to the end of the line or to `}`.
+     */
+    private fun skipToLineEnd(b: PsiBuilder, level: Int) {
       while (!b.eof() && !isNewLine(b, level) && b.tokenType != PrismaElementTypes.RBRACE) {
         b.advanceLexer()
-        skipped = true
       }
-      marker.error(PrismaBundle.message("parser.block.lbrace.expected"))
-      if (!skipped) {
-        marker.setCustomEdgeTokenBinders(WhitespacesBinders.DEFAULT_RIGHT_BINDER, WhitespacesBinders.DEFAULT_RIGHT_BINDER)
-      }
-      return true
     }
 
     /**
@@ -432,9 +432,7 @@ class PrismaParserUtil : GeneratedParserUtilBase() {
       if (!isUnclosed(b, start) || b.eof() || b.tokenType == PrismaElementTypes.RBRACE || isNewLine(b, level)) return true
       val marker = b.mark()
       val text = b.tokenText.orEmpty()
-      while (!b.eof() && !isNewLine(b, level) && b.tokenType != PrismaElementTypes.RBRACE) {
-        b.advanceLexer()
-      }
+      skipToLineEnd(b, level)
       marker.error(PrismaBundle.message(messageKey, text))
       return true
     }
@@ -463,9 +461,7 @@ class PrismaParserUtil : GeneratedParserUtilBase() {
       if (b.eof()) return false
       val marker = b.mark()
       b.advanceLexer()
-      while (!b.eof() && !isNewLine(b, level) && b.tokenType != PrismaElementTypes.RBRACE) {
-        b.advanceLexer()
-      }
+      skipToLineEnd(b, level)
       marker.error(PrismaBundle.message(messageKey))
       return true
     }

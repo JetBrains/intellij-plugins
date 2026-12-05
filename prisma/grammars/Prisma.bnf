@@ -150,7 +150,7 @@ TypesMixin ::= <<mixinHeader "TYPES">> [MixinNameIdentifier] TypesBody { element
 /* `mixin mixin` is a mixin of the generic block keyword `mixin`, which has no mixins either.
    As for `namespace` and `types`, the header error is the only error, so the name is optional. */
 MixinMixin ::= <<atKeyword "MIXIN">> <<blockMixinHeader>> [MixinNameIdentifier] KeyValueBody { elementType=MixinDeclaration pin=2 }
-/* A mixin for a generic block keyword. */
+/* A mixin for a generic block keyword. It is the last mixin alternative, so the keywords of the other mixin rules never reach it. */
 MixinDeclaration ::= <<blockMixinHeader>> MixinName KeyValueBody {
     mixin="org.intellij.prisma.lang.psi.impl.PrismaMixinDeclarationMixin"
     implements="org.intellij.prisma.lang.psi.PrismaNameIdentifierOwner"
@@ -240,7 +240,8 @@ GeneratorDeclaration ::= GENERATOR IDENTIFIER KeyValueBody {
     pin=1
 }
 
-/* A block with any other keyword. The database packs define these keywords at run time. */
+/* A block with any other keyword. The database packs define these keywords at run time.
+   It is the last declaration alternative, so the reserved keywords `model`, `namespace`, `type` and `types` never reach it. */
 GenericBlockDeclaration ::= <<blockKeyword>> [IDENTIFIER &'{'] KeyValueBody {
     mixin="org.intellij.prisma.lang.psi.impl.PrismaDeclarationMixin<org.intellij.prisma.lang.psi.stubs.PrismaGenericBlockDeclarationStub>"
     implements=["org.intellij.prisma.lang.psi.PrismaDeclaration" "com.intellij.psi.StubBasedPsiElement<org.intellij.prisma.lang.psi.stubs.PrismaGenericBlockDeclarationStub>"]
