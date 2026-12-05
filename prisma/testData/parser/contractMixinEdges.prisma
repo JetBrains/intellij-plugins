@@ -42,3 +42,5 @@ model A {
   +Base +Other
   +Base id Int
 }
+// ---
+mixin mixin {}

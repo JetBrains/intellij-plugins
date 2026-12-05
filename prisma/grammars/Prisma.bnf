@@ -140,12 +140,16 @@ private AnyMixinDeclaration ::=
     | EnumMixin
     | NamespaceMixin
     | TypesMixin
+    | MixinMixin
     | MixinDeclaration
 ModelMixin ::= <<mixinHeader "MODEL">> MixinName FieldBody { elementType=MixinDeclaration pin=1 }
 TypeMixin ::= <<mixinHeader "TYPE">> MixinName FieldBody { elementType=MixinDeclaration pin=1 }
 EnumMixin ::= <<mixinHeader "ENUM">> MixinName EnumBody { elementType=MixinDeclaration pin=1 }
 NamespaceMixin ::= <<mixinHeader "NAMESPACE">> [MixinNameIdentifier] NamespaceBody { elementType=MixinDeclaration pin=1 }
 TypesMixin ::= <<mixinHeader "TYPES">> [MixinNameIdentifier] TypesBody { elementType=MixinDeclaration pin=1 }
+/* `mixin mixin` is a mixin of the generic block keyword `mixin`, which has no mixins either.
+   As for `namespace` and `types`, the header error is the only error, so the name is optional. */
+MixinMixin ::= <<atKeyword "MIXIN">> <<blockMixinHeader>> [MixinNameIdentifier] KeyValueBody { elementType=MixinDeclaration pin=2 }
 /* A mixin for a generic block keyword. */
 MixinDeclaration ::= <<blockMixinHeader>> MixinName KeyValueBody {
     mixin="org.intellij.prisma.lang.psi.impl.PrismaMixinDeclarationMixin"

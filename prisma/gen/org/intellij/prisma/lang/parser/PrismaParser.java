@@ -50,6 +50,7 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   //     | EnumMixin
   //     | NamespaceMixin
   //     | TypesMixin
+  //     | MixinMixin
   //     | MixinDeclaration
   static boolean AnyMixinDeclaration(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "AnyMixinDeclaration")) return false;
@@ -59,6 +60,7 @@ public class PrismaParser implements PsiParser, LightPsiParser {
     if (!r) r = EnumMixin(b, l + 1);
     if (!r) r = NamespaceMixin(b, l + 1);
     if (!r) r = TypesMixin(b, l + 1);
+    if (!r) r = MixinMixin(b, l + 1);
     if (!r) r = MixinDeclaration(b, l + 1);
     return r;
   }
@@ -972,6 +974,28 @@ public class PrismaParser implements PsiParser, LightPsiParser {
     r = !isNewLine(b, l + 1);
     exit_section_(b, l, m, r, false, null);
     return r;
+  }
+
+  /* ********************************************************** */
+  // <<atKeyword "MIXIN">> <<blockMixinHeader>> [MixinNameIdentifier] KeyValueBody
+  public static boolean MixinMixin(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "MixinMixin")) return false;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _NONE_, MIXIN_DECLARATION, "<mixin mixin>");
+    r = atKeyword(b, l + 1, "MIXIN");
+    r = r && blockMixinHeader(b, l + 1);
+    p = r; // pin = 2
+    r = r && report_error_(b, MixinMixin_2(b, l + 1));
+    r = p && KeyValueBody(b, l + 1) && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
+  }
+
+  // [MixinNameIdentifier]
+  private static boolean MixinMixin_2(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "MixinMixin_2")) return false;
+    MixinNameIdentifier(b, l + 1);
+    return true;
   }
 
   /* ********************************************************** */
