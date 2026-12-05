@@ -29,7 +29,7 @@ class PrismaFile(viewProvider: FileViewProvider) : PsiFileBase(viewProvider, Pri
 
   /**
    * Processes each entity declaration of the file, also inside a `namespace` and a `types` block.
-   * Namespaces are transparent for the native resolve; the server validates the namespace rules.
+   * The processor of a type name applies the namespace rules.
    */
   override fun processDeclarations(
     processor: PsiScopeProcessor,

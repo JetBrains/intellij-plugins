@@ -2,8 +2,10 @@ package org.intellij.prisma
 
 import com.intellij.polySymbols.testFramework.checkGotoDeclaration
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiReference
 import com.intellij.psi.util.PsiTreeUtil
 import org.intellij.prisma.lang.psi.PrismaNamedElement
+import org.intellij.prisma.lang.psi.namespaceName
 
 private const val CARET = "<caret>"
 private const val TARGET = "<target>"
@@ -211,10 +213,136 @@ class PrismaResolveTest : PrismaTestCase("resolve") {
     myFixture.checkGotoDeclaration(fromSignature, declarationSignature)
   }
 
-  fun testContractQualifiedTypeHasNoReference() {
-    myFixture.configureByText("schema.prisma", "// use prisma-8\nmodel User {\n  id Int\n}\nmodel Post {\n  author auth.Us<caret>er\n}")
-    val reference = myFixture.file.findReferenceAt(myFixture.caretOffset)
-    assertNull(reference)
+  fun testContractQualifiedTypeResolvesInItsNamespace() {
+    checkLocalResolve(
+      """
+        // use prisma-8
+        model User {
+          id Int @id
+        }
+
+        namespace other {
+          model User {
+            id Int @id
+          }
+        }
+
+        namespace auth {
+          model <target>User {
+            id Int @id
+          }
+        }
+
+        model Post {
+          id     Int @id
+          author auth.Us<caret>er
+        }
+      """.trimIndent()
+    )
+  }
+
+  fun testContractQualifiedTypeIgnoresOtherNamespaces() {
+    assertNull(resolveAtCaret("// use prisma-8\nmodel User {\n  id Int\n}\nmodel Post {\n  author auth.Us<caret>er\n}"))
+  }
+
+  fun testContractQualifiedTypeResolvesInNamespaceOfOtherFile() {
+    myFixture.addFileToProject("user.prisma", "// use prisma-8\nmodel User {\n  id Int\n}\nnamespace auth {\n  model User {\n    id Int\n  }\n}")
+    val target = resolveInOtherFile("// use prisma-8\nmodel Post {\n  author auth.Us<caret>er\n}")
+    assertEquals("auth", target?.namespaceName)
+  }
+
+  fun testContractTypeWithSpaceHasNoReference() {
+    assertNull(referenceAtCaret("// use prisma-8\nnamespace auth {\n  model User {\n    id Int\n  }\n}\nmodel Post {\n  author supabase:auth.Us<caret>er\n}"))
+  }
+
+  fun testContractQualifiedTypeWithTooManySegmentsHasNoReference() {
+    assertNull(referenceAtCaret("// use prisma-8\nnamespace a {\n  model b {\n    id Int\n  }\n}\nmodel Post {\n  author a.<caret>b.c\n}"))
+  }
+
+  fun testContractTypeResolvesInItsNamespaceFirst() {
+    checkLocalResolve(
+      """
+        // use prisma-8
+        namespace auth {
+          model User {
+            id Int @id
+          }
+        }
+
+        model User {
+          id Int @id
+        }
+
+        namespace app {
+          model Post {
+            id     Int @id
+            author Us<caret>er
+          }
+
+          model <target>User {
+            id Int @id
+          }
+        }
+      """.trimIndent()
+    )
+  }
+
+  fun testContractTypeResolvesAtTopLevelBeforeOtherNamespaces() {
+    checkLocalResolve(
+      """
+        // use prisma-8
+        namespace auth {
+          model User {
+            id Int @id
+          }
+        }
+
+        namespace app {
+          model Post {
+            id     Int @id
+            author Us<caret>er
+          }
+        }
+
+        model <target>User {
+          id Int @id
+        }
+      """.trimIndent()
+    )
+  }
+
+  fun testContractFieldOfQualifiedType() {
+    checkLocalResolve(
+      """
+        // use prisma-8
+        model User {
+          id Int @id
+        }
+
+        namespace auth {
+          model User {
+            <target>uid Int @id
+          }
+        }
+
+        model Post {
+          id       Int       @id
+          authorId Int
+          author   auth.User @relation(fields: [authorId], references: [u<caret>id])
+        }
+      """.trimIndent()
+    )
+  }
+
+  private fun referenceAtCaret(source: String): PsiReference? {
+    val file = myFixture.configureByText("schema.prisma", source)
+    return file.findReferenceAt(myFixture.caretOffset)
+  }
+
+  private fun resolveAtCaret(source: String): PsiElement? {
+    val reference = referenceAtCaret(source)
+    assertNotNull(reference)
+    return reference?.resolve()
   }
 
   fun testContractNamedTypeInTypesBlock() {

@@ -310,7 +310,7 @@ OptionalType ::= TypeReference '?'
 SingleType ::= TypeReference
 
 /* A qualified name `Name`, `space:Name`, `ns.Name`, or `space:ns.Name`, with optional type arguments, as in `Vector(1536)`.
-   A qualified type gets no native reference; the server resolves it. */
+   The reference is on the last name. A type with a space gets no reference, because another contract declares it. */
 TypeReference ::= UnsupportedType | IDENTIFIER <<qualifiedNameTail>> TypeArguments? {
     mixin="org.intellij.prisma.lang.psi.impl.PrismaTypeReferenceMixin"
     implements="org.intellij.prisma.lang.psi.PrismaReferenceElement"

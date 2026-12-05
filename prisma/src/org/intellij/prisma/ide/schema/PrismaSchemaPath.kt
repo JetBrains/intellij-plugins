@@ -45,6 +45,7 @@ import org.intellij.prisma.lang.psi.PrismaUnsupportedType
 import org.intellij.prisma.lang.psi.PrismaValueArgument
 import org.intellij.prisma.lang.psi.findTopmostPathParent
 import org.intellij.prisma.lang.psi.isKeyword
+import org.intellij.prisma.lang.psi.isQualified
 
 sealed class PrismaSchemaPath(
   open val label: String,
@@ -153,7 +154,7 @@ sealed class PrismaSchemaPath(
         UNSUPPORTED_TYPE -> PrismaSchemaKind.PRIMITIVE_TYPE
 
         TYPE_REFERENCE ->
-          if (PrismaConstants.PrimitiveTypes.ALL.contains((element as? PrismaTypeReference)?.referenceName)) {
+          if (element is PrismaTypeReference && !element.isQualified && element.referenceName in PrismaConstants.PrimitiveTypes.ALL) {
             PrismaSchemaKind.PRIMITIVE_TYPE
           }
           else {
