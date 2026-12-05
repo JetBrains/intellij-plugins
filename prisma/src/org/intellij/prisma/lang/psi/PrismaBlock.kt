@@ -5,5 +5,8 @@ interface PrismaBlock : PrismaElement {
 
   fun findMemberByName(name: String): PrismaNamedElement?
 
+  /**
+   * The first member of each name.
+   */
   fun getMembersByName(): Map<String, PrismaNamedElement>
 }

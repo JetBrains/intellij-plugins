@@ -93,6 +93,19 @@ class PrismaResolveTest {
   }
 
   @Test
+  fun testFieldReferenceToFirstOfDuplicates(): Unit = timeoutRunBlocking {
+    checkLocalResolve("""
+            model Post {
+              id Int @id
+              <target>name String
+              name Int
+            
+              @@index([na<caret>me])
+            }
+        """.trimIndent())
+  }
+
+  @Test
   fun testFieldReferenceNamedArgument(): Unit = timeoutRunBlocking {
     checkLocalResolve("""
             datasource db {

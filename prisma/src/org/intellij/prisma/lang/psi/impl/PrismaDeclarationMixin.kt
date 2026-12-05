@@ -11,6 +11,7 @@ import org.intellij.prisma.lang.psi.PrismaDeclaration
 import org.intellij.prisma.lang.psi.PrismaMemberDeclaration
 import org.intellij.prisma.lang.psi.PrismaNamespaceDeclaration
 import org.intellij.prisma.lang.psi.stubs.PrismaDeclarationStub
+import org.intellij.prisma.lang.resolve.PrismaResolveProcessor
 
 abstract class PrismaDeclarationMixin<S : PrismaDeclarationStub<*>> : PrismaNamedElementImpl<S>, PrismaDeclaration {
   constructor(node: ASTNode) : super(node)
@@ -32,15 +33,26 @@ abstract class PrismaDeclarationMixin<S : PrismaDeclarationStub<*>> : PrismaName
   override fun findMemberByName(name: String): PrismaMemberDeclaration? =
     getBlock()?.findMemberByName(name) as? PrismaMemberDeclaration
 
+  /**
+   * Gives the members to [processor]. A resolve gets only the first member with its name.
+   */
   override fun processDeclarations(
     processor: PsiScopeProcessor,
     state: ResolveState,
     lastParent: PsiElement?,
     place: PsiElement,
   ): Boolean {
-    for (member in getMembers()) {
-      if (!processor.execute(member, state)) {
+    if (processor is PrismaResolveProcessor) {
+      val member = findMemberByName(processor.name)
+      if (member != null && !processor.execute(member, state)) {
         return false
+      }
+    }
+    else {
+      for (member in getMembers()) {
+        if (!processor.execute(member, state)) {
+          return false
+        }
       }
     }
 
