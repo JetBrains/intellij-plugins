@@ -12,7 +12,7 @@ import org.intellij.prisma.lang.psi.PrismaFile
  * Every other file is [PRISMA_7].
  *
  * A feature that behaves differently in a contract asks [PsiFile.prismaDialect] for the rule.
- * Without the PSI, the lexer reads the directive, and other code asks [prismaDialectOf].
+ * Without the PSI, the lexer reads the directive.
  * The parser reads the dialect from the tokens: the Prisma 7 lexer gives keyword tokens, and the contract lexer gives identifiers.
  * So one grammar parses both dialects, and a change of the directive relexes and reparses the whole file.
  * One [PrismaLanguage] serves both dialects. A dialect language would need a new view provider when the directive changes.
@@ -93,13 +93,7 @@ val PsiFile.prismaDialect: PrismaDialect
   get() {
     if (this !is PrismaFile) return PrismaDialect.PRISMA_7
     return CachedValuesManager.getCachedValue(this) {
-      CachedValueProvider.Result.create(prismaDialectOf(viewProvider.contents), this)
+      val dialect = if (isPrismaContractText(viewProvider.contents)) PrismaDialect.PRISMA_8 else PrismaDialect.PRISMA_7
+      CachedValueProvider.Result.create(dialect, this)
     }
   }
-
-/**
- * The dialect of a `.prisma` file with the content [text].
- * Use it only where the PSI is not available. Otherwise, ask [PsiFile.prismaDialect].
- */
-fun prismaDialectOf(text: CharSequence): PrismaDialect =
-  if (isPrismaContractText(text)) PrismaDialect.PRISMA_8 else PrismaDialect.PRISMA_7
