@@ -7,11 +7,9 @@ import com.intellij.ide.util.treeView.smartTree.TreeElement
 import com.intellij.navigation.ItemPresentation
 import com.intellij.psi.NavigatablePsiElement
 import com.intellij.psi.PsiElement
-import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.util.childrenOfType
 import org.intellij.prisma.PrismaIcons
 import org.intellij.prisma.lang.PrismaConstants.Keywords
-import org.intellij.prisma.lang.psi.PrismaBlock
 import org.intellij.prisma.lang.psi.PrismaDeclaration
 import org.intellij.prisma.lang.psi.PrismaFile
 import org.intellij.prisma.lang.psi.PrismaMemberDeclaration
@@ -41,7 +39,7 @@ class PrismaStructureViewElement(val element: NavigatablePsiElement) : Structure
       is PrismaFile -> structureDeclarations(element)
       is PrismaNamespaceDeclaration -> element.namespaceBlock?.let(::structureDeclarations) ?: emptyArray()
       is PrismaTypesDeclaration -> element.typesBlock?.childrenOfType<PrismaTypeAlias>().orEmpty().map(::PrismaStructureViewElement).toTypedArray()
-      is PrismaMixinDeclaration -> PsiTreeUtil.getChildOfType(element, PrismaBlock::class.java)?.getMembers().orEmpty()
+      is PrismaMixinDeclaration -> element.getBlock()?.getMembers().orEmpty()
         .filterIsInstance<PrismaMemberDeclaration>().map(::PrismaStructureViewElement).toTypedArray()
       is PrismaDeclaration -> element.getMembers().map { PrismaStructureViewElement(it) }.toTypedArray()
       else -> emptyArray()

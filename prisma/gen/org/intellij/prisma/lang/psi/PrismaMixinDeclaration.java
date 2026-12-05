@@ -5,7 +5,7 @@ import java.util.List;
 import org.jetbrains.annotations.*;
 import com.intellij.psi.PsiElement;
 
-public interface PrismaMixinDeclaration extends PrismaNameIdentifierOwner {
+public interface PrismaMixinDeclaration extends PrismaNameIdentifierOwner, PrismaBlockOwner {
 
   @Nullable
   PrismaKeyValueBlock getKeyValueBlock();
