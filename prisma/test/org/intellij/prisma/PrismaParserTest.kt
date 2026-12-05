@@ -260,6 +260,7 @@ class PrismaParserTest {
    * A block keyword with no space before the name is a generic block.
    * An enum without `{` keeps the name at the end of its header line, as a model does.
    * The parser gives an enum without a name no error. `PrismaDialectAnnotator` reports it in a Prisma 7 file.
+   * A declaration with the name `mixin` is a declaration. It is a mixin only when a mixin name follows `mixin` on its line.
    */
   @Test
   fun testPrisma7HeaderEdges() = doCasesTest()
