@@ -41,3 +41,8 @@ model A {}
 /** a
  * b */
 model A {}
+// ---
+/* a */ model /* b */ mixin /* c */ X {}
+/* d */ policy_select /* e */ mixin Y {}
+/* f */ policy_select /* g */ p {}
+/* h */ namespace /* i */ app {}
