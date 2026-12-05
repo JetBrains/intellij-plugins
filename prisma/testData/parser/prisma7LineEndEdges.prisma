@@ -93,3 +93,31 @@ model A {
     String
   name String
 }
+// ---
+generator client {
+  provider =
+// ---
+model A {
+  id
+// ---
+model A {
+  id Int @id(
+// ---
+model A {
+  id Int @default(now(),
+// ---
+model A {
+  author User @relation(fields:
+// ---
+model A {
+  id Int
+  @@index(
+// ---
+generator client {
+  previewFeatures = [
+// ---
+generator client {
+  previewFeatures = ["a",
+// ---
+enum E {
+  A =

@@ -355,7 +355,7 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // <<keyword "ENUM">> [IDENTIFIER (&'{' | <<headerLineEnd>>)] EnumBody
+  // <<keyword "ENUM">> [IDENTIFIER (&'{' | <<atLineEnd>>)] EnumBody
   public static boolean EnumDeclaration(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "EnumDeclaration")) return false;
     boolean r, p;
@@ -368,14 +368,14 @@ public class PrismaParser implements PsiParser, LightPsiParser {
     return r || p;
   }
 
-  // [IDENTIFIER (&'{' | <<headerLineEnd>>)]
+  // [IDENTIFIER (&'{' | <<atLineEnd>>)]
   private static boolean EnumDeclaration_1(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "EnumDeclaration_1")) return false;
     EnumDeclaration_1_0(b, l + 1);
     return true;
   }
 
-  // IDENTIFIER (&'{' | <<headerLineEnd>>)
+  // IDENTIFIER (&'{' | <<atLineEnd>>)
   private static boolean EnumDeclaration_1_0(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "EnumDeclaration_1_0")) return false;
     boolean r;
@@ -386,13 +386,13 @@ public class PrismaParser implements PsiParser, LightPsiParser {
     return r;
   }
 
-  // &'{' | <<headerLineEnd>>
+  // &'{' | <<atLineEnd>>
   private static boolean EnumDeclaration_1_0_1(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "EnumDeclaration_1_0_1")) return false;
     boolean r;
     Marker m = enter_section_(b);
     r = EnumDeclaration_1_0_1_0(b, l + 1);
-    if (!r) r = headerLineEnd(b, l + 1);
+    if (!r) r = atLineEnd(b, l + 1);
     exit_section_(b, m, null, r);
     return r;
   }
