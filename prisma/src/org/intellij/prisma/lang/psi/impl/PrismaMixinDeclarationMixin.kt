@@ -9,6 +9,7 @@ import javax.swing.Icon
 import org.intellij.prisma.lang.presentation.getPresentation
 import org.intellij.prisma.lang.presentation.icon
 import org.intellij.prisma.lang.prismaDialect
+import org.intellij.prisma.lang.psi.PrismaBlock
 import org.intellij.prisma.lang.psi.PrismaElementFactory
 import org.intellij.prisma.lang.psi.PrismaElementTypes
 import org.intellij.prisma.lang.psi.PrismaMixinDeclaration
@@ -22,6 +23,8 @@ abstract class PrismaMixinDeclarationMixin(node: ASTNode) : PrismaElementImpl(no
   }
 
   override fun getNameIdentifier(): PsiElement? = findChildByType(PrismaElementTypes.IDENTIFIER)
+
+  override fun getBlock(): PrismaBlock? = findChildByClass(PrismaBlock::class.java)
 
   override fun getTextOffset(): Int = nameIdentifier?.startOffset ?: super.getTextOffset()
 

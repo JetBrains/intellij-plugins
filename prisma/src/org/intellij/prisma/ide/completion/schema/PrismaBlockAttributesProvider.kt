@@ -14,7 +14,7 @@ import org.intellij.prisma.ide.schema.builder.PrismaSchemaElement
 import org.intellij.prisma.lang.PrismaConstants.BlockAttributes
 import org.intellij.prisma.lang.PrismaConstants.FieldAttributes
 import org.intellij.prisma.lang.psi.PrismaBlockAttribute
-import org.intellij.prisma.lang.psi.PrismaDeclaration
+import org.intellij.prisma.lang.psi.PrismaBlockOwner
 import org.intellij.prisma.lang.psi.PrismaElementTypes.AT
 import org.intellij.prisma.lang.psi.PrismaElementTypes.ATAT
 import org.intellij.prisma.lang.psi.PrismaEnumDeclaration
@@ -23,7 +23,6 @@ import org.intellij.prisma.lang.psi.PrismaEnumValueDeclaration
 import org.intellij.prisma.lang.psi.PrismaFieldAttribute
 import org.intellij.prisma.lang.psi.PrismaFieldDeclaration
 import org.intellij.prisma.lang.psi.PrismaFieldDeclarationBlock
-import org.intellij.prisma.lang.psi.PrismaMixinDeclaration
 import org.intellij.prisma.lang.psi.PrismaModelDeclaration
 import org.intellij.prisma.lang.psi.PrismaPsiPatterns
 
@@ -62,9 +61,8 @@ object PrismaBlockAttributesProvider : PrismaSchemaCompletionProvider() {
     parameters: CompletionParameters,
     context: ProcessingContext
   ): Collection<PrismaSchemaElement> {
-    // A member of a contract mixin has no containing declaration
-    val position = parameters.originalPosition
-    val declaration = position?.parentOfType<PrismaDeclaration>() ?: position?.parentOfType<PrismaMixinDeclaration>() ?: return emptyList()
+    // A declaration or a contract mixin
+    val declaration = parameters.originalPosition?.parentOfType<PrismaBlockOwner>() ?: return emptyList()
     val excluded = mutableSetOf<String>()
     val existingAttributes = collectExistingAttributeNames(declaration)
     excluded.addAll(existingAttributes) // skip already used block attributes

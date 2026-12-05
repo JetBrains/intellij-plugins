@@ -14,6 +14,7 @@ import org.intellij.prisma.ide.schema.builder.PrismaSchemaElement
 import org.intellij.prisma.lang.PrismaConstants.BlockAttributes
 import org.intellij.prisma.lang.PrismaConstants.FieldAttributes
 import org.intellij.prisma.lang.PrismaConstants.PrimitiveTypes
+import org.intellij.prisma.lang.psi.PrismaBlockOwner
 import org.intellij.prisma.lang.psi.PrismaElementTypes
 import org.intellij.prisma.lang.psi.PrismaEntityDeclaration
 import org.intellij.prisma.lang.psi.PrismaEnumDeclaration
@@ -69,8 +70,8 @@ object PrismaFieldAttributesProvider : PrismaSchemaCompletionProvider() {
     context: ProcessingContext
   ): Collection<PrismaSchemaElement> {
     val attributeOwner = findAttributeOwner(parameters.originalPosition) ?: return emptyList()
-    // A member of a contract mixin has no containing declaration
-    val containingDeclaration = attributeOwner.containingDeclaration ?: attributeOwner.parentOfType<PrismaMixinDeclaration>() ?: return emptyList()
+    // A declaration or a contract mixin
+    val containingDeclaration = attributeOwner.parentOfType<PrismaBlockOwner>() ?: return emptyList()
 
     val excluded = mutableSetOf<String>()
 

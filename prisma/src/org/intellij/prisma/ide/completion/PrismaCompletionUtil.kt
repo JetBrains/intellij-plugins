@@ -4,12 +4,12 @@ import com.intellij.codeInsight.completion.CompletionParameters
 import com.intellij.openapi.util.Key
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiWhiteSpace
-import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.util.elementType
 import com.intellij.psi.util.parentOfType
 import com.intellij.util.ProcessingContext
 import org.intellij.prisma.ide.schema.PrismaSchemaPath
 import org.intellij.prisma.lang.psi.PrismaBlockAttribute
+import org.intellij.prisma.lang.psi.PrismaBlockOwner
 import org.intellij.prisma.lang.psi.PrismaDeclaration
 import org.intellij.prisma.lang.psi.PrismaElementTypes
 import org.intellij.prisma.lang.psi.PrismaEntityDeclaration
@@ -29,15 +29,28 @@ fun findAttributeOwner(position: PsiElement?): PrismaFieldAttributeOwner? {
 
 /**
  * The attribute names in [declaration], a declaration or a contract mixin.
+ * An attribute is a child of the declaration, of its block, or of a member of the block.
  */
-fun collectExistingAttributeNames(declaration: PsiElement): Set<String> {
-  val attributes = PsiTreeUtil.findChildrenOfAnyType(
-    declaration,
-    PrismaBlockAttribute::class.java,
-    PrismaFieldAttribute::class.java
-  )
+fun collectExistingAttributeNames(declaration: PrismaBlockOwner): Set<String> {
+  val names = mutableSetOf<String>()
+  addAttributeNames(declaration, names)
+  for (member in declaration.getBlock()?.children.orEmpty()) {
+    if (member is PrismaBlockAttribute) {
+      PrismaSchemaPath.getSchemaLabel(member)?.let { names.add(it) }
+    }
+    else {
+      addAttributeNames(member, names)
+    }
+  }
+  return names
+}
 
-  return attributes.mapNotNullTo(mutableSetOf()) { PrismaSchemaPath.getSchemaLabel(it) }
+private fun addAttributeNames(parent: PsiElement, names: MutableSet<String>) {
+  for (child in parent.children) {
+    if (child is PrismaBlockAttribute || child is PrismaFieldAttribute) {
+      PrismaSchemaPath.getSchemaLabel(child)?.let { names.add(it) }
+    }
+  }
 }
 
 fun collectExistingAttributeNames(attributeOwner: PrismaFieldAttributeOwner): Set<String> {

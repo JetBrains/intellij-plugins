@@ -116,6 +116,7 @@ public class PrismaVisitor extends PsiElementVisitor {
 
   public void visitMixinDeclaration(@NotNull PrismaMixinDeclaration o) {
     visitNameIdentifierOwner(o);
+    // visitBlockOwner(o);
   }
 
   public void visitMixinInclusion(@NotNull PrismaMixinInclusion o) {

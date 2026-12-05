@@ -153,7 +153,7 @@ MixinMixin ::= <<atKeyword "MIXIN">> <<blockMixinHeader>> [MixinNameIdentifier] 
 /* A mixin for a generic block keyword. It is the last mixin alternative, so the keywords of the other mixin rules never reach it. */
 MixinDeclaration ::= <<blockMixinHeader>> MixinName KeyValueBody {
     mixin="org.intellij.prisma.lang.psi.impl.PrismaMixinDeclarationMixin"
-    implements="org.intellij.prisma.lang.psi.PrismaNameIdentifierOwner"
+    implements=["org.intellij.prisma.lang.psi.PrismaNameIdentifierOwner" "org.intellij.prisma.lang.psi.PrismaBlockOwner"]
     pin=1
 }
 private MixinName ::= MixinNameIdentifier | <<emptyError "parser.mixin.name.expected">>
