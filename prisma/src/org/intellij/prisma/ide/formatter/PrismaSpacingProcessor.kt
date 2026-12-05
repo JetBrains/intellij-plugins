@@ -69,6 +69,8 @@ private val NESTED_BLOCKS = ts(
 
 private enum class MemberCategory { REGULAR, BLOCK_ATTRIBUTE, NESTED_BLOCK }
 
+private class MembersAroundComment(val before: MemberCategory?, val after: MemberCategory?)
+
 /**
  * The spacing of both dialects. The reference is the Prisma 8 formatter (psl-parser/src/format/emit.ts in prisma/orm).
  * Each member goes on its own line, and a blank line in the source stays as one blank line.
@@ -148,9 +150,14 @@ class PrismaSpacingProcessor(private val block: AbstractBlock, context: PrismaFo
     val previous = generateSequence(node2.treePrev) { it.treePrev }.filter { it.elementType != WHITE_SPACE && !isHeaderComment(it) }
     val sawContent = previous.firstOrNull()?.let { it.elementType != LBRACE } == true
     val ledByComment = previous.firstOrNull()?.let { it.elementType in PRISMA_COMMENTS && startsLine(it) } == true
-    val lastMember = previous.takeWhile { it.elementType != LBRACE }.firstOrNull { it.elementType !in PRISMA_COMMENTS }?.let { category(it) }
+    // A comment takes the members around it from the table, without a walk over the comments next to it
+    val commentMembers = if (type2 in PRISMA_COMMENTS) membersAroundComments[node2] else null
+    val lastMember = when {
+      commentMembers != null -> commentMembers.before
+      else -> previous.takeWhile { it.elementType != LBRACE }.firstOrNull { it.elementType !in PRISMA_COMMENTS }?.let { category(it) }
+    }
     val lastWasRegular = lastMember != null && lastMember != MemberCategory.BLOCK_ATTRIBUTE
-    val nextMember = if (type2 in PRISMA_COMMENTS) leadingMemberAfter(node2) else category(node2)
+    val nextMember = if (type2 in PRISMA_COMMENTS) commentMembers?.after else category(node2)
     val betweenBlockAttributes = lastMember == MemberCategory.BLOCK_ATTRIBUTE && nextMember == MemberCategory.BLOCK_ATTRIBUTE
     val blankInSource = (node2.treePrev?.takeIf { it.elementType == WHITE_SPACE }?.let { StringUtil.countNewLines(it.chars) } ?: 0) >= 2
     val keptBlank = blankInSource && sawContent && (dialect.keepsBlankLineBetweenBlockAttributes || !betweenBlockAttributes)
@@ -182,11 +189,31 @@ class PrismaSpacingProcessor(private val block: AbstractBlock, context: PrismaFo
   private fun hasCommentBefore(node: ASTNode): Boolean =
     generateSequence(node.treePrev) { it.treePrev }.any { it.elementType in PRISMA_COMMENTS }
 
-  private fun leadingMemberAfter(comment: ASTNode): MemberCategory? =
-    generateSequence(comment.treeNext) { it.treeNext }
-      .firstOrNull { it.elementType != WHITE_SPACE && it.elementType !in PRISMA_COMMENTS }
-      ?.takeIf { it.elementType != RBRACE }
-      ?.let { category(it) }
+  /**
+   * For each comment of the region: the member before it and the member after it, from one pass over the children.
+   * The member before is `null` at the start of the region, and the member after is `null` at its end.
+   */
+  private val membersAroundComments: Map<ASTNode, MembersAroundComment> by lazy(LazyThreadSafetyMode.NONE) {
+    val result = HashMap<ASTNode, MembersAroundComment>()
+    val comments = ArrayList<ASTNode>()
+    var before: MemberCategory? = null
+    var child = parent.firstChildNode
+    while (child != null) {
+      val type = child.elementType
+      if (type in PRISMA_COMMENTS) {
+        comments.add(child)
+      }
+      else if (type != WHITE_SPACE) {
+        val after = if (type == RBRACE) null else category(child)
+        for (comment in comments) result[comment] = MembersAroundComment(before, after)
+        comments.clear()
+        before = if (type == LBRACE) null else category(child)
+      }
+      child = child.treeNext
+    }
+    for (comment in comments) result[comment] = MembersAroundComment(before, null)
+    result
+  }
 
   private fun category(node: ASTNode): MemberCategory = when (node.elementType) {
     in NESTED_BLOCKS -> MemberCategory.NESTED_BLOCK
