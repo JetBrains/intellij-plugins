@@ -22,7 +22,7 @@ abstract class PrismaBlockMixin(node: ASTNode) : PrismaElementImpl(node), Prisma
       for (element in getMembers().filterIsInstance<PrismaNamedElement>()) {
         val name = element.name
         if (!name.isNullOrEmpty()) {
-          members[name] = element
+          members.putIfAbsent(name, element)
         }
       }
       CachedValueProvider.Result.create(members, this)

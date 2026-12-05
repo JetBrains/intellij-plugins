@@ -74,6 +74,18 @@ class PrismaResolveTest : PrismaTestCase("resolve") {
         """.trimIndent())
   }
 
+  fun testFieldReferenceToFirstOfDuplicates() {
+    checkLocalResolve("""
+            model Post {
+              id Int @id
+              <target>name String
+              name Int
+            
+              @@index([na<caret>me])
+            }
+        """.trimIndent())
+  }
+
   fun testFieldReferenceNamedArgument() {
     checkLocalResolve("""
             datasource db {
