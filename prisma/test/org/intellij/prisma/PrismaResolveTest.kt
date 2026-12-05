@@ -10,8 +10,8 @@ import com.intellij.testFramework.common.timeoutRunBlocking
 import com.intellij.testFramework.junit5.TestApplication
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.intellij.prisma.lang.psi.PrismaDeclaration
 import org.intellij.prisma.lang.psi.PrismaNamedElement
-import org.intellij.prisma.lang.psi.namespaceName
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -278,7 +278,7 @@ class PrismaResolveTest {
   fun testContractQualifiedTypeResolvesInNamespaceOfOtherFile(): Unit = timeoutRunBlocking {
     prisma.fixture.addFileToProject("user.prisma", "// use prisma-8\nmodel User {\n  id Int\n}\nnamespace auth {\n  model User {\n    id Int\n  }\n}")
     val target = resolveInOtherFile("// use prisma-8\nmodel Post {\n  author auth.Us<caret>er\n}")
-    assertEquals("auth", readAction { target?.namespaceName })
+    assertEquals("auth", readAction { (target as? PrismaDeclaration)?.namespaceName })
   }
 
   @Test

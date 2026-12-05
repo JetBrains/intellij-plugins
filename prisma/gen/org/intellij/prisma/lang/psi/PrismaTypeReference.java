@@ -16,4 +16,8 @@ public interface PrismaTypeReference extends PrismaReferenceElement {
   @Nullable
   PsiElement getIdentifier();
 
+  @Nullable String getNamespaceQualifierName();
+
+  @Nullable String getSpaceQualifierName();
+
 }

@@ -314,6 +314,7 @@ SingleType ::= TypeReference
 TypeReference ::= UnsupportedType | IDENTIFIER <<qualifiedNameTail>> TypeArguments? {
     mixin="org.intellij.prisma.lang.psi.impl.PrismaTypeReferenceMixin"
     implements="org.intellij.prisma.lang.psi.PrismaReferenceElement"
+    methods=[getNamespaceQualifierName getSpaceQualifierName]
 }
 /* The UNSUPPORTED token comes first, so Grammar-Kit sees the token of the `identifier` accessor. */
 UnsupportedType ::= (UNSUPPORTED | <<keyword "UNSUPPORTED">>) '(' STRING_LITERAL ')' {
