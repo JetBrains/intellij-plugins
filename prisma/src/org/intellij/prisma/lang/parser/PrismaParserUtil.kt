@@ -91,8 +91,6 @@ class PrismaParserUtil : GeneratedParserUtilBase() {
      */
     @JvmStatic
     fun isNewLine(b: PsiBuilder, @Suppress("UNUSED_PARAMETER") level: Int): Boolean {
-      // Reading the token type skips the whitespace and the comments, so the raw lookup sees them
-      b.tokenType
       var step = -1
       while (true) {
         val type = b.rawLookup(step) ?: return true
