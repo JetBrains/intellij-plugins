@@ -5,7 +5,6 @@ import com.intellij.lang.annotation.AnnotationHolder
 import com.intellij.lang.annotation.Annotator
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.psi.PsiElement
-import com.intellij.psi.tree.TokenSet
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.util.elementType
 import org.intellij.prisma.PRISMA_BUNDLE
@@ -14,8 +13,6 @@ import org.intellij.prisma.lang.prismaDialect
 import org.intellij.prisma.lang.psi.PrismaBlock
 import org.intellij.prisma.lang.psi.PrismaBlockAttribute
 import org.intellij.prisma.lang.psi.PrismaElementTypes.BLOCK_KEYWORD
-import org.intellij.prisma.lang.psi.PrismaElementTypes.COLON
-import org.intellij.prisma.lang.psi.PrismaElementTypes.DOT
 import org.intellij.prisma.lang.psi.PrismaElementTypes.ENUM
 import org.intellij.prisma.lang.psi.PrismaElementTypes.EQ
 import org.intellij.prisma.lang.psi.PrismaElementTypes.MIXIN
@@ -37,6 +34,7 @@ import org.intellij.prisma.lang.psi.PrismaObjectLiteralExpression
 import org.intellij.prisma.lang.psi.PrismaTaggedLiteralExpression
 import org.intellij.prisma.lang.psi.PrismaTypeReference
 import org.intellij.prisma.lang.psi.PrismaTypesDeclaration
+import org.intellij.prisma.lang.psi.isQualified
 import org.intellij.prisma.lang.psi.skipWhitespacesBackwardWithoutNewLines
 import org.jetbrains.annotations.PropertyKey
 
@@ -69,7 +67,7 @@ class PrismaDialectAnnotator : Annotator {
       PLUS -> parent is PrismaMixinInclusion
       EQ -> parent is PrismaEnumValueDeclaration
       else -> when (element) {
-        is PrismaTypeReference -> element.argumentsList != null || element.node.findChildByType(QUALIFIED_NAME_SEPARATORS) != null
+        is PrismaTypeReference -> element.argumentsList != null || element.isQualified
         is PrismaNullableElementListType, is PrismaNullableElementOptionalListType -> true
         is PrismaTaggedLiteralExpression, is PrismaObjectLiteralExpression -> true
         is PrismaKeyValue -> parent is PrismaKeyValueBlock && element.node.findChildByType(EQ) == null
@@ -97,5 +95,3 @@ class PrismaDialectAnnotator : Annotator {
 
   private fun isMember(element: PsiElement?): Boolean = element is PrismaMemberDeclaration || element is PrismaBlockAttribute
 }
-
-private val QUALIFIED_NAME_SEPARATORS = TokenSet.create(COLON, DOT)
