@@ -251,3 +251,18 @@ PRISMA_FILE
             PsiElement(IDENTIFIER)('Int')
       PsiWhiteSpace('\n')
       PsiElement(})('}')
+
+Case 11
+PRISMA_FILE
+  PsiComment(DOUBLE_COMMENT)('// use prisma-8')
+  PsiWhiteSpace('\n')
+  PrismaMixinDeclarationImpl(MIXIN_DECLARATION)
+    PsiErrorElement:A mixin cannot be declared for "mixin"
+      <empty list>
+    PsiElement(block keyword)('mixin')
+    PsiWhiteSpace(' ')
+    PsiElement(mixin)('mixin')
+    PsiWhiteSpace(' ')
+    PrismaKeyValueBlockImpl(KEY_VALUE_BLOCK)
+      PsiElement({)('{')
+      PsiElement(})('}')
