@@ -207,7 +207,7 @@ TypeAlias ::= IDENTIFIER ('=' | <<emptyError "parser.expected.eq">>) TypeAnnotat
 
 /* `enum` members are `NAME`, `NAME = value`, or `NAME @attr`. A missing name is allowed before `{`.
    In a line-bound declaration, a name at the end of the header line is also the name, so a half-typed `enum Name` keeps it. */
-EnumDeclaration ::= <<keyword "ENUM">> [IDENTIFIER (&'{' | <<headerLineEnd>>)] EnumBody {
+EnumDeclaration ::= <<keyword "ENUM">> [IDENTIFIER (&'{' | <<atLineEnd>>)] EnumBody {
     mixin="org.intellij.prisma.lang.psi.impl.PrismaEnumDeclarationMixin"
     implements="com.intellij.psi.StubBasedPsiElement<org.intellij.prisma.lang.psi.stubs.PrismaEnumDeclarationStub>"
     pin=1

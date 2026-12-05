@@ -124,22 +124,17 @@ class PrismaParserUtil : GeneratedParserUtilBase() {
     }
 
     /**
-     * `true` when a line break comes before the current token in a line-bound declaration. Consumes nothing.
-     */
-    private fun isMemberLineEnd(b: PsiBuilder, level: Int): Boolean = b.getUserData(LINE_BOUND) == true && isNewLine(b, level)
-
-    /**
-     * `false` when the current token is on the next line of a member of a line-bound declaration. Consumes nothing.
+     * `true` when a line of a line-bound declaration ends before the current token: at a line break or at the end of the file.
+     * The line is the header line or the line of a member. Consumes nothing.
      */
     @JvmStatic
-    fun onMemberLine(b: PsiBuilder, level: Int): Boolean = !isMemberLineEnd(b, level)
+    fun atLineEnd(b: PsiBuilder, level: Int): Boolean = b.getUserData(LINE_BOUND) == true && (b.eof() || isNewLine(b, level))
 
     /**
-     * `true` when the header line of a line-bound declaration ends before the current token: at a line break or at the end of the file.
-     * Consumes nothing.
+     * `false` when the line of a member of a line-bound declaration ends before the current token. Consumes nothing.
      */
     @JvmStatic
-    fun headerLineEnd(b: PsiBuilder, level: Int): Boolean = b.getUserData(LINE_BOUND) == true && (b.eof() || isNewLine(b, level))
+    fun onMemberLine(b: PsiBuilder, level: Int): Boolean = !atLineEnd(b, level)
 
     /**
      * Ends a part of a member at the line end in a line-bound declaration.
@@ -148,7 +143,7 @@ class PrismaParserUtil : GeneratedParserUtilBase() {
      */
     @JvmStatic
     fun memberLineEnd(b: PsiBuilder, level: Int, @PropertyKey(resourceBundle = PRISMA_BUNDLE) messageKey: String): Boolean {
-      if (!isMemberLineEnd(b, level)) return false
+      if (!atLineEnd(b, level)) return false
       errorAfterPreviousToken(b, messageKey)
       return true
     }
@@ -248,7 +243,7 @@ class PrismaParserUtil : GeneratedParserUtilBase() {
      */
     @JvmStatic
     fun attributeName(b: PsiBuilder, level: Int): Boolean {
-      if (b.tokenType != PrismaElementTypes.IDENTIFIER || isMemberLineEnd(b, level)) {
+      if (b.tokenType != PrismaElementTypes.IDENTIFIER || atLineEnd(b, level)) {
         errorAfterPreviousToken(b, "parser.attribute.name.expected")
         return true
       }

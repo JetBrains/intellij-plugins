@@ -268,6 +268,7 @@ class PrismaParserTest {
   /**
    * As in the Prisma 7 parser, a member of a Prisma 7 declaration stays on its line.
    * An `=`, an `@`, an open argument list, an open array or a field name at the end of a line is an error, and the next line starts the next member.
+   * The end of the file ends a member as a line break does, with the same error.
    */
   @Test
   fun testPrisma7LineEndEdges() = doCasesTest()
