@@ -9,6 +9,8 @@ import org.intellij.prisma.lang.psi.PrismaNullableElementOptionalListType
 import org.intellij.prisma.lang.psi.PrismaOptionalType
 import org.intellij.prisma.lang.psi.PrismaTypeSignature
 import org.intellij.prisma.lang.psi.PrismaUnsupportedOptionalListType
+import org.intellij.prisma.lang.psi.namespaceQualifier
+import org.intellij.prisma.lang.psi.spaceQualifier
 
 fun createTypeFromSignature(element: PrismaTypeSignature): PrismaType {
   val type: PrismaType = when (element) {
@@ -36,6 +38,13 @@ private fun createTypeFromFieldType(element: PrismaFieldType): PrismaType {
   }
 
   val name = typeReference.referenceName ?: return PrismaAnyType
+  val space = typeReference.spaceQualifier?.text
+  val namespace = typeReference.namespaceQualifier?.text
+  if (space != null || namespace != null) {
+    // A qualified name is the name of a declaration, also when its last segment is the name of a primitive type
+    val qualifiedName = listOfNotNull(space?.let { "$it:" }, namespace?.let { "$it." }, name).joinToString("")
+    return PrismaReferencedType(qualifiedName, element)
+  }
 
   return when (name) {
     PrimitiveTypes.INT -> PrismaIntType

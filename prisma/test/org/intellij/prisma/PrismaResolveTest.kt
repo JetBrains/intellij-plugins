@@ -4,12 +4,14 @@ import com.intellij.openapi.application.EDT
 import com.intellij.openapi.application.readAction
 import com.intellij.polySymbols.testFramework.checkGotoDeclaration
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiReference
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.testFramework.common.timeoutRunBlocking
 import com.intellij.testFramework.junit5.TestApplication
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.intellij.prisma.lang.psi.PrismaNamedElement
+import org.intellij.prisma.lang.psi.namespaceName
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -239,10 +241,143 @@ class PrismaResolveTest {
   }
 
   @Test
-  fun testContractQualifiedTypeHasNoReference(): Unit = timeoutRunBlocking {
-    prisma.fixture.configureByText("schema.prisma", "// use prisma-8\nmodel User {\n  id Int\n}\nmodel Post {\n  author auth.Us<caret>er\n}")
-    val reference = readAction { prisma.fixture.file.findReferenceAt(prisma.fixture.caretOffset) }
-    assertNull(reference)
+  fun testContractQualifiedTypeResolvesInItsNamespace(): Unit = timeoutRunBlocking {
+    checkLocalResolve(
+      """
+        // use prisma-8
+        model User {
+          id Int @id
+        }
+
+        namespace other {
+          model User {
+            id Int @id
+          }
+        }
+
+        namespace auth {
+          model <target>User {
+            id Int @id
+          }
+        }
+
+        model Post {
+          id     Int @id
+          author auth.Us<caret>er
+        }
+      """.trimIndent()
+    )
+  }
+
+  @Test
+  fun testContractQualifiedTypeIgnoresOtherNamespaces(): Unit = timeoutRunBlocking {
+    assertNull(resolveAtCaret("// use prisma-8\nmodel User {\n  id Int\n}\nmodel Post {\n  author auth.Us<caret>er\n}"))
+  }
+
+  @Test
+  fun testContractQualifiedTypeResolvesInNamespaceOfOtherFile(): Unit = timeoutRunBlocking {
+    prisma.fixture.addFileToProject("user.prisma", "// use prisma-8\nmodel User {\n  id Int\n}\nnamespace auth {\n  model User {\n    id Int\n  }\n}")
+    val target = resolveInOtherFile("// use prisma-8\nmodel Post {\n  author auth.Us<caret>er\n}")
+    assertEquals("auth", readAction { target?.namespaceName })
+  }
+
+  @Test
+  fun testContractTypeWithSpaceHasNoReference(): Unit = timeoutRunBlocking {
+    assertNull(referenceAtCaret("// use prisma-8\nnamespace auth {\n  model User {\n    id Int\n  }\n}\nmodel Post {\n  author supabase:auth.Us<caret>er\n}"))
+  }
+
+  @Test
+  fun testContractQualifiedTypeWithTooManySegmentsHasNoReference(): Unit = timeoutRunBlocking {
+    assertNull(referenceAtCaret("// use prisma-8\nnamespace a {\n  model b {\n    id Int\n  }\n}\nmodel Post {\n  author a.<caret>b.c\n}"))
+  }
+
+  @Test
+  fun testContractTypeResolvesInItsNamespaceFirst(): Unit = timeoutRunBlocking {
+    checkLocalResolve(
+      """
+        // use prisma-8
+        namespace auth {
+          model User {
+            id Int @id
+          }
+        }
+
+        model User {
+          id Int @id
+        }
+
+        namespace app {
+          model Post {
+            id     Int @id
+            author Us<caret>er
+          }
+
+          model <target>User {
+            id Int @id
+          }
+        }
+      """.trimIndent()
+    )
+  }
+
+  @Test
+  fun testContractTypeResolvesAtTopLevelBeforeOtherNamespaces(): Unit = timeoutRunBlocking {
+    checkLocalResolve(
+      """
+        // use prisma-8
+        namespace auth {
+          model User {
+            id Int @id
+          }
+        }
+
+        namespace app {
+          model Post {
+            id     Int @id
+            author Us<caret>er
+          }
+        }
+
+        model <target>User {
+          id Int @id
+        }
+      """.trimIndent()
+    )
+  }
+
+  @Test
+  fun testContractFieldOfQualifiedType(): Unit = timeoutRunBlocking {
+    checkLocalResolve(
+      """
+        // use prisma-8
+        model User {
+          id Int @id
+        }
+
+        namespace auth {
+          model User {
+            <target>uid Int @id
+          }
+        }
+
+        model Post {
+          id       Int       @id
+          authorId Int
+          author   auth.User @relation(fields: [authorId], references: [u<caret>id])
+        }
+      """.trimIndent()
+    )
+  }
+
+  private suspend fun referenceAtCaret(source: String): PsiReference? {
+    val file = prisma.fixture.configureByText("schema.prisma", source)
+    return readAction { file.findReferenceAt(prisma.fixture.caretOffset) }
+  }
+
+  private suspend fun resolveAtCaret(source: String): PsiElement? {
+    val reference = referenceAtCaret(source)
+    assertNotNull(reference)
+    return readAction { reference?.resolve() }
   }
 
   @Test

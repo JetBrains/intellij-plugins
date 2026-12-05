@@ -78,10 +78,9 @@ internal fun gatherSchemaNames(context: PsiElement): Map<String, PsiElement> {
   }
 }
 
-fun processEntityDeclarations(processor: PrismaProcessor, state: ResolveState, element: PsiElement) {
-  if (!processLocalFileDeclarations(processor, state, element)) return
-  if (!processGlobalEntityDeclarations(processor, state, element, getSchemaScopeWithoutCurrentFile(element))) return
-}
+fun processEntityDeclarations(processor: PrismaProcessor, state: ResolveState, element: PsiElement): Boolean =
+  processLocalFileDeclarations(processor, state, element) &&
+  processGlobalEntityDeclarations(processor, state, element, getSchemaScopeWithoutCurrentFile(element))
 
 fun processLocalFileDeclarations(
   processor: PrismaProcessor,

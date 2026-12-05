@@ -35,6 +35,10 @@ class PrismaTypeEvaluationTest {
             nullableList        String?[]
             nullableOptional    String?[]?
             unsupportedList     Unsupported("x")[]
+            inNamespace         auth.User
+            inSpace             supabase:auth.User?
+            primitiveName       auth.Int[]
+            missingSegment      auth.
           }
         """.trimIndent(),
       )
@@ -52,6 +56,10 @@ class PrismaTypeEvaluationTest {
       "nullableList: String?[] list=true optional=true",
       "nullableOptional: String?[]? list=true optional=true",
       "unsupportedList: Unsupported(\"x\")[] list=true optional=false",
+      "inNamespace: auth.User list=false optional=false",
+      "inSpace: supabase:auth.User? list=false optional=true",
+      "primitiveName: auth.Int[] list=true optional=false",
+      "missingSegment:  list=false optional=false",
     )
   }
 }
