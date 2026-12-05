@@ -60,3 +60,33 @@ model C {}
 // ---
 enum
 model C {}
+// ---
+model mixin {
+  id Int
+}
+model C {}
+// ---
+type mixin {
+  id Int
+}
+model C {}
+// ---
+enum mixin {
+  A
+}
+model C {}
+// ---
+model mixin
+model C {}
+// ---
+model mixin
+// ---
+model mixin
+M {
+  id Int
+}
+// ---
+model mixin M {
+  id Int
+}
+model C {}

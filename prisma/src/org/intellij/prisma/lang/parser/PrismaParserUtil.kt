@@ -324,13 +324,28 @@ class PrismaParserUtil : GeneratedParserUtilBase() {
     /**
      * Consumes `keyword mixin` when the identifier `mixin` follows the keyword [tokenName], a keyword name of [keyword].
      * The keyword is a keyword token or an identifier.
+     * After a keyword token of the Prisma 7 lexer, `mixin` is a keyword only when a mixin name follows it on its line.
+     * Without that name, `mixin` is the name of the declaration, as in the Prisma 7 parser: `model mixin {` is a model.
      * Each identifier becomes a collapsed marker, so a rollback restores the identifiers.
      */
     @JvmStatic
-    fun mixinHeader(b: PsiBuilder, @Suppress("UNUSED_PARAMETER") level: Int, tokenName: String): Boolean {
+    fun mixinHeader(b: PsiBuilder, level: Int, tokenName: String): Boolean {
       val keyword = KEYWORDS.getValue(tokenName)
       if (b.tokenType != keyword.type && !isIdentifierWithText(b, keyword)) return false
+      if (b.tokenType == keyword.type && !isNameAfterMixin(b, level)) return false
       return consumeMixinHeader(b, keyword.type)
+    }
+
+    /**
+     * `true` when an identifier follows the two tokens of `keyword mixin` on the line of `mixin`. Consumes nothing.
+     */
+    private fun isNameAfterMixin(b: PsiBuilder, level: Int): Boolean {
+      val marker = b.mark()
+      b.advanceLexer()
+      b.advanceLexer()
+      val result = b.tokenType == PrismaElementTypes.IDENTIFIER && !isNewLine(b, level)
+      marker.rollbackTo()
+      return result
     }
 
     /**
