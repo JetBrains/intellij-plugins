@@ -3,4 +3,4 @@ package org.intellij.prisma.lang.psi.stubs
 
 import org.intellij.prisma.lang.psi.PrismaGenericBlockDeclaration
 
-interface PrismaGenericBlockDeclarationStub : PrismaNamedStub<PrismaGenericBlockDeclaration>
+interface PrismaGenericBlockDeclarationStub : PrismaDeclarationStub<PrismaGenericBlockDeclaration>

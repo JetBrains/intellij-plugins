@@ -3,4 +3,4 @@ package org.intellij.prisma.lang.psi.stubs
 
 import org.intellij.prisma.lang.psi.PrismaTypeAlias
 
-interface PrismaTypeAliasStub : PrismaNamedStub<PrismaTypeAlias>
+interface PrismaTypeAliasStub : PrismaDeclarationStub<PrismaTypeAlias>

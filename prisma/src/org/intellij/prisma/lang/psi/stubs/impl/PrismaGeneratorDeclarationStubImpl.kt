@@ -6,5 +6,9 @@ import com.intellij.psi.stubs.StubElement
 import org.intellij.prisma.lang.psi.PrismaGeneratorDeclaration
 import org.intellij.prisma.lang.psi.stubs.PrismaGeneratorDeclarationStub
 
-class PrismaGeneratorDeclarationStubImpl(parent: StubElement<*>?, elementType: IStubElementType<out StubElement<*>, *>, name: String?) :
-  PrismaNamedStubImpl<PrismaGeneratorDeclaration>(parent, elementType, name), PrismaGeneratorDeclarationStub
+class PrismaGeneratorDeclarationStubImpl(
+  parent: StubElement<*>?,
+  elementType: IStubElementType<out StubElement<*>, *>,
+  name: String?,
+  namespaceName: String?,
+) : PrismaDeclarationStubImpl<PrismaGeneratorDeclaration>(parent, elementType, name, namespaceName), PrismaGeneratorDeclarationStub

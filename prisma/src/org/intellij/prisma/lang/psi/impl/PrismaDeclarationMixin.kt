@@ -10,15 +10,19 @@ import org.intellij.prisma.lang.psi.PrismaBlock
 import org.intellij.prisma.lang.psi.PrismaDeclaration
 import org.intellij.prisma.lang.psi.PrismaMemberDeclaration
 import org.intellij.prisma.lang.psi.PrismaNamespaceDeclaration
-import org.intellij.prisma.lang.psi.stubs.PrismaNamedStub
+import org.intellij.prisma.lang.psi.stubs.PrismaDeclarationStub
 
-abstract class PrismaDeclarationMixin<S : PrismaNamedStub<*>> : PrismaNamedElementImpl<S>, PrismaDeclaration {
+abstract class PrismaDeclarationMixin<S : PrismaDeclarationStub<*>> : PrismaNamedElementImpl<S>, PrismaDeclaration {
   constructor(node: ASTNode) : super(node)
 
   constructor(stub: S, nodeType: IStubElementType<*, *>) : super(stub, nodeType)
 
   override val namespaceName: String?
-    get() = parentOfType<PrismaNamespaceDeclaration>()?.name
+    get() {
+      val stub = greenStub
+      if (stub != null) return stub.namespaceName
+      return parentOfType<PrismaNamespaceDeclaration>()?.name
+    }
 
   override fun getBlock(): PrismaBlock? = findChildByClass(PrismaBlock::class.java)
 

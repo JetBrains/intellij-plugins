@@ -3,4 +3,4 @@ package org.intellij.prisma.lang.psi.stubs
 
 import org.intellij.prisma.lang.psi.PrismaEnumDeclaration
 
-interface PrismaEnumDeclarationStub : PrismaNamedStub<PrismaEnumDeclaration>
+interface PrismaEnumDeclarationStub : PrismaDeclarationStub<PrismaEnumDeclaration>

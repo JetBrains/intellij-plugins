@@ -3,4 +3,4 @@ package org.intellij.prisma.lang.psi.stubs
 
 import org.intellij.prisma.lang.psi.PrismaViewDeclaration
 
-interface PrismaViewDeclarationStub : PrismaNamedStub<PrismaViewDeclaration>
+interface PrismaViewDeclarationStub : PrismaDeclarationStub<PrismaViewDeclaration>

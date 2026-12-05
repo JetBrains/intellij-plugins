@@ -3,4 +3,4 @@ package org.intellij.prisma.lang.psi.stubs
 
 import org.intellij.prisma.lang.psi.PrismaDatasourceDeclaration
 
-interface PrismaDatasourceDeclarationStub : PrismaNamedStub<PrismaDatasourceDeclaration>
+interface PrismaDatasourceDeclarationStub : PrismaDeclarationStub<PrismaDatasourceDeclaration>

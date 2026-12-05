@@ -3,4 +3,4 @@ package org.intellij.prisma.lang.psi.stubs
 
 import org.intellij.prisma.lang.psi.PrismaGeneratorDeclaration
 
-interface PrismaGeneratorDeclarationStub : PrismaNamedStub<PrismaGeneratorDeclaration>
+interface PrismaGeneratorDeclarationStub : PrismaDeclarationStub<PrismaGeneratorDeclaration>

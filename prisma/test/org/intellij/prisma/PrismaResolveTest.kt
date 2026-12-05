@@ -3,6 +3,7 @@ package org.intellij.prisma
 import com.intellij.polySymbols.testFramework.checkGotoDeclaration
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiReference
+import com.intellij.psi.impl.source.PsiFileImpl
 import com.intellij.psi.util.PsiTreeUtil
 import org.intellij.prisma.lang.psi.PrismaDeclaration
 import org.intellij.prisma.lang.psi.PrismaNamedElement
@@ -249,6 +250,14 @@ class PrismaResolveTest : PrismaTestCase("resolve") {
     myFixture.addFileToProject("user.prisma", "// use prisma-8\nmodel User {\n  id Int\n}\nnamespace auth {\n  model User {\n    id Int\n  }\n}")
     val target = resolveInOtherFile("// use prisma-8\nmodel Post {\n  author auth.Us<caret>er\n}")
     assertEquals("auth", (target as? PrismaDeclaration)?.namespaceName)
+  }
+
+  fun testContractResolveInOtherFileReadsNoAst() {
+    myFixture.addFileToProject("user.prisma", "// use prisma-8\nnamespace auth {\n  model User {\n    id Int\n  }\n}")
+    val target = resolveInOtherFile("// use prisma-8\nmodel Post {\n  author auth.Us<caret>er\n}")
+    assertEquals("User", (target as? PrismaDeclaration)?.name)
+    assertEquals("auth", (target as? PrismaDeclaration)?.namespaceName)
+    assertFalse((target?.containingFile as PsiFileImpl).isContentsLoaded)
   }
 
   fun testContractTypeWithSpaceHasNoReference() {
