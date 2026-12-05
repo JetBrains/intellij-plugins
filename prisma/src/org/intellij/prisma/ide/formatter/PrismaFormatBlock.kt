@@ -18,7 +18,7 @@ class PrismaFormatBlock(
   private val childAlignment: PrismaChildAlignment? = null
 ) : AbstractBlock(node, wrap, alignment) {
   private val spacingProcessor = PrismaSpacingProcessor(this, context)
-  private val indentProcessor = PrismaIndentProcessor(context.dialect, context.indentSize)
+  private val indentProcessor = PrismaIndentProcessor(context)
   private val currentIndent = indentProcessor.getIndent(node)
 
   override fun getSpacing(child1: Block?, child2: Block): Spacing? {
@@ -29,7 +29,7 @@ class PrismaFormatBlock(
 
   override fun buildChildren(): List<Block> {
     val blocks = mutableListOf<Block>()
-    val childAlignmentProvider = PrismaChildAlignmentProvider.forElement(node.psi, context.dialect)
+    val childAlignmentProvider = PrismaChildAlignmentProvider.forElement(node.psi, context)
     node.getChildren(null).asSequence()
       .filter { it.elementType != TokenType.WHITE_SPACE && (it.textLength > 0) }
       .forEach { createBlocks(blocks, it, childAlignmentProvider) }

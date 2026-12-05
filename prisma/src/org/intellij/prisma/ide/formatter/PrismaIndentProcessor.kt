@@ -2,11 +2,11 @@ package org.intellij.prisma.ide.formatter
 
 import com.intellij.formatting.Indent
 import com.intellij.lang.ASTNode
+import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiFile
 import com.intellij.psi.TokenType.WHITE_SPACE
 import com.intellij.psi.impl.source.tree.TreeUtil
 import com.intellij.psi.tree.TokenSet
-import org.intellij.prisma.lang.PrismaDialect
 import org.intellij.prisma.lang.psi.DOC_COMMENT
 import org.intellij.prisma.lang.psi.DOC_COMMENT_END
 import org.intellij.prisma.lang.psi.DOC_COMMENT_LEADING_ASTERISK
@@ -28,7 +28,7 @@ import org.intellij.prisma.lang.psi.PrismaNamespaceBlock
 import org.intellij.prisma.lang.psi.PrismaTypesBlock
 
 
-class PrismaIndentProcessor(private val dialect: PrismaDialect, private val indentSize: Int) {
+class PrismaIndentProcessor(private val context: PrismaFormatBlockContext) {
   fun getIndent(node: ASTNode): Indent {
     val elementType = node.elementType
     val parent: ASTNode? = node.treeParent
@@ -59,10 +59,10 @@ class PrismaIndentProcessor(private val dialect: PrismaDialect, private val inde
 
     // A contract member that a comment breaks continues one indent deeper on the next line,
     // and each later comment in the member adds one more indent (psl-parser/src/format/emit.ts)
-    if (dialect.formatsAsPrisma8 && node.treePrev != null) {
+    if (context.dialect.formatsAsPrisma8 && node.treePrev != null) {
       contractContinuationIndent(node)?.let { return it }
     }
-    if (dialect.formatsAsPrisma8 && parentType in CONTRACT_MEMBERS && node.treePrev != null) {
+    if (context.dialect.formatsAsPrisma8 && parentType in CONTRACT_MEMBERS && node.treePrev != null) {
       return Indent.getNormalIndent()
     }
 
@@ -77,18 +77,24 @@ class PrismaIndentProcessor(private val dialect: PrismaDialect, private val inde
   private fun contractContinuationIndent(node: ASTNode): Indent? {
     val member = generateSequence(node) { it.treeParent }.firstOrNull { it.treeParent?.elementType in PRISMA_BLOCKS } ?: return null
     if (member == node) return null
+    val block = member.treeParent
+    val nodeOffset = node.startOffset
+    if (context.countCommentsIn(block, TextRange(member.startOffset, nodeOffset)) == 0) return null
     // A line break inside a contract member comes only after a comment
     val lineStart = generateSequence(node.treeParent) { it.treeParent }
                       .takeWhile { it != member }
-                      .firstOrNull { previousLeaf(it)?.elementType in PRISMA_COMMENTS } ?: member
-    val comments = generateSequence(TreeUtil.findFirstLeaf(lineStart)) { TreeUtil.nextLeaf(it) }
-      .takeWhile { it.startOffset < node.startOffset }
-      .count { it.elementType in PRISMA_COMMENTS }
-    return if (comments > 0) Indent.getSpaceIndent(comments * indentSize) else null
+                      .firstOrNull { isAfterComment(it) } ?: member
+    val comments = context.countCommentsIn(block, TextRange(lineStart.startOffset, nodeOffset))
+    return if (comments > 0) Indent.getSpaceIndent(comments * context.indentSize) else null
   }
 
-  private fun previousLeaf(node: ASTNode): ASTNode? =
-    generateSequence(TreeUtil.prevLeaf(node)) { TreeUtil.prevLeaf(it) }.firstOrNull { it.elementType != WHITE_SPACE }
+  /**
+   * `true` when a comment is the last token before [node]. A doc comment has tokens of its own, so its node is the parent of the leaf.
+   */
+  private fun isAfterComment(node: ASTNode): Boolean {
+    val leaf = generateSequence(TreeUtil.prevLeaf(node)) { TreeUtil.prevLeaf(it) }.firstOrNull { it.elementType != WHITE_SPACE }
+    return leaf != null && (leaf.elementType in PRISMA_COMMENTS || leaf.treeParent?.elementType == DOC_COMMENT)
+  }
 
   fun getChildIndent(node: ASTNode): Indent? {
     if (node.elementType == DOC_COMMENT) {

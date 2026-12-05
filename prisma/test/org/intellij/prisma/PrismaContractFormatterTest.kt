@@ -16,9 +16,9 @@ import org.junit.jupiter.api.Test
  * The native formatter on a contract gives the result of the Prisma 8 formatter.
  * The test data are the formatter fixtures of prisma/orm (psl-parser/test/format/fixtures), with the directive added.
  * mixins, nullableListRoundTrip, and viewAndEnumMember join the cases of the inline formatter tests with the same names.
- * Only alignmentDeepComment, attributeNameSpace, continuationDepth, and headerCommentBlankLines are not from prisma/orm.
+ * Only alignmentDeepComment, attributeNameSpace, continuationDepth, docCommentDepth, and headerCommentBlankLines are not from prisma/orm.
  * They check the emit.ts rules for a comment inside a field, for a space after `@`, for several comments in a member,
- * and for a comment after `{`.
+ * and for a comment after `{`. docCommentDepth checks that a doc comment in a member counts as each other comment.
  * The IntelliJ option "Add a space at line comment start" on reformat adds a space after `//`,
  * so the expected results have that space. The `NoCommentSpace` tests turn the option off and expect the Prisma 8 result as it is.
  */
@@ -64,6 +64,9 @@ class PrismaContractFormatterTest {
 
   @Test
   fun testDanglingComments() = doTest()
+
+  @Test
+  fun testDocCommentDepth() = doTest()
 
   @Test
   fun testEnumAndGenericBlock() = doTest()
