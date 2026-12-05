@@ -40,37 +40,37 @@ const val EXTERNAL_PREFIX_ID = "PRISMA:"
 interface PrismaStubElementTypes {
   companion object {
     @JvmField
-    val TYPE_ALIAS = object : PrismaNamedStubElementType<PrismaTypeAliasStub, PrismaTypeAlias>(
+    val TYPE_ALIAS = object : PrismaDeclarationStubElementType<PrismaTypeAliasStub, PrismaTypeAlias>(
       "TYPE_ALIAS", ::PrismaTypeAliasImpl, ::PrismaTypeAliasStubImpl
     ) {}
 
     @JvmField
-    val ENUM_DECLARATION = object : PrismaNamedStubElementType<PrismaEnumDeclarationStub, PrismaEnumDeclaration>(
+    val ENUM_DECLARATION = object : PrismaDeclarationStubElementType<PrismaEnumDeclarationStub, PrismaEnumDeclaration>(
       "ENUM_DECLARATION", ::PrismaEnumDeclarationImpl, ::PrismaEnumDeclarationStubImpl
     ) {}
 
     @JvmField
-    val TYPE_DECLARATION = object : PrismaNamedStubElementType<PrismaTypeDeclarationStub, PrismaTypeDeclaration>(
+    val TYPE_DECLARATION = object : PrismaDeclarationStubElementType<PrismaTypeDeclarationStub, PrismaTypeDeclaration>(
       "TYPE_DECLARATION", ::PrismaTypeDeclarationImpl, ::PrismaTypeDeclarationStubImpl
     ) {}
 
     @JvmField
-    val VIEW_DECLARATION = object : PrismaNamedStubElementType<PrismaViewDeclarationStub, PrismaViewDeclaration>(
+    val VIEW_DECLARATION = object : PrismaDeclarationStubElementType<PrismaViewDeclarationStub, PrismaViewDeclaration>(
       "VIEW_DECLARATION", ::PrismaViewDeclarationImpl, ::PrismaViewDeclarationStubImpl
     ) {}
 
     @JvmField
-    val MODEL_DECLARATION = object : PrismaNamedStubElementType<PrismaModelDeclarationStub, PrismaModelDeclaration>(
+    val MODEL_DECLARATION = object : PrismaDeclarationStubElementType<PrismaModelDeclarationStub, PrismaModelDeclaration>(
       "MODEL_DECLARATION", ::PrismaModelDeclarationImpl, ::PrismaModelDeclarationStubImpl
     ) {}
 
     @JvmField
-    val GENERATOR_DECLARATION = object : PrismaNamedStubElementType<PrismaGeneratorDeclarationStub, PrismaGeneratorDeclaration>(
+    val GENERATOR_DECLARATION = object : PrismaDeclarationStubElementType<PrismaGeneratorDeclarationStub, PrismaGeneratorDeclaration>(
       "GENERATOR_DECLARATION", ::PrismaGeneratorDeclarationImpl, ::PrismaGeneratorDeclarationStubImpl
     ) {}
 
     @JvmField
-    val DATASOURCE_DECLARATION = object : PrismaNamedStubElementType<PrismaDatasourceDeclarationStub, PrismaDatasourceDeclaration>(
+    val DATASOURCE_DECLARATION = object : PrismaDeclarationStubElementType<PrismaDatasourceDeclarationStub, PrismaDatasourceDeclaration>(
       "DATASOURCE_DECLARATION", ::PrismaDatasourceDeclarationImpl, ::PrismaDatasourceDeclarationStubImpl
     ) {}
 
@@ -85,9 +85,10 @@ interface PrismaStubElementTypes {
     ) {}
 
     @JvmField
-    val GENERIC_BLOCK_DECLARATION = object : PrismaNamedStubElementType<PrismaGenericBlockDeclarationStub, PrismaGenericBlockDeclaration>(
-      "GENERIC_BLOCK_DECLARATION", ::PrismaGenericBlockDeclarationImpl, ::PrismaGenericBlockDeclarationStubImpl
-    ) {}
+    val GENERIC_BLOCK_DECLARATION =
+      object : PrismaDeclarationStubElementType<PrismaGenericBlockDeclarationStub, PrismaGenericBlockDeclaration>(
+        "GENERIC_BLOCK_DECLARATION", ::PrismaGenericBlockDeclarationImpl, ::PrismaGenericBlockDeclarationStubImpl
+      ) {}
 
     @JvmField
     val FIELD_DECLARATION = object : PrismaNamedStubElementType<PrismaFieldDeclarationStub, PrismaFieldDeclaration>(

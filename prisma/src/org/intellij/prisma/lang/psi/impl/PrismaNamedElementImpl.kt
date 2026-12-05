@@ -23,7 +23,14 @@ abstract class PrismaNamedElementImpl<S : PrismaNamedStub<*>> : StubBasedPsiElem
 
   constructor(stub: S, nodeType: IStubElementType<*, *>) : super(stub, nodeType)
 
-  override fun getName(): String? = nameIdentifier?.text
+  /**
+   * Reads the name from the stub when the element has one. A stub without a name is the answer too: the name element needs the AST.
+   */
+  override fun getName(): String? {
+    val stub = greenStub
+    if (stub != null) return stub.name
+    return nameIdentifier?.text
+  }
 
   override fun setName(name: String): PsiElement {
     nameIdentifier?.replace(PrismaElementFactory.createIdentifier(project, name, containingFile.prismaDialect))

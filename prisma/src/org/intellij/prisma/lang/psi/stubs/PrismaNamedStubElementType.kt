@@ -3,16 +3,14 @@ package org.intellij.prisma.lang.psi.stubs
 
 import com.intellij.psi.PsiElement
 import com.intellij.psi.stubs.IStubElementType
-import com.intellij.psi.stubs.IndexSink
 import com.intellij.psi.stubs.StubElement
 import com.intellij.psi.stubs.StubInputStream
 import com.intellij.psi.stubs.StubOutputStream
-import org.intellij.prisma.ide.indexing.PRISMA_ENTITIES_INDEX_KEY
-import org.intellij.prisma.ide.indexing.PRISMA_KEY_VALUE_DECL_INDEX_KEY
-import org.intellij.prisma.lang.psi.PrismaEntityDeclaration
-import org.intellij.prisma.lang.psi.PrismaKeyValueDeclaration
 import org.intellij.prisma.lang.psi.PrismaNamedElement
 
+/**
+ * The stub type of a member of a declaration. The stub keeps the name, and no index gets it.
+ */
 abstract class PrismaNamedStubElementType<S : PrismaNamedStub<P>, P : PrismaNamedElement>(
   debugName: String,
   private val psiFactory: (S, IStubElementType<out StubElement<*>, *>) -> P,
@@ -35,17 +33,5 @@ abstract class PrismaNamedStubElementType<S : PrismaNamedStub<P>, P : PrismaName
   override fun deserialize(dataStream: StubInputStream, parentStub: StubElement<*>?): S {
     val name = dataStream.readNameString()
     return stubFactory(parentStub, this, name)
-  }
-
-  override fun indexStub(stub: S, sink: IndexSink) {
-    super.indexStub(stub, sink)
-
-    val psi = stub.psi
-    if (psi is PrismaEntityDeclaration) {
-      stub.name?.let { sink.occurrence(PRISMA_ENTITIES_INDEX_KEY, it) }
-    }
-    if (psi is PrismaKeyValueDeclaration) {
-      stub.name?.let { sink.occurrence(PRISMA_KEY_VALUE_DECL_INDEX_KEY, it) }
-    }
   }
 }

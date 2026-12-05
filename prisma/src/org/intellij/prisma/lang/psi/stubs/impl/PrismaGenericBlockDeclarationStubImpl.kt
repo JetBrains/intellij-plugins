@@ -6,5 +6,9 @@ import com.intellij.psi.stubs.StubElement
 import org.intellij.prisma.lang.psi.PrismaGenericBlockDeclaration
 import org.intellij.prisma.lang.psi.stubs.PrismaGenericBlockDeclarationStub
 
-class PrismaGenericBlockDeclarationStubImpl(parent: StubElement<*>?, elementType: IStubElementType<out StubElement<*>, *>, name: String?) :
-  PrismaNamedStubImpl<PrismaGenericBlockDeclaration>(parent, elementType, name), PrismaGenericBlockDeclarationStub
+class PrismaGenericBlockDeclarationStubImpl(
+  parent: StubElement<*>?,
+  elementType: IStubElementType<out StubElement<*>, *>,
+  name: String?,
+  namespaceName: String?,
+) : PrismaDeclarationStubImpl<PrismaGenericBlockDeclaration>(parent, elementType, name, namespaceName), PrismaGenericBlockDeclarationStub

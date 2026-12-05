@@ -5,6 +5,7 @@ import com.intellij.openapi.application.readAction
 import com.intellij.polySymbols.testFramework.checkGotoDeclaration
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiReference
+import com.intellij.psi.impl.source.PsiFileImpl
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.testFramework.common.timeoutRunBlocking
 import com.intellij.testFramework.junit5.TestApplication
@@ -13,6 +14,7 @@ import kotlinx.coroutines.withContext
 import org.intellij.prisma.lang.psi.PrismaDeclaration
 import org.intellij.prisma.lang.psi.PrismaNamedElement
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -279,6 +281,17 @@ class PrismaResolveTest {
     prisma.fixture.addFileToProject("user.prisma", "// use prisma-8\nmodel User {\n  id Int\n}\nnamespace auth {\n  model User {\n    id Int\n  }\n}")
     val target = resolveInOtherFile("// use prisma-8\nmodel Post {\n  author auth.Us<caret>er\n}")
     assertEquals("auth", readAction { (target as? PrismaDeclaration)?.namespaceName })
+  }
+
+  @Test
+  fun testContractResolveInOtherFileReadsNoAst(): Unit = timeoutRunBlocking {
+    prisma.fixture.addFileToProject("user.prisma", "// use prisma-8\nnamespace auth {\n  model User {\n    id Int\n  }\n}")
+    val target = resolveInOtherFile("// use prisma-8\nmodel Post {\n  author auth.Us<caret>er\n}")
+    readAction {
+      assertEquals("User", (target as? PrismaDeclaration)?.name)
+      assertEquals("auth", (target as? PrismaDeclaration)?.namespaceName)
+      assertFalse((target?.containingFile as PsiFileImpl).isContentsLoaded)
+    }
   }
 
   @Test

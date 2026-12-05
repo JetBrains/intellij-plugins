@@ -6,5 +6,9 @@ import com.intellij.psi.stubs.StubElement
 import org.intellij.prisma.lang.psi.PrismaDatasourceDeclaration
 import org.intellij.prisma.lang.psi.stubs.PrismaDatasourceDeclarationStub
 
-class PrismaDatasourceDeclarationStubImpl(parent: StubElement<*>?, elementType: IStubElementType<out StubElement<*>, *>, name: String?) :
-  PrismaNamedStubImpl<PrismaDatasourceDeclaration>(parent, elementType, name), PrismaDatasourceDeclarationStub
+class PrismaDatasourceDeclarationStubImpl(
+  parent: StubElement<*>?,
+  elementType: IStubElementType<out StubElement<*>, *>,
+  name: String?,
+  namespaceName: String?,
+) : PrismaDeclarationStubImpl<PrismaDatasourceDeclaration>(parent, elementType, name, namespaceName), PrismaDatasourceDeclarationStub
