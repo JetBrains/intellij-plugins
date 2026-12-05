@@ -4,8 +4,6 @@ import com.intellij.extapi.psi.PsiFileBase
 import com.intellij.openapi.fileTypes.FileType
 import com.intellij.psi.FileViewProvider
 import com.intellij.psi.PsiElement
-import com.intellij.psi.ResolveState
-import com.intellij.psi.scope.PsiScopeProcessor
 import com.intellij.psi.util.CachedValueProvider.Result
 import com.intellij.psi.util.CachedValuesManager
 import com.intellij.psi.util.childrenOfType
@@ -24,25 +22,26 @@ class PrismaFile(viewProvider: FileViewProvider) : PsiFileBase(viewProvider, Pri
   val declarations: List<PrismaDeclaration>
     get() = childrenOfType()
 
-  private val entityDeclarations: List<PrismaEntityDeclaration>
+  /**
+   * The entity declarations of the file, also inside a `namespace` and a `types` block, in the order of the file.
+   */
+  val entityDeclarations: List<PrismaEntityDeclaration>
     get() = CachedValuesManager.getCachedValue(this) { Result.create(collectEntityDeclarations(this), this) }
 
   /**
-   * Processes each entity declaration of the file, also inside a `namespace` and a `types` block.
-   * The processor of a type name applies the namespace rules.
+   * The entity declarations of the file with [name], in the order of the file.
    */
-  override fun processDeclarations(
-    processor: PsiScopeProcessor,
-    state: ResolveState,
-    lastParent: PsiElement?,
-    place: PsiElement,
-  ): Boolean {
-    for (declaration in entityDeclarations) {
-      if (!processor.execute(declaration, state)) return false
-    }
+  fun findEntityDeclarations(name: String): List<PrismaEntityDeclaration> = entityDeclarationsByName[name].orEmpty()
 
-    return super.processDeclarations(processor, state, lastParent, place)
-  }
+  private val entityDeclarationsByName: Map<String, List<PrismaEntityDeclaration>>
+    get() = CachedValuesManager.getCachedValue(this) {
+      val declarations = mutableMapOf<String, MutableList<PrismaEntityDeclaration>>()
+      for (declaration in entityDeclarations) {
+        val name = declaration.name ?: continue
+        declarations.getOrPut(name) { mutableListOf() }.add(declaration)
+      }
+      Result.create(declarations, this)
+    }
 }
 
 private fun collectEntityDeclarations(
