@@ -31,6 +31,7 @@ import org.intellij.prisma.lang.prismaDialect
 import org.intellij.prisma.lang.psi.PrismaArrayExpression
 import org.intellij.prisma.lang.psi.PrismaDatasourceDeclaration
 import org.intellij.prisma.lang.psi.PrismaEntityDeclaration
+import org.intellij.prisma.lang.psi.PrismaFile
 import org.intellij.prisma.lang.psi.PrismaKeyValue
 import org.intellij.prisma.lang.psi.PrismaKeyValueDeclaration
 import org.intellij.prisma.lang.psi.PrismaLiteralExpression
@@ -78,53 +79,27 @@ internal fun gatherSchemaNames(context: PsiElement): Map<String, PsiElement> {
   }
 }
 
-fun processEntityDeclarations(processor: PrismaProcessor, state: ResolveState, element: PsiElement): Boolean =
-  processLocalFileDeclarations(processor, state, element) &&
-  processGlobalEntityDeclarations(processor, state, element, getSchemaScopeWithoutCurrentFile(element))
-
-fun processLocalFileDeclarations(
-  processor: PrismaProcessor,
-  state: ResolveState,
-  element: PsiElement,
-): Boolean {
-  val file = element.containingFile
-  return file.processDeclarations(processor, state, null, element)
-}
-
 /**
- * Processes the entity declarations in [scope] that are in a file of the dialect of the file of [element].
+ * The entity declarations of the schema of [element], the declarations of its file first.
+ * With a [name], gives only the declarations of that name.
+ * Another file of the schema gives its declarations only when it has the dialect of the file of [element].
+ * The sequence reads the other files after the last declaration of the file, so a consumer that stops earlier reads no index.
  */
-fun processGlobalEntityDeclarations(
-  processor: PrismaProcessor,
-  state: ResolveState,
-  element: PsiElement,
-  scope: GlobalSearchScope = getSchemaScope(element),
-): Boolean {
-  if (processor is PrismaResolveProcessor) {
-    return processGlobalEntityDeclarations(processor, state, element, processor.name, scope)
+fun findEntityDeclarations(element: PsiElement, name: String?): Sequence<PrismaEntityDeclaration> = sequence {
+  val file = element.containingFile
+  if (file is PrismaFile) {
+    yieldAll(if (name != null) file.findEntityDeclarations(name) else file.entityDeclarations)
   }
-  else {
-    for (key in StubIndex.getInstance().getAllKeys(PRISMA_ENTITIES_INDEX_KEY, element.project)) {
-      if (!processGlobalEntityDeclarations(processor, state, element, key, scope)) return false
+
+  val project = element.project
+  val scope = getSchemaScopeWithoutCurrentFile(element)
+  val dialect = file.prismaDialect
+  val keys = if (name != null) listOf(name) else StubIndex.getInstance().getAllKeys(PRISMA_ENTITIES_INDEX_KEY, project)
+  for (key in keys) {
+    for (declaration in StubIndex.getElements(PRISMA_ENTITIES_INDEX_KEY, key, project, scope, PrismaEntityDeclaration::class.java)) {
+      if (declaration.containingFile.prismaDialect == dialect) yield(declaration)
     }
   }
-  return true
-}
-
-private fun processGlobalEntityDeclarations(
-  processor: PrismaProcessor,
-  state: ResolveState,
-  element: PsiElement,
-  key: String,
-  scope: GlobalSearchScope,
-): Boolean {
-  val dialect = element.containingFile.prismaDialect
-  for (declaration in StubIndex.getElements(PRISMA_ENTITIES_INDEX_KEY, key, element.project, scope,
-                                            PrismaEntityDeclaration::class.java)) {
-    if (declaration.containingFile.prismaDialect != dialect) continue
-    if (!processor.execute(declaration, state)) return false
-  }
-  return true
 }
 
 fun processKeyValueDeclarations(
