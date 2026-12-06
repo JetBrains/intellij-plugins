@@ -6,9 +6,12 @@ import com.intellij.lang.folding.FoldingBuilderEx
 import com.intellij.lang.folding.FoldingDescriptor
 import com.intellij.openapi.editor.Document
 import com.intellij.openapi.project.DumbAware
+import com.intellij.psi.PsiComment
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
-import org.intellij.prisma.ide.documentation.buildDocComments
+import org.intellij.prisma.ide.documentation.groupDocComments
+import org.intellij.prisma.ide.documentation.isDocComment
+import org.intellij.prisma.ide.documentation.isTrailingComment
 import org.intellij.prisma.lang.psi.DOC_COMMENT
 import org.intellij.prisma.lang.psi.PrismaBlock
 import org.intellij.prisma.lang.psi.PrismaElementTypes.TRIPLE_COMMENT
@@ -20,10 +23,19 @@ private const val PLACEHOLDER_TRIPLE_COMMENT = "///..."
 
 class PrismaFoldingBuilder : FoldingBuilderEx(), DumbAware {
   override fun buildFoldRegions(root: PsiElement, document: Document, quick: Boolean): Array<FoldingDescriptor> {
-    return PsiTreeUtil.findChildrenOfAnyType(root, PrismaBlock::class.java).asSequence()
-      .plus(buildDocComments(root))
+    // One walk of the tree gives the blocks and the doc comments
+    val blocks = mutableListOf<PsiElement>()
+    val docComments = mutableListOf<PsiComment>()
+    PsiTreeUtil.processElements(root) { element ->
+      when {
+        element === root -> {}
+        element is PrismaBlock -> blocks.add(element)
+        element is PsiComment && element.isDocComment && !element.isTrailingComment -> docComments.add(element)
+      }
+      true
+    }
+    return (blocks + groupDocComments(docComments))
       .map { FoldingDescriptor(it, it.textRange) }
-      .toList()
       .toTypedArray()
   }
 
