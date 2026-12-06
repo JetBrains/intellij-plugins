@@ -237,6 +237,97 @@ class PrismaFieldAttributesCompletionTest : PrismaCompletionTestBase("completion
     assertThat(lookupElements.strings).contains(FieldAttributes.ID)
   }
 
+  fun testContractNoIdForBareTypeShadowedAtTopLevel() {
+    val lookupElements = getLookupElements(
+      """
+          // use prisma-8
+          model Int {
+            id String @id
+          }
+          model M {
+            i Int <caret>
+          }
+      """.trimIndent()
+    )
+    assertThat(lookupElements.strings).isNotEmpty().doesNotContain(FieldAttributes.ID)
+  }
+
+  fun testContractNoIdForBareTypeShadowedInItsNamespace() {
+    val lookupElements = getLookupElements(
+      """
+          // use prisma-8
+          namespace app {
+            model Int {
+              id String @id
+            }
+            model M {
+              i Int <caret>
+            }
+          }
+      """.trimIndent()
+    )
+    assertThat(lookupElements.strings).isNotEmpty().doesNotContain(FieldAttributes.ID)
+  }
+
+  fun testContractNoIdForBareTypeShadowedInOtherFile() {
+    myFixture.addFileToProject("int.prisma", "// use prisma-8\nmodel Int {\n  id String @id\n}")
+    val lookupElements = getLookupElements(
+      """
+          // use prisma-8
+          model M {
+            i Int <caret>
+          }
+      """.trimIndent()
+    )
+    assertThat(lookupElements.strings).isNotEmpty().doesNotContain(FieldAttributes.ID)
+  }
+
+  fun testContractIdAllowedForIntWithDeclarationInOtherNamespace() {
+    val lookupElements = getLookupElements(
+      """
+          // use prisma-8
+          namespace auth {
+            model Int {
+              id String @id
+            }
+          }
+          model M {
+            i Int <caret>
+          }
+      """.trimIndent()
+    )
+    assertThat(lookupElements.strings).contains(FieldAttributes.ID)
+  }
+
+  fun testContractIdAllowedForIntWithTypeAlias() {
+    val lookupElements = getLookupElements(
+      """
+          // use prisma-8
+          types {
+            Int = Int
+          }
+          model M {
+            i Int <caret>
+          }
+      """.trimIndent()
+    )
+    assertThat(lookupElements.strings).contains(FieldAttributes.ID)
+  }
+
+  fun testFieldAttributeIdAllowedForIntWithReservedDeclaration() {
+    val lookupElements = getLookupElements(
+      """
+          model Int {
+            id String @id
+          }
+          model M {
+            i Int <caret>
+          }
+      """.trimIndent()
+    )
+    assertThat(lookupElements.strings).contains(FieldAttributes.ID)
+  }
+
   fun testFieldAttributeNoIdIfBlockAttributeExists() {
     val lookupElements = getLookupElements(
       """

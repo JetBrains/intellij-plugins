@@ -1,7 +1,9 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.intellij.prisma
 
+import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.testFramework.DumbModeTestUtils
 import org.assertj.core.api.Assertions.assertThat
 import org.intellij.prisma.lang.PrismaFileType
 import org.intellij.prisma.lang.psi.PrismaFieldDeclaration
@@ -46,5 +48,16 @@ class PrismaTypeEvaluationTest : PrismaTestCase("") {
       "primitiveName: auth.Int[] list=true optional=false",
       "missingSegment:  list=false optional=false",
     )
+  }
+
+  fun testContractScalarTypeDuringIndexing() {
+    val file = myFixture.configureByText(PrismaFileType, "// use prisma-8\nmodel M {\n  i Int\n}")
+    var actual = emptyList<String>()
+    DumbModeTestUtils.runInDumbModeSynchronously(project) {
+      actual = runReadActionBlocking {
+        PsiTreeUtil.findChildrenOfType(file, PrismaFieldDeclaration::class.java).map { it.type.typeText }
+      }
+    }
+    assertThat(actual).containsExactly("Int")
   }
 }

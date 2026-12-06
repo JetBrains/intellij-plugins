@@ -4,6 +4,7 @@ import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import com.intellij.psi.ResolveState
 import com.intellij.psi.util.parentOfType
+import org.intellij.prisma.lang.PrismaConstants.PrimitiveTypes
 import org.intellij.prisma.lang.psi.PrismaEntityDeclaration
 import org.intellij.prisma.lang.psi.PrismaNamespaceDeclaration
 import org.intellij.prisma.lang.psi.PrismaReferenceElement
@@ -20,6 +21,7 @@ class PrismaTypeNameReference(
    * A name with a namespace sees only the declarations of that namespace.
    * A name without one sees the namespace of the reference first, and then the top level of the schema.
    * The other namespaces come last, because the default namespace of the target can be one of them.
+   * A bare name of a primitive type does not see them: without a declaration in the first two scopes, it is the scalar type.
    *
    * A resolve asks only for the declarations of its name.
    * A declaration of the first scope goes to the processor at once, so a resolve that ends there reads no other file.
@@ -28,10 +30,12 @@ class PrismaTypeNameReference(
     val name = (processor as? PrismaResolveProcessor)?.name
     val qualifier = (element as? PrismaTypeReference)?.namespaceQualifierName
     val namespace = element.parentOfType<PrismaNamespaceDeclaration>()?.name
+    val isPrimitiveTypeName = name in PrimitiveTypes.ALL
 
     val laterScopes = mutableListOf<Pair<Int, PrismaEntityDeclaration>>()
     for (declaration in findEntityDeclarations(element, name)) {
       val scope = scopeOrder(declaration.namespaceName, qualifier, namespace) ?: continue
+      if (scope == OTHER_NAMESPACES_SCOPE && isPrimitiveTypeName) continue
       if (scope > 0) {
         laterScopes.add(scope to declaration)
       }
@@ -54,7 +58,7 @@ class PrismaTypeNameReference(
     qualifier != null -> if (declarationNamespace == qualifier) 0 else null
     declarationNamespace == namespace -> 0
     declarationNamespace == null -> 1
-    else -> 2
+    else -> OTHER_NAMESPACES_SCOPE
   }
 
   companion object {
@@ -65,3 +69,5 @@ class PrismaTypeNameReference(
     }
   }
 }
+
+private const val OTHER_NAMESPACES_SCOPE = 2

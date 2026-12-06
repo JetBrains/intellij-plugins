@@ -11,6 +11,7 @@ import org.intellij.prisma.lang.psi.PrismaTypeSignature
 import org.intellij.prisma.lang.psi.stubs.PrismaFieldDeclarationStub
 import org.intellij.prisma.lang.types.PrismaAnyType
 import org.intellij.prisma.lang.types.PrismaType
+import org.intellij.prisma.lang.types.createCachedTypeResult
 
 abstract class PrismaFieldDeclarationMixin :
   PrismaNamedElementImpl<PrismaFieldDeclarationStub>,
@@ -25,7 +26,7 @@ abstract class PrismaFieldDeclarationMixin :
     get() = CachedValuesManager.getCachedValue(this) {
       val typeSignature = PsiTreeUtil.getChildOfType(this, PrismaTypeSignature::class.java)
       val calculatedType = typeSignature?.type ?: PrismaAnyType
-      CachedValueProvider.Result.create(calculatedType, containingFile)
+      createCachedTypeResult(calculatedType, this)
     }
 
   override fun getNativeType(): String? = CachedValuesManager.getCachedValue(this) {

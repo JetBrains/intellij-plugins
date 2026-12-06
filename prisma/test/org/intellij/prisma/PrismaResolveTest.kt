@@ -355,6 +355,51 @@ class PrismaResolveTest : PrismaTestCase("resolve") {
     )
   }
 
+  fun testContractPrimitiveNameResolvesToDeclarationAtTopLevel() {
+    checkLocalResolve(
+      """
+        // use prisma-8
+        namespace auth {
+          model String {
+            id Int @id
+          }
+        }
+
+        namespace app {
+          model Post {
+            id    Int @id
+            title Str<caret>ing
+          }
+        }
+
+        model <target>String {
+          id Int @id
+        }
+      """.trimIndent()
+    )
+  }
+
+  fun testContractPrimitiveNameDoesNotResolveInOtherNamespace() {
+    assertNull(resolveAtCaret("// use prisma-8\nnamespace auth {\n  model String {\n    id Int\n  }\n}\nmodel Post {\n  title Str<caret>ing\n}"))
+  }
+
+  fun testContractFieldOfTypeWithPrimitiveName() {
+    checkLocalResolve(
+      """
+        // use prisma-8
+        model String {
+          <target>sid Int @id
+        }
+
+        model Post {
+          id      Int    @id
+          titleId Int
+          title   String @relation(fields: [titleId], references: [s<caret>id])
+        }
+      """.trimIndent()
+    )
+  }
+
   private fun referenceAtCaret(source: String): PsiReference? {
     val file = myFixture.configureByText("schema.prisma", source)
     return file.findReferenceAt(myFixture.caretOffset)
