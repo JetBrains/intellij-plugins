@@ -203,6 +203,40 @@ class PrismaFieldAttributesCompletionTest : PrismaCompletionTestBase("completion
     assertThat(lookupElements.strings).doesNotContain(FieldAttributes.UPDATED_AT, FieldAttributes.IGNORE, FieldAttributes.SHARD_KEY)
   }
 
+  fun testContractNoIdForQualifiedTypeWithPrimitiveName() {
+    val lookupElements = getLookupElements(
+      """
+          // use prisma-8
+          namespace auth {
+            model Int {
+              id String @id
+            }
+          }
+          model M {
+            i auth.Int <caret>
+          }
+      """.trimIndent()
+    )
+    assertThat(lookupElements.strings).isNotEmpty().doesNotContain(FieldAttributes.ID)
+  }
+
+  fun testContractIdAllowedForQualifiedEnum() {
+    val lookupElements = getLookupElements(
+      """
+          // use prisma-8
+          namespace auth {
+            enum Role {
+              ADMIN
+            }
+          }
+          model M {
+            role auth.Role <caret>
+          }
+      """.trimIndent()
+    )
+    assertThat(lookupElements.strings).contains(FieldAttributes.ID)
+  }
+
   fun testFieldAttributeNoIdIfBlockAttributeExists() {
     val lookupElements = getLookupElements(
       """
