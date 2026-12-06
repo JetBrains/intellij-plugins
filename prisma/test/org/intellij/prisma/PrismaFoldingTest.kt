@@ -10,6 +10,10 @@ class PrismaFoldingTest : PrismaTestCase("folding") {
     doTest()
   }
 
+  fun testTrailingComments() {
+    doTest()
+  }
+
   private fun doTest() {
     myFixture.testFolding("$testDataPath/${getTestFileName()}")
   }
