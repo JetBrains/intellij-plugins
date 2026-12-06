@@ -1,0 +1,11 @@
+model User <fold text='{...}'>{
+  id    Int    /// A trailing comment.
+  name  String /// A trailing comment
+  <fold text='///...'>/// before a leading comment.</fold>
+  email String
+  age   Int    /** A trailing block comment. */
+}</fold>
+
+enum Role <fold text='{...}'>{
+  ADMIN /// A trailing comment.
+}</fold>

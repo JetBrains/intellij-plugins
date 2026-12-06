@@ -18,6 +18,11 @@ class PrismaFoldingTest {
     doTest()
   }
 
+  @Test
+  fun testTrailingComments() {
+    doTest()
+  }
+
   private fun doTest() {
     prisma.fixture.testFolding("${prisma.testDataPath}/${prisma.getTestFileName()}")
   }
