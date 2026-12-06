@@ -43,6 +43,7 @@ class PrismaSettingsConfigurable(val project: Project) : UiDslUnnamedConfigurabl
             indent {
               // A Prisma 8 file gets its server from the Prisma CLI of the project, so the row has no field.
               row(PrismaBundle.message("prisma.settings.service.configurable.service.prisma8")) {
+                @Suppress("DialogTitleCapitalization")
                 text(PrismaBundle.message("prisma.settings.service.configurable.service.prisma8.source"))
               }
               row(PrismaBundle.message("prisma.settings.service.configurable.service.languageServerPackage")) {
