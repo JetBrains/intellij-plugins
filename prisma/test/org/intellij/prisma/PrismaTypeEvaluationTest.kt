@@ -3,7 +3,9 @@ package org.intellij.prisma
 
 import com.intellij.openapi.application.EDT
 import com.intellij.openapi.application.readAction
+import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.testFramework.DumbModeTestUtils
 import com.intellij.testFramework.common.timeoutRunBlocking
 import com.intellij.testFramework.junit5.TestApplication
 import kotlinx.coroutines.Dispatchers
@@ -61,5 +63,19 @@ class PrismaTypeEvaluationTest {
       "primitiveName: auth.Int[] list=true optional=false",
       "missingSegment:  list=false optional=false",
     )
+  }
+
+  @Test
+  fun testContractScalarTypeDuringIndexing(): Unit = timeoutRunBlocking {
+    val file = withContext(Dispatchers.EDT) {
+      prisma.fixture.configureByText(PrismaFileType, "// use prisma-8\nmodel M {\n  i Int\n}")
+    }
+    var actual = emptyList<String>()
+    DumbModeTestUtils.runInDumbModeSynchronously(prisma.fixture.project) {
+      actual = runReadActionBlocking {
+        PsiTreeUtil.findChildrenOfType(file, PrismaFieldDeclaration::class.java).map { it.type.typeText }
+      }
+    }
+    assertThat(actual).containsExactly("Int")
   }
 }

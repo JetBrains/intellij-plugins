@@ -35,6 +35,11 @@ enum class PrismaDialect(
    * A space or a tab after `@` is not in the list: the Prisma 7 parser accepts it too.
    */
   val hasPrisma8Syntax: Boolean,
+  /**
+   * A declaration that a bare type name sees comes before the scalar type of that name, as in the Prisma 8 binder.
+   * Prisma 7 rejects a declaration with the name of a scalar type, so there the name is always the scalar type.
+   */
+  val declarationShadowsScalarType: Boolean,
   /** The Prisma 7 language server serves the file: its diagnostics and its formatter apply. */
   val isServedByPrisma7Server: Boolean,
   /**
@@ -67,6 +72,7 @@ enum class PrismaDialect(
     hasDatasources = true,
     hasPrisma7OnlyElements = true,
     hasPrisma8Syntax = false,
+    declarationShadowsScalarType = false,
     isServedByPrisma7Server = true,
     formatsAsPrisma8 = false,
     alwaysBlankLineBetweenTopLevelDeclarations = false,
@@ -78,6 +84,7 @@ enum class PrismaDialect(
     hasDatasources = false,
     hasPrisma7OnlyElements = false,
     hasPrisma8Syntax = true,
+    declarationShadowsScalarType = true,
     isServedByPrisma7Server = false,
     formatsAsPrisma8 = true,
     alwaysBlankLineBetweenTopLevelDeclarations = true,
