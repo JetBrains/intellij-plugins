@@ -14,7 +14,6 @@ import org.jetbrains.vuejs.libraries.nuxt.library.impl.NuxtFolderEntityImpl
 
 @GeneratedCodeApiVersion(3)
 internal interface NuxtFolderEntityBuilder : WorkspaceEntityBuilder<NuxtFolderEntity> {
-  override var entitySource: EntitySource
   var nuxtFolderUrl: VirtualFileUrl
   var libraryFileUrls: MutableList<VirtualFileUrl>
 }

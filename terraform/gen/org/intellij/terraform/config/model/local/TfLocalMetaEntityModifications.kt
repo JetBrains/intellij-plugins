@@ -13,7 +13,6 @@ import org.intellij.terraform.config.model.local.impl.TfLocalMetaEntityImpl
 
 @GeneratedCodeApiVersion(3)
 interface TfLocalMetaEntityBuilder : WorkspaceEntityBuilder<TfLocalMetaEntity> {
-  override var entitySource: EntitySource
   var timeStampLow: Int
   var timeStampHigh: Int
   var jsonPath: String

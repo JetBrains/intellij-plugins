@@ -6,7 +6,6 @@ package com.intellij.lang.javascript.flex.projectStructure.entities.impl
 import com.intellij.lang.javascript.flex.projectStructure.entities.FlexBuildConfigurationSdksEntity
 import com.intellij.lang.javascript.flex.projectStructure.entities.FlexBuildConfigurationSdksEntityBuilder
 import com.intellij.platform.workspace.jps.entities.SdkId
-import com.intellij.platform.workspace.storage.ConnectionId
 import com.intellij.platform.workspace.storage.EntitySource
 import com.intellij.platform.workspace.storage.GeneratedCodeApiVersion
 import com.intellij.platform.workspace.storage.GeneratedCodeImplVersion
@@ -29,7 +28,6 @@ import com.intellij.platform.workspace.storage.metadata.model.EntityMetadata
 @OptIn(WorkspaceEntityInternalApi::class)
 internal class FlexBuildConfigurationSdksEntityImpl(private val dataSource: FlexBuildConfigurationSdksEntityData) :
   FlexBuildConfigurationSdksEntity, WorkspaceEntityBase(dataSource) {
-
   override val sdks: List<SdkId>
     get() {
       readField("sdks")
@@ -41,27 +39,18 @@ internal class FlexBuildConfigurationSdksEntityImpl(private val dataSource: Flex
       return dataSource.entitySource
     }
 
-  override fun connectionIdList(): List<ConnectionId> {
-    return emptyList()
-  }
-
   internal class Builder(result: FlexBuildConfigurationSdksEntityData?) :
     ModifiableWorkspaceEntityBase<FlexBuildConfigurationSdksEntity, FlexBuildConfigurationSdksEntityData>(result),
     FlexBuildConfigurationSdksEntityBuilder {
     internal constructor() : this(FlexBuildConfigurationSdksEntityData())
 
     override fun checkInitialization() {
-      val _diff = diff
       if (!getEntityData().isEntitySourceInitialized()) {
         error("Field WorkspaceEntity#entitySource should be initialized")
       }
       if (!getEntityData().isSdksInitialized()) {
         error("Field FlexBuildConfigurationSdksEntity#sdks should be initialized")
       }
-    }
-
-    override fun connectionIdList(): List<ConnectionId> {
-      return emptyList()
     }
 
     override fun afterModification() {
@@ -71,7 +60,6 @@ internal class FlexBuildConfigurationSdksEntityImpl(private val dataSource: Flex
       }
     }
 
-    // Relabeling code, move information from dataSource to this builder
     override fun relabel(dataSource: WorkspaceEntity, parents: Set<WorkspaceEntity>?) {
       dataSource as FlexBuildConfigurationSdksEntity
       if (this.entitySource != dataSource.entitySource) this.entitySource = dataSource.entitySource
@@ -79,21 +67,14 @@ internal class FlexBuildConfigurationSdksEntityImpl(private val dataSource: Flex
       updateChildToParentReferences(parents)
     }
 
-    override var entitySource: EntitySource
-      get() = getEntityData().entitySource
-      set(value) {
-        checkModificationAllowed()
-        getEntityData(true).entitySource = value
-        changedProperty.add("entitySource")
-      }
     private val sdksUpdater: (value: List<SdkId>) -> Unit = { value ->
-      changedProperty.add("sdks")
+      addChangedProperty("sdks")
     }
     override var sdks: MutableList<SdkId>
       get() {
         val collection_sdks = getEntityData().sdks
         if (collection_sdks !is MutableWorkspaceList) return collection_sdks
-        if (diff == null || modifiable.get()) {
+        if (outOfDiffOrModifiable()) {
           collection_sdks.setModificationUpdateAction(sdksUpdater)
         }
         else {
@@ -187,11 +168,6 @@ internal class FlexBuildConfigurationSdksEntityData : WorkspaceEntityData<FlexBu
 
   override fun createDetachedEntity(parents: List<WorkspaceEntityBuilder<*>>): WorkspaceEntityBuilder<*> {
     return FlexBuildConfigurationSdksEntity(sdks, entitySource)
-  }
-
-  override fun getRequiredParents(): List<Class<out WorkspaceEntity>> {
-    val res = mutableListOf<Class<out WorkspaceEntity>>()
-    return res
   }
 
   override fun equals(other: Any?): Boolean {

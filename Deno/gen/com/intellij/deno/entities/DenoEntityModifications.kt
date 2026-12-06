@@ -12,7 +12,6 @@ import com.intellij.platform.workspace.storage.url.VirtualFileUrl
 
 @GeneratedCodeApiVersion(3)
 interface DenoEntityBuilder : WorkspaceEntityBuilder<DenoEntity> {
-  override var entitySource: EntitySource
   var depsFile: VirtualFileUrl?
   var npmFolder: VirtualFileUrl?
   var denoTypes: VirtualFileUrl?

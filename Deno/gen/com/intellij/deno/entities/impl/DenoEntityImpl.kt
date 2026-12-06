@@ -4,7 +4,6 @@ package com.intellij.deno.entities.impl
 
 import com.intellij.deno.entities.DenoEntity
 import com.intellij.deno.entities.DenoEntityBuilder
-import com.intellij.platform.workspace.storage.ConnectionId
 import com.intellij.platform.workspace.storage.EntitySource
 import com.intellij.platform.workspace.storage.GeneratedCodeApiVersion
 import com.intellij.platform.workspace.storage.GeneratedCodeImplVersion
@@ -22,7 +21,6 @@ import com.intellij.platform.workspace.storage.url.VirtualFileUrl
 @GeneratedCodeImplVersion(7)
 @OptIn(WorkspaceEntityInternalApi::class)
 internal class DenoEntityImpl(private val dataSource: DenoEntityData) : DenoEntity, WorkspaceEntityBase(dataSource) {
-
   override val depsFile: VirtualFileUrl?
     get() {
       readField("depsFile")
@@ -44,25 +42,15 @@ internal class DenoEntityImpl(private val dataSource: DenoEntityData) : DenoEnti
       return dataSource.entitySource
     }
 
-  override fun connectionIdList(): List<ConnectionId> {
-    return emptyList()
-  }
-
   internal class Builder(result: DenoEntityData?) : ModifiableWorkspaceEntityBase<DenoEntity, DenoEntityData>(result), DenoEntityBuilder {
     internal constructor() : this(DenoEntityData())
 
     override fun checkInitialization() {
-      val _diff = diff
       if (!getEntityData().isEntitySourceInitialized()) {
         error("Field WorkspaceEntity#entitySource should be initialized")
       }
     }
 
-    override fun connectionIdList(): List<ConnectionId> {
-      return emptyList()
-    }
-
-    // Relabeling code, move information from dataSource to this builder
     override fun relabel(dataSource: WorkspaceEntity, parents: Set<WorkspaceEntity>?) {
       dataSource as DenoEntity
       if (this.entitySource != dataSource.entitySource) this.entitySource = dataSource.entitySource
@@ -72,33 +60,26 @@ internal class DenoEntityImpl(private val dataSource: DenoEntityData) : DenoEnti
       updateChildToParentReferences(parents)
     }
 
-    override var entitySource: EntitySource
-      get() = getEntityData().entitySource
-      set(value) {
-        checkModificationAllowed()
-        getEntityData(true).entitySource = value
-        changedProperty.add("entitySource")
-      }
     override var depsFile: VirtualFileUrl?
       get() = getEntityData().depsFile
       set(value) {
         checkModificationAllowed()
         getEntityData(true).depsFile = value
-        changedProperty.add("depsFile")
+        addChangedProperty("depsFile")
       }
     override var npmFolder: VirtualFileUrl?
       get() = getEntityData().npmFolder
       set(value) {
         checkModificationAllowed()
         getEntityData(true).npmFolder = value
-        changedProperty.add("npmFolder")
+        addChangedProperty("npmFolder")
       }
     override var denoTypes: VirtualFileUrl?
       get() = getEntityData().denoTypes
       set(value) {
         checkModificationAllowed()
         getEntityData(true).denoTypes = value
-        changedProperty.add("denoTypes")
+        addChangedProperty("denoTypes")
       }
 
     override fun getEntityClass(): Class<DenoEntity> = DenoEntity::class.java
@@ -126,11 +107,6 @@ internal class DenoEntityData : WorkspaceEntityData<DenoEntity>() {
       this.npmFolder = this@DenoEntityData.npmFolder
       this.denoTypes = this@DenoEntityData.denoTypes
     }
-  }
-
-  override fun getRequiredParents(): List<Class<out WorkspaceEntity>> {
-    val res = mutableListOf<Class<out WorkspaceEntity>>()
-    return res
   }
 
   override fun equals(other: Any?): Boolean {

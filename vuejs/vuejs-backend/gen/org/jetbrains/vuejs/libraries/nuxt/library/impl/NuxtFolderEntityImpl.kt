@@ -3,7 +3,6 @@
 
 package org.jetbrains.vuejs.libraries.nuxt.library.impl
 
-import com.intellij.platform.workspace.storage.ConnectionId
 import com.intellij.platform.workspace.storage.EntitySource
 import com.intellij.platform.workspace.storage.GeneratedCodeApiVersion
 import com.intellij.platform.workspace.storage.GeneratedCodeImplVersion
@@ -25,7 +24,6 @@ import org.jetbrains.vuejs.libraries.nuxt.library.NuxtFolderEntityBuilder
 @GeneratedCodeImplVersion(7)
 @OptIn(WorkspaceEntityInternalApi::class)
 internal class NuxtFolderEntityImpl(private val dataSource: NuxtFolderEntityData) : NuxtFolderEntity, WorkspaceEntityBase(dataSource) {
-
   override val nuxtFolderUrl: VirtualFileUrl
     get() {
       readField("nuxtFolderUrl")
@@ -42,16 +40,11 @@ internal class NuxtFolderEntityImpl(private val dataSource: NuxtFolderEntityData
       return dataSource.entitySource
     }
 
-  override fun connectionIdList(): List<ConnectionId> {
-    return emptyList()
-  }
-
   internal class Builder(result: NuxtFolderEntityData?) : ModifiableWorkspaceEntityBase<NuxtFolderEntity, NuxtFolderEntityData>(result),
                                                           NuxtFolderEntityBuilder {
     internal constructor() : this(NuxtFolderEntityData())
 
     override fun checkInitialization() {
-      val _diff = diff
       if (!getEntityData().isEntitySourceInitialized()) {
         error("Field WorkspaceEntity#entitySource should be initialized")
       }
@@ -63,10 +56,6 @@ internal class NuxtFolderEntityImpl(private val dataSource: NuxtFolderEntityData
       }
     }
 
-    override fun connectionIdList(): List<ConnectionId> {
-      return emptyList()
-    }
-
     override fun afterModification() {
       val collection_libraryFileUrls = getEntityData().libraryFileUrls
       if (collection_libraryFileUrls is MutableWorkspaceList<*>) {
@@ -74,7 +63,6 @@ internal class NuxtFolderEntityImpl(private val dataSource: NuxtFolderEntityData
       }
     }
 
-    // Relabeling code, move information from dataSource to this builder
     override fun relabel(dataSource: WorkspaceEntity, parents: Set<WorkspaceEntity>?) {
       dataSource as NuxtFolderEntity
       if (this.entitySource != dataSource.entitySource) this.entitySource = dataSource.entitySource
@@ -88,35 +76,27 @@ internal class NuxtFolderEntityImpl(private val dataSource: NuxtFolderEntityData
       index(this, "libraryFileUrls", this.libraryFileUrls)
     }
 
-    override var entitySource: EntitySource
-      get() = getEntityData().entitySource
-      set(value) {
-        checkModificationAllowed()
-        getEntityData(true).entitySource = value
-        changedProperty.add("entitySource")
-      }
     override var nuxtFolderUrl: VirtualFileUrl
       get() = getEntityData().nuxtFolderUrl
       set(value) {
         checkModificationAllowed()
         getEntityData(true).nuxtFolderUrl = value
-        changedProperty.add("nuxtFolderUrl")
-        val _diff = diff
-        if (_diff != null) {
+        addChangedProperty("nuxtFolderUrl")
+        if (inDiff()) {
           index(this, "nuxtFolderUrl", value)
         }
       }
     private val libraryFileUrlsUpdater: (value: List<VirtualFileUrl>) -> Unit = { value ->
-      if (diff != null) {
+      if (inDiff()) {
         index(this, "libraryFileUrls", value)
       }
-      changedProperty.add("libraryFileUrls")
+      addChangedProperty("libraryFileUrls")
     }
     override var libraryFileUrls: MutableList<VirtualFileUrl>
       get() {
         val collection_libraryFileUrls = getEntityData().libraryFileUrls
         if (collection_libraryFileUrls !is MutableWorkspaceList) return collection_libraryFileUrls
-        if (diff == null || modifiable.get()) {
+        if (outOfDiffOrModifiable()) {
           collection_libraryFileUrls.setModificationUpdateAction(libraryFileUrlsUpdater)
         }
         else {
@@ -159,11 +139,6 @@ internal class NuxtFolderEntityData : WorkspaceEntityData<NuxtFolderEntity>() {
 
   override fun createDetachedEntity(parents: List<WorkspaceEntityBuilder<*>>): WorkspaceEntityBuilder<*> {
     return NuxtFolderEntity(nuxtFolderUrl, libraryFileUrls, entitySource)
-  }
-
-  override fun getRequiredParents(): List<Class<out WorkspaceEntity>> {
-    val res = mutableListOf<Class<out WorkspaceEntity>>()
-    return res
   }
 
   override fun equals(other: Any?): Boolean {

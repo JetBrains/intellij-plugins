@@ -3,7 +3,6 @@
 
 package org.intellij.terraform.config.model.local.impl
 
-import com.intellij.platform.workspace.storage.ConnectionId
 import com.intellij.platform.workspace.storage.EntitySource
 import com.intellij.platform.workspace.storage.GeneratedCodeApiVersion
 import com.intellij.platform.workspace.storage.GeneratedCodeImplVersion
@@ -23,7 +22,6 @@ import org.intellij.terraform.config.model.local.TfLocalMetaEntityBuilder
 @GeneratedCodeImplVersion(7)
 @OptIn(WorkspaceEntityInternalApi::class)
 internal class TfLocalMetaEntityImpl(private val dataSource: TfLocalMetaEntityData) : TfLocalMetaEntity, WorkspaceEntityBase(dataSource) {
-
   override val timeStampLow: Int
     get() {
       readField("timeStampLow")
@@ -50,16 +48,11 @@ internal class TfLocalMetaEntityImpl(private val dataSource: TfLocalMetaEntityDa
       return dataSource.entitySource
     }
 
-  override fun connectionIdList(): List<ConnectionId> {
-    return emptyList()
-  }
-
   internal class Builder(result: TfLocalMetaEntityData?) : ModifiableWorkspaceEntityBase<TfLocalMetaEntity, TfLocalMetaEntityData>(result),
                                                            TfLocalMetaEntityBuilder {
     internal constructor() : this(TfLocalMetaEntityData())
 
     override fun checkInitialization() {
-      val _diff = diff
       if (!getEntityData().isEntitySourceInitialized()) {
         error("Field WorkspaceEntity#entitySource should be initialized")
       }
@@ -71,11 +64,6 @@ internal class TfLocalMetaEntityImpl(private val dataSource: TfLocalMetaEntityDa
       }
     }
 
-    override fun connectionIdList(): List<ConnectionId> {
-      return emptyList()
-    }
-
-    // Relabeling code, move information from dataSource to this builder
     override fun relabel(dataSource: WorkspaceEntity, parents: Set<WorkspaceEntity>?) {
       dataSource as TfLocalMetaEntity
       if (this.entitySource != dataSource.entitySource) this.entitySource = dataSource.entitySource
@@ -86,40 +74,33 @@ internal class TfLocalMetaEntityImpl(private val dataSource: TfLocalMetaEntityDa
       updateChildToParentReferences(parents)
     }
 
-    override var entitySource: EntitySource
-      get() = getEntityData().entitySource
-      set(value) {
-        checkModificationAllowed()
-        getEntityData(true).entitySource = value
-        changedProperty.add("entitySource")
-      }
     override var timeStampLow: Int
       get() = getEntityData().timeStampLow
       set(value) {
         checkModificationAllowed()
         getEntityData(true).timeStampLow = value
-        changedProperty.add("timeStampLow")
+        addChangedProperty("timeStampLow")
       }
     override var timeStampHigh: Int
       get() = getEntityData().timeStampHigh
       set(value) {
         checkModificationAllowed()
         getEntityData(true).timeStampHigh = value
-        changedProperty.add("timeStampHigh")
+        addChangedProperty("timeStampHigh")
       }
     override var jsonPath: String
       get() = getEntityData().jsonPath
       set(value) {
         checkModificationAllowed()
         getEntityData(true).jsonPath = value
-        changedProperty.add("jsonPath")
+        addChangedProperty("jsonPath")
       }
     override var lockFile: VirtualFileUrl
       get() = getEntityData().lockFile
       set(value) {
         checkModificationAllowed()
         getEntityData(true).lockFile = value
-        changedProperty.add("lockFile")
+        addChangedProperty("lockFile")
       }
 
     override fun getEntityClass(): Class<TfLocalMetaEntity> = TfLocalMetaEntity::class.java
@@ -146,11 +127,6 @@ internal class TfLocalMetaEntityData : WorkspaceEntityData<TfLocalMetaEntity>() 
 
   override fun createDetachedEntity(parents: List<WorkspaceEntityBuilder<*>>): WorkspaceEntityBuilder<*> {
     return TfLocalMetaEntity(timeStampLow, timeStampHigh, jsonPath, lockFile, entitySource)
-  }
-
-  override fun getRequiredParents(): List<Class<out WorkspaceEntity>> {
-    val res = mutableListOf<Class<out WorkspaceEntity>>()
-    return res
   }
 
   override fun equals(other: Any?): Boolean {
