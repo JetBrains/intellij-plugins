@@ -8,6 +8,8 @@ import com.intellij.psi.PsiPolyVariantReferenceBase
 import com.intellij.psi.ResolveResult
 import com.intellij.psi.ResolveState
 import com.intellij.psi.impl.source.resolve.ResolveCache
+import org.intellij.prisma.ide.lsp.Prisma8ServerFeature
+import org.intellij.prisma.ide.lsp.isServedByPrisma8Server
 import org.intellij.prisma.lang.prismaDialect
 import org.intellij.prisma.lang.psi.PrismaElementFactory
 import org.intellij.prisma.lang.psi.PrismaNamedElement
@@ -42,6 +44,9 @@ abstract class PrismaReference(
   }
 
   override fun getVariants(): Array<Any> {
+    // The variants are the native completion of a reference. The Prisma 8 language server replaces it, as in `PrismaCompletionContributor`.
+    if (element.containingFile.isServedByPrisma8Server(Prisma8ServerFeature.COMPLETION)) return emptyArray()
+
     val processor = createCompletionProcessor(element)
     processCandidates(processor, ResolveState.initial(), element)
 

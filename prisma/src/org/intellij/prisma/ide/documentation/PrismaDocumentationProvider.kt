@@ -8,6 +8,8 @@ import com.intellij.psi.PsiDocCommentBase
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.util.startOffset
+import org.intellij.prisma.ide.lsp.Prisma8ServerFeature
+import org.intellij.prisma.ide.lsp.isServedByPrisma8Server
 import org.intellij.prisma.ide.schema.PrismaSchemaPath
 import org.intellij.prisma.lang.psi.PrismaArrayExpression
 import org.intellij.prisma.lang.psi.PrismaDocComment
@@ -19,6 +21,9 @@ import java.util.function.Consumer
 
 class PrismaDocumentationProvider : AbstractDocumentationProvider() {
   override fun generateDoc(element: PsiElement, originalElement: PsiElement?): String? {
+    // The hover of the Prisma 8 language server is the documentation of a contract. A position without a server hover shows nothing.
+    val file = (originalElement ?: element).containingFile
+    if (file != null && file.isServedByPrisma8Server(Prisma8ServerFeature.HOVER)) return null
     return PrismaDocumentationBuilder(element).buildDocumentation()
   }
 

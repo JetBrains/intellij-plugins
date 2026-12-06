@@ -15,6 +15,7 @@ import com.intellij.platform.lsp.api.lsWidget.LspClientWidgetItem
 import com.intellij.util.text.SemVer
 import org.intellij.prisma.PrismaIcons
 import org.intellij.prisma.ide.ui.PrismaSettingsConfigurable
+import org.intellij.prisma.lang.isPrismaContractFile
 
 private object PrismaLspServerPackageDescriptor : LspServerPackageDescriptor("@prisma/language-server",
                                                                              PackageVersion.downloadable("31.13.0"),
@@ -35,6 +36,13 @@ private object PrismaLspServerPackageDescriptor : LspServerPackageDescriptor("@p
 
 class PrismaLspIntegrationProvider : LspIntegrationProvider {
   override fun fileOpened(project: Project, file: VirtualFile, clientStarter: LspIntegrationProvider.LspClientStarter) {
+    if (isPrisma8LspEnabled() && isPrismaContractFile(file)) {
+      // The Prisma 7 server skips a contract, so a contract without an installed CLI gets no server.
+      if (!PrismaLspServerActivationRule.isEnabled(project, file)) return
+      val cli = findPrisma8Cli(project, file) as? Prisma8Cli.Installed ?: return
+      clientStarter.ensureClientStarted(Prisma8LspClientDescriptor(project, cli))
+      return
+    }
     if (PrismaLspServerActivationRule.isEnabledAndAvailable(project, file)) {
       clientStarter.ensureClientStarted(PrismaLspClientDescriptor(project))
     }

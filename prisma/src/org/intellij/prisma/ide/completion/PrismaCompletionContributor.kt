@@ -18,6 +18,8 @@ import org.intellij.prisma.ide.completion.schema.PrismaOperatorClassProvider
 import org.intellij.prisma.ide.completion.schema.PrismaParametersProvider
 import org.intellij.prisma.ide.completion.schema.PrismaPrimitiveTypeProvider
 import org.intellij.prisma.ide.completion.schema.PrismaValuesProvider
+import org.intellij.prisma.ide.lsp.Prisma8ServerFeature
+import org.intellij.prisma.ide.lsp.isServedByPrisma8Server
 import org.intellij.prisma.lang.psi.PrismaElementTypes
 import org.intellij.prisma.lang.psi.PrismaPsiPatterns
 
@@ -44,6 +46,8 @@ class PrismaCompletionContributor : CompletionContributor() {
   }
 
   override fun fillCompletionVariants(parameters: CompletionParameters, result: CompletionResultSet) {
+    // The Prisma 8 language server knows the vocabulary of the installed database packs. Its items must not mix with the native ones.
+    if (parameters.originalFile.isServedByPrisma8Server(Prisma8ServerFeature.COMPLETION)) return
     super.fillCompletionVariants(parameters, decorateResultSet(parameters, result))
   }
 

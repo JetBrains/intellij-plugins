@@ -30,20 +30,8 @@ class PrismaHighlightingServiceTest : PrismaServiceTestBase() {
     ensureServerDownloaded(PrismaLspServerLoader)
   }
 
-  fun testNoDiagnosticsInContract() {
-    myFixture.configureByText("contract.prisma", """
-      // use prisma-8
-      model User {
-        name Foo
-      }
-
-    """.trimIndent())
-    myFixture.checkLspHighlighting()
-  }
-
   fun testNoDiagnosticsInContractNextToPrisma7Schema() {
-    val contract = myFixture.configureByText("contract.prisma", "// use prisma-8\nmodel Account {\n  user Missing\n}\n").virtualFile
-    waitForDiagnosticsFromLspServer(project, contract)
+    val contract = myFixture.addFileToProject("contract.prisma", "// use prisma-8\nmodel Account {\n  user Missing\n}\n").virtualFile
 
     // The lint of this Prisma 7 file reads the contract from disk and also publishes a Prisma 7 error for `Missing` in it
     myFixture.configureByText("schema.prisma", """
@@ -55,6 +43,7 @@ class PrismaHighlightingServiceTest : PrismaServiceTestBase() {
     myFixture.checkLspHighlighting()
 
     myFixture.openFileInEditor(contract)
+    waitForDiagnosticsFromLspServer(project, contract)
     assertEmpty(myFixture.doHighlighting(HighlightSeverity.ERROR))
   }
 
