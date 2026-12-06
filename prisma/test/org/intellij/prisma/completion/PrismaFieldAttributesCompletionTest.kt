@@ -211,6 +211,42 @@ class PrismaFieldAttributesCompletionTest {
   }
 
   @Test
+  fun testContractNoIdForQualifiedTypeWithPrimitiveName(): Unit = timeoutRunBlocking {
+    val lookupElements = prisma.getLookupElements(
+      """
+          // use prisma-8
+          namespace auth {
+            model Int {
+              id String @id
+            }
+          }
+          model M {
+            i auth.Int <caret>
+          }
+      """.trimIndent()
+    )
+    assertThat(lookupElements.strings).isNotEmpty().doesNotContain(FieldAttributes.ID)
+  }
+
+  @Test
+  fun testContractIdAllowedForQualifiedEnum(): Unit = timeoutRunBlocking {
+    val lookupElements = prisma.getLookupElements(
+      """
+          // use prisma-8
+          namespace auth {
+            enum Role {
+              ADMIN
+            }
+          }
+          model M {
+            role auth.Role <caret>
+          }
+      """.trimIndent()
+    )
+    assertThat(lookupElements.strings).contains(FieldAttributes.ID)
+  }
+
+  @Test
   fun testFieldAttributeNoIdIfBlockAttributeExists(): Unit = timeoutRunBlocking {
     val lookupElements = prisma.getLookupElements(
       """

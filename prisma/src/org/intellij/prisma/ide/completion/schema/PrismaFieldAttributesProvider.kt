@@ -13,7 +13,6 @@ import org.intellij.prisma.ide.schema.PrismaSchemaKind
 import org.intellij.prisma.ide.schema.builder.PrismaSchemaElement
 import org.intellij.prisma.lang.PrismaConstants.BlockAttributes
 import org.intellij.prisma.lang.PrismaConstants.FieldAttributes
-import org.intellij.prisma.lang.PrismaConstants.PrimitiveTypes
 import org.intellij.prisma.lang.psi.PrismaBlockOwner
 import org.intellij.prisma.lang.psi.PrismaElementTypes
 import org.intellij.prisma.lang.psi.PrismaEntityDeclaration
@@ -29,6 +28,10 @@ import org.intellij.prisma.lang.psi.PrismaTypeDeclaration
 import org.intellij.prisma.lang.psi.afterSiblingNewLinesAware
 import org.intellij.prisma.lang.psi.findAttributeOwnerBefore
 import org.intellij.prisma.lang.psi.with
+import org.intellij.prisma.lang.types.PrismaDateTimeType
+import org.intellij.prisma.lang.types.PrismaIntType
+import org.intellij.prisma.lang.types.PrismaStringType
+import org.intellij.prisma.lang.types.unwrapType
 
 object PrismaFieldAttributesProvider : PrismaSchemaCompletionProvider() {
   override val kind: PrismaSchemaKind = PrismaSchemaKind.FIELD_ATTRIBUTE
@@ -78,7 +81,7 @@ object PrismaFieldAttributesProvider : PrismaSchemaCompletionProvider() {
     val field = attributeOwner as? PrismaFieldDeclaration
     if (field != null) {
       val typeReference = field.fieldType?.typeReference ?: return emptyList()
-      val typeName = typeReference.referenceName
+      val type = field.type.unwrapType()
       val typeDeclaration = typeReference.resolve()
 
       if (typeDeclaration is PrismaTypeDeclaration) {
@@ -86,13 +89,12 @@ object PrismaFieldAttributesProvider : PrismaSchemaCompletionProvider() {
         excluded.add(FieldAttributes.RELATION)
       }
 
-      val isIdAllowed =
-        typeName == PrimitiveTypes.INT || typeName == PrimitiveTypes.STRING || typeDeclaration is PrismaEnumDeclaration
+      val isIdAllowed = type == PrismaIntType || type == PrismaStringType || typeDeclaration is PrismaEnumDeclaration
       if (!isIdAllowed) {
         excluded.add(FieldAttributes.ID)
       }
 
-      val isUpdatedAtAllowed = typeName == PrimitiveTypes.DATETIME
+      val isUpdatedAtAllowed = type == PrismaDateTimeType
       if (!isUpdatedAtAllowed) {
         excluded.add(FieldAttributes.UPDATED_AT)
       }
