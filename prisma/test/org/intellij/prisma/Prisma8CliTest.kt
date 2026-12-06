@@ -4,6 +4,7 @@ package org.intellij.prisma
 import com.intellij.application.options.CodeStyle
 import com.intellij.lang.javascript.modules.InstallNodeModuleAddToDevDependenciesQuickFix
 import com.intellij.lang.javascript.modules.RunNpmUpdateQuickFix
+import com.intellij.lang.typescript.lsp.TypeScriptLspClientDescriptor
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.registry.Registry
 import com.intellij.openapi.vfs.VirtualFile
@@ -102,6 +103,15 @@ class Prisma8CliTest : PrismaTestCase("") {
     assertThat(server.diagnosticsReceived(contract)).isTrue()
     assertThat(server.isMember(contract)).isTrue()
     assertThat(server.diagnosticsReceived(contract)).isFalse()
+  }
+
+  fun testServerGetsDocumentChangesFromPlatform() {
+    addFile(CLI_ENTRY)
+    val contract = addFile("contract.prisma", CONTRACT)
+
+    // A TypeScript descriptor sends a document change later than the request that follows it.
+    // The rename after the inline template then got an answer for the typed name, without `@map`.
+    assertThat(descriptorFor(contract)).isNotInstanceOf(TypeScriptLspClientDescriptor::class.java)
   }
 
   fun testNoBannerOfUnservedContractWithoutConfig() {

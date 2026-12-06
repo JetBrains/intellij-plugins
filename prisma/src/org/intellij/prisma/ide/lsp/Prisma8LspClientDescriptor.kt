@@ -8,8 +8,8 @@ import com.intellij.javascript.nodejs.execution.NodeTargetRun
 import com.intellij.javascript.nodejs.execution.NodeTargetRunOptions
 import com.intellij.javascript.nodejs.execution.withInvisibleProgress
 import com.intellij.javascript.nodejs.interpreter.NodeJsInterpreterManager
-import com.intellij.lang.typescript.lsp.JSNodeLspClientDescriptor
 import com.intellij.markdown.utils.convertMarkdownToHtml
+import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.project.BaseProjectDirectories.Companion.getBaseDirectories
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.NlsSafe
@@ -18,6 +18,7 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.platform.lsp.api.Lsp4jClient
 import com.intellij.platform.lsp.api.LspServerListener
 import com.intellij.platform.lsp.api.LspServerNotificationsHandler
+import com.intellij.platform.lsp.api.ProjectWideLspClientDescriptor
 import com.intellij.platform.lsp.api.customization.LspCodeLensCustomizer
 import com.intellij.platform.lsp.api.customization.LspCodeLensDisabled
 import com.intellij.platform.lsp.api.customization.LspCompletionCustomizer
@@ -54,7 +55,6 @@ import com.intellij.platform.lsp.api.customization.LspSemanticTokensCustomizer
 import com.intellij.platform.lsp.api.customization.LspSemanticTokensDisabled
 import com.intellij.platform.lsp.util.messageIfStringOrEmpty
 import com.intellij.psi.PsiFile
-import com.intellij.util.text.SemVer
 import org.eclipse.lsp4j.Diagnostic
 import org.eclipse.lsp4j.InitializeResult
 import org.eclipse.lsp4j.PublishDiagnosticsParams
@@ -69,14 +69,22 @@ import java.nio.file.FileSystemNotFoundException
 import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
 
+private val LOG = logger<Prisma8LspClientDescriptor>()
+
 /**
  * Starts `prisma lsp` from the CLI that the project installs in [cli], and serves the contracts whose nearest CLI is this one.
  * Each directory with an installed CLI gets its own server, because the packages of a monorepo can have different Prisma versions.
  *
- * The base class needs the activation rule only for [isSupportedFile] and [startServerProcess], and this class overrides both.
+ * The class extends the platform descriptor, not `JSNodeLspClientDescriptor`. A TypeScript descriptor sends each document change
+ * through the command queue of the TypeScript service, later than a request that follows the change. The server then answers
+ * the request for an old text, and the features of the platform, for example rename, apply the answer to the new text.
  */
 class Prisma8LspClientDescriptor(project: Project, private val cli: Prisma8Cli.Installed)
-  : JSNodeLspClientDescriptor(project, PrismaLspServerActivationRule, presentableName(project, cli.directory)) {
+  : ProjectWideLspClientDescriptor(project, presentableName(project, cli.directory)) {
+
+  /** The run of the server process. It maps the paths of a remote interpreter. `null` before the start. */
+  @Volatile
+  private var nodeTarget: NodeTargetRun? = null
 
   /**
    * The features that the server offers. Empty until the server answers the `initialize` request.
@@ -165,7 +173,6 @@ class Prisma8LspClientDescriptor(project: Project, private val cli: Prisma8Cli.I
     val interpreter = NodeJsInterpreterManager.getInstance(project).interpreterOrThrow
     val target = NodeTargetRun(interpreter, project, null, NodeTargetRunOptions.of(false))
     val builder = target.commandLineBuilder
-    addNodeOptions(builder)
     // The CLI reads the toolchain version of the project from the working directory, and it stops when that version differs from its own.
     builder.setWorkingDirectory(target.path(cli.directory.path))
     builder.addParameter(target.path(cli.entry.path))
@@ -182,9 +189,45 @@ class Prisma8LspClientDescriptor(project: Project, private val cli: Prisma8Cli.I
     return process.processHandler
   }
 
+  override fun getFilePath(file: VirtualFile): String {
+    val target = nodeTarget ?: return super.getFilePath(file)
+    return try {
+      target.convertLocalPathToTargetPath(file.path)
+    }
+    catch (e: IllegalArgumentException) {
+      // A remote interpreter has no path for a file outside its upload roots.
+      LOG.warn("Cannot convert the local path ${file.path} to a path of the Node.js interpreter: ${e.message}")
+      super.getFilePath(file)
+    }
+  }
+
+  override fun findLocalFileByPath(path: String): VirtualFile? {
+    val target = nodeTarget ?: return super.findLocalFileByPath(path)
+    val localPath = try {
+      target.convertTargetPathToLocalPath(path)
+    }
+    catch (e: IllegalArgumentException) {
+      LOG.warn("Cannot convert the path $path of the Node.js interpreter to a local path: ${e.message}")
+      path
+    }
+    return super.findLocalFileByPath(localPath)
+  }
+
+  /**
+   * Gives each `textDocument/publishDiagnostics` notification to [Prisma8ServerState] before the platform handles it.
+   * The platform tells its listeners only about a file with a loaded document, and `prisma.config.ts` often has none.
+   */
+  override fun createLsp4jClient(handler: LspServerNotificationsHandler): Lsp4jClient =
+    Lsp4jClient(object : LspServerNotificationsHandler by handler {
+      override fun publishDiagnostics(params: PublishDiagnosticsParams) {
+        if (project.isDisposed) return
+        Prisma8ServerState.getInstance(project).diagnosticsPublished(this@Prisma8LspClientDescriptor, params)
+        handler.publishDiagnostics(params)
+      }
+    })
+
   override val lspServerListener: LspServerListener = object : LspServerListener {
     override fun serverInitialized(params: InitializeResult) {
-      SemVer.parseFromText(params.serverInfo?.version)?.let { version = it }
       servedFeatures = servedFeatures(params.capabilities)
       Prisma8ServerState.getInstance(project).serverChanged()
     }
@@ -236,19 +279,6 @@ class Prisma8LspClientDescriptor(project: Project, private val cli: Prisma8Cli.I
       }
     }
   }
-
-  /**
-   * Gives each `textDocument/publishDiagnostics` notification to [Prisma8ServerState] before the platform handles it.
-   * The platform tells its listeners only about a file with a loaded document, and `prisma.config.ts` often has none.
-   */
-  override fun createLsp4jClient(handler: LspServerNotificationsHandler): Lsp4jClient =
-    Lsp4jClient(object : LspServerNotificationsHandler by handler {
-      override fun publishDiagnostics(params: PublishDiagnosticsParams) {
-        if (project.isDisposed) return
-        Prisma8ServerState.getInstance(project).diagnosticsPublished(this@Prisma8LspClientDescriptor, params)
-        handler.publishDiagnostics(params)
-      }
-    })
 }
 
 /**
