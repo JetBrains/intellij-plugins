@@ -156,18 +156,7 @@ class PrismaConfigManager(private val project: Project, private val coroutineSco
     }
 
     LOG.debug("looking for config file for $file")
-    val from = readAction {
-      if (!file.isValid) return@readAction null
-      if (file.isDirectory) file else file.parent
-    }
-    if (from == null) {
-      LOG.warn("Cannot find parent for $file")
-      return null
-    }
-
-    val configFile = JSProjectUtil.processDirectoriesUpToContentRootAndFindFirst(project, from) { dir ->
-      findConfigInDirectory(dir)
-    } ?: run {
+    val configFile = readAction { findConfigFile(file) } ?: run {
       LOG.debug("Cannot find a valid config file for $file")
       return null
     }
@@ -192,6 +181,17 @@ class PrismaConfigManager(private val project: Project, private val coroutineSco
     else {
       null
     }
+  }
+
+  /**
+   * Returns the nearest config above [file] in its content root. A config is its own nearest config.
+   * The function evaluates nothing.
+   */
+  @RequiresReadLock(generateAssertion = false /* IJPL-115548 */)
+  fun findConfigFile(file: VirtualFile): VirtualFile? {
+    if (!file.isValid) return null
+    val from = (if (file.isDirectory) file else file.parent) ?: return null
+    return JSProjectUtil.processDirectoriesUpToContentRootAndFindFirst(project, from) { dir -> findConfigInDirectory(dir) }
   }
 
   fun getEvaluationError(file: VirtualFile): Throwable? {

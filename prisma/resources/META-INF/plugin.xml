@@ -31,6 +31,7 @@
       <module name="intellij.javascript.backend"/>
       <module name="intellij.javascript.psi.impl"/>
       <module name="intellij.libraries.eclipse.lsp4j"/>
+      <module name="intellij.libraries.eclipse.lsp4j.jsonrpc"/>
       <module name="intellij.libraries.gson"/>
       <module name="intellij.libraries.kotlinx.serialization.core"/>
       <module name="intellij.libraries.kotlinx.serialization.json"/>
@@ -150,6 +151,14 @@
         <!-- LSP -->
         <platform.lsp.integrationProvider implementation="org.intellij.prisma.ide.lsp.PrismaLspIntegrationProvider"/>
         <registryKey defaultValue="" description="Prisma service version for downloading" key="prisma.language.server.default.version"/>
+        <registryKey defaultValue="true" description="Use the Prisma 8 language server (prisma lsp) of the project for contracts"
+                     key="prisma.lsp.prisma8"/>
+        <targetElementEvaluator language="Prisma" implementationClass="org.intellij.prisma.ide.lsp.PrismaTargetElementEvaluator"/>
+        <highlightErrorFilter implementation="org.intellij.prisma.ide.lsp.PrismaHighlightErrorFilter"/>
+        <editorNotificationProvider implementation="org.intellij.prisma.ide.lsp.Prisma8CliEditorNotificationProvider"/>
+        <editorNotificationProvider implementation="org.intellij.prisma.ide.lsp.Prisma8UnservedContractEditorNotificationProvider"/>
+        <highlightUsagesHandlerFactory implementation="org.intellij.prisma.ide.highlighting.PrismaHighlightUsagesHandlerFactory"/>
+        <editorFactoryDocumentListener implementation="org.intellij.prisma.ide.lsp.PrismaDirectiveDocumentListener"/>
 
         <!-- UI -->
         <notificationGroup id="Prisma"

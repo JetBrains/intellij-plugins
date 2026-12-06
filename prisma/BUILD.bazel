@@ -66,6 +66,7 @@ ij_plugin_module(
         "@community//platform/projectModel-api:projectModel",
         "@community//platform/refactoring",
         "@community//libraries/lsp4j",
+        "@community//libraries/lsp4j/jsonrpc",
         "@community//platform/platform-api:ide",
         "@community//platform/lang-api:lang",
         "@community//xml/xml-parser:parser",

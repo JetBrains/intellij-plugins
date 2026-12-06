@@ -43,6 +43,11 @@ enum class PrismaDialect(
   /** The Prisma 7 language server serves the file: its diagnostics and its formatter apply. */
   val isServedByPrisma7Server: Boolean,
   /**
+   * The file uses the Prisma 8 language server of the project, `prisma lsp`, when that server runs.
+   * While it runs, it is the only source of the smart features of the file, see `isServedByPrisma8Server`.
+   */
+  val usesPrisma8Server: Boolean,
+  /**
    * The native formatter aligns and indents as the Prisma 8 formatter (psl-parser/src/format/emit.ts in prisma/orm).
    * The spacing asks this rule only for a field attribute after a comment inside a member: in Prisma 8, the attribute goes on its own line.
    * For the blank lines, the spacing asks the three rules below.
@@ -74,6 +79,7 @@ enum class PrismaDialect(
     hasPrisma8Syntax = false,
     declarationShadowsScalarType = false,
     isServedByPrisma7Server = true,
+    usesPrisma8Server = false,
     formatsAsPrisma8 = false,
     alwaysBlankLineBetweenTopLevelDeclarations = false,
     keepsBlankLineBetweenBlockAttributes = false,
@@ -86,6 +92,7 @@ enum class PrismaDialect(
     hasPrisma8Syntax = true,
     declarationShadowsScalarType = true,
     isServedByPrisma7Server = false,
+    usesPrisma8Server = true,
     formatsAsPrisma8 = true,
     alwaysBlankLineBetweenTopLevelDeclarations = true,
     keepsBlankLineBetweenBlockAttributes = true,
