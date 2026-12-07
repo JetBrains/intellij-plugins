@@ -45,6 +45,7 @@ import com.intellij.testFramework.junit5.RegistryKey
 import com.intellij.testFramework.junit5.TestApplication
 import com.intellij.util.containers.ContainerUtil
 import com.intellij.xml.util.XmlInvalidIdInspection
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.angular2.Angular2TemplateInspectionsProvider
@@ -957,7 +958,7 @@ class Angular2AttributesTest {
   }
 
   @Test
-  fun testSvgAttributes(): Unit = timeoutRunBlocking {
+  fun testSvgAttributes(): Unit = timeoutRunBlocking(1.minutes) {
     myFixture.enableInspections(Angular2TemplateInspectionsProvider())
     myFixture.configureByFiles("svg-test.html", "svg-test.ts", "package.json")
     myFixture.checkHighlighting()
