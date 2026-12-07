@@ -18,7 +18,7 @@ const val vueContentMapperPackageName: String = "@vue/content-mapper"
 /**
  * The version of the `@vue/content-mapper` package that the plugin bundles.
  */
-const val vueContentMapperVersion: String = "4.0.0-alpha.3"
+const val vueContentMapperVersion: String = "4.0.0-alpha.9"
 
 private val LOG = logger<VueContentMapperContribution>()
 
