@@ -136,11 +136,6 @@ public class ActionScriptVariantsProcessor extends ActionScriptBaseJSSymbolProce
     public void process(@NotNull JSType type, @NotNull JSEvaluateContext evaluateContext) {
       processCandidate(type);
     }
-
-    @Override
-    protected boolean isMakeAddedNamespaceStrict() {
-      return true;
-    }
   }
 
   public @NotNull Collection<LookupElement> getCurrentResults() {

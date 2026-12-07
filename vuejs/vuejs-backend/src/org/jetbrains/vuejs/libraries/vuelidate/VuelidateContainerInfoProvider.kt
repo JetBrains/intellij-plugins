@@ -72,10 +72,10 @@ class VuelidateContainerInfoProvider : VueContainerInfoProvider {
                                         ?: return null
 
       return JSCompositeTypeFactory.createIntersectionType(
-        listOf(parametrizedValidationProps.copyWithStrict(true),
-               validationGroups.jsType.copyWithStrict(true),
-               validation.jsType.copyWithStrict(true)),
-        validationPropsType.source.copyWithStrict(true))
+        listOf(parametrizedValidationProps,
+               validationGroups.jsType,
+               validation.jsType),
+        validationPropsType.source)
         .asCompleteType()
     }
 

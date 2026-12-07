@@ -30,7 +30,6 @@ import com.intellij.lang.javascript.psi.types.JSContext;
 import com.intellij.lang.javascript.psi.types.JSGenericParameterImpl;
 import com.intellij.lang.javascript.psi.types.JSNamedTypeFactory;
 import com.intellij.lang.javascript.psi.types.JSTypeContext;
-import com.intellij.lang.javascript.psi.types.JSTypeSource;
 import com.intellij.lang.javascript.psi.types.primitives.JSObjectType;
 import com.intellij.lang.javascript.psi.util.JSClassUtils;
 import com.intellij.openapi.util.Comparing;
@@ -123,7 +122,7 @@ public abstract class ActionScriptBaseJSSymbolProcessor {
 
     final List<JSNamespace> parentClasses = new SmartList<>();
     Processor<JSType> baseTypeProcessor = type -> {
-      JSNamespace baseNs = JSTypeUtils.getNamespaceMatchingType(type, false);
+      JSNamespace baseNs = JSTypeUtils.getNamespaceMatchingType(type);
       if (baseNs == null || baseNs instanceof JSObjectType) return true;
       if (baseNs.getQualifiedName() != null) {
         parentClasses.add(baseNs);
@@ -204,8 +203,7 @@ public abstract class ActionScriptBaseJSSymbolProcessor {
   }
 
   protected boolean isStrictTypingPossible(@NotNull JSType type) {
-    return type.isSourceStrict() &&
-           !(type instanceof JSObjectType) &&
+    return !(type instanceof JSObjectType) &&
            !(type instanceof JSAnyType) &&
            !(type instanceof JSRecordType && !((JSRecordType)type).hasMembers()) &&
            !(type instanceof JSGenericParameterImpl);
@@ -402,8 +400,6 @@ public abstract class ActionScriptBaseJSSymbolProcessor {
       if (!(type instanceof JSNamespace namespace)) return;
       if (namespace.getQualifiedName() == null) return;
 
-      namespace = (JSNamespace)namespace.copyWithStrict(true);
-
       addTypeHierarchy(namespace);
     }
 
@@ -414,26 +410,18 @@ public abstract class ActionScriptBaseJSSymbolProcessor {
         return;
       }
 
-      JSNamespace namespace = JSTypeUtils.getNamespaceMatchingType(type, isMakeAddedNamespaceStrict());
+      JSNamespace namespace = JSTypeUtils.getNamespaceMatchingType(type);
       if (namespace == null) return;
 
       addTypeHierarchy(namespace);
-    }
-
-    protected boolean isMakeAddedNamespaceStrict() {
-      return false;
     }
 
     private void updateResolveStrictness(@NotNull JSType type) {
       if (type instanceof JSAnyType) {
         allowPartialResults();
       }
-      JSTypeSource typeSource = type.getSource();
       if (isStrictTypingPossible(type)) {
         setAddOnlyCompleteMatches();
-      }
-      else if (!typeSource.isStrict()) {
-        allowPartialResults();
       }
     }
 

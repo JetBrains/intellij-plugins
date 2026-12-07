@@ -45,7 +45,6 @@ public final class ActionScriptTypeInfo {
     JSQualifiedName qualifiedName = namespace.getQualifiedName(); // no need to resolve, we only check for global and predefined namespaces
 
     if (qualifiedName == null && !(namespace instanceof JSNamespaceProviderStubBasedExpressionType)) {
-      if (!namespace.isSourceStrict()) return;
       if (!namespace.isLocal() && !(namespace instanceof JSAnyType)) {
         addGlobalType();
       }

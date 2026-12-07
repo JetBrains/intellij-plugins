@@ -12,7 +12,6 @@ import com.intellij.lang.javascript.psi.JSExpression
 import com.intellij.lang.javascript.psi.JSFunction
 import com.intellij.lang.javascript.psi.JSFunctionItem
 import com.intellij.lang.javascript.psi.JSReferenceExpression
-import com.intellij.lang.javascript.psi.JSType
 import com.intellij.lang.javascript.validation.JSFunctionSignatureChecker
 import com.intellij.lang.javascript.validation.JSProblemReporter
 import com.intellij.lang.javascript.validation.JSReferenceChecker
@@ -23,10 +22,7 @@ import com.intellij.lang.javascript.validation.ValidateTypesUtil
 import com.intellij.lang.typescript.validation.TypeScriptFunctionSignatureChecker
 import com.intellij.openapi.util.Trinity
 import com.intellij.psi.ResolveResult
-import com.intellij.psi.util.elementType
-import com.intellij.util.applyIf
 import org.jetbrains.vuejs.VueBundle
-import org.jetbrains.vuejs.lang.expr.parser.VueJSEmbeddedExpressionContentElementType
 import org.jetbrains.vuejs.lang.expr.psi.VueJSFilterExpression
 import org.jetbrains.vuejs.lang.expr.psi.VueJSFilterReferenceExpression
 
@@ -98,15 +94,6 @@ class VueJSAnalysisHandlersFactory : ES6AnalysisHandlersFactory() {
       }
     }
   }
-
-  override fun <T : Any> getTypeChecker(problemReporter: JSProblemReporter<T>): JSTypeChecker =
-    object : JSTypeChecker(problemReporter) {
-
-      override fun getExpressionType(expr: JSExpression?): JSType? =
-        super.getExpressionType(expr)?.applyIf(expr?.parent?.elementType is VueJSEmbeddedExpressionContentElementType) {
-          copyWithStrict(true)
-        }
-    }
 }
 
 class VueTSAnalysisHandlersFactory : TypeScriptAnalysisHandlersFactory() {

@@ -120,7 +120,7 @@ public class ActionScriptQualifiedItemProcessor<T extends ResultSink> extends Ac
     if (type instanceof JSObjectType) {
       resolved = TypeResolveState.Unknown;
     }
-    else if ((!(clazz instanceof JSQualifiedNamedElement)) && type.isSourceStrict()) {
+    else if (!(clazz instanceof JSQualifiedNamedElement)) {
       forceResolvedState();
     }
   }
