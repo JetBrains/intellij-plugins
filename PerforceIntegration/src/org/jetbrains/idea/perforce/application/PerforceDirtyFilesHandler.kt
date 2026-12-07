@@ -73,7 +73,11 @@ class PerforceDirtyFilesHandler(private val myProject: Project,
     }
   }
 
-  fun scanAndGetMissingFiles(addGate: ChangeListManagerGate, progress: ProgressIndicator): Set<String> {
+  fun scanAndGetMissingFiles(
+    addGate: ChangeListManagerGate,
+    progress: ProgressIndicator,
+    operationTracker: PerforceRefreshOperationTracker,
+  ): Set<String> {
     val scanner = createScanner()
 
     progress.checkCanceled()
@@ -81,7 +85,7 @@ class PerforceDirtyFilesHandler(private val myProject: Project,
     progress.checkCanceled()
 
     myUnversionedTracker.markUnknown(result.allLocalFiles)
-    myUnversionedTracker.markUnversioned(result.localOnly.filter { !isKnownToPerforce(addGate, it) })
+    myUnversionedTracker.markUnversioned(result.localOnly.filter { !isKnownToPerforce(addGate, it) && !operationTracker.isChanged(it) })
 
     myUnversionedTracker.scheduleUpdate()
     return result.missingFiles

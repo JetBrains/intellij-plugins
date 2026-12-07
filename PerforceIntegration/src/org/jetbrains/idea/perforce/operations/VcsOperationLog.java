@@ -22,6 +22,7 @@ import com.intellij.util.xmlb.annotations.AbstractCollection;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.idea.perforce.PerforceBundle;
+import org.jetbrains.idea.perforce.application.PerforceChangeProvider;
 import org.jetbrains.idea.perforce.application.PerforceVcs;
 import org.jetbrains.idea.perforce.perforce.PerforceRunner;
 import org.jetbrains.idea.perforce.perforce.PerforceSettings;
@@ -336,7 +337,11 @@ public final class VcsOperationLog implements PersistentStateComponent<VcsOperat
           return false;
         }
 
+        PerforceChangeProvider changeProvider = PerforceVcs.getInstance(myProject).getOnlineChangeProvider();
         for (ThrowableRunnable<VcsException> composite : map.keySet()) {
+          for (VcsOperation operation : map.get(composite)) {
+            changeProvider.operationStarting(operation.getAffectedPaths());
+          }
           composite.run();
           myRemaining.removeAll(map.get(composite));
         }
