@@ -42,7 +42,7 @@ export default defineConfig({
       name: 'typescript-fallback-and-assets',
       transform: {
         filter: {
-          id: /[\\/]@vue[\\/]language-core[\\/]lib[\\/]typescript[\\/]loadTypeScript\.js$/,
+          id: /[\\/]@vue[\\/]content-mapper[\\/]lib[\\/]typescript[\\/]loadTypeScript\.js$/,
         },
         handler(code) {
           if (!code.includes(typeScriptResolutionFailure)) {
@@ -54,7 +54,7 @@ export default defineConfig({
       writeBundle() {
         const typesPath = resolve('types')
         fs.rmSync(typesPath, {recursive: true, force: true})
-        fs.cpSync(path.join(nodeModulesPath, '@vue/language-core/types'), typesPath, {recursive: true})
+        fs.cpSync(path.join(nodeModulesPath, '@vue/content-mapper/types'), typesPath, {recursive: true})
         fs.rmSync(nodeModulesPath, {recursive: true})
       },
     },
