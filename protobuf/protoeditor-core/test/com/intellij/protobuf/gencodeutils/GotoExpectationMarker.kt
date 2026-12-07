@@ -6,7 +6,7 @@ import com.intellij.protobuf.lang.psi.PbNamedElement
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiNamedElement
-import junit.framework.TestCase.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNotNull
 
 /**
  * Expectation marker for testing Goto Definition and Goto Type Declaration.
@@ -33,7 +33,7 @@ class GotoExpectationMarker private constructor(
       .filterIsInstance<PbFile>()
       .firstOrNull { it.name == expectedFile }
 
-    assertNotNull(errorMessage(srcReference, "file", targets, lineNumber), matchingFile)
+    assertNotNull(matchingFile, errorMessage(srcReference, "file", targets, lineNumber))
   }
 
   private fun checkProtoElementTarget(srcReference: String, targets: Array<PsiElement>, lineNumber: Int) {
@@ -44,7 +44,7 @@ class GotoExpectationMarker private constructor(
         element.protoRelativeQualifiedName() == expectedElementName
       }
 
-    assertNotNull(errorMessage(srcReference, "proto element", targets, lineNumber), matchingElement)
+    assertNotNull(matchingElement, errorMessage(srcReference, "proto element", targets, lineNumber))
   }
 
   private fun checkSourceTarget(srcReference: String, targets: Array<PsiElement>, lineNumber: Int) {
@@ -55,7 +55,7 @@ class GotoExpectationMarker private constructor(
         element.name == expectedElementName
       }
 
-    assertNotNull(errorMessage(srcReference, "source element", targets, lineNumber), matchingElement)
+    assertNotNull(matchingElement, errorMessage(srcReference, "source element", targets, lineNumber))
   }
 
   private fun errorMessage(

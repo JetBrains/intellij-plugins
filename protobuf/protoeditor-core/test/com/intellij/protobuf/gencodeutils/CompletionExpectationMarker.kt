@@ -1,8 +1,8 @@
 package com.intellij.protobuf.gencodeutils
 
+import com.google.common.truth.Truth.assertWithMessage
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiFile
-import com.intellij.testFramework.UsefulTestCase.assertContainsElements
 
 /**
  * Expectation marker for testing autocompletion.
@@ -17,11 +17,9 @@ class CompletionExpectationMarker private constructor(
 ) : ExpectationMarkerBase(textRange) {
 
   fun checkCompletions(actualVariants: Collection<String>, lineNumber: Int) {
-    assertContainsElements(
-      "Missing expected completions at line $lineNumber",
-      actualVariants,
-      expectedVariants,
-    )
+    assertWithMessage("Missing expected completions at line $lineNumber")
+      .that(actualVariants)
+      .containsAllIn(expectedVariants)
   }
 
   companion object {

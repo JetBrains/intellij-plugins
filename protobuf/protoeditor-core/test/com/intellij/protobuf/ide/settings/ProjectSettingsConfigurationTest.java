@@ -15,18 +15,21 @@
  */
 package com.intellij.protobuf.ide.settings;
 
-import com.intellij.testFramework.HeavyPlatformTestCase;
+import com.intellij.openapi.project.Project;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
+import org.junit.jupiter.api.Test;
 
-public class ProjectSettingsConfigurationTest extends HeavyPlatformTestCase {
+import static com.google.common.truth.Truth.assertThat;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
 
-  @Override
-  protected boolean isCreateDirectoryBasedProject() {
-    return true;
-  }
+@TestApplication
+public class ProjectSettingsConfigurationTest {
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
 
+  @Test
   public void testGetDescriptorPathSuggestions() {
-    assertContainsElements(
-        PbImportPathsConfiguration.getDescriptorPathSuggestions(getProject()),
-        "google/protobuf/descriptor.proto");
+    assertThat(PbImportPathsConfiguration.getDescriptorPathSuggestions(projectFixture.get()))
+        .contains("google/protobuf/descriptor.proto");
   }
 }

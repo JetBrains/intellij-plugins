@@ -16,23 +16,21 @@
 package com.intellij.protobuf.lang.util;
 
 import com.intellij.openapi.util.TextRange;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.JUnit4;
+import org.junit.jupiter.api.Test;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
-@RunWith(JUnit4.class)
 public class ProtoStringTest {
 
-  @Test(expected = IllegalArgumentException.class)
+  @Test
   public void emptyStringRaises() {
-    ProtoString.parse("");
+    assertThrows(IllegalArgumentException.class, () -> ProtoString.parse(""));
   }
 
-  @Test(expected = IllegalArgumentException.class)
+  @Test
   public void stringWithoutQuoteRaises() {
-    ProtoString.parse("foo");
+    assertThrows(IllegalArgumentException.class, () -> ProtoString.parse("foo"));
   }
 
   @Test

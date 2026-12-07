@@ -2,25 +2,35 @@ package com.intellij.protobuf.lang.refactor
 
 import com.intellij.codeInsight.actions.OptimizeImportsAction
 import com.intellij.ide.DataManager
+import com.intellij.openapi.application.EDT
 import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
 import com.intellij.protobuf.ide.settings.PbProjectSettings
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
-import org.junit.After
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.junit.runners.JUnit4
+import com.intellij.testFramework.common.timeoutRunBlocking
+import com.intellij.testFramework.junit5.TestApplication
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Test
 
-@RunWith(JUnit4::class)
-internal class PbOptimizeImportsTest : BasePlatformTestCase() {
+@TestApplication
+internal class PbOptimizeImportsTest {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
 
-  @After
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+  private val tempDirUrl: String get() = myFixture.tempDirFixture.getFile("")!!.url
+
+  @AfterEach
   fun afterEachTest() {
     PbProjectSettings.getInstance(myFixture.project).importPathEntries = mutableListOf()
   }
 
   @Test
-  fun `test duplicate import`() {
-    PbProjectSettings.getInstance(myFixture.project).importPathEntries.add(PbProjectSettings.ImportPathEntry("temp:///src/directory", ""))
+  fun `test duplicate import`(): Unit = timeoutRunBlocking {
+    PbProjectSettings.getInstance(myFixture.project).importPathEntries.add(PbProjectSettings.ImportPathEntry("$tempDirUrl/directory", ""))
     myFixture.addFileToProject("/directory/importMe.proto", """
       syntax = "proto3";
       message ImportedMessage {}
@@ -35,8 +45,10 @@ internal class PbOptimizeImportsTest : BasePlatformTestCase() {
       message MainMessage {}
     """.trimIndent())
     myFixture.checkHighlighting(true, true, true)
-    OptimizeImportsAction.actionPerformedImpl(DataManager.getInstance().getDataContext(myFixture.editor.contentComponent))
-    FileDocumentManager.getInstance().saveAllDocuments()
+    withContext(Dispatchers.EDT) {
+      OptimizeImportsAction.actionPerformedImpl(DataManager.getInstance().getDataContext(myFixture.editor.contentComponent))
+      FileDocumentManager.getInstance().saveAllDocuments()
+    }
 
     myFixture.checkResult("""
       syntax = "proto3";
@@ -48,9 +60,9 @@ internal class PbOptimizeImportsTest : BasePlatformTestCase() {
   }
 
   @Test
-  fun `test implicit duplicate import`() {
-    PbProjectSettings.getInstance(myFixture.project).importPathEntries.add(PbProjectSettings.ImportPathEntry("temp:///src/root", ""))
-    PbProjectSettings.getInstance(myFixture.project).importPathEntries.add(PbProjectSettings.ImportPathEntry("temp:///src/root/directory", ""))
+  fun `test implicit duplicate import`(): Unit = timeoutRunBlocking {
+    PbProjectSettings.getInstance(myFixture.project).importPathEntries.add(PbProjectSettings.ImportPathEntry("$tempDirUrl/root", ""))
+    PbProjectSettings.getInstance(myFixture.project).importPathEntries.add(PbProjectSettings.ImportPathEntry("$tempDirUrl/root/directory", ""))
     myFixture.addFileToProject("/root/directory/importMe.proto", """
       syntax = "proto3";
       message ImportedMessage {}
@@ -65,8 +77,10 @@ internal class PbOptimizeImportsTest : BasePlatformTestCase() {
       message MainMessage {}
     """.trimIndent())
     myFixture.checkHighlighting(true, true, true)
-    OptimizeImportsAction.actionPerformedImpl(DataManager.getInstance().getDataContext(myFixture.editor.contentComponent))
-    FileDocumentManager.getInstance().saveAllDocuments()
+    withContext(Dispatchers.EDT) {
+      OptimizeImportsAction.actionPerformedImpl(DataManager.getInstance().getDataContext(myFixture.editor.contentComponent))
+      FileDocumentManager.getInstance().saveAllDocuments()
+    }
 
     myFixture.checkResult("""
       syntax = "proto3";

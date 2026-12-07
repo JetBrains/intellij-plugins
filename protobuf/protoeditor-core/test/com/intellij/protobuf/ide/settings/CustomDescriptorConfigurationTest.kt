@@ -1,9 +1,21 @@
 package com.intellij.protobuf.ide.settings
 
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.common.timeoutRunBlocking
+import com.intellij.testFramework.junit5.TestApplication
+import org.junit.jupiter.api.Test
 
-internal class CustomDescriptorConfigurationTest : BasePlatformTestCase() {
-  fun `test options declared in custom descriptor completion`() {
+@TestApplication
+internal class CustomDescriptorConfigurationTest {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
+
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+
+  @Test
+  fun `test options declared in custom descriptor completion`(): Unit = timeoutRunBlocking {
     myFixture.addFileToProject("/NewDescriptor.proto", """
       syntax = "proto2";
       

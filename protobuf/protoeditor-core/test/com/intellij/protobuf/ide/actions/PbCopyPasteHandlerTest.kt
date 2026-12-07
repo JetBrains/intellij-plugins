@@ -1,15 +1,32 @@
 package com.intellij.protobuf.ide.actions
 
 import com.intellij.openapi.actionSystem.IdeActions
+import com.intellij.openapi.application.EDT
 import com.intellij.openapi.ide.CopyPasteManager
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.common.timeoutRunBlocking
+import com.intellij.testFramework.junit5.TestApplication
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.junit.jupiter.api.Test
 import java.awt.datatransfer.StringSelection
 
-class PbCopyPasteHandlerTest : BasePlatformTestCase() {
-  fun `test insert into empty proto2`() {
+@TestApplication
+class PbCopyPasteHandlerTest {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
+
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+
+  @Test
+  fun `test insert into empty proto2`(): Unit = timeoutRunBlocking {
     myFixture.configureByText("test.proto", "<caret>")
-    CopyPasteManager.getInstance().setContents(StringSelection(JSON_WITH_DIFFERENT_FIELD_TYPES))
-    myFixture.performEditorAction(IdeActions.ACTION_EDITOR_PASTE)
+    withContext(Dispatchers.EDT) {
+      CopyPasteManager.getInstance().setContents(StringSelection(JSON_WITH_DIFFERENT_FIELD_TYPES))
+      myFixture.performEditorAction(IdeActions.ACTION_EDITOR_PASTE)
+    }
     myFixture.checkResult("""
       message PastedObject {
         optional string title = 1;
@@ -29,14 +46,17 @@ class PbCopyPasteHandlerTest : BasePlatformTestCase() {
     """.trimIndent())
   }
 
-  fun `test insert into empty proto3`() {
+  @Test
+  fun `test insert into empty proto3`(): Unit = timeoutRunBlocking {
     myFixture.configureByText("test.proto", """
       syntax="proto3";
       
       <caret>
     """.trimIndent())
-    CopyPasteManager.getInstance().setContents(StringSelection(JSON_WITH_DIFFERENT_FIELD_TYPES))
-    myFixture.performEditorAction(IdeActions.ACTION_EDITOR_PASTE)
+    withContext(Dispatchers.EDT) {
+      CopyPasteManager.getInstance().setContents(StringSelection(JSON_WITH_DIFFERENT_FIELD_TYPES))
+      myFixture.performEditorAction(IdeActions.ACTION_EDITOR_PASTE)
+    }
     myFixture.checkResult("""
       syntax="proto3";
 
@@ -58,7 +78,8 @@ class PbCopyPasteHandlerTest : BasePlatformTestCase() {
     """.trimIndent())
   }
 
-  fun `test insert into nonempty proto`() {
+  @Test
+  fun `test insert into nonempty proto`(): Unit = timeoutRunBlocking {
     myFixture.configureByText("test.proto", """
       syntax="proto3";
       
@@ -66,8 +87,10 @@ class PbCopyPasteHandlerTest : BasePlatformTestCase() {
       
       <caret>
     """.trimIndent())
-    CopyPasteManager.getInstance().setContents(StringSelection(JSON_WITH_DIFFERENT_FIELD_TYPES))
-    myFixture.performEditorAction(IdeActions.ACTION_EDITOR_PASTE)
+    withContext(Dispatchers.EDT) {
+      CopyPasteManager.getInstance().setContents(StringSelection(JSON_WITH_DIFFERENT_FIELD_TYPES))
+      myFixture.performEditorAction(IdeActions.ACTION_EDITOR_PASTE)
+    }
     myFixture.checkResult("""
       syntax="proto3";
 

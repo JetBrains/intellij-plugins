@@ -1,29 +1,38 @@
 package com.intellij.protobuf.lang.imspection
 
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
 import com.intellij.protobuf.ide.settings.PbProjectSettings
 import com.intellij.protobuf.lang.inspection.PbDuplicatedImportsInspection
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
-import org.junit.After
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.junit.runners.JUnit4
+import com.intellij.testFramework.common.timeoutRunBlocking
+import com.intellij.testFramework.junit5.TestApplication
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
-@RunWith(JUnit4::class)
-class PbDuplicatedImportsInspectionTest : BasePlatformTestCase() {
-  override fun setUp() {
-    super.setUp()
+@TestApplication
+class PbDuplicatedImportsInspectionTest {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
+
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+  private val tempDirUrl: String get() = myFixture.tempDirFixture.getFile("")!!.url
+
+  @BeforeEach
+  fun setUp() {
     myFixture.enableInspections(PbDuplicatedImportsInspection::class.java)
   }
 
-  @After
+  @AfterEach
   fun afterEachTest() {
     PbProjectSettings.getInstance(myFixture.project).importPathEntries = mutableListOf()
       //PbImportPathsConfiguration.getInstance(myFixture.project).getBuiltInIncludeEntry())
   }
 
   @Test
-  fun `test several imports with the same text`() {
-    PbProjectSettings.getInstance(myFixture.project).importPathEntries.add(PbProjectSettings.ImportPathEntry("temp:///src/directory", ""))
+  fun `test several imports with the same text`(): Unit = timeoutRunBlocking {
+    PbProjectSettings.getInstance(myFixture.project).importPathEntries.add(PbProjectSettings.ImportPathEntry("$tempDirUrl/directory", ""))
     myFixture.addFileToProject("/directory/importMe.proto", """
       syntax = "proto3";
       message ImportedMessage {}
@@ -41,10 +50,10 @@ class PbDuplicatedImportsInspectionTest : BasePlatformTestCase() {
   }
 
   @Test
-  fun `test effectively equal imports detection`() {
+  fun `test effectively equal imports detection`(): Unit = timeoutRunBlocking {
     PbProjectSettings.getInstance(myFixture.project).importPathEntries.apply {
-      add(PbProjectSettings.ImportPathEntry("temp:///src/root", ""))
-      add(PbProjectSettings.ImportPathEntry("temp:///src/root/directory", ""))
+      add(PbProjectSettings.ImportPathEntry("$tempDirUrl/root", ""))
+      add(PbProjectSettings.ImportPathEntry("$tempDirUrl/root/directory", ""))
     }
 
     myFixture.addFileToProject("/root/directory/importMe.proto", """
@@ -64,10 +73,10 @@ class PbDuplicatedImportsInspectionTest : BasePlatformTestCase() {
   }
 
   @Test
-  fun `test import without duplicates not affected`() {
+  fun `test import without duplicates not affected`(): Unit = timeoutRunBlocking {
     PbProjectSettings.getInstance(myFixture.project).importPathEntries.apply {
-      add(PbProjectSettings.ImportPathEntry("temp:///src/directory1", ""))
-      add(PbProjectSettings.ImportPathEntry("temp:///src/directory2", ""))
+      add(PbProjectSettings.ImportPathEntry("$tempDirUrl/directory1", ""))
+      add(PbProjectSettings.ImportPathEntry("$tempDirUrl/directory2", ""))
     }
     myFixture.addFileToProject("/directory1/importMe1.proto", """
       syntax = "proto3";

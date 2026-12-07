@@ -15,12 +15,11 @@
  */
 package com.intellij.protobuf.ide.settings;
 
-import com.intellij.openapi.application.ApplicationManager;
+import com.intellij.openapi.application.WriteAction;
 import com.intellij.openapi.fileEditor.impl.LoadTextUtil;
+import com.intellij.openapi.module.EmptyModuleType;
 import com.intellij.openapi.module.Module;
-import com.intellij.openapi.module.ModuleType;
 import com.intellij.openapi.project.Project;
-import com.intellij.openapi.project.ex.ProjectManagerEx;
 import com.intellij.openapi.roots.ContentEntry;
 import com.intellij.openapi.roots.ModifiableRootModel;
 import com.intellij.openapi.roots.ModuleRootManager;
@@ -29,28 +28,39 @@ import com.intellij.openapi.vfs.VfsUtilCore;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.openapi.vfs.VirtualFileManager;
 import com.intellij.protobuf.ide.settings.PbProjectSettings.ImportPathEntry;
-import com.intellij.testFramework.HeavyPlatformTestCase;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import com.intellij.util.containers.ContainerUtil;
+import org.junit.jupiter.api.Test;
 
 import java.io.File;
+import java.nio.file.Path;
 
+import static com.google.common.truth.Truth.assertThat;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
 import static com.intellij.protobuf.TestUtils.notNull;
+import static com.intellij.testFramework.junit5.fixture.FixturesKt.moduleFixture;
+import static com.intellij.testFramework.junit5.fixture.FixturesKt.tempPathFixture;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-public class DefaultConfiguratorTest extends HeavyPlatformTestCase {
+@TestApplication
+public class DefaultConfiguratorTest {
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
+  private static final TestFixture<Module> module1Fixture = moduleFixture(projectFixture, "module1", EmptyModuleType.EMPTY_MODULE);
+  private static final TestFixture<Module> module2Fixture = moduleFixture(projectFixture, "module2", EmptyModuleType.EMPTY_MODULE);
 
-  @Override
-  protected boolean isCreateDirectoryBasedProject() {
-    return true;
-  }
+  private final TestFixture<Path> rootFixture = tempPathFixture();
 
+  @Test
   public void testConfigure() {
-    // Create a new project with two modules and a total of 3 roots.
-    File projectDir = getProjectDirOrFile().toFile();
-    assertTrue(projectDir.mkdirs());
+    // A project with two modules and a total of 3 roots.
+    File projectDir = rootFixture.get().toFile();
 
-    Project project = doCreateAndOpenProject();
-    Module module1 = doCreateRealModuleIn("module1", project, ModuleType.EMPTY);
-    Module module2 = doCreateRealModuleIn("module2", project, ModuleType.EMPTY);
+    Project project = projectFixture.get();
+    Module module1 = module1Fixture.get();
+    Module module2 = module2Fixture.get();
 
     File module1Root1 = new File(projectDir, "module1Root1");
     File module1Root1Src1 = new File(module1Root1, "src1");
@@ -61,46 +71,44 @@ public class DefaultConfiguratorTest extends HeavyPlatformTestCase {
     assertTrue(module1Root1Src2.mkdirs());
     assertTrue(module2Root1Src1.mkdirs());
 
-    ApplicationManager.getApplication()
-      .runWriteAction(
-        () -> {
-          ModifiableRootModel model1 =
-            ModuleRootManager.getInstance(module1).getModifiableModel();
-          ModifiableRootModel model2 =
-            ModuleRootManager.getInstance(module2).getModifiableModel();
-          ContentEntry entry = model1.addContentEntry(notNull(VfsUtil.findFileByIoFile(module1Root1, true)));
-          entry.addSourceFolder(entry.getUrl() + "/src1", false);
-          entry.addSourceFolder(entry.getUrl() + "/src2", false);
-          model1.commit();
-          entry = model2.addContentEntry(notNull(VfsUtil.findFileByIoFile(module2Root1, true)));
-          entry.addSourceFolder(entry.getUrl() + "/src1", false);
-          model2.commit();
-        });
+    WriteAction.runAndWait(
+      () -> {
+        ModifiableRootModel model1 =
+          ModuleRootManager.getInstance(module1).getModifiableModel();
+        ModifiableRootModel model2 =
+          ModuleRootManager.getInstance(module2).getModifiableModel();
+        ContentEntry entry = model1.addContentEntry(notNull(VfsUtil.findFileByIoFile(module1Root1, true)));
+        entry.addSourceFolder(entry.getUrl() + "/src1", false);
+        entry.addSourceFolder(entry.getUrl() + "/src2", false);
+        model1.commit();
+        entry = model2.addContentEntry(notNull(VfsUtil.findFileByIoFile(module2Root1, true)));
+        entry.addSourceFolder(entry.getUrl() + "/src1", false);
+        model2.commit();
+      });
 
     PbProjectSettings settings = PbProjectSettings.getInstance(project);
     // The default project's directory exists in some temp path that shouldn't descend from
     // /google3/.
     settings.setIncludeContentRoots(true);
     settings.setDescriptorPath(
-      ContainerUtil.getFirstItem(PbImportPathsConfiguration.getDescriptorPathSuggestions(myProject)));
+      ContainerUtil.getFirstItem(PbImportPathsConfiguration.getDescriptorPathSuggestions(project)));
     assertNotNull(settings);
 
     assertEquals("google/protobuf/descriptor.proto", settings.getDescriptorPath());
-    assertContainsElements(
-      PbImportPathsConfiguration.computeDeterministicImportPathsStream(project, settings).toList(),
-      new ImportPathEntry(VfsUtilCore.pathToUrl(module1Root1Src1.getPath()), ""),
-      new ImportPathEntry(VfsUtilCore.pathToUrl(module1Root1Src2.getPath()), ""),
-      new ImportPathEntry(VfsUtilCore.pathToUrl(module2Root1Src1.getPath()), ""));
-
-    ProjectManagerEx.getInstanceEx().forceCloseProject(project);
+    assertThat(PbImportPathsConfiguration.computeDeterministicImportPathsStream(project, settings).toList())
+      .containsAllOf(
+        new ImportPathEntry(VfsUtilCore.pathToUrl(module1Root1Src1.getPath()), ""),
+        new ImportPathEntry(VfsUtilCore.pathToUrl(module1Root1Src2.getPath()), ""),
+        new ImportPathEntry(VfsUtilCore.pathToUrl(module2Root1Src1.getPath()), ""));
   }
 
+  @Test
   public void testGetDescriptorPathSuggestions() {
-    assertContainsElements(
-      PbImportPathsConfiguration.getDescriptorPathSuggestions(myProject),
-      "google/protobuf/descriptor.proto");
+    assertThat(PbImportPathsConfiguration.getDescriptorPathSuggestions(projectFixture.get()))
+      .contains("google/protobuf/descriptor.proto");
   }
 
+  @Test
   public void testBuiltInDescriptor() {
     ImportPathEntry includeEntry = PbImportPathsConfiguration.getBuiltInIncludeEntry();
     assertNotNull(includeEntry);

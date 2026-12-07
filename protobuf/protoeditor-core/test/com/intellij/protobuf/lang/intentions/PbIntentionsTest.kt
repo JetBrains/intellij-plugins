@@ -1,20 +1,34 @@
 package com.intellij.protobuf.lang.intentions
 
+import com.intellij.openapi.application.EDT
 import com.intellij.openapi.command.undo.UndoManager
 import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
 import com.intellij.protobuf.ide.settings.PbProjectSettings
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.testFramework.common.timeoutRunBlocking
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture
-import org.junit.After
-import org.junit.Assert
-import org.junit.Before
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.junit.runners.JUnit4
+import com.intellij.testFramework.junit5.TestApplication
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
-@RunWith(JUnit4::class)
-internal class PbIntentionsTest : BasePlatformTestCase() {
-  @Before
+@TestApplication
+internal class PbIntentionsTest {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
+
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+  private val tempDirUrl: String get() = myFixture.tempDirFixture.getFile("")!!.url
+
+  @BeforeEach
   fun beforeEachTest() {
     PbProjectSettings.getInstance(myFixture.project).apply {
       importPathEntries = mutableListOf()
@@ -22,13 +36,13 @@ internal class PbIntentionsTest : BasePlatformTestCase() {
     }
   }
 
-  @After
+  @AfterEach
   fun afterEachTest() {
     PbProjectSettings.getInstance(myFixture.project).importPathEntries = mutableListOf()
   }
 
   @Test
-  fun `configure plugin from import statement`() {
+  fun `configure plugin from import statement`(): Unit = timeoutRunBlocking {
     myFixture.addFileToProject("/directory/importMe.proto", """
       message ImportedMessage {}
     """.trimIndent())
@@ -43,16 +57,20 @@ internal class PbIntentionsTest : BasePlatformTestCase() {
     """.trimIndent())
 
     myFixture.checkHighlighting(true, true, true)
-    myFixture.editor.caretModel.moveToOffset(myFixture.file.text.indexOf("importMe.proto"))
+    withContext(Dispatchers.EDT) {
+      myFixture.editor.caretModel.moveToOffset(myFixture.file.text.indexOf("importMe.proto"))
+    }
     val availableIntentions = myFixture.availableIntentions
-    availableIntentions.firstOrNull { it.text == "Add import path to plugin settings" }!!.invoke(
-      myFixture.project, myFixture.editor, myFixture.file
-    )
+    withContext(Dispatchers.EDT) {
+      availableIntentions.firstOrNull { it.text == "Add import path to plugin settings" }!!.invoke(
+        myFixture.project, myFixture.editor, myFixture.file
+      )
+    }
 
-    Assert.assertTrue(
+    assertTrue(
       PbProjectSettings.getInstance(myFixture.project)
         .importPathEntries
-        .contains(PbProjectSettings.ImportPathEntry("temp:///src/directory", ""))
+        .contains(PbProjectSettings.ImportPathEntry("$tempDirUrl/directory", ""))
     )
 
     // should be no errors both in import statement and among imported entities
@@ -68,7 +86,7 @@ internal class PbIntentionsTest : BasePlatformTestCase() {
   }
 
   @Test
-  fun `add import statement and configure plugin`() {
+  fun `add import statement and configure plugin`(): Unit = timeoutRunBlocking {
     myFixture.addFileToProject("/imports/importMe.proto", """
       message ImportedMessage {}
     """.trimIndent())
@@ -95,15 +113,15 @@ internal class PbIntentionsTest : BasePlatformTestCase() {
       }
     """.trimIndent())
 
-    Assert.assertTrue(
+    assertTrue(
       PbProjectSettings.getInstance(myFixture.project)
         .importPathEntries
-        .contains(PbProjectSettings.ImportPathEntry("temp:///src/imports", ""))
+        .contains(PbProjectSettings.ImportPathEntry("$tempDirUrl/imports", ""))
     )
   }
 
   @Test
-  fun `find existing import statement and configure plugin`() {
+  fun `find existing import statement and configure plugin`(): Unit = timeoutRunBlocking {
     myFixture.addFileToProject("/imports/importMe.proto", """
       message ImportedMessage {}
     """.trimIndent())
@@ -118,10 +136,10 @@ internal class PbIntentionsTest : BasePlatformTestCase() {
       }
     """.trimIndent())
 
-    Assert.assertFalse(
+    assertFalse(
       PbProjectSettings.getInstance(myFixture.project)
         .importPathEntries
-        .contains(PbProjectSettings.ImportPathEntry("temp:///src/imports", ""))
+        .contains(PbProjectSettings.ImportPathEntry("$tempDirUrl/imports", ""))
     )
 
     findAndInvokeIntention(myFixture)
@@ -135,15 +153,15 @@ internal class PbIntentionsTest : BasePlatformTestCase() {
         ImportedMessage importedMessageField = 1;
       }
     """.trimIndent())
-    Assert.assertTrue(
+    assertTrue(
       PbProjectSettings.getInstance(myFixture.project)
         .importPathEntries
-        .contains(PbProjectSettings.ImportPathEntry("temp:///src/imports", ""))
+        .contains(PbProjectSettings.ImportPathEntry("$tempDirUrl/imports", ""))
     )
   }
 
   @Test
-  fun `configure settings with respect to existing unresolved import statement`() {
+  fun `configure settings with respect to existing unresolved import statement`(): Unit = timeoutRunBlocking {
     myFixture.addFileToProject("/root/imports/importMe.proto", """
       message ImportedMessage {}
     """.trimIndent())
@@ -158,10 +176,10 @@ internal class PbIntentionsTest : BasePlatformTestCase() {
       }
     """.trimIndent())
 
-    Assert.assertFalse(
+    assertFalse(
       PbProjectSettings.getInstance(myFixture.project)
         .importPathEntries
-        .contains(PbProjectSettings.ImportPathEntry("temp:///src/root", ""))
+        .contains(PbProjectSettings.ImportPathEntry("$tempDirUrl/root", ""))
     )
 
     findAndInvokeIntention(myFixture)
@@ -175,15 +193,15 @@ internal class PbIntentionsTest : BasePlatformTestCase() {
         ImportedMessage importedMessageField = 1;
       }
     """.trimIndent())
-    Assert.assertTrue(
+    assertTrue(
       PbProjectSettings.getInstance(myFixture.project)
         .importPathEntries
-        .contains(PbProjectSettings.ImportPathEntry("temp:///src/root", ""))
+        .contains(PbProjectSettings.ImportPathEntry("$tempDirUrl/root", ""))
     )
   }
 
   @Test
-  fun `no intention for non-existent fqn`() {
+  fun `no intention for non-existent fqn`(): Unit = timeoutRunBlocking {
     myFixture.configureByText("main.proto", """
       syntax = "proto3";
                   
@@ -193,11 +211,11 @@ internal class PbIntentionsTest : BasePlatformTestCase() {
     """.trimIndent())
 
     myFixture.checkHighlighting(true, true, true)
-    Assert.assertNull(myFixture.getAvailableIntention("Add import statement and configure import path"))
+    assertNull(myFixture.getAvailableIntention("Add import statement and configure import path"))
   }
 
   @Test
-  fun `add import statement to empty imports list`() {
+  fun `add import statement to empty imports list`(): Unit = timeoutRunBlocking {
     myFixture.addFileToProject("/imports/importMe.proto", """
       message ImportedMessage {}
     """.trimIndent())
@@ -222,15 +240,15 @@ internal class PbIntentionsTest : BasePlatformTestCase() {
       }
     """.trimIndent())
 
-    Assert.assertTrue(
+    assertTrue(
       PbProjectSettings.getInstance(myFixture.project)
         .importPathEntries
-        .contains(PbProjectSettings.ImportPathEntry("temp:///src/imports", ""))
+        .contains(PbProjectSettings.ImportPathEntry("$tempDirUrl/imports", ""))
     )
   }
 
   @Test
-  fun `add import statement to file without required header`() {
+  fun `add import statement to file without required header`(): Unit = timeoutRunBlocking {
     myFixture.addFileToProject("/imports/importMe.proto", """
       message ImportedMessage {}
     """.trimIndent())
@@ -251,15 +269,15 @@ internal class PbIntentionsTest : BasePlatformTestCase() {
       }
     """.trimIndent())
 
-    Assert.assertTrue(
+    assertTrue(
       PbProjectSettings.getInstance(myFixture.project)
         .importPathEntries
-        .contains(PbProjectSettings.ImportPathEntry("temp:///src/imports", ""))
+        .contains(PbProjectSettings.ImportPathEntry("$tempDirUrl/imports", ""))
     )
   }
 
   @Test
-  fun `resolve ambiguous import, add statement and configure settings`() {
+  fun `resolve ambiguous import, add statement and configure settings`(): Unit = timeoutRunBlocking {
     myFixture.addFileToProject("/imports1/importMe1.proto", """
       message ImportedMessage {}
     """.trimIndent())
@@ -282,15 +300,15 @@ internal class PbIntentionsTest : BasePlatformTestCase() {
         ImportedMessage importedMessageField = 1;
       }
     """.trimIndent())
-    Assert.assertTrue(
+    assertTrue(
       PbProjectSettings.getInstance(myFixture.project)
         .importPathEntries
-        .contains(PbProjectSettings.ImportPathEntry("temp:///src/imports1", ""))
+        .contains(PbProjectSettings.ImportPathEntry("$tempDirUrl/imports1", ""))
     )
   }
 
   @Test
-  fun `find and fix one of several suitable import statements`() {
+  fun `find and fix one of several suitable import statements`(): Unit = timeoutRunBlocking {
     myFixture.addFileToProject("/root1/imports1/importMe1.proto", """
       message ImportedMessage {}
     """.trimIndent())
@@ -309,15 +327,15 @@ internal class PbIntentionsTest : BasePlatformTestCase() {
     myFixture.checkHighlighting(true, true, true)
     findAndInvokeIntention(myFixture)
 
-    Assert.assertTrue(
+    assertTrue(
       PbProjectSettings.getInstance(myFixture.project)
         .importPathEntries
-        .contains(PbProjectSettings.ImportPathEntry("temp:///src/root1", ""))
+        .contains(PbProjectSettings.ImportPathEntry("$tempDirUrl/root1", ""))
     )
   }
 
   @Test
-  fun `plugin settings and PSI structure are undone via single undo call`() {
+  fun `plugin settings and PSI structure are undone via single undo call`(): Unit = timeoutRunBlocking {
     myFixture.addFileToProject("/imports/importMe.proto", """
       message ImportedMessage {}
     """.trimIndent())
@@ -340,14 +358,16 @@ internal class PbIntentionsTest : BasePlatformTestCase() {
         ImportedMessage importedMessageField = 1;
       }
     """.trimIndent())
-    Assert.assertTrue(
+    assertTrue(
       PbProjectSettings.getInstance(myFixture.project)
         .importPathEntries
-        .contains(PbProjectSettings.ImportPathEntry("temp:///src/imports", ""))
+        .contains(PbProjectSettings.ImportPathEntry("$tempDirUrl/imports", ""))
     )
 
-    val selectedEditor = FileEditorManager.getInstance(myFixture.project).getSelectedEditor(myFixture.file.virtualFile)
-    UndoManager.getInstance(myFixture.project).undo(selectedEditor)
+    withContext(Dispatchers.EDT) {
+      val selectedEditor = FileEditorManager.getInstance(myFixture.project).getSelectedEditor(myFixture.file.virtualFile)
+      UndoManager.getInstance(myFixture.project).undo(selectedEditor)
+    }
     @Suppress("SameParameterValue")
     configureAndCheckHighlighting(myFixture, "main.proto", """
       syntax = "proto3";
@@ -356,17 +376,19 @@ internal class PbIntentionsTest : BasePlatformTestCase() {
         <error descr="Cannot resolve symbol 'ImportedMessage'"><error descr="Message, enum, or built-in type expected">ImportedMessage</error></error> importedMessageField = 1;
       }
     """.trimIndent())
-    Assert.assertFalse(
+    assertFalse(
       PbProjectSettings.getInstance(myFixture.project)
         .importPathEntries
-        .contains(PbProjectSettings.ImportPathEntry("temp:///src/imports", ""))
+        .contains(PbProjectSettings.ImportPathEntry("$tempDirUrl/imports", ""))
     )
   }
 
-  private fun findAndInvokeIntention(fixture: CodeInsightTestFixture) {
+  private suspend fun findAndInvokeIntention(fixture: CodeInsightTestFixture) {
     val intention = fixture.getAvailableIntention("Add import statement and configure import path")
-    Assert.assertNotNull("intentions: "+fixture.availableIntentions, intention)
-    intention!!.invoke(fixture.project, fixture.editor, fixture.file)
+    assertNotNull(intention, "intentions: "+fixture.availableIntentions)
+    withContext(Dispatchers.EDT) {
+      intention!!.invoke(fixture.project, fixture.editor, fixture.file)
+    }
   }
 
   @Suppress("SameParameterValue")

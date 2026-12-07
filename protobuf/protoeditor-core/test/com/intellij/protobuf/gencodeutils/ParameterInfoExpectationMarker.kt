@@ -2,8 +2,8 @@ package com.intellij.protobuf.gencodeutils
 
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiFile
-import junit.framework.TestCase.assertEquals
-import junit.framework.TestCase.assertTrue
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 
 /**
  * Expectation marker for testing callable parameter completion.
@@ -22,15 +22,15 @@ class ParameterInfoExpectationMarker private constructor(
     val highlightedName = Regex("<b>\\s*([\\w_]+).*?</b>").find(hintText)?.groupValues?.get(1)
 
     assertEquals(
-      "Expected highlighted '$expectedHighlighted' at line $lineNumber.\nActual hint: $hintText",
       expectedHighlighted,
       highlightedName,
+      "Expected highlighted '$expectedHighlighted' at line $lineNumber.\nActual hint: $hintText",
     )
 
     for (expectedName in expectedContains) {
       assertTrue(
-        "Missing expected parameter '$expectedName' at line $lineNumber.\nActual hint: $hintText",
         hintText.contains(expectedName),
+        "Missing expected parameter '$expectedName' at line $lineNumber.\nActual hint: $hintText",
       )
     }
   }
