@@ -23,7 +23,7 @@ private constructor(
 ) : VuexContainerPropertyTypeBase(source, element, baseNamespace) {
 
   constructor(element: PsiElement, baseNamespace: VuexStoreNamespace)
-    : this(JSTypeSource(element, JSTypeSource.SourceLanguage.TS, true), element, baseNamespace)
+    : this(JSTypeSource(element, JSTypeSource.SourceLanguage.TS), element, baseNamespace)
 
   override val kind: String = "state"
 

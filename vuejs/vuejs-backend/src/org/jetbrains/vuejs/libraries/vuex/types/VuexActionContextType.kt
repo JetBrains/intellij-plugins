@@ -35,7 +35,7 @@ private constructor(
     JSTypeWithIncompleteSubstitution {
 
   constructor(element: PsiElement)
-    : this(JSTypeSource(element, JSTypeSource.SourceLanguage.TS, true), element)
+    : this(JSTypeSource(element, JSTypeSource.SourceLanguage.TS), element)
 
   override fun copyWithNewSource(source: JSTypeSource): JSType = VuexActionContextType(source, element)
 

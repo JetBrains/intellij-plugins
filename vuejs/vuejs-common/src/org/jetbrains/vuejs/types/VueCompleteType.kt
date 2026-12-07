@@ -13,7 +13,7 @@ import com.intellij.util.ProcessingContext
 interface VueCompleteType : JSType
 
 fun createStrictTypeSource(element: PsiElement?) =
-  JSTypeSource(element, JSTypeSource.SourceLanguage.TS, true)
+  JSTypeSource(element, JSTypeSource.SourceLanguage.TS)
 
 fun JSType.asCompleteType(): VueCompleteType =
   this as? VueCompleteType ?: VueCompleteTypeImpl(this)

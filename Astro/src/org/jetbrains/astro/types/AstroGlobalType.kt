@@ -22,7 +22,7 @@ class AstroGlobalType(source: JSTypeSource,
                       private val file: PsiFile)
   : JSTypeBaseImpl(source), JSCodeBasedType {
 
-  constructor(file: PsiFile) : this(JSTypeSource(file.frontmatterScript() ?: file, JSTypeSource.SourceLanguage.TS, true), file)
+  constructor(file: PsiFile) : this(JSTypeSource(file.frontmatterScript() ?: file, JSTypeSource.SourceLanguage.TS), file)
 
   override fun copyWithNewSource(source: JSTypeSource): JSType =
     AstroGlobalType(source, file)
