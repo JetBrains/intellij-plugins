@@ -136,7 +136,7 @@ class PerforceReadOnlyFileStateManager(private val myProject: Project, private v
   @Throws(VcsException::class)
   fun getChanges(
     dirtyScope: VcsDirtyScope, builder: ChangelistBuilder, progress: ProgressIndicator,
-    addGate: ChangeListManagerGate,
+    addGate: ChangeListManagerGate, operationTracker: PerforceRefreshOperationTracker,
   ) {
     val newAdded = getAddedFilesInCurrentChangesView(addGate)
     synchronized(myLock) {
@@ -145,10 +145,11 @@ class PerforceReadOnlyFileStateManager(private val myProject: Project, private v
       recheckWhatUnversionedRefreshNeeded(dirtyScope)
     }
 
-    val missingFiles = myDirtyFilesHandler.scanAndGetMissingFiles(addGate, progress)
+    val missingFiles = myDirtyFilesHandler.scanAndGetMissingFiles(addGate, progress, operationTracker)
 
     for (path in missingFiles) {
       val filePath = VcsUtil.getFilePath(path, false)
+      if (operationTracker.isChanged(filePath)) continue
       if (FileStatus.DELETED != addGate.getStatus(filePath)) {
         builder.processLocallyDeletedFile(filePath)
       }
