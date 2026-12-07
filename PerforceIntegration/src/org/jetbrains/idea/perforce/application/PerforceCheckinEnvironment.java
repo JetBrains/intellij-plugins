@@ -25,6 +25,7 @@ import com.intellij.openapi.vcs.FilePath;
 import com.intellij.openapi.vcs.VcsException;
 import com.intellij.openapi.vcs.changes.Change;
 import com.intellij.openapi.vcs.changes.ChangeListManager;
+import com.intellij.openapi.vcs.changes.ChangesUtil;
 import com.intellij.openapi.vcs.changes.CommitContext;
 import com.intellij.openapi.vcs.changes.LocalChangeList;
 import com.intellij.openapi.vcs.checkin.CheckinEnvironment;
@@ -90,6 +91,7 @@ public class PerforceCheckinEnvironment implements CheckinEnvironment{
                                             @NotNull Set<? super String> feedback) {
     ArrayList<VcsException> vcsExceptions = new ArrayList<>();
     try (AccessToken ignored = myVcs.writeLockP4()) {
+      myVcs.getOnlineChangeProvider().operationStarting(ContainerUtil.map(ChangesUtil.getPaths(changes), FilePath::getPath));
       final List<SubmitJob> map = getSubmitJobs(changes);
       if (map.isEmpty()) {
         vcsExceptions.add(new VcsException(PerforceBundle.message("exception.text.nothing.found.to.submit")));

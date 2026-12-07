@@ -72,6 +72,7 @@ public class PerforceChangeProvider implements ChangeProvider {
   private final Map<VirtualFile, Boolean> myAlwaysWritable = new ConcurrentHashMap<>();
   private final PerforceShelf myShelf;
   private final PerforceVcs myVcs;
+  private final PerforceRefreshOperationTracker myOperationTracker = new PerforceRefreshOperationTracker();
 
   public PerforceChangeProvider(final PerforceVcs vcs) {
     myVcs = vcs;
@@ -95,9 +96,7 @@ public class PerforceChangeProvider implements ChangeProvider {
   public void getChanges(final @NotNull VcsDirtyScope dirtyScope, final @NotNull ChangelistBuilder builder, final @NotNull ProgressIndicator progress,
                          final @NotNull ChangeListManagerGate addGate) throws VcsException {
     Stopwatch sw = Stopwatch.createStarted();
-    try (AccessToken ignored = myVcs.readLockP4()) {
-      doGetChanges(dirtyScope, builder, progress, addGate);
-    }
+    doGetChanges(dirtyScope, builder, progress, addGate);
     sw.stop();
     REFRESH_LOG.info("getChanges took %d s".formatted(sw.elapsed().toSeconds()));
   }
@@ -108,44 +107,61 @@ public class PerforceChangeProvider implements ChangeProvider {
                             @NotNull ChangeListManagerGate addGate) throws VcsException {
     logRefreshDebug("getting changes for scope " + dirtyScope);
 
-    myLastSuccessfulUpdateTracker.updateStarted();
-    myShelf.clearShelf();
-    PerforceManager.getInstance(myProject).clearInfoClientCache();
-
-    PerforceChangeCache changeCache = new PerforceChangeCache(myProject);
-    MultiMap<ConnectionKey, PerforceChangeList> allLists = calcChangeListMap(changeCache);
-    PerforceSettings settings = PerforceSettings.getSettings(myProject);
-    HashSet<String> ideaLists = new HashSet<>();
-    refreshSynchronizer(settings, addGate, allLists, ideaLists);
-    if (settings.FORCE_SYNC_CHANGELISTS) {
-      removeUnsyncedIdeaChangelists(addGate, ideaLists);
-    }
-
     ChangeCreator creator = new ChangeCreator(myProject);
+    try (AccessToken ignored = myVcs.readLockP4()) {
+      myLastSuccessfulUpdateTracker.updateStarted();
+      myShelf.clearShelf();
+      PerforceManager.getInstance(myProject).clearInfoClientCache();
 
-    final Map<ConnectionKey, P4Connection> key2connection = settings.getConnectionsByKeys();
-    MultiMap<ConnectionKey, VirtualFile> roots = getAffectedRoots(dirtyScope);
-    for (ConnectionKey key : roots.keySet()) {
-      P4Connection connection = key2connection.get(key);
-      if (connection != null) {
-        processConnection(connection, builder, roots.get(key), progress, addGate, allLists.get(key), dirtyScope, changeCache, creator);
+      PerforceChangeCache changeCache = new PerforceChangeCache(myProject);
+      MultiMap<ConnectionKey, PerforceChangeList> allLists = calcChangeListMap(changeCache);
+      PerforceSettings settings = PerforceSettings.getSettings(myProject);
+      HashSet<String> ideaLists = new HashSet<>();
+      refreshSynchronizer(settings, addGate, allLists, ideaLists);
+      if (settings.FORCE_SYNC_CHANGELISTS) {
+        removeUnsyncedIdeaChangelists(addGate, ideaLists);
       }
+
+      final Map<ConnectionKey, P4Connection> key2connection = settings.getConnectionsByKeys();
+      MultiMap<ConnectionKey, VirtualFile> roots = getAffectedRoots(dirtyScope);
+      for (ConnectionKey key : roots.keySet()) {
+        P4Connection connection = key2connection.get(key);
+        if (connection != null) {
+          processConnection(connection, builder, roots.get(key), progress, addGate, allLists.get(key), dirtyScope, changeCache, creator);
+        }
+      }
+
+      myOperationTracker.start();
     }
 
-    Stopwatch sw = Stopwatch.createStarted();
-    myReadOnlyFileStateManager.getChanges(dirtyScope, builder, progress, addGate);
-    sw.stop();
-    logRefreshDebug("readOnlyFileStateManager.getChanges took %d s".formatted(sw.elapsed().toSeconds()));
+    try {
+      Stopwatch sw = Stopwatch.createStarted();
+      myReadOnlyFileStateManager.getChanges(dirtyScope, builder, progress, addGate, myOperationTracker);
+      sw.stop();
+      logRefreshDebug("readOnlyFileStateManager.getChanges took %d s".formatted(sw.elapsed().toSeconds()));
 
-    final Set<VirtualFile> writableFiles = collectWritableFiles(myReadOnlyFileStateManager, dirtyScope, false);
-    for (VirtualFile file : PerforceVcs.getInstance(myProject).getAsyncEditedFiles()) {
-      if (writableFiles.contains(file)) {
-        processAsyncEdit(file, builder, creator);
-        writableFiles.remove(file);
+      final Set<VirtualFile> writableFiles = collectWritableFiles(myReadOnlyFileStateManager, dirtyScope, false);
+      for (VirtualFile file : PerforceVcs.getInstance(myProject).getAsyncEditedFiles()) {
+        if (writableFiles.contains(file)) {
+          processAsyncEdit(file, builder, creator);
+          writableFiles.remove(file);
+        }
+      }
+      writableFiles.removeIf(myOperationTracker::isChanged);
+      reportModifiedWithoutCheckout(builder, creator, writableFiles);
+      myLastSuccessfulUpdateTracker.updateSuccessful();
+    }
+    finally {
+      List<FilePath> changedDuringRefresh = myOperationTracker.stop();
+      if (!changedDuringRefresh.isEmpty()) {
+        logRefreshDebug("%d files modified during the refresh".formatted(changedDuringRefresh.size()));
+        myDirtyFilesHandler.reportRecheck(new HashSet<>(changedDuringRefresh));
       }
     }
-    reportModifiedWithoutCheckout(builder, creator, writableFiles);
-    myLastSuccessfulUpdateTracker.updateSuccessful();
+  }
+
+  public void operationStarting(@NotNull Collection<String> changedPaths) {
+    myOperationTracker.markOperation(changedPaths);
   }
 
   private static void removeUnsyncedIdeaChangelists(@NotNull ChangeListManagerGate addGate, HashSet<String> ideaLists) {
