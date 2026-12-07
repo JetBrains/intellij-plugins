@@ -30,6 +30,7 @@ import com.intellij.openapi.vcs.annotate.LineAnnotationAspectAdapter;
 import com.intellij.openapi.vcs.history.VcsFileRevision;
 import com.intellij.openapi.vcs.history.VcsRevisionNumber;
 import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.util.containers.ContainerUtil;
 import com.intellij.vcsUtil.VcsUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -47,6 +48,7 @@ import org.jetbrains.idea.perforce.perforce.connections.P4Connection;
 import org.jetbrains.idea.perforce.perforce.connections.PerforceConnectionManager;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -234,6 +236,39 @@ public class PerforceFileAnnotation extends FileAnnotation {
       changeList.getChanges();
       return Pair.create(changeList, VcsUtil.getFilePath(myFile));
     };
+  }
+
+  @Override
+  public @Nullable AuthorsMappingProvider getAuthorsMappingProvider() {
+    if (myIntegratedChanges.isEmpty()) return super.getAuthorsMappingProvider();
+    Map<VcsRevisionNumber, String> authors = new HashMap<>();
+    for (VcsFileRevision revision : myPerforceRevisions) {
+      String author = revision.getAuthor();
+      if (author != null) authors.put(revision.getRevisionNumber(), author);
+    }
+    for (ChangeListData data : myIntegratedChanges.values()) {
+      if (data.USER != null) authors.put(new PerforceOnlyRevisionNumber(data.NUMBER), data.USER);
+    }
+    return () -> authors;
+  }
+
+  @Override
+  public @Nullable RevisionsOrderProvider getRevisionsOrderProvider() {
+    if (myIntegratedChanges.isEmpty()) return super.getRevisionsOrderProvider();
+    record OrderedRevision(long changeNumber, VcsRevisionNumber number) {
+    }
+    List<OrderedRevision> revisions = new ArrayList<>();
+    for (VcsFileRevision revision : myPerforceRevisions) {
+      VcsRevisionNumber number = revision.getRevisionNumber();
+      long changeNumber = number instanceof PerforceVcsRevisionNumber p4Number ? p4Number.getChangeNumber() : -1;
+      revisions.add(new OrderedRevision(changeNumber, number));
+    }
+    for (ChangeListData data : myIntegratedChanges.values()) {
+      revisions.add(new OrderedRevision(data.NUMBER, new PerforceOnlyRevisionNumber(data.NUMBER)));
+    }
+    revisions.sort(Comparator.comparingLong(OrderedRevision::changeNumber).reversed());
+    List<List<VcsRevisionNumber>> orderedRevisions = ContainerUtil.map(revisions, revision -> List.of(revision.number()));
+    return () -> orderedRevisions;
   }
 
   private abstract class PerforceAnnotationAspect extends LineAnnotationAspectAdapter {
