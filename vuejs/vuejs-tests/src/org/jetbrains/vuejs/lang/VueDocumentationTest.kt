@@ -42,7 +42,6 @@ abstract class VueDocumentationWithPluginTestBase(
     "testEmitEvents",
     "testFromDefinitions",
     "testGenericComponentProp",
-    "testPrimeVueMergedProps",
     "testPropWithDefaults",
   )
 }
