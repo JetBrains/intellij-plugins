@@ -2,6 +2,8 @@
 package org.angular2.codeInsight
 
 import com.intellij.lang.javascript.psi.JSType
+import com.intellij.lang.javascript.psi.types.JSAnyType
+import com.intellij.lang.javascript.psi.types.JSCompositeTypeFactory
 import com.intellij.lang.javascript.psi.types.JSUnionType
 import com.intellij.lang.javascript.psi.types.guard.TypeScriptTypeRelations
 import com.intellij.lang.typescript.resolve.TypeScriptTypeGuardEvaluator
@@ -21,10 +23,11 @@ object Angular2TypeGuardEvaluator : TypeScriptTypeGuardEvaluator() {
     }
 
     // Old, non-strict mode
-    // Angular template syntax doesn't support type guards, so we need to remove strictness from union types
+    // Angular template syntax doesn't support type guards, and Angular does not check member access of a union here.
+    // A contextual union gives the members of all alternatives, as for overloads, and 'any' accepts other members.
     val optimized = TypeScriptTypeRelations.expandAndOptimizeTypeRecursive(type, place)
     return if (optimized is JSUnionType)
-      optimized.copyWithStrict(false)
+      JSCompositeTypeFactory.createContextualUnionType(optimized.types + JSAnyType.get(optimized.source), optimized.source)
     else type
     // WEB-39538: Optimization changes type source making it impossible to evaluate generics in some cases
   }
