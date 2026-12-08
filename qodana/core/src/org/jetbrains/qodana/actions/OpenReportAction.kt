@@ -57,7 +57,7 @@ internal class OpenReportAction : DumbAwareAction() {
         }
       }
     }
-    FileChooser.chooseFile(descriptor, project, null) { file ->
+    FileChooser.chooseFile(descriptor, project, null)?.let { file ->
       project.qodanaProjectScope.launch(QodanaDispatchers.Ui) {
         if (openReportFromFileAndHighlight(project, file.toNioPath()) != null) {
           logHighlightStats(project)
