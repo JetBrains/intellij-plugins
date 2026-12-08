@@ -139,45 +139,54 @@ internal class Environment(
     return Expression(substitutedType.getTypeText(JSType.TypeTextFormat.CODE))
   }
 
-  private fun reference(element: JSQualifiedNamedElement, kind: ImportExportSpecifierKind): String =
-    importCache.computeIfAbsent(element) {
-      if (element.containingFile == file || isBuiltIn(element)) {
-        return@computeIfAbsent element.qualifiedName ?: element.name
-                               ?: throw IllegalStateException("Cannot import element ${element} from file ${element.containingFile.virtualFile} because it has no name. Element contents: ${element.text}")
-      }
-      try {
-        val importDescriptor =
-          ES6CreateImportUtil.getImportDescriptor(
-            null, element, element.containingFile.virtualFile, file, true)
-          ?: createRelativeImportDescriptor(element, element.containingFile.virtualFile, file)
-          ?: throw IllegalStateException("Cannot import class ${element.qualifiedName ?: element.name} from file ${element.containingFile.virtualFile} to file ${file.virtualFile}")
-        assert(importDescriptor.importType.let {
-          !it.isBare && !it.isComposite && !it.isNamespace && !it.isBindingAll && !it.isTypeScriptRequire
-        }) {
-          importDescriptor.importType
-        }
-        assert(importDescriptor.importType.let {
-          it.isES6 && (it.isSpecifier || it.isDefault)
-        }) {
-          importDescriptor.importType
-        }
+  /**
+   * The import resolution can wait for the build of the import graph, so it runs outside of [importCache].
+   * Two threads can compute the same reference, and both get the same name.
+   */
+  private fun reference(element: JSQualifiedNamedElement, kind: ImportExportSpecifierKind): String {
+    importCache[element]?.let { return it }
+    val reference = computeReference(element, kind)
+    return importCache.putIfAbsent(element, reference) ?: reference
+  }
 
-        val importName = getModuleImportName(importDescriptor.moduleName, importDescriptor.importType.isDefault, kind)
-        if (importDescriptor.importType.isDefault) {
-          return@computeIfAbsent importName
-        }
-        else {
-          return@computeIfAbsent importName + "." + importDescriptor.effectiveName
-        }
+  private fun computeReference(element: JSQualifiedNamedElement, kind: ImportExportSpecifierKind): String {
+    if (element.containingFile == file || isBuiltIn(element)) {
+      return element.qualifiedName ?: element.name
+             ?: throw IllegalStateException("Cannot import element ${element} from file ${element.containingFile.virtualFile} because it has no name. Element contents: ${element.text}")
+    }
+    try {
+      val importDescriptor =
+        ES6CreateImportUtil.getImportDescriptor(
+          null, element, element.containingFile.virtualFile, file, true)
+        ?: createRelativeImportDescriptor(element, element.containingFile.virtualFile, file)
+        ?: throw IllegalStateException("Cannot import class ${element.qualifiedName ?: element.name} from file ${element.containingFile.virtualFile} to file ${file.virtualFile}")
+      assert(importDescriptor.importType.let {
+        !it.isBare && !it.isComposite && !it.isNamespace && !it.isBindingAll && !it.isTypeScriptRequire
+      }) {
+        importDescriptor.importType
       }
-      catch (e: CancellationException){
-        throw e
+      assert(importDescriptor.importType.let {
+        it.isES6 && (it.isSpecifier || it.isDefault)
+      }) {
+        importDescriptor.importType
       }
-      catch (e: Exception) {
-        thisLogger().error(e)
-        "__unresolved_import." + (element.qualifiedName ?: element.name!!)
+
+      val importName = getModuleImportName(importDescriptor.moduleName, importDescriptor.importType.isDefault, kind)
+      if (importDescriptor.importType.isDefault) {
+        return importName
+      }
+      else {
+        return importName + "." + importDescriptor.effectiveName
       }
     }
+    catch (e: CancellationException) {
+      throw e
+    }
+    catch (e: Exception) {
+      thisLogger().error(e)
+      return "__unresolved_import." + (element.qualifiedName ?: element.name!!)
+    }
+  }
 
   private fun isBuiltIn(element: PsiElement) =
     element.containingFile.let { JSResolveUtil.isFromPredefinedFile(it) }
