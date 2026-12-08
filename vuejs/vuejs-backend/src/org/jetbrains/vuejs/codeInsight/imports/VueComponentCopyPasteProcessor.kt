@@ -100,35 +100,50 @@ class VueComponentCopyPasteProcessor : ES6CopyPasteProcessorBase<VueComponentImp
   ): VueComponentImportsTransferableData? {
     val scriptSetup = findModule(rangesWithParents[0].first, true)
     if (scriptSetup != null) {
-      val elements = mutableListOf<OpenApiPair<String, ES6ImportExportDeclarationPart>>()
-      val importedElements = mutableSetOf<ImportedElement>()
+      val componentFile = rangesWithParents[0].first.containingFile as? VueFile ?: return null
+      val componentName = toAsset(FileUtil.getNameWithoutExtension(componentFile.name), true)
+      val importedNames = mutableSetOf<String>()
+      var includesComponent = false
       rangesWithParents.forEach { (parent, range) ->
-        val componentName = toAsset(FileUtil.getNameWithoutExtension(parent.containingFile.name), true)
         parent.accept(object : XmlRecursiveElementWalkingVisitor() {
           override fun visitXmlTag(tag: XmlTag) {
             super.visitXmlTag(tag)
             if (XmlTagUtil.getStartTagRange(tag)?.let { range.intersects(it) } == true) {
               val capitalizedName = toAsset(tag.name, true)
               if (capitalizedName == componentName) {
-                createImportedElementForComponentFile(parent.containingFile as VueFile, capitalizedName)
-                  ?.let { importedElements.add(it) }
+                includesComponent = true
               }
               else {
-                val source = JSStubBasedPsiTreeUtil.resolveLocally(capitalizedName, scriptSetup, false)
-                if (source is ES6ImportExportDeclarationPart) {
-                  elements.add(OpenApiPair(capitalizedName, source))
-                }
+                importedNames.add(capitalizedName)
               }
             }
           }
         })
       }
-      importedElements.addAll(toImportedElements(listOf(ES6ReferenceExpressionsInfo.getInfoForImportDeclarations(elements)),
-                                                 rangesWithParents.map { it.second }))
-      return if (importedElements.isNotEmpty())
-        VueComponentImportsTransferableData(ArrayList(importedElements), null, emptyList())
-      else
-        null
+      if (importedNames.isEmpty() && !includesComponent) return null
+
+      val scriptSetupPointer = scriptSetup.createSmartPointer()
+      val componentFilePointer = componentFile.createSmartPointer()
+      val ranges = rangesWithParents.map { it.second }
+      val importedElementsDeferred = CompletableDeferred<List<ImportedElement>>()
+      project.service<JSCopyPasteService>().scheduleOnCopyProcessing(importedElementsDeferred, emptyList()) {
+        val scriptSetup = scriptSetupPointer.dereference() ?: return@scheduleOnCopyProcessing emptyList()
+        val componentFile = componentFilePointer.dereference() ?: return@scheduleOnCopyProcessing emptyList()
+        val elements = mutableListOf<OpenApiPair<String, ES6ImportExportDeclarationPart>>()
+        importedNames.forEach { importedName ->
+          val source = JSStubBasedPsiTreeUtil.resolveLocally(importedName, scriptSetup, false)
+          if (source is ES6ImportExportDeclarationPart) {
+            elements.add(OpenApiPair(importedName, source))
+          }
+        }
+        val importedElements = mutableSetOf<ImportedElement>()
+        if (includesComponent) {
+          createImportedElementForComponentFile(componentFile, componentName)?.let { importedElements.add(it) }
+        }
+        importedElements.addAll(toImportedElements(listOf(ES6ReferenceExpressionsInfo.getInfoForImportDeclarations(elements)), ranges))
+        importedElements.toList()
+      }
+      return VueComponentImportsTransferableData(importedElementsDeferred, null, emptyList())
     }
     else {
       val components = mutableSetOf<String>()
@@ -144,7 +159,7 @@ class VueComponentCopyPasteProcessor : ES6CopyPasteProcessorBase<VueComponentImp
       }
       val path = PsiUtilCore.getVirtualFile(rangesWithParents[0].first)?.path
       return if (path != null && components.isNotEmpty())
-        VueComponentImportsTransferableData(ArrayList(), path, components.toList())
+        VueComponentImportsTransferableData(CompletableDeferred(emptyList()), path, components.toList())
       else null
     }
   }
@@ -284,10 +299,10 @@ class VueComponentCopyPasteProcessor : ES6CopyPasteProcessorBase<VueComponentImp
   }
 
   class VueComponentImportsTransferableData(
-    list: ArrayList<ImportedElement>,
+    importedElementsDeferred: Deferred<List<ImportedElement>>,
     val originFilePath: String?,
     val components: List<String>,
-  ) : ES6ImportsTransferableDataBase(CompletableDeferred(list)) {
+  ) : ES6ImportsTransferableDataBase(importedElementsDeferred) {
     override fun getFlavor(): DataFlavor {
       return VUE_COMPONENT_IMPORTS_FLAVOR
     }

@@ -16,10 +16,13 @@ class VueCopyPasteTest {
   private val hybrid by hybridFixture(getVueTestDataPath() + "/copyPaste")
   private val myFixture get() = hybrid.fixture
 
-  private fun doTest() {
+  private fun doTest(action: String = IdeActions.ACTION_EDITOR_COPY) {
     myFixture.copyDirectoryToProject(hybrid.getTestName(false), ".")
     myFixture.configureFromTempProjectFile("Source.vue")
-    myFixture.performEditorAction(IdeActions.ACTION_EDITOR_COPY)
+    myFixture.performEditorAction(action)
+    if (action == IdeActions.ACTION_EDITOR_CUT) {
+      myFixture.checkResultByFile(hybrid.getTestName(false) + "/Source_after.vue")
+    }
     myFixture.configureFromTempProjectFile("Destination.vue")
     myFixture.pasteAndWaitJSCopyPasteService()
     myFixture.checkResultByFile(hybrid.getTestName(false) + "/Destination_after.vue")
@@ -43,6 +46,11 @@ class VueCopyPasteTest {
   @Test
   fun testScriptSetupComponent(): Unit = timeoutRunBlocking(timeout = 2.minutes, context = Dispatchers.EDT) {
     doTest()
+  }
+
+  @Test
+  fun testScriptSetupComponentCut(): Unit = timeoutRunBlocking(timeout = 2.minutes, context = Dispatchers.EDT) {
+    doTest(IdeActions.ACTION_EDITOR_CUT)
   }
 
   @Test
