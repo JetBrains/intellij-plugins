@@ -8,7 +8,6 @@ import com.intellij.database.psi.DbPsiFacade
 import com.intellij.database.psi.DbPsiFacadeImpl
 import com.intellij.database.testFramework.DatabaseTestUtils
 import com.intellij.database.testFramework.DatabaseTestUtils.setDialectMapping
-import com.intellij.database.util.DbSqlUtil
 import com.intellij.database.util.SqlDialects
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.Disposable
@@ -129,7 +128,7 @@ class CfmlSqlInjectionTest : CfmlCodeInsightFixtureTestCase() {
 }
 
 fun CodeInsightTestFixture.createDataSource(vararg ddlFiles: String): DbDataSource {
-  val dialect = DbSqlUtil.getSqlDialect(Dbms.SQLITE)
+  val dialect = SqlDialects.getSqlDialect(Dbms.SQLITE)
   val urls = mutableListOf<String>()
   val project = project
   for (file in ddlFiles) {
