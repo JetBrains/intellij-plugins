@@ -1,5 +1,6 @@
 package com.jetbrains.cidr.cpp.diagnostics
 
+import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.Project
 import com.jetbrains.cidr.cpp.diagnostics.model.OCWorkspaceSection
 import com.jetbrains.cidr.cpp.diagnostics.model.ResolveConfigurationInfo
@@ -16,6 +17,7 @@ fun collectOCWorkspace(project: Project): OCWorkspaceSection {
   val configurations = ocWorkspace.configurations.map { config ->
     // `variant` can be used to figure out from what "build type" (aka "profile" for CMake) this file is coming from (i.e. Debug/Release)
     val sources = config.sources.map { source ->
+      ProgressManager.checkCanceled()
       val kind = config.getDeclaredLanguageKind(source)
       var compilerPath: String? = null
       var switches: String? = null
