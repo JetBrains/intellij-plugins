@@ -9,6 +9,7 @@ import com.intellij.lang.javascript.frameworks.nextjs.isNextJsContext
 import com.intellij.lang.javascript.modules.NodeModuleUtil
 import com.intellij.lang.javascript.patterns.JSPatterns
 import com.intellij.openapi.progress.ProgressManager
+import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.isFile
 import com.intellij.openapi.vfs.newvfs.impl.FsRoot
@@ -29,15 +30,12 @@ class NextJsDirectFileReferenceResolver(
   private val element: PsiElement,
   private val resolveContext: JSImportResolveContext,
 ) : JSDirectFileReferenceResolver {
-  private val appRouterLeafFile = "page"
   private var myCatchAllFolder: VirtualFile? = null
 
   override fun resolveDirectFile(moduleName: String, contextFile: VirtualFile): JSPathResolution {
     var result = JSPathResolution.EMPTY
     val pathElements = JSParsedPathElement.parseReferenceText(moduleName, false)
-    val roots = resolveContext.rootsProvider.getDefaultRoots(element.project, moduleName, contextFile)
-    roots.distinct()
-      .filter { it !is FsRoot && it.name != NodeModuleUtil.NODE_MODULES && !it.name.startsWith("@") }
+    routingRoots(moduleName, contextFile)
       .forEach {
         ProgressManager.checkCanceled()
         val resolved = resolveRoot(it, pathElements, moduleName.endsWith("/"))
@@ -53,17 +51,132 @@ class NextJsDirectFileReferenceResolver(
     return result
   }
 
+  /**
+   * Gives the URL path of [target] by the rules of `normalizeAppPath` in Next.js for the App Router,
+   * and of `getPageFromPath` for the Pages Router.
+   * A dynamic segment of the URL path keeps its value from [pathPrefix].
+   */
+  override fun getPathForBind(pathPrefix: String, target: VirtualFile, contextFile: VirtualFile): String? {
+    val root = routingRoots(pathPrefix, contextFile)
+                 .filter { VfsUtilCore.isAncestor(it, target, true) }
+                 .maxByOrNull { it.path.length } ?: return null
+    val routingType = RoutingType.of(root)
+    val directories = generateSequence(if (target.isDirectory) target else target.parent) { it.parent }
+      .takeWhile { it != root }
+      .toList()
+      .asReversed()
+    // The resolve skips a private folder and a reserved file, such as `_components` or `_app.tsx`.
+    if (directories.any { it.name.startsWith("_") } || target.name.startsWith("_")) return null
+
+    val oldSegments = JSParsedPathElement.parseReferenceText(pathPrefix, false).map { it.text }.filter { it.isNotEmpty() }
+    val routeSegments = when (routingType) {
+      RoutingType.APP -> appRouteSegments(directories) ?: return null
+      RoutingType.PAGES -> directories.map { RouteSegment(it.name, it) }
+      RoutingType.NO_ROUTING -> return null
+    }
+    val fileSegment = if (target.isDirectory) null else fileRouteSegment(target, oldSegments.lastOrNull(), routingType)
+    // The directories above the moved directory keep their place, so the current path still resolves to them.
+    val oldChain = resolveDirectFile(pathPrefix, contextFile).chain
+
+    val segments = routeSegments + listOfNotNull(fileSegment?.let { RouteSegment(it, target) })
+    return "/" + keepDynamicValues(segments, oldSegments, oldChain).joinToString("/")
+  }
+
+  /**
+   * Applies `normalizeAppPath` and `extractInterceptionRouteInformation` of Next.js to the directories of a path in the `app` directory.
+   *
+   * @return `null` for an interception route that goes above the `app` directory
+   */
+  private fun appRouteSegments(directories: List<VirtualFile>): List<RouteSegment>? {
+    val result = mutableListOf<RouteSegment>()
+    for (directory in directories) {
+      val name = directory.name
+      if (isGroupOrSlotName(name)) continue
+      val marker = interceptionMarkers.find { name.startsWith(it) }
+      when (marker) {
+        null -> {}
+        "(.)" -> {}
+        "(..)" -> if (result.isEmpty()) return null else result.removeAt(result.lastIndex)
+        "(..)(..)" -> if (result.size < 2) return null else repeat(2) { result.removeAt(result.lastIndex) }
+        "(...)" -> result.clear()
+      }
+      result.add(RouteSegment(if (marker == null) name else name.removePrefix(marker), directory))
+    }
+    return result
+  }
+
+  /**
+   * Gives the URL segment of a file, or `null` when the file is the leaf of its directory, such as `page.tsx` or `index.tsx`.
+   * The resolve also accepts a file by its name, so the segment keeps the form of [oldSegment] when [oldSegment] names the file.
+   */
+  private fun fileRouteSegment(target: VirtualFile, oldSegment: String?, routingType: RoutingType): String? {
+    val nameWithoutExtension = target.nameWithoutExtension
+    return when (oldSegment) {
+      target.name -> target.name
+      nameWithoutExtension -> nameWithoutExtension
+      else -> if (nameWithoutExtension in routingType.leafFileNames) null else nameWithoutExtension
+    }
+  }
+
+  /**
+   * Puts the values of [oldSegments] in the place of the dynamic segments of [routeSegments], such as `en` for `[locale]`.
+   * A dynamic segment takes the old segments that [oldChain] resolves to its file.
+   * When the old path does not resolve to the file, the segment takes the old segment at the same place from the end.
+   * The fallback works because a move keeps the segments below the moved directory.
+   */
+  private fun keepDynamicValues(routeSegments: List<RouteSegment>, oldSegments: List<String>, oldChain: List<VirtualFile>): List<String> {
+    val unresolvedOldSegments = oldSegments.drop(oldChain.size)
+    val offset = unresolvedOldSegments.size - routeSegments.size
+    return routeSegments.flatMapIndexed { i, segment ->
+      if (!segment.text.isDynamicSegment()) return@flatMapIndexed listOf(segment.text)
+
+      val values = oldSegments.filterIndexed { j, _ -> oldChain.getOrNull(j)?.let { segment.isResolvedBy(it) } == true }
+      when {
+        catchAllNamePattern.matches(segment.text) -> values.ifEmpty { catchAllFallback(routeSegments, i, unresolvedOldSegments) }
+        values.isNotEmpty() -> listOf(values.first())
+        else -> listOf(unresolvedOldSegments.getOrNull(i + offset) ?: segment.text)
+      }
+    }
+  }
+
+  /**
+   * A catch-all segment is the last segment of a route.
+   * Without a resolved old segment, it takes the old segments after the static segment before it.
+   */
+  private fun catchAllFallback(routeSegments: List<RouteSegment>, index: Int, unresolvedOldSegments: List<String>): List<String> {
+    val catchAll = routeSegments[index].text
+    val anchor = routeSegments.getOrNull(index - 1)?.text?.takeUnless { it.isDynamicSegment() }
+    val anchorIndex = if (anchor == null) -1 else unresolvedOldSegments.lastIndexOf(anchor)
+    val start = if (anchorIndex >= 0) anchorIndex + 1 else (index + unresolvedOldSegments.size - routeSegments.size).coerceAtLeast(0)
+    val values = unresolvedOldSegments.drop(start)
+    val isOptional = catchAll.startsWith("[[")
+    return if (values.isEmpty() && !isOptional) listOf(catchAll) else values
+  }
+
+  /**
+   * @property file the directory of the segment, or the file for a file segment of the Pages Router, such as `[id].tsx`
+   */
+  private class RouteSegment(val text: String, val file: VirtualFile) {
+    /** The resolve replaces a directory with its leaf file, such as `page.tsx`, so the leaf file also stands for the directory. */
+    fun isResolvedBy(resolved: VirtualFile): Boolean {
+      return resolved == file || !resolved.isDirectory && resolved.parent == file && resolved.nameWithoutExtension == APP_ROUTER_LEAF_FILE
+    }
+  }
+
+  private fun routingRoots(moduleName: String, contextFile: VirtualFile): List<VirtualFile> {
+    return resolveContext.rootsProvider.getDefaultRoots(element.project, moduleName, contextFile)
+      .distinct()
+      .filter { it !is FsRoot && it.name != NodeModuleUtil.NODE_MODULES && !it.name.startsWith("@") }
+      .filter { RoutingType.of(it) != RoutingType.NO_ROUTING }
+  }
+
   private fun resolveRoot(
     containingDirectory: VirtualFile,
     pathElements: Array<JSParsedPathElement>,
     isLastPathDirectory: Boolean,
   ): JSPathResolution {
     myCatchAllFolder = null
-    val routingType = when (containingDirectory.name) {
-      RoutingType.APP.directoryName -> RoutingType.APP
-      RoutingType.PAGES.directoryName -> RoutingType.PAGES
-      else -> RoutingType.NO_ROUTING
-    }
+    val routingType = RoutingType.of(containingDirectory)
 
     if (routingType == RoutingType.NO_ROUTING) {
       return JSPathResolution.EMPTY
@@ -193,15 +306,25 @@ class NextJsDirectFileReferenceResolver(
   private fun VirtualFile.isPathLeaf(routingType: RoutingType): Boolean {
     if (isDirectory) return false
     val myName = nameWithoutExtension
-    return routingType == RoutingType.APP && appRouterLeafFile == myName
+    return routingType == RoutingType.APP && APP_ROUTER_LEAF_FILE == myName
   }
 
   private fun String.isInterceptingName(name: String): Boolean {
     return interceptionMarkers.any { this == it + name }
   }
 
-  enum class RoutingType(val directoryName: String) {
-    PAGES("pages"), APP("app"), NO_ROUTING("");
+  /**
+   * @property leafFileNames the names of the files that give the URL path of their directory.
+   * `getPageFromPath` and `normalizeAppPath` of Next.js remove these names from the URL path.
+   */
+  enum class RoutingType(val directoryName: String, val leafFileNames: List<String>) {
+    PAGES("pages", listOf("index")),
+    APP("app", listOf("page", "route")),
+    NO_ROUTING("", emptyList());
+
+    companion object {
+      fun of(directory: VirtualFile): RoutingType = entries.find { it != NO_ROUTING && it.directoryName == directory.name } ?: NO_ROUTING
+    }
   }
 
   private class ResolutionResult(
@@ -273,6 +396,8 @@ class NextJsDirectFileReferenceResolver(
   }
 }
 
+private const val APP_ROUTER_LEAF_FILE = "page"
+
 private val catchAllNamePattern = Regex("""\[{1,2}\.\.\..*""")
 
 /** The interception markers of Next.js, in the order of `INTERCEPTION_ROUTE_MARKERS`: the first match wins. */
@@ -280,3 +405,5 @@ private val interceptionMarkers = listOf("(..)(..)", "(.)", "(..)", "(...)")
 
 /** A route group, such as `(marketing)`, or a parallel route slot, such as `@modal`. Next.js removes both from the URL path. */
 private fun isGroupOrSlotName(name: String): Boolean = name.startsWith("(") && name.endsWith(")") || name.startsWith("@")
+
+private fun String.isDynamicSegment(): Boolean = startsWith("[") && endsWith("]")

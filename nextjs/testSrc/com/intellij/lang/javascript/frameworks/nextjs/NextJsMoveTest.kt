@@ -20,4 +20,19 @@ class NextJsMoveTest {
   fun testPlaceholder() {
     js.doTest("pages/post", "pages/test")
   }
+
+  @Test
+  fun testAppRouteGroup() {
+    js.doTest("app/dashboard", "app/(dashboard)")
+  }
+
+  @Test
+  fun testAppPlainFolder() {
+    js.doTest("app/dashboard", "app/admin")
+  }
+
+  @Test
+  fun testAppDynamicParent() {
+    js.doTest("app/[locale]/about", "app/[locale]/company")
+  }
 }
