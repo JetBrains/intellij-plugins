@@ -58,6 +58,7 @@ class NextJsDirectFileReferenceResolver(
     pathElements: Array<JSParsedPathElement>,
     isLastPathDirectory: Boolean,
   ): JSPathResolution {
+    myCatchAllFolder = null
     val routingType = when (containingDirectory.name) {
       RoutingType.APP.directoryName -> RoutingType.APP
       RoutingType.PAGES.directoryName -> RoutingType.PAGES
@@ -140,7 +141,7 @@ class NextJsDirectFileReferenceResolver(
         childName == name || childNameWithoutExt == name || childName.isInterceptingName(name) -> childByName = child
         myCatchAllFolder == null && catchAllNamePattern.matches(childName) -> myCatchAllFolder = child
         childName.startsWith("[") -> slugChildren.add(child)
-        groupOrSlotNamePattern.matches(childName) -> groupOrSlotChildren.add(child)
+        isGroupOrSlotName(childName) -> groupOrSlotChildren.add(child)
       }
     }
 
@@ -196,8 +197,7 @@ class NextJsDirectFileReferenceResolver(
   }
 
   private fun String.isInterceptingName(name: String): Boolean {
-    val beforeName = substringBefore(name)
-    return beforeName.contains(".") && beforeName.startsWith("(") && beforeName.endsWith(")")
+    return interceptionMarkers.any { this == it + name }
   }
 
   enum class RoutingType(val directoryName: String) {
@@ -273,5 +273,10 @@ class NextJsDirectFileReferenceResolver(
   }
 }
 
-private val groupOrSlotNamePattern = Regex("(\\(.*?\\))|(@\\w+)")
 private val catchAllNamePattern = Regex("""\[{1,2}\.\.\..*""")
+
+/** The interception markers of Next.js, in the order of `INTERCEPTION_ROUTE_MARKERS`: the first match wins. */
+private val interceptionMarkers = listOf("(..)(..)", "(.)", "(..)", "(...)")
+
+/** A route group, such as `(marketing)`, or a parallel route slot, such as `@modal`. Next.js removes both from the URL path. */
+private fun isGroupOrSlotName(name: String): Boolean = name.startsWith("(") && name.endsWith(")") || name.startsWith("@")

@@ -43,6 +43,11 @@ class NextJsResolveTest {
   }
 
   @Test
+  fun testSlotWithDashResolving(): Unit = timeoutRunBlocking(timeout = 2.minutes) {
+    doTest("page.tsx")
+  }
+
+  @Test
   fun testSlugResolving(): Unit = timeoutRunBlocking(timeout = 2.minutes) {
     doTest("[slug]")
   }
