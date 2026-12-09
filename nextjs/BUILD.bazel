@@ -45,6 +45,7 @@ jvm_library(
         "@community//platform/execution",
         "@community//platform/consoleView",
         "@community//platform/util:util-ui",
+        "@community//platform/indexing-api:indexing",
     ],
 )
 ### auto-generated section `build intellij.nextjs` end

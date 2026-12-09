@@ -29,11 +29,12 @@
     <module name="intellij.platform.execution"/>
     <module name="intellij.platform.ide"/>
     <module name="intellij.platform.ide.impl"/>
+    <module name="intellij.platform.indexing"/>
     <module name="intellij.platform.lang"/>
     <module name="intellij.platform.lang.core"/>
     <module name="intellij.platform.lang.impl"/>
-    <module name="intellij.platform.polySymbols.backend"/>
     <module name="intellij.platform.polySymbols"/>
+    <module name="intellij.platform.polySymbols.backend"/>
     <module name="intellij.platform.polySymbols.web"/>
     <module name="intellij.platform.projectModel"/>
     <module name="intellij.platform.util.ui"/>
@@ -50,6 +51,7 @@
     <dependencySupport kind="javascript" coordinate="npm:next" displayName="Next.js"/>
     <polySymbols.webTypes source="web-types/nextjs-context.web-types.json" enableByDefault="true"/>
     <polySymbols.webTypes source="web-types/next@0.0.0.web-types.json"/>
+    <referencesSearch implementation="com.intellij.lang.javascript.frameworks.nextjs.references.NextJsRouteReferenceSearcher"/>
   </extensions>
   <extensions defaultExtensionNs="JavaScript">
     <scanningFileListenerContributor implementation="com.intellij.lang.javascript.frameworks.nextjs.NextJsExcludeContributor"/>

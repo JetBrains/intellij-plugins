@@ -35,4 +35,19 @@ class NextJsMoveTest {
   fun testAppDynamicParent() {
     js.doTest("app/[locale]/about", "app/[locale]/company")
   }
+
+  @Test
+  fun testAppLeafFolder() {
+    js.doTest("app/about", "app/company")
+  }
+
+  @Test
+  fun testAppDynamicFolder() {
+    js.doTest("app/users/[id]", "app/members")
+  }
+
+  @Test
+  fun testAppRouteGroupFolder() {
+    js.doTest("app/(shop)", "app/store")
+  }
 }

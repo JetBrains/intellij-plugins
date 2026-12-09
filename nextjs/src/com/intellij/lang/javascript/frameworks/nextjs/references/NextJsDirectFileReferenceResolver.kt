@@ -396,14 +396,14 @@ class NextJsDirectFileReferenceResolver(
   }
 }
 
-private const val APP_ROUTER_LEAF_FILE = "page"
+internal const val APP_ROUTER_LEAF_FILE = "page"
 
 private val catchAllNamePattern = Regex("""\[{1,2}\.\.\..*""")
 
 /** The interception markers of Next.js, in the order of `INTERCEPTION_ROUTE_MARKERS`: the first match wins. */
-private val interceptionMarkers = listOf("(..)(..)", "(.)", "(..)", "(...)")
+internal val interceptionMarkers = listOf("(..)(..)", "(.)", "(..)", "(...)")
 
 /** A route group, such as `(marketing)`, or a parallel route slot, such as `@modal`. Next.js removes both from the URL path. */
-private fun isGroupOrSlotName(name: String): Boolean = name.startsWith("(") && name.endsWith(")") || name.startsWith("@")
+internal fun isGroupOrSlotName(name: String): Boolean = name.startsWith("(") && name.endsWith(")") || name.startsWith("@")
 
-private fun String.isDynamicSegment(): Boolean = startsWith("[") && endsWith("]")
+internal fun String.isDynamicSegment(): Boolean = startsWith("[") && endsWith("]")
