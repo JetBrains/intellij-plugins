@@ -180,7 +180,7 @@ class Prisma8LspClientDescriptor(project: Project, private val cli: Prisma8Cli.I
     val identity = cli.entry.fileSystem.getNioPath(cli.entry)?.let(::readPrisma8CliIdentity)
     startedCliIdentity = identity
     LOG.info("Starting $presentableName LSP server from ${cli.entry.path}, version ${identity?.version}. " +
-             "Node.js version ${interpreter.cachedVersion}")
+             "Node.js version ${interpreter.getCachedVersion(project)}")
     val process = withInvisibleProgress { target.startProcessEx() }
     nodeTarget = target
     return process.processHandler

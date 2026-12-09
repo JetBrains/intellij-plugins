@@ -325,7 +325,7 @@ public final class PrettierUtil {
     var interpreter = targetRun.getInterpreter();
     SemVer nodeVersion;
     try {
-      nodeVersion = interpreter.provideCachedVersionOrFetch().blockingGet(1500, TimeUnit.MILLISECONDS);
+      nodeVersion = interpreter.provideCachedVersionOrFetch(targetRun.getProject()).blockingGet(1500, TimeUnit.MILLISECONDS);
     }
     catch (Exception e) {
       nodeVersion = null;
