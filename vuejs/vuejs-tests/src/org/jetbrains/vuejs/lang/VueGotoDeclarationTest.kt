@@ -1,6 +1,7 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.jetbrains.vuejs.lang
 
+import com.intellij.codeInsight.editorActions.XmlTagNameSynchronizer
 import com.intellij.lang.javascript.TrackFailedTestExtension
 import com.intellij.lang.javascript.psi.JSArrayLiteralExpression
 import com.intellij.lang.javascript.psi.JSCallExpression
@@ -1991,6 +1992,7 @@ export default class UsageComponent extends Vue {
       configureFile = false,
     ) {
       createLocalComponentsExtendsData(vue.fixture, false)
+      XmlTagNameSynchronizer.getInstance(project).waitForSynchronizersCreation()
       type("prop-from-a=\"\"")
       editor.caretModel.moveToOffset(editor.caretModel.offset - 5)
       doTestResolveIntoProperty("propFromA")
