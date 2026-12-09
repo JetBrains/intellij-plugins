@@ -143,8 +143,10 @@ object MdxCodeFenceSandbox {
       val resultOffsets = intArrayOf(sandboxEditor.caretModel.offset,
                                      sandboxEditor.selectionModel.selectionStart,
                                      sandboxEditor.selectionModel.selectionEnd)
+      val actionLines = lineIndex(dedented, dedentedOffsets.min())..lineIndex(dedented, dedentedOffsets.max())
       val (reindented, hostOffsets) = shift(sandboxDocument.text, resultOffsets, indent,
-                                            strip = false, startsHostLine = hasBody)
+                                            strip = false, startsHostLine = hasBody,
+                                            keptLine = unchangedHostLines(content, dedented, sandboxDocument.text, actionLines))
       changedContent(content, reindented)?.let { replacement ->
         runWriteAction {
           hostDocument.replaceString(
@@ -207,12 +209,15 @@ object MdxCodeFenceSandbox {
    * [startsHostLine] is false for a fence with no body lines at all, where the replaced region is the caret's own
    * position rather than whole lines: the first line back from the sandbox continues the fence's opening line
    * there, so it must not be given an indent of its own.
+   *
+   * When [keptLine] gives a host line for a line index, that line goes back as the host has it, not with [indent].
    */
   private fun shift(text: String,
                     offsets: IntArray,
                     indent: String,
                     strip: Boolean,
-                    startsHostLine: Boolean): Pair<String, IntArray> {
+                    startsHostLine: Boolean,
+                    keptLine: (Int) -> String? = { null }): Pair<String, IntArray> {
     if (indent.isEmpty()) return text to offsets
     val out = StringBuilder()
     val mapped = offsets.copyOf()
@@ -220,7 +225,9 @@ object MdxCodeFenceSandbox {
     for ((index, line) in text.split('\n').withIndex()) {
       if (index > 0) out.append('\n')
       val applies = index > 0 || startsHostLine
+      val kept = keptLine(index)
       val delta = when {
+        kept != null -> kept.length - line.length
         !applies -> 0
         strip -> -indent.commonPrefixWith(line).length
         else -> indent.length
@@ -234,6 +241,9 @@ object MdxCodeFenceSandbox {
       if (strip) {
         out.append(line, -delta, line.length)
       }
+      else if (kept != null) {
+        out.append(kept)
+      }
       else {
         if (applies) out.append(indent)
         out.append(line)
@@ -241,6 +251,37 @@ object MdxCodeFenceSandbox {
       lineStart += line.length + 1
     }
     return out.toString() to mapped
+  }
+
+  /** The index of the line of [text] that holds [offset]. */
+  private fun lineIndex(text: String, offset: Int): Int = text.take(offset).count { it == '\n' }
+
+  /**
+   * Gives the host line of [content] for each line of [updated] in the unchanged first and last lines, by its index
+   * in [updated]. [original] is [content] without the indent, as the sandbox had it before the action.
+   * The lines of the caret and the selection, [actionLines] in [original], get no host line.
+   * The strip and the indent do not keep a short or blank host line as it is, so the write-back takes the host line.
+   */
+  private fun unchangedHostLines(content: String, original: String, updated: String, actionLines: IntRange): (Int) -> String? {
+    val hostLines = content.split('\n')
+    val originalLines = original.split('\n')
+    val updatedLines = updated.split('\n')
+    val common = minOf(originalLines.size, updatedLines.size)
+    val prefixLimit = minOf(common, actionLines.first)
+    val prefix = (0 until prefixLimit).firstOrNull { originalLines[it] != updatedLines[it] } ?: prefixLimit
+    val suffixLimit = minOf(common - prefix, originalLines.lastIndex - actionLines.last)
+    var suffix = 0
+    while (suffix < suffixLimit &&
+           originalLines[originalLines.lastIndex - suffix] == updatedLines[updatedLines.lastIndex - suffix]) {
+      suffix++
+    }
+    return { index ->
+      when {
+        index < prefix -> hostLines[index]
+        index >= updatedLines.size - suffix -> hostLines[index - updatedLines.size + originalLines.size]
+        else -> null
+      }
+    }
   }
 
   private data class ContentReplacement(val start: Int, val end: Int, val text: String)
