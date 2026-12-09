@@ -4,6 +4,7 @@ package com.intellij.prettierjs
 import com.intellij.javascript.nodejs.util.NodePackage
 import com.intellij.javascript.nodejs.util.NodePackageRef
 import com.intellij.lang.javascript.buildTools.npm.PackageJsonCommonUtil
+import com.intellij.lang.javascript.library.JSLibraryUtil
 import com.intellij.lang.javascript.linter.MultiRootJSLinterLanguageServiceManager
 import com.intellij.lang.javascript.linter.MultiRootJSLinterLanguageServiceManager.Location
 import com.intellij.openapi.components.Service
@@ -33,7 +34,7 @@ internal class PrettierLanguageServiceManager(project: Project, internal val cs:
     get() = Registry.intValue("prettier.service.expiration.timeout.ms", TimeUnit.MINUTES.toMillis(5).toInt())
 
   init {
-    VirtualFileManager.getInstance().addAsyncFileListener(PrettierConfigChangeListener(this), this)
+    VirtualFileManager.getInstance().addAsyncFileListener(PrettierConfigChangeListener(project, this), this)
   }
 
   /**
@@ -95,12 +96,17 @@ internal class PrettierLanguageServiceManager(project: Project, internal val cs:
  * It gets the name of a created or renamed file from the event data.
  * A created file does not exist yet, and a renamed file still has its old name.
  * The change applier runs on EDT in the write action, after the VFS applies the events.
+ *
+ * The listener ignores a change in another member of the workspace of [project].
  */
-internal class PrettierConfigChangeListener(private val manager: PrettierLanguageServiceManager) : AsyncFileListener {
+internal class PrettierConfigChangeListener(
+  private val project: Project,
+  private val manager: PrettierLanguageServiceManager,
+) : AsyncFileListener {
   override fun prepareChange(events: List<VFileEvent>): AsyncFileListener.ChangeApplier? {
     val needReload = events.any { event ->
       ProgressManager.checkCanceled()
-      isConfigChange(event)
+      isConfigChange(event) && !isChangeOfOtherMember(project, event)
     }
     if (!needReload) return null
 
@@ -128,6 +134,14 @@ private fun isConfigChange(event: VFileEvent): Boolean {
     is VFileDeleteEvent -> affectsConfig(event.file)
     else -> false
   }
+}
+
+private fun isChangeOfOtherMember(project: Project, event: VFileEvent): Boolean {
+  val directory = when (event) {
+    is VFileCreateEvent -> event.parent
+    else -> event.file?.parent
+  } ?: return false
+  return JSLibraryUtil.isChangeOfOtherMember(project, directory, directory)
 }
 
 private fun affectsConfig(file: VirtualFile): Boolean = affectsConfig(file.name, file.isDirectory)

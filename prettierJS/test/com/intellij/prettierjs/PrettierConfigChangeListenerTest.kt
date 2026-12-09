@@ -459,7 +459,7 @@ class PrettierConfigChangeListenerTest {
     val otherProject = ProjectManagerEx.getInstanceEx().newProject(tempDir, createTestOpenProjectOptions())!!
     val (otherManager, applier) = try {
       val manager = PrettierLanguageServiceManager.getInstance(otherProject)
-      manager to prepareChange(saveOfUnrelatedFileAndCreationOfConfigFile(), PrettierConfigChangeListener(manager))!!
+      manager to prepareChange(saveOfUnrelatedFileAndCreationOfConfigFile(), PrettierConfigChangeListener(otherProject, manager))!!
     }
     finally {
       PlatformTestUtil.forceCloseProjectWithoutSaving(otherProject)
@@ -488,7 +488,7 @@ class PrettierConfigChangeListenerTest {
 
   private fun prepareChange(
     events: List<VFileEvent>,
-    listener: AsyncFileListener = PrettierConfigChangeListener(PrettierLanguageServiceManager.getInstance(project)),
+    listener: AsyncFileListener = PrettierConfigChangeListener(project, PrettierLanguageServiceManager.getInstance(project)),
   ): AsyncFileListener.ChangeApplier? {
     return ReadAction.computeBlocking<AsyncFileListener.ChangeApplier?, Throwable> { listener.prepareChange(events) }
   }
