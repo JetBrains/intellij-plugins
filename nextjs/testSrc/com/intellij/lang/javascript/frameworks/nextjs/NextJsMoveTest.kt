@@ -22,6 +22,11 @@ class NextJsMoveTest {
   }
 
   @Test
+  fun testPagesDynamicFolder() {
+    js.doTest("pages/post/[id]", "pages/post/test")
+  }
+
+  @Test
   fun testAppRouteGroup() {
     js.doTest("app/dashboard", "app/(dashboard)")
   }
