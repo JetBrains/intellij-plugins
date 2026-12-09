@@ -131,7 +131,7 @@ private class NextJsRouteReference(
 }
 
 private const val SEARCH_CONTEXT: Short =
-  (UsageSearchContext.IN_CODE.toInt() or UsageSearchContext.IN_FOREIGN_LANGUAGES.toInt() or UsageSearchContext.IN_STRINGS.toInt()).toShort()
+  (UsageSearchContext.IN_FOREIGN_LANGUAGES.toInt() or UsageSearchContext.IN_STRINGS.toInt()).toShort()
 
 /** A directory that gives its name to the URL path: not dynamic, not a route group and not a slot. */
 private fun isStaticRouteName(name: String): Boolean = !name.isDynamicSegment() && !isGroupOrSlotName(name)
