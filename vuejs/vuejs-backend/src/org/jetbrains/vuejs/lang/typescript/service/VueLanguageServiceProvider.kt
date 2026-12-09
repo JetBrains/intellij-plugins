@@ -7,19 +7,23 @@ import com.intellij.lang.typescript.languageService.TypeScriptServiceProvider
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
+import com.intellij.openapi.components.serviceIfCreated
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vfs.VirtualFile
 import org.jetbrains.vuejs.lang.html.isVueFile
 import org.jetbrains.vuejs.lang.typescript.service.plugin.VuePluginTypeScriptService
 
-internal class VueLanguageServiceProvider(project: Project) : TypeScriptServiceProvider() {
+internal class VueLanguageServiceProvider(private val project: Project) : TypeScriptServiceProvider() {
   private val tsPluginService by lazy(LazyThreadSafetyMode.PUBLICATION) { project.service<VueTypeScriptPluginServiceWrapper>() }
 
   override val allServices: List<TypeScriptService>
     get() {
       return tsPluginService.services
     }
+
+  override val createdServices: List<TypeScriptService>
+    get() = project.serviceIfCreated<VueTypeScriptPluginServiceWrapper>()?.services.orEmpty()
 
   override fun isHighlightingCandidate(file: VirtualFile): Boolean {
     return TypeScriptLanguageServiceUtil.isJavaScriptOrTypeScriptFileType(file.fileType)
