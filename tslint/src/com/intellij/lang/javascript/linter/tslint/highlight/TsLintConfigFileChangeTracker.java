@@ -33,4 +33,12 @@ public final class TsLintConfigFileChangeTracker extends JSLinterConfigChangeTra
     }
     return TslintUtil.isConfigFile(changedFile);
   }
+
+  @Override
+  protected boolean isCustomConfigFile(@NotNull Project project, @NotNull VirtualFile file) {
+    TsLintState state = TsLintConfiguration.getInstance(project).getExtendedState().getState();
+    return state.isCustomConfigFileUsed() &&
+           state.getCustomConfigFilePath() != null &&
+           file.equals(JSLinterConfigFileUtil.findLocalFileByPath(state.getCustomConfigFilePath()));
+  }
 }

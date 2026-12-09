@@ -35,4 +35,10 @@ public class JSHintConfigFileChangeTracker extends JSLinterConfigChangeTracker {
     }
     return true;
   }
+
+  @Override
+  protected boolean isCustomConfigFile(@NotNull Project project, @NotNull VirtualFile file) {
+    JSHintState state = JSHintConfiguration.getInstance(project).getExtendedState().getState();
+    return state.isCustomConfigFileUsed() && file.equals(JSLinterConfigFileUtil.findLocalFileByPath(state.getCustomConfigFilePath()));
+  }
 }

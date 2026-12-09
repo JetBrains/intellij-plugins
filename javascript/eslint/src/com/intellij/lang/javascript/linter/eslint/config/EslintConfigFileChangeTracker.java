@@ -35,4 +35,10 @@ public class EslintConfigFileChangeTracker extends JSLinterConfigChangeTracker {
     }
     return true;
   }
+
+  @Override
+  protected boolean isCustomConfigFile(@NotNull Project project, @NotNull VirtualFile file) {
+    EslintState state = EslintConfiguration.getInstance(project).getExtendedState().getState();
+    return state.isCustomConfigFileUsed() && file.equals(JSLinterConfigFileUtil.findLocalFileByPath(state.getCustomConfigFilePath()));
+  }
 }
