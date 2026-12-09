@@ -87,8 +87,8 @@ class EsLintWidgetItem(
     if (serviceInfo.isDeleted) return emptyList()
 
     val restartOrStop = when (widgetActionLocation) {
-      ForCurrentFile -> RestartSingleEsLintServiceAction(serviceInfo)
-      else -> StopSingleEsLintServiceAction(serviceInfo)
+      ForCurrentFile -> RestartSingleEsLintServiceAction(project, serviceInfo)
+      else -> StopSingleEsLintServiceAction(project, serviceInfo)
     }
     val openSettings = OpenSettingsAction(EslintConfigurable::class.java)
     val openError = serviceInfo.service.fileLevelAnnotation?.let { OpenEsLintErrorServiceAction(project, it) }
@@ -98,13 +98,14 @@ class EsLintWidgetItem(
 
 
 private class RestartSingleEsLintServiceAction(
+  private val project: Project,
   private val serviceInfo: ServiceInfo<ESLintLanguageService>,
 ) : AnAction(JavaScriptBundle.message("action.restart.service"),
              null,
              AllIcons.Actions.StopAndRestart),
     DumbAware {
   override fun actionPerformed(e: AnActionEvent) {
-    val project = e.project ?: return
+    if (project.isDisposed) return
     LanguageServiceWidgetUsagesCollector
       .actionInvoked(project, LanguageServiceWidgetActionKind.RestartService, serviceInfo.service.javaClass)
     EslintLanguageServiceManager.getInstance(project).terminateService(serviceInfo)
@@ -118,13 +119,14 @@ private class RestartSingleEsLintServiceAction(
 }
 
 private class StopSingleEsLintServiceAction(
+  private val project: Project,
   private val serviceInfo: ServiceInfo<ESLintLanguageService>,
 ) : AnAction(JavaScriptBundle.message("action.StopSingleEsLintServiceAction.text"),
              null,
              AllIcons.Actions.StopAndRestart),
     DumbAware {
   override fun actionPerformed(e: AnActionEvent) {
-    val project = e.project ?: return
+    if (project.isDisposed) return
     LanguageServiceWidgetUsagesCollector
       .actionInvoked(project, LanguageServiceWidgetActionKind.StopService, serviceInfo.service.javaClass)
     EslintLanguageServiceManager.getInstance(project).terminateService(serviceInfo)

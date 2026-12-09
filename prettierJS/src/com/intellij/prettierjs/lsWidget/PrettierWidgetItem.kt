@@ -83,10 +83,10 @@ internal class PrettierWidgetItem(
     if (serviceInfo.isDeleted) return emptyList()
 
     val restartOrStop = if (isError) {
-      RestartPrettierServiceAction(serviceInfo, location)
+      RestartPrettierServiceAction(project, serviceInfo, location)
     }
     else {
-      StopPrettierServiceAction(serviceInfo)
+      StopPrettierServiceAction(project, serviceInfo)
     }
     val openSettings = OpenSettingsAction(PrettierConfigurable::class.java)
     val openConfig = OpenConfigurationAction(project, currentFile ?: location.workingDirectory, AllIcons.Ide.ConfigFile)
@@ -99,11 +99,12 @@ internal class PrettierWidgetItem(
 
 
 private class RestartPrettierServiceAction(
+  private val project: Project,
   private val serviceInfo: ServiceInfo<PrettierLanguageServiceImpl>,
   private val location: MultiRootJSLinterLanguageServiceManager.Location,
 ) : DumbAwareAction(JavaScriptBundle.message("action.restart.service"), null, AllIcons.Actions.StopAndRestart) {
   override fun actionPerformed(e: AnActionEvent) {
-    val project = e.project ?: return
+    if (project.isDisposed) return
     LanguageServiceWidgetUsagesCollector.actionInvoked(project, LanguageServiceWidgetActionKind.RestartService, serviceInfo.service.javaClass)
     PrettierLanguageServiceManager.getInstance(project).terminateService(serviceInfo)
 
@@ -117,10 +118,11 @@ private class RestartPrettierServiceAction(
 }
 
 private class StopPrettierServiceAction(
+  private val project: Project,
   private val serviceInfo: ServiceInfo<PrettierLanguageServiceImpl>,
 ) : DumbAwareAction(JavaScriptBundle.message("action.StopSingleEsLintServiceAction.text"), null, AllIcons.Actions.StopAndRestart) {
   override fun actionPerformed(e: AnActionEvent) {
-    val project = e.project ?: return
+    if (project.isDisposed) return
     LanguageServiceWidgetUsagesCollector.actionInvoked(project, LanguageServiceWidgetActionKind.StopService, serviceInfo.service.javaClass)
     PrettierLanguageServiceManager.getInstance(project).terminateService(serviceInfo)
 
