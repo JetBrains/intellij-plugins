@@ -1,61 +1,112 @@
 package com.intellij.coldFusion
 
+import com.intellij.openapi.application.EDT
 import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.openapi.project.Project
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.PlatformTestUtil
+import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.common.timeoutRunBlocking
+import com.intellij.testFramework.junit5.TestApplication
 import com.intellij.testFramework.propertyBased.CheckHighlighterConsistency
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.jetbrains.annotations.NonNls
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInfo
 
-class CfmlTypedHandlerTest : CfmlCodeInsightFixtureTestCase() {
+@TestApplication
+@TestDataPath($$"$PROJECT_ROOT/contrib/CFML/testData/typedHandler")
+class CfmlTypedHandlerTest {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
 
-  fun testSimpleTagGTCompletion() = doTest('>')
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+  private val project: Project get() = myFixture.project
+  private lateinit var testName: String
 
-  fun testSimpleTagGTCompletion2() = doTest('>')
+  @BeforeEach
+  fun setUp(testInfo: TestInfo) {
+    testName = PlatformTestUtil.getTestName(testInfo.testMethod.get().name, true)
+  }
 
-  fun testInnerTagGTCompletion() = doTest('>')
+  @Test
+  fun testSimpleTagGTCompletion(): Unit = doTest('>')
 
-  fun testOuterTagGTCompletion1() = doTest('>')
+  @Test
+  fun testSimpleTagGTCompletion2(): Unit = doTest('>')
 
-  fun testOuterTagGTCompletion2() = doTest('>')
+  @Test
+  fun testInnerTagGTCompletion(): Unit = doTest('>')
 
-  fun testSimpleTagGTNoCompletion() = doTest('>')
+  @Test
+  fun testOuterTagGTCompletion1(): Unit = doTest('>')
 
-  fun testInnerTagGTNoCompletion() = doTest('>')
+  @Test
+  fun testOuterTagGTCompletion2(): Unit = doTest('>')
 
-  fun testOuterTagGTNoCompletion1() = doTest('>')
+  @Test
+  fun testSimpleTagGTNoCompletion(): Unit = doTest('>')
 
-  fun testOuterTagGTNoCompletion2() = doTest('>')
+  @Test
+  fun testInnerTagGTNoCompletion(): Unit = doTest('>')
 
-  fun testSeveralTagsGTCompletion() = doTest('>')
+  @Test
+  fun testOuterTagGTNoCompletion1(): Unit = doTest('>')
 
-  fun testInvokeClosingNotInsertion() = doTest('>')
+  @Test
+  fun testOuterTagGTNoCompletion2(): Unit = doTest('>')
 
-  fun testModuleClosingNotInsertion() = doTest('>')
+  @Test
+  fun testSeveralTagsGTCompletion(): Unit = doTest('>')
 
-  fun testQuoteCompletion() = doTest('\"')
+  @Test
+  fun testInvokeClosingNotInsertion(): Unit = doTest('>')
 
-  fun testQuoteDeletion() = doTest('\b')
+  @Test
+  fun testModuleClosingNotInsertion(): Unit = doTest('>')
 
-  fun testEnterHandler() = doTest('\n')
+  @Test
+  fun testQuoteCompletion(): Unit = doTest('\"')
 
-  fun testNpeEnterHandler() = doTest('\n')
+  @Test
+  fun testQuoteDeletion(): Unit = doTest('\b')
 
-  fun testEnterHandlerInsideCfFunction() = doTest('\n')
+  @Test
+  fun testEnterHandler(): Unit = doTest('\n')
 
-  fun testEnterHandlerAfterTemplateText() = doTest('\n')
+  @Test
+  fun testNpeEnterHandler(): Unit = doTest('\n')
 
-  fun testEnterHandlerInsideHtmlBlock() = doTest('\n')
+  @Test
+  fun testEnterHandlerInsideCfFunction(): Unit = doTest('\n')
+
+  @Test
+  fun testEnterHandlerAfterTemplateText(): Unit = doTest('\n')
+
+  @Test
+  fun testEnterHandlerInsideHtmlBlock(): Unit = doTest('\n')
 
   // public void testLiveTemplate() throws Throwable { doTest('\t'); }
 
   // IDEA-148357, until we calculate properly where we should insert double pounds
-  fun testSharpCompletion() = doTest('#')
+  @Test
+  fun testSharpCompletion(): Unit = doTest('#')
 
-  fun testInnerSharpCompletion() = doTest('#')
+  @Test
+  fun testInnerSharpCompletion(): Unit = doTest('#')
 
-  fun testRightBracketInQuotes() = doTest(')')
+  @Test
+  fun testRightBracketInQuotes(): Unit = doTest(')')
 
-  fun testNoInsertionRCurlyBracketIfIncorrect() = doTest('\n')
+  @Test
+  fun testNoInsertionRCurlyBracketIfIncorrect(): Unit = doTest('\n')
 
-  fun testEditing() {
+  @Test
+  fun testEditing(): Unit = timeoutRunBlocking {
     @NonNls val s1 = "<table bgcolor=\"#FFFFFF\"><cfoutput>\n" + "  <div id=\"#bColumn2"
     val s2 = "\" />\n" + "</cfoutput></table>"
     val s = s1 + s2
@@ -64,47 +115,60 @@ class CfmlTypedHandlerTest : CfmlCodeInsightFixtureTestCase() {
     WriteCommandAction.runWriteCommandAction(project) {
       myFixture.editor.document.insertString(s1.length, "#")
     }
-    CheckHighlighterConsistency.performCheck(myFixture.editor)
+    withContext(Dispatchers.EDT) {
+      CheckHighlighterConsistency.performCheck(myFixture.editor)
+    }
   }
 
-  fun testRightBracketInsertion() = doTest('(')
+  @Test
+  fun testRightBracketInsertion(): Unit = doTest('(')
 
-  fun testRightSquareBracketInsertion() = doTest('[')
+  @Test
+  fun testRightSquareBracketInsertion(): Unit = doTest('[')
 
-  fun testRightCurlyBracketInsertion() = doTest('{')
+  @Test
+  fun testRightCurlyBracketInsertion(): Unit = doTest('{')
 
-  fun testLeftBracketDeletion()  = doTest('\b')
+  @Test
+  fun testLeftBracketDeletion(): Unit  = doTest('\b')
 
-  fun testLeftSquareBracketDeletion() = doTest('\b')
+  @Test
+  fun testLeftSquareBracketDeletion(): Unit = doTest('\b')
 
-  fun testLeftCurlyBracketDeletion() = doTest('\b')
+  @Test
+  fun testLeftCurlyBracketDeletion(): Unit = doTest('\b')
 
   /**
    * IDEA-179998 it is a regression test to reproduce wrong auto-closing tag for mixed CFML and HTML file
    */
-  fun testHtmlMixedCloseTag() = doTest('/')
+  @Test
+  fun testHtmlMixedCloseTag(): Unit = doTest('/')
 
-  fun testHtmlMixedCloseTag2() = doTest('/')
+  @Test
+  fun testHtmlMixedCloseTag2(): Unit = doTest('/')
 
-  fun testHtmlMixedCloseTag3() = doTest('/')
+  @Test
+  fun testHtmlMixedCloseTag3(): Unit = doTest('/')
 
   //IDEA-205201
-  fun testHtmlMixedCloseTag4() = doTest('/')
+  @Test
+  fun testHtmlMixedCloseTag4(): Unit = doTest('/')
 
   //IDEA-205201
-  fun testHtmlMixedCloseTag5() = doTest('/')
+  @Test
+  fun testHtmlMixedCloseTag5(): Unit = doTest('/')
 
-  fun testPureCfmlCloseTag() = doTest('/')
+  @Test
+  fun testPureCfmlCloseTag(): Unit = doTest('/')
 
-  fun testCfmlComplexCloseTag() = doTest('/') // IDEA-205139 regression test
+  @Test
+  fun testCfmlComplexCloseTag(): Unit = doTest('/') // IDEA-205139 regression test
 
 
   private fun doTest(typed: Char) {
-    myFixture.configureByFile(Util.getInputDataFileName(getTestName(true)))
+    myFixture.configureByFile(Util.getInputDataFileName(testName))
     myFixture.type(typed)
-    myFixture.checkResultByFile(Util.getExpectedDataFileName(getTestName(true)))
+    myFixture.checkResultByFile(Util.getExpectedDataFileName(testName))
   }
-
-  override fun getBasePath() = "/typedHandler"
 
 }

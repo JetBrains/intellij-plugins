@@ -21,25 +21,42 @@ import com.intellij.coldFusion.UI.config.CfmlProjectConfiguration;
 import com.intellij.coldFusion.UI.inspections.CfmlFileReferenceInspection;
 import com.intellij.coldFusion.UI.inspections.CfmlReferenceInspection;
 import com.intellij.grazie.spellcheck.GrazieSpellCheckingInspection;
+import com.intellij.openapi.project.Project;
 import com.intellij.openapi.roots.ProjectRootManager;
 import com.intellij.openapi.vfs.StandardFileSystems;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiFile;
+import com.intellij.testFramework.PlatformTestUtil;
+import com.intellij.testFramework.TestDataPath;
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 
 import java.util.HashMap;
 import java.util.Map;
 
-public class CfmlInspectionsTest extends CfmlCodeInsightFixtureTestCase {
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
 
-  @Override
-  protected String getBasePath() {
-    return "/inspections";
+@TestApplication
+@TestDataPath("$PROJECT_ROOT/contrib/CFML/testData/inspections")
+public class CfmlInspectionsTest {
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
+  private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+  private String myTestName;
+
+  @BeforeEach
+  void setUp(TestInfo testInfo) {
+    myTestName = PlatformTestUtil.getTestName(testInfo.getTestMethod().orElseThrow().getName(), true);
   }
 
   @SafeVarargs
   private void doInspectionTest(boolean infos, Class<? extends LocalInspectionTool>... inspectionClasses) {
-    String inputDataFileName = Util.getInputDataFileName(getTestName(true));
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
+    String inputDataFileName = Util.getInputDataFileName(myTestName);
     myFixture.configureByFiles(inputDataFileName);
     myFixture.enableInspections(inspectionClasses);
     myFixture.testHighlighting(true, infos, true);
@@ -55,15 +72,18 @@ public class CfmlInspectionsTest extends CfmlCodeInsightFixtureTestCase {
                                       }""");
   }
 
+  @Test
   public void testSpellCheck() {
     doInspectionTest(false, GrazieSpellCheckingInspection.class);
   }
 
+  @Test
   public void testUnResolveIncludeWithMappings() {
-    myFixture.configureByFile(Util.getInputDataFileName(getTestName(true)));
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
+    myFixture.configureByFile(Util.getInputDataFileName(myTestName));
     addScriptComponentsTo(myFixture);
     Map<String, String> mappings = new HashMap<>();
-    for (VirtualFile root : ProjectRootManager.getInstance(getProject()).getContentRoots()) {
+    for (VirtualFile root : ProjectRootManager.getInstance(myFixture.getProject()).getContentRoots()) {
       String directoryName = root.getPresentableUrl() + "/folder";
       VirtualFile fileByUrl = StandardFileSystems.local().findFileByPath(directoryName);
       if (fileByUrl != null) {
@@ -71,62 +91,70 @@ public class CfmlInspectionsTest extends CfmlCodeInsightFixtureTestCase {
       }
     }
 
-    CfmlProjectConfiguration.State defaultState = CfmlProjectConfiguration.getInstance(getProject()).getState();
+    CfmlProjectConfiguration.State defaultState = CfmlProjectConfiguration.getInstance(myFixture.getProject()).getState();
     CfmlProjectConfiguration.State state = new CfmlProjectConfiguration.State(new CfmlMappingsConfig(mappings));
     try {
-      CfmlProjectConfiguration.getInstance(getProject()).loadState(state);
+      CfmlProjectConfiguration.getInstance(myFixture.getProject()).loadState(state);
       myFixture.enableInspections(CfmlFileReferenceInspection.class);
       myFixture.testHighlighting(true, false, true);
     }
     finally {
-      CfmlProjectConfiguration.getInstance(getProject()).loadState(defaultState);
+      CfmlProjectConfiguration.getInstance(myFixture.getProject()).loadState(defaultState);
     }
   }
 
 
+  @Test
   public void testResolveIncludeWithBaclSlashMappings() {
-    myFixture.configureByFile(getTestName(true) + ".test.cfml");
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
+    myFixture.configureByFile(myTestName + ".test.cfml");
     addScriptComponentsTo(myFixture);
     Map<String, String> mappings = new HashMap<>();
-    for (VirtualFile root : ProjectRootManager.getInstance(getProject()).getContentRoots()) {
+    for (VirtualFile root : ProjectRootManager.getInstance(myFixture.getProject()).getContentRoots()) {
       VirtualFile directory = root.findChild("folder");
       if (directory != null && directory.isDirectory()) {
         mappings.put("\\myf", directory.getUrl());
       }
     }
 
-    CfmlProjectConfiguration.State defaultState = CfmlProjectConfiguration.getInstance(getProject()).getState();
+    CfmlProjectConfiguration.State defaultState = CfmlProjectConfiguration.getInstance(myFixture.getProject()).getState();
     CfmlProjectConfiguration.State state = new CfmlProjectConfiguration.State(new CfmlMappingsConfig(mappings));
     try {
-      CfmlProjectConfiguration.getInstance(getProject()).loadState(state);
+      CfmlProjectConfiguration.getInstance(myFixture.getProject()).loadState(state);
       myFixture.enableInspections(CfmlFileReferenceInspection.class);
       myFixture.testHighlighting(true, false, true);
     }
     finally {
-      CfmlProjectConfiguration.getInstance(getProject()).loadState(defaultState);
+      CfmlProjectConfiguration.getInstance(myFixture.getProject()).loadState(defaultState);
     }
   }
 
 
 
+  @Test
   public void testUnresolvedScopeVariable() {
-    myFixture.configureByFile(Util.getInputDataFileName(getTestName(true)));
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
+    myFixture.configureByFile(Util.getInputDataFileName(myTestName));
     myFixture.enableInspections(CfmlReferenceInspection.class);
     myFixture.testHighlighting(true, false, true);
   }
 
+  @Test
   public void testComponentSpellCheck() {
     doInspectionTest(false, GrazieSpellCheckingInspection.class);
   }
 
+  @Test
   public void testArgumentsStandartVariable() {
     doInspectionTest(false, CfmlReferenceInspection.class);
   }
 
+  @Test
   public void testArgumentNamesOfStandardFunction() {
     doInspectionTest(false, CfmlReferenceInspection.class);
   }
 
+  @Test
   public void testPredefinedFunctionsNoInspection() {
     doInspectionTest(false, CfmlReferenceInspection.class);
   }

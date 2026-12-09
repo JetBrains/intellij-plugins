@@ -26,23 +26,51 @@ import com.intellij.ide.util.treeView.smartTree.Group;
 import com.intellij.ide.util.treeView.smartTree.SmartTreeStructure;
 import com.intellij.ide.util.treeView.smartTree.TreeElement;
 import com.intellij.lang.LanguageStructureViewBuilder;
+import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.fileTypes.FileType;
+import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.Disposer;
 import com.intellij.openapi.vfs.VirtualFile;
-import junit.framework.Assert;
+import com.intellij.testFramework.EdtTestUtil;
+import com.intellij.testFramework.PlatformTestUtil;
+import com.intellij.testFramework.TestDataPath;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 
-public class CfmlStructureViewTest extends CfmlCodeInsightFixtureTestCase {
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
+
+@TestApplication
+@TestDataPath("$PROJECT_ROOT/contrib/CFML/testData/structureView/")
+public class CfmlStructureViewTest {
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
+  private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+  private String myTestName;
+
+  @BeforeEach
+  void setUp(TestInfo testInfo) {
+    myTestName = PlatformTestUtil.getTestName(testInfo.getTestMethod().orElseThrow().getName(), true);
+  }
+
+  @Test
   public void testScriptAndTagFunctions() {
-    myFixture.configureByFile(getTestName(true) + ".test.cfc");
+    codeInsightFixture.get().configureByFile(myTestName + ".test.cfc");
     final Object[] topLevelObjects = getTopLevelItems();
     assertEquals(topLevelObjects.length, 2);
     assertEquals("someFunction1(arg1, [arg2])", getText(topLevelObjects[0]));
     assertEquals("someFunction2()", getText(topLevelObjects[1]));
   }
 
+  @Test
   public void testScriptFunctions() {
-    myFixture.configureByFile(getTestName(true) + ".test.cfml");
+    codeInsightFixture.get().configureByFile(myTestName + ".test.cfml");
     final Object[] topLevelObjects = getTopLevelItems();
     assertEquals(topLevelObjects.length, 3);
     assertEquals("someFunction1(arg1, [arg2])", getText(topLevelObjects[0]));
@@ -50,31 +78,35 @@ public class CfmlStructureViewTest extends CfmlCodeInsightFixtureTestCase {
     assertEquals("someFunction3()", getText(topLevelObjects[2]));
   }
 
+  @Test
   public void testTagFunctions() {
-    myFixture.configureByFile(getTestName(true) + ".test.cfml");
+    codeInsightFixture.get().configureByFile(myTestName + ".test.cfml");
     final Object[] topLevelObjects = getTopLevelItems();
     assertEquals(topLevelObjects.length, 2);
     assertEquals("someFunction1(arg1, [arg2])", getText(topLevelObjects[0]));
     assertEquals("someFunction2()", getText(topLevelObjects[1]));
   }
 
+  @Test
   public void testMixedFunctionsTypes() {
-    myFixture.configureByFile(getTestName(true) + ".test.cfml");
+    codeInsightFixture.get().configureByFile(myTestName + ".test.cfml");
     final Object[] topLevelObjects = getTopLevelItems();
     assertEquals(topLevelObjects.length, 2);
     assertEquals("someFunction1(arg1 : int, [arg2 : array]) : string", getText(topLevelObjects[0]));
     assertEquals("someFunction2(arg1, arg2)", getText(topLevelObjects[1]));
   }
 
+  @Test
   public void testNewFunctionSyntax() {
-    myFixture.configureByFile(getTestName(true) + ".test.cfml");
+    codeInsightFixture.get().configureByFile(myTestName + ".test.cfml");
     final Object[] topLevelObjects = getTopLevelItems();
     assertEquals(topLevelObjects.length, 1);
     assertEquals("someFunction(arg1 : string, [arg2 : int]) : void", getText(topLevelObjects[0]));
   }
 
+  @Test
   public void testDeeperFunctionLocation() {
-    myFixture.configureByFile(getTestName(true) + ".test.cfml");
+    codeInsightFixture.get().configureByFile(myTestName + ".test.cfml");
     final Object[] topLevelObjects = getTopLevelItems();
     assertEquals(topLevelObjects.length, 3);
     assertEquals("f1() : void", getText(topLevelObjects[0]));
@@ -83,18 +115,21 @@ public class CfmlStructureViewTest extends CfmlCodeInsightFixtureTestCase {
   }
 
   private Object[] getTopLevelItems() {
-    StructureView structureView = createStructureViewModel();
-    final StructureViewModel structureViewModel = structureView.getTreeModel();
+    return EdtTestUtil.runInEdtAndGet(() -> {
+      StructureView structureView = createStructureViewModel();
+      final StructureViewModel structureViewModel = structureView.getTreeModel();
 
-    AbstractTreeStructure jsTreeStructure = new SmartTreeStructure(getProject(), structureViewModel);
+      AbstractTreeStructure jsTreeStructure = new SmartTreeStructure(codeInsightFixture.get().getProject(), structureViewModel);
 
-    Object[] items = jsTreeStructure.getChildElements(jsTreeStructure.getRootElement());
-    Disposer.dispose(structureViewModel);
-    Disposer.dispose(structureView);
-    return items;
+      Object[] items = jsTreeStructure.getChildElements(jsTreeStructure.getRootElement());
+      Disposer.dispose(structureViewModel);
+      Disposer.dispose(structureView);
+      return items;
+    });
   }
 
   private StructureView createStructureViewModel() {
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
     VirtualFile virtualFile = myFixture.getFile().getVirtualFile();
 
     final FileType fileType = virtualFile.getFileType();
@@ -105,22 +140,19 @@ public class CfmlStructureViewTest extends CfmlCodeInsightFixtureTestCase {
       structureViewBuilder = LanguageStructureViewBuilder.getInstance().forLanguage(viewProvider.getBaseLanguage())
         .getStructureViewBuilder(viewProvider.getPsi(viewProvider.getBaseLanguage()));
     } else {
-      structureViewBuilder = StructureViewBuilder.getProvider().getStructureViewBuilder(fileType, virtualFile, getProject());
+      structureViewBuilder = StructureViewBuilder.getProvider().getStructureViewBuilder(fileType, virtualFile, myFixture.getProject());
     }
 
-    return structureViewBuilder.createStructureView(FileEditorManager.getInstance(getProject()).getSelectedEditor(virtualFile), getProject());
+    return structureViewBuilder.createStructureView(FileEditorManager.getInstance(myFixture.getProject()).getSelectedEditor(virtualFile), myFixture.getProject());
   }
 
   private String getText(final Object item) {
-    final Object value = ((AbstractTreeNode<?>)item).getValue();
-    if (value instanceof TreeElement) return ((TreeElement)value).getPresentation().getPresentableText();
-    if (value instanceof Group) return ((Group)value).getPresentation().getPresentableText();
-    Assert.fail("Unexpected tree node type: " + item);
-    return null;
-  }
-
-  @Override
-  protected String getBasePath() {
-    return "/structureView/";
+    return ReadAction.computeBlocking(() -> {
+      final Object value = ((AbstractTreeNode<?>)item).getValue();
+      if (value instanceof TreeElement) return ((TreeElement)value).getPresentation().getPresentableText();
+      if (value instanceof Group) return ((Group)value).getPresentation().getPresentableText();
+      fail("Unexpected tree node type: " + item);
+      return null;
+    });
   }
 }

@@ -32,26 +32,55 @@ import com.intellij.coldFusion.model.psi.impl.CfmlFunctionImpl;
 import com.intellij.coldFusion.model.psi.impl.CfmlFunctionParameterImpl;
 import com.intellij.coldFusion.model.psi.impl.CfmlTagFunctionParameterImpl;
 import com.intellij.coldFusion.model.psi.impl.CfmlTagLoopImpl;
+import com.intellij.openapi.application.ReadAction;
+import com.intellij.openapi.project.Project;
 import com.intellij.openapi.roots.ProjectRootManager;
 import com.intellij.openapi.vfs.StandardFileSystems;
 import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.pom.java.LanguageLevel;
 import com.intellij.psi.PsiClass;
 import com.intellij.psi.PsiComment;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
 import com.intellij.psi.PsiMethod;
 import com.intellij.psi.PsiNamedElement;
-import com.intellij.testFramework.builders.JavaModuleFixtureBuilder;
-import com.intellij.testFramework.fixtures.JavaCodeInsightFixtureTestCase;
+import com.intellij.psi.PsiReference;
+import com.intellij.testFramework.IdeaTestUtil;
+import com.intellij.testFramework.PlatformTestUtil;
 import com.intellij.testFramework.fixtures.JavaCodeInsightTestFixture;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 
 import java.util.HashMap;
 import java.util.Map;
 
+import static com.intellij.testFramework.JavaCodeInsightFixtureKt.javaSharedModuleProjectFixture;
+import static com.intellij.testFramework.JavaCodeInsightFixtureKt.javaSourceRootCodeInsightFixture;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Created by Lera Nikolaenko
  */
-public class CfscriptResolveTest extends JavaCodeInsightFixtureTestCase {
+@TestApplication
+public class CfscriptResolveTest {
+  private static final TestFixture<Project> projectFixture =
+    javaSharedModuleProjectFixture(LanguageLevel.JDK_1_7, module -> IdeaTestUtil.setModuleLanguageLevel(module, LanguageLevel.JDK_1_5));
+  private final TestFixture<JavaCodeInsightTestFixture> codeInsightFixture =
+    javaSourceRootCodeInsightFixture(projectFixture, CfmlTestUtil.BASE_TEST_DATA_PATH + "/resolve");
+  private String myTestName;
+
+  @BeforeEach
+  void setUp(TestInfo testInfo) {
+    myTestName = PlatformTestUtil.getTestName(testInfo.getTestMethod().orElseThrow().getName(), true);
+  }
+
   static PsiClass addJavaClassTo(JavaCodeInsightTestFixture fixture) {
      return fixture.addClass("""
                                import java.util.Collection;
@@ -125,12 +154,14 @@ public class CfscriptResolveTest extends JavaCodeInsightFixtureTestCase {
   }
 
   protected PsiElement resolveReferenceAtCaret() {
-    return myFixture.getReferenceAtCaretPositionWithAssertion(Util.getInputDataFileName(getTestName(true))).resolve();
+    PsiReference reference = codeInsightFixture.get().getReferenceAtCaretPositionWithAssertion(Util.getInputDataFileName(myTestName));
+    return ReadAction.computeBlocking(() -> reference.resolve());
   }
 
   private void setDefaultState() {
+    Project project = codeInsightFixture.get().getProject();
     Map<String, String> mappings = new HashMap<>();
-    for (VirtualFile root : ProjectRootManager.getInstance(getProject()).getContentRoots()) {
+    for (VirtualFile root : ProjectRootManager.getInstance(project).getContentRoots()) {
       String directoryName = root.getPresentableUrl() + "/folder/subfolder";
       VirtualFile fileByUrl = StandardFileSystems.local().findFileByPath(directoryName);
       if (fileByUrl != null) {
@@ -138,404 +169,560 @@ public class CfscriptResolveTest extends JavaCodeInsightFixtureTestCase {
       }
     }
 
-    CfmlProjectConfiguration.getInstance(getProject()).loadState(new CfmlProjectConfiguration.State(new CfmlMappingsConfig(mappings)));
+    CfmlProjectConfiguration.getInstance(project).loadState(new CfmlProjectConfiguration.State(new CfmlMappingsConfig(mappings)));
   }
 
   private void restoreDefaultState() {
-    CfmlProjectConfiguration.getInstance(getProject()).loadState(new CfmlProjectConfiguration.State());
+    CfmlProjectConfiguration.getInstance(codeInsightFixture.get().getProject()).loadState(new CfmlProjectConfiguration.State());
   }
 
   private static void assertAssignmentVariable(PsiElement element) {
     final PsiElement referenceExpression = element.getParent();
-    assertInstanceOf(referenceExpression, CfmlReferenceExpression.class);
+    assertInstanceOf(CfmlReferenceExpression.class, referenceExpression);
     final PsiElement assignmentExpression = referenceExpression.getParent();
-    assertInstanceOf(assignmentExpression, CfmlAssignmentExpression.class);
+    assertInstanceOf(CfmlAssignmentExpression.class, assignmentExpression);
   }
 
-  @Override
-  protected void tuneFixture(final JavaModuleFixtureBuilder moduleBuilder) {
-      moduleBuilder.setMockJdkLevel(JavaModuleFixtureBuilder.MockJdkLevel.jdk15);
-  }
-
+    @Test
     public void testInvokeResolveToTagFromTag() {
         doTest("fName");
     }
 
+    @Test
     public void testInvokeResolveToScriptFromTag() {
         doTest("fName");
     }
 
+    @Test
     public void testInvokeResolveToTagFromScript() {
         doTest("fName");
     }
 
+    @Test
     public void testInvokeResolveToScriptFromScript() {
         doTest("fName");
     }
 
+    @Test
     public void testResolveImplicitConstructor() {
+        JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
         addJavaClassTo(myFixture);
         doTest("MyClass");
     }
 
     private PsiElement doTest(String resolveName) {
       PsiElement element = resolveReferenceAtCaret();
-      PsiNamedElement var = assertInstanceOf(element, PsiNamedElement.class);
+      ReadAction.runBlocking(() -> {
+        PsiNamedElement var = assertInstanceOf(PsiNamedElement.class, element);
 
-      final String name = var.getName();
-      assertNotNull(name);
-      assertEquals(resolveName.toLowerCase(), name.toLowerCase());
+        final String name = var.getName();
+        assertNotNull(name);
+        assertEquals(resolveName.toLowerCase(), name.toLowerCase());
+      });
       return element;
     }
 
-  @Override
-  protected String getTestDataPath() {
-    return CfmlTestUtil.BASE_TEST_DATA_PATH + getBasePath();
-  }
-
-  @Override
-    protected String getBasePath() {
-        return "/resolve";
-    }
-
+  @Test
   public void testJavaClassInComments() {
+      JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
       addJavaClassTo(myFixture);
-      assertEquals("MyClass", assertInstanceOf(resolveReferenceAtCaret(), PsiClass.class).getName());
+      PsiElement resolved = resolveReferenceAtCaret();
+      ReadAction.runBlocking(() -> assertEquals("MyClass", assertInstanceOf(PsiClass.class, resolved).getName()));
   }
 
+  @Test
   public void testJavaClassInCreateObject() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addJavaClassTo(myFixture);
-    assertEquals("MyClass", assertInstanceOf(resolveReferenceAtCaret(), PsiClass.class).getName());
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals("MyClass", assertInstanceOf(PsiClass.class, resolved).getName()));
   }
 
+  @Test
   public void testJavaMethodResolve() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addJavaClassTo(myFixture);
     final PsiElement element = resolveReferenceAtCaret();
-    assertEquals("add", assertInstanceOf(element, PsiMethod.class).getName());
+    ReadAction.runBlocking(() -> assertEquals("add", assertInstanceOf(PsiMethod.class, element).getName()));
   }
 
+  @Test
   public void testJavaMethodResolveCreatedFromComments() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addJavaClassTo(myFixture);
     final PsiElement element = resolveReferenceAtCaret();
-    assertEquals("add", assertInstanceOf(element, PsiMethod.class).getName());
+    ReadAction.runBlocking(() -> assertEquals("add", assertInstanceOf(PsiMethod.class, element).getName()));
   }
 
+  @Test
   public void testDeeperJavaMethodsCall() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addJavaClassTo(myFixture);
     final PsiElement element = resolveReferenceAtCaret();
-    assertEquals("iterator", assertInstanceOf(element, PsiMethod.class).getName());
+    ReadAction.runBlocking(() -> assertEquals("iterator", assertInstanceOf(PsiMethod.class, element).getName()));
   }
 
+  @Test
   public void testEa39634() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addJavaClassTo(myFixture);
     assertNull(resolveReferenceAtCaret());
   }
 
+  @Test
   public void testScriptFunctionParametersResolev() {
     final PsiElement element = doTest("parameter");
-    assertInstanceOf(element, CfmlFunctionParameterImpl.class);
+    assertInstanceOf(CfmlFunctionParameterImpl.class, element);
   }
 
+  @Test
   public void testTagFunctionParametersResolev() {
     final PsiElement element = doTest("arg");
-    assertInstanceOf(element, CfmlTagFunctionParameterImpl.class);
+    assertInstanceOf(CfmlTagFunctionParameterImpl.class, element);
   }
 
+  @Test
   public void testScopedParameterResolve() {
     final PsiElement element = doTest("arg");
-    assertInstanceOf(element, CfmlTagFunctionParameterImpl.class);
+    assertInstanceOf(CfmlTagFunctionParameterImpl.class, element);
   }
 
+  @Test
   public void testScopedParameterResolve2() {
     final PsiElement element = doTest("arg");
-    assertInstanceOf(element, CfmlTagFunctionParameterImpl.class);
+    assertInstanceOf(CfmlTagFunctionParameterImpl.class, element);
   }
 
+  @Test
   public void testScopedNamesDistinguishing() {
     final PsiElement element = doTest("name");
-    assertAssignmentVariable(element);
-    assertInstanceOf(element, CfmlVariable.class);
+    ReadAction.runBlocking(() -> {
+      assertAssignmentVariable(element);
+      assertInstanceOf(CfmlVariable.class, element);
+    });
   }
 
+  @Test
   public void testResolveScopedVariablesInScript() {
     final PsiElement element = doTest("atest4");
-    assertAssignmentVariable(element);
-    assertInstanceOf(element, CfmlVariable.class);
-    assertInstanceOf(element.getParent(), CfmlReferenceExpression.class);
-    assertTrue(CfmlUtil.isSearchedScope(((CfmlReferenceExpression)element.getParent()).getScope().getText()));
+    ReadAction.runBlocking(() -> {
+      assertAssignmentVariable(element);
+      assertInstanceOf(CfmlVariable.class, element);
+      assertInstanceOf(CfmlReferenceExpression.class, element.getParent());
+      assertTrue(CfmlUtil.isSearchedScope(((CfmlReferenceExpression)element.getParent()).getScope().getText()));
+    });
   }
 
+  @Test
   public void testResolveFromReturn() {
     final PsiElement element = doTest("param");
-    assertInstanceOf(element, CfmlTagFunctionParameterImpl.class);
+    assertInstanceOf(CfmlTagFunctionParameterImpl.class, element);
   }
 
+  @Test
   public void testResolveToDefinitionWithVar() {
     final PsiElement element = doTest("variable");
-    assertInstanceOf(element, CfmlVariable.class);
-    assertAssignmentVariable(element);
-    assertEquals(element.getParent().getParent().getText(),
-                 "var variable = 10");
+    ReadAction.runBlocking(() -> {
+      assertInstanceOf(CfmlVariable.class, element);
+      assertAssignmentVariable(element);
+      assertEquals(element.getParent().getParent().getText(),
+                   "var variable = 10");
+    });
   }
 
+  @Test
   public void testResolveToFirstOccurence() {
     final PsiElement element = doTest("variable");
-    assertInstanceOf(element, CfmlVariable.class);
-    assertAssignmentVariable(element);
-    assertEquals(element.getParent().getParent().getLastChild().getNode().getElementType(),
-                 CfmlElementTypes.INTEGER_LITERAL);
+    ReadAction.runBlocking(() -> {
+      assertInstanceOf(CfmlVariable.class, element);
+      assertAssignmentVariable(element);
+      assertEquals(element.getParent().getParent().getLastChild().getNode().getElementType(),
+                   CfmlElementTypes.INTEGER_LITERAL);
+    });
   }
 
+  @Test
   public void testResolveToScriptFunctionParameter() {
     final PsiElement element = doTest("var2");
-    assertInstanceOf(element, CfmlFunctionParameterImpl.class);
+    assertInstanceOf(CfmlFunctionParameterImpl.class, element);
   }
 
+  @Test
   public void testRecursiveScriptFunctionResolve() {
     final PsiElement element = doTest("myFunction");
-    assertInstanceOf(element, CfmlFunctionImpl.class);
+    assertInstanceOf(CfmlFunctionImpl.class, element);
   }
 
+  @Test
   public void testResolveJavaLoaderToComment() {
     final PsiElement element = doTest("myLoader");
-    assertInstanceOf(element, CfmlImplicitVariable.class);
-    assertInstanceOf(element.getParent(), PsiComment.class);
+    ReadAction.runBlocking(() -> {
+      assertInstanceOf(CfmlImplicitVariable.class, element);
+      assertInstanceOf(PsiComment.class, element.getParent());
+    });
   }
 
+  @Test
   public void testResolveClassFromJavaLoaderCreateMethod() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addJavaClassTo(myFixture);
-    assertEquals("MyClass", assertInstanceOf(resolveReferenceAtCaret(), PsiClass.class).getName());
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals("MyClass", assertInstanceOf(PsiClass.class, resolved).getName()));
   }
 
+  @Test
   public void testResolveAssignment() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     // EA-36015
     addJavaClassTo(myFixture);
     assertNull(resolveReferenceAtCaret());
   }
 
+  @Test
   public void testResolveToNewFunctionSyntax() {
-    assertEquals("someFunction", assertInstanceOf(resolveReferenceAtCaret(), CfmlFunctionImpl.class).getName());
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals("someFunction", assertInstanceOf(CfmlFunctionImpl.class, resolved).getName()));
   }
 
+  @Test
   public void testResolveParameterToNewFunctionSyntax() {
-    assertEquals("param", assertInstanceOf(resolveReferenceAtCaret(), CfmlFunctionParameterImpl.class).getName());
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals("param", assertInstanceOf(CfmlFunctionParameterImpl.class, resolved).getName()));
   }
 
+  @Test
   public void testResolveScopedVariableToComment() {
-    assertInstanceOf(assertInstanceOf(resolveReferenceAtCaret(), CfmlImplicitVariable.class).getParent(), PsiComment.class);
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertInstanceOf(PsiComment.class, assertInstanceOf(CfmlImplicitVariable.class, resolved).getParent()));
   }
 
+  @Test
   public void testResolveToNearestAssignment() {
-    PsiElement parent = assertInstanceOf(assertInstanceOf(resolveReferenceAtCaret(), CfmlVariable.class).getParent(), CfmlReferenceExpression.class).getParent();
-    assertInstanceOf(parent, CfmlAssignmentExpression.class);
-    assertEquals(parent.getText(), "obj = 1");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> {
+      PsiElement parent = assertInstanceOf(CfmlReferenceExpression.class, assertInstanceOf(CfmlVariable.class, resolved).getParent()).getParent();
+      assertInstanceOf(CfmlAssignmentExpression.class, parent);
+      assertEquals(parent.getText(), "obj = 1");
+    });
   }
 
+  @Test
   public void testResolveComponentByImportAndPrefix() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     myFixture.configureByFiles("mydir/MyComponentTest.cfc");
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlComponent.class).getName(), "MyComponentTest");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlComponent.class, resolved).getName(), "MyComponentTest"));
   }
 
+  @Test
   public void testResolveComponentInCreateObject() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlComponent.class).getName(), "ComponentName");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlComponent.class, resolved).getName(), "ComponentName"));
   }
 
+  @Test
   public void testResolveComponentInCreateObjectWithoutFirstParameter() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlComponent.class).getName(), "ComponentName");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlComponent.class, resolved).getName(), "ComponentName"));
   }
 
+  @Test
   public void testResolveMultipleFunctionCall() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlFunction.class).getName(), "foo");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlFunction.class, resolved).getName(), "foo"));
   }
 
+  @Test
   public void testResolveFunctionCallAfterConstructorCall() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlFunction.class).getName(), "foo");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlFunction.class, resolved).getName(), "foo"));
   }
 
 
+  @Test
   public void testResolveScriptComponentInCreateObjectWithoutFirstParameter() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addScriptComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlComponent.class).getName(), "ComponentName");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlComponent.class, resolved).getName(), "ComponentName"));
   }
 
+  @Test
   public void testResolveFunctionDefinedLaterFromScript() {
     final PsiElement element = doTest("func2");
-    assertEquals(assertInstanceOf(element, CfmlFunction.class).getName(), "func2");
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlFunction.class, element).getName(), "func2"));
   }
 
+  @Test
   public void testResolveFunctionDefinedLaterFromInvokeTag() {
     final PsiElement element = doTest("func2");
-    assertEquals(assertInstanceOf(element, CfmlFunction.class).getName(), "func2");
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlFunction.class, element).getName(), "func2"));
   }
 
+  @Test
   public void testResolutionArgumentsNamesFromTag() {
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlParameter.class).getName(), "argument1");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlParameter.class, resolved).getName(), "argument1"));
   }
 
+  @Test
   public void testResolutionArgumentsNamesFromScriptFunction() {
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlParameter.class).getName(), "argument2");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlParameter.class, resolved).getName(), "argument2"));
   }
 
+  @Test
   public void testResolutionArgumentsNamesWithReferenceFromTag() {
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlParameter.class).getName(), "argument1");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlParameter.class, resolved).getName(), "argument1"));
   }
 
+  @Test
   public void testResolutionArgumentsNamesWithReferenceFromScriptFunction() {
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlParameter.class).getName(), "argument2");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlParameter.class, resolved).getName(), "argument2"));
   }
 
+  @Test
   public void testResolveArgumentFromScript() {
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlParameter.class).getName(), "arg");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlParameter.class, resolved).getName(), "arg"));
   }
 
+  @Test
   public void testResolveToCfsilent() {
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlVariable.class).getName(), "variable");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlVariable.class, resolved).getName(), "variable"));
   }
 
+  @Test
   public void testResolveSuperMethod() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlFunction.class).getName(), "func1");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlFunction.class, resolved).getName(), "func1"));
   }
 
+  @Test
   public void testThisToComponent() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlFunctionImpl.class).getName(), "MyFunction");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlFunctionImpl.class, resolved).getName(), "MyFunction"));
   }
 
+  @Test
   public void testThisFunction() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlFunction.class).getName(), "MyFunction");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlFunction.class, resolved).getName(), "MyFunction"));
   }
 
+  @Test
   public void testResolveToPropertyTag() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlProperty.class).getName(), "MyProperty");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlProperty.class, resolved).getName(), "MyProperty"));
   }
 
+  @Test
   public void testResolveToPropertyFromScopedVariable() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlProperty.class).getName(), "myProperty");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlProperty.class, resolved).getName(), "myProperty"));
   }
 
+  @Test
   public void testResolveToProperty() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlProperty.class).getName(), "myProperty");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlProperty.class, resolved).getName(), "myProperty"));
   }
 
+  @Test
   public void testResolveImplicitlyDefinedSetter() {
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlProperty.class).getName(), "MyProperty");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlProperty.class, resolved).getName(), "MyProperty"));
   }
 
+  @Test
   public void testResolveImplicitlyDefinedGetter() {
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlProperty.class).getName(), "MyProperty");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlProperty.class, resolved).getName(), "MyProperty"));
   }
 
+  @Test
   public void testResolveImplicitGetterToSuper() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlProperty.class).getName(), "MyProperty");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlProperty.class, resolved).getName(), "MyProperty"));
   }
 
+  @Test
   public void testResolveToForIn() {
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlForImpl.Variable.class).getName(), "item");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlForImpl.Variable.class, resolved).getName(), "item"));
   }
 
+  @Test
   public void testResovlePropertyToNameAttribute() {
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlProperty.class).getName(), "prop");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlProperty.class, resolved).getName(), "prop"));
   }
 
+  @Test
   public void testResolveSimpleNew() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlComponent.class).getName(), "MyComponentName");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlComponent.class, resolved).getName(), "MyComponentName"));
   }
 
+  @Test
   public void testResolveCompoundNew() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlComponent.class).getName(), "ComponentName");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlComponent.class, resolved).getName(), "ComponentName"));
   }
 
+  @Test
   public void testResolveStringedNew() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlComponent.class).getName(), "MyComponentName");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlComponent.class, resolved).getName(), "MyComponentName"));
   }
 
+  @Test
   public void testResolveScriptImport() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlComponent.class).getName(), "ComponentName");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlComponent.class, resolved).getName(), "ComponentName"));
   }
 
+  @Test
   public void testResolveTagImport() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlComponent.class).getName(), "ComponentName");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlComponent.class, resolved).getName(), "ComponentName"));
   }
 
+  @Test
   public void testResolveNewWithImport() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlComponent.class).getName(), "ComponentName");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlComponent.class, resolved).getName(), "ComponentName"));
   }
 
+  @Test
   public void testResolveNewWithMappings() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
     setDefaultState();
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlComponent.class).getName(), "ComponentName");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlComponent.class, resolved).getName(), "ComponentName"));
     restoreDefaultState();
   }
 
+  @Test
   public void testResolveNewWithImportWithMappings() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
     setDefaultState();
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlComponent.class).getName(), "ComponentName");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlComponent.class, resolved).getName(), "ComponentName"));
     restoreDefaultState();
   }
 
+  @Test
   public void testResolveNewArgumentToConstructorArgumentIfPresent() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlParameter.class).getName(), "arg1");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlParameter.class, resolved).getName(), "arg1"));
   }
 
+  @Test
   public void testResolveStringedNewArgumentToConstructorArgumentIfPresent() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlParameter.class).getName(), "arg1");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlParameter.class, resolved).getName(), "arg1"));
   }
 
+  @Test
   public void testResolveMethodAfterAssignmentWithNew() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlFunction.class).getName(), "func");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlFunction.class, resolved).getName(), "func"));
   }
 
+  @Test
   public void testResolveToTrulyDefinitionRatherThanToAssignment() {
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlProperty.class).getName(), "var1");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlProperty.class, resolved).getName(), "var1"));
   }
 
+  @Test
   public void testResolveToInterface() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlComponent.class).getName(), "MyInterfaceName");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlComponent.class, resolved).getName(), "MyInterfaceName"));
   }
 
+  @Test
   public void testResolveForVariable() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlTagLoopImpl.Variable.class).getName(), "index1");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlTagLoopImpl.Variable.class, resolved).getName(), "index1"));
   }
 
+  @Test
   public void testResolveFunctionFromCreateObject() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlFunction.class).getName(), "func2");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlFunction.class, resolved).getName(), "func2"));
   }
 
+  @Test
   public void testResolveFunctionFromFunctionReturnType() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
-    assertEquals(assertInstanceOf(resolveReferenceAtCaret(), CfmlFunction.class).getName(), "func");
+    PsiElement resolved = resolveReferenceAtCaret();
+    ReadAction.runBlocking(() -> assertEquals(assertInstanceOf(CfmlFunction.class, resolved).getName(), "func"));
   }
 
+  @Test
   public void testMethodResolveInComponentAfterSuper() {
+    JavaCodeInsightTestFixture myFixture = codeInsightFixture.get();
     addComponentsTo(myFixture);
     PsiElement element = resolveReferenceAtCaret();
-    assertInstanceOf(element, CfmlFunction.class);
-    assertEquals("ComponentName", assertInstanceOf(element.getParent(), CfmlComponent.class).getName());
+    ReadAction.runBlocking(() -> {
+      assertInstanceOf(CfmlFunction.class, element);
+      assertEquals("ComponentName", assertInstanceOf(CfmlComponent.class, element.getParent()).getName());
+    });
   }
 
 

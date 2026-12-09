@@ -3,12 +3,20 @@ package com.intellij.coldFusion;
 
 import com.intellij.coldFusion.UI.config.CfmlProjectConfiguration;
 import com.intellij.configurationStore.XmlSerializer;
+import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.JDOMUtil;
-import com.intellij.testFramework.fixtures.CodeInsightFixtureTestCase;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
+import org.junit.jupiter.api.Test;
 
 import static com.intellij.testFramework.assertions.Assertions.assertThat;
+import static com.intellij.testFramework.junit5.fixture.FixturesKt.projectFixture;
 
-public class CfmlStorageStateTest extends CodeInsightFixtureTestCase {
+@TestApplication
+public class CfmlStorageStateTest {
+  private static final TestFixture<Project> projectFixture = projectFixture();
+
+  @Test
   public void test10_5Compatibility() throws Throwable {
     String xml = """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -26,6 +34,7 @@ public class CfmlStorageStateTest extends CodeInsightFixtureTestCase {
     doTest(xml);
   }
 
+  @Test
   public void test11_1Compatibility() throws Throwable {
     String xml = """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -44,6 +53,7 @@ public class CfmlStorageStateTest extends CodeInsightFixtureTestCase {
     doTest(xml);
   }
 
+  @Test
   public void test12_oldCompatibility() throws Throwable {
     String xml = """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -60,6 +70,7 @@ public class CfmlStorageStateTest extends CodeInsightFixtureTestCase {
     doTest(xml);
   }
 
+  @Test
   public void test12Compatibility() throws Throwable {
     String xml = """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -78,8 +89,9 @@ public class CfmlStorageStateTest extends CodeInsightFixtureTestCase {
 
 
   private void doTest(String xml) throws Throwable {
-    final CfmlProjectConfiguration def = CfmlProjectConfiguration.getInstance(getProject());
-    final CfmlProjectConfiguration.State defaultState = CfmlProjectConfiguration.getInstance(getProject()).getState();
+    Project project = projectFixture.get();
+    final CfmlProjectConfiguration def = CfmlProjectConfiguration.getInstance(project);
+    final CfmlProjectConfiguration.State defaultState = CfmlProjectConfiguration.getInstance(project).getState();
     CfmlProjectConfiguration.State configState = XmlSerializer.deserialize(JDOMUtil.load(xml).getChild("component"), CfmlProjectConfiguration.State.class);
     try {
       def.loadState(configState);
@@ -91,15 +103,10 @@ public class CfmlStorageStateTest extends CodeInsightFixtureTestCase {
                                                                       </State>""");
     }
     finally {
-      CfmlProjectConfiguration.getInstance(getProject()).loadState(defaultState);
+      CfmlProjectConfiguration.getInstance(project).loadState(defaultState);
     }
     //XmlSerializer.serialize(state);
 
     //assertEquals(1, defaultConfig.getState().getMapps().getServerMappings().size());
-  }
-
-  @Override
-  protected String getBasePath() {
-    return "/plugins/CFML/tests/testData/completion";
   }
 }

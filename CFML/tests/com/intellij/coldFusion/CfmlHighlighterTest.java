@@ -17,62 +17,87 @@ package com.intellij.coldFusion;
 
 import com.intellij.coldFusion.UI.inspections.CfmlReferenceInspection;
 import com.intellij.coldFusion.model.CfmlLanguage;
+import com.intellij.openapi.project.Project;
 import com.intellij.platform.testFramework.core.FileComparisonFailedError;
-import org.junit.Assert;
+import com.intellij.testFramework.PlatformTestUtil;
+import com.intellij.testFramework.TestDataPath;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 
-public class CfmlHighlighterTest extends CfmlCodeInsightFixtureTestCase {
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-  protected void doTest() {
-    myFixture.testHighlighting(true, false, true, Util.getInputDataFileName(getTestName(true)));
+@TestApplication
+@TestDataPath("$PROJECT_ROOT/contrib/CFML/testData/highlighter")
+public class CfmlHighlighterTest {
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
+  private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+  private String myTestName;
+
+  @BeforeEach
+  void setUp(TestInfo testInfo) {
+    myTestName = PlatformTestUtil.getTestName(testInfo.getTestMethod().orElseThrow().getName(), true);
   }
 
+  protected void doTest() {
+    codeInsightFixture.get().testHighlighting(true, false, true, Util.getInputDataFileName(myTestName));
+  }
+
+  @Test
   public void testHighlightCfmlMixedWithJavascript() {
     doTest();
   }
 
+  @Test
   public void testHighlightCfml10Tags() {
-    myFixture.enableInspections(new CfmlReferenceInspection());
+    codeInsightFixture.get().enableInspections(new CfmlReferenceInspection());
     doTest();
   }
 
+  @Test
   public void testHighlightCfml11Tags() throws Exception {
-    myFixture.enableInspections(new CfmlReferenceInspection());
+    codeInsightFixture.get().enableInspections(new CfmlReferenceInspection());
     Util.runTestWithLanguageLevel(() -> {
       doTest();
       return null;
-    }, CfmlLanguage.CF11, getProject());
+    }, CfmlLanguage.CF11, codeInsightFixture.get().getProject());
   }
 
+  @Test
   public void testSyntaxError() {
-    myFixture.enableInspections(new CfmlReferenceInspection());
+    codeInsightFixture.get().enableInspections(new CfmlReferenceInspection());
     doTest();
   }
 
+  @Test
   public void testAssertion() {
-    myFixture.enableInspections(new CfmlReferenceInspection());
+    codeInsightFixture.get().enableInspections(new CfmlReferenceInspection());
     doTest();
   }
 
+  @Test
   public void testAssertion2() {
-    myFixture.enableInspections(new CfmlReferenceInspection());
+    codeInsightFixture.get().enableInspections(new CfmlReferenceInspection());
     doTest();
   }
 
+  @Test
   public void testCfthreadScriptSyntax() {
-    myFixture.testHighlighting(false, false, false, Util.getInputDataFileName(getTestName(true)));
+    codeInsightFixture.get().testHighlighting(false, false, false, Util.getInputDataFileName(myTestName));
 
   }
 
+  @Test
   public void testCfthreadScriptSyntaxError() {
     try {
-      myFixture.testHighlighting(false, false, false, Util.getInputDataFileName(getTestName(true)));
+      codeInsightFixture.get().testHighlighting(false, false, false, Util.getInputDataFileName(myTestName));
     } catch (FileComparisonFailedError exception) {
-      Assert.assertTrue(exception.getMessage().contains("{ or ; expected"));
+      assertTrue(exception.getMessage().contains("{ or ; expected"));
     }
-  }
-
-  @Override
-  protected String getBasePath() {
-    return "/highlighter";
   }
 }

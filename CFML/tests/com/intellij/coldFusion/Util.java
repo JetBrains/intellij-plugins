@@ -3,13 +3,14 @@ package com.intellij.coldFusion;
 
 import com.intellij.coldFusion.UI.config.CfmlProjectConfiguration;
 import com.intellij.openapi.application.PathManager;
+import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.io.FileUtil;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.psi.PsiFile;
 import com.intellij.psi.PsiFileFactory;
 import com.intellij.psi.impl.DebugUtil;
-import com.intellij.testFramework.UsefulTestCase;
+import com.intellij.testFramework.PlatformTestUtil;
 import org.jetbrains.annotations.NonNls;
 
 import java.io.File;
@@ -76,10 +77,12 @@ public final class Util {
     String fileName = testNameLowercased + ".cfml";
 
     String testText = StringUtil.convertLineSeparators(loadFile(extraDataPath + testNameLowercased + ".test.cfml"));
-    final PsiFile psiFile = PsiFileFactory.getInstance(project).createFileFromText(fileName, testText);
-    final String tree = DebugUtil.psiTreeToString(psiFile, false);
+    final String tree = ReadAction.computeBlocking(() -> {
+      final PsiFile psiFile = PsiFileFactory.getInstance(project).createFileFromText(fileName, testText);
+      return DebugUtil.psiTreeToString(psiFile, false);
+    });
 
-    UsefulTestCase.assertSameLinesWithFile(extraDataPath + testNameLowercased + ".test.expected", tree);
+    PlatformTestUtil.assertSameLinesWithFile(extraDataPath + testNameLowercased + ".test.expected", tree);
   }
 
   private static String loadFile(String fileName) throws IOException {

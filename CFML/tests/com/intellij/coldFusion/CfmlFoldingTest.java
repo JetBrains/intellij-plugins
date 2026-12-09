@@ -16,29 +16,53 @@
 package com.intellij.coldFusion;
 
 import com.intellij.codeInsight.folding.CodeFoldingSettings;
+import com.intellij.openapi.project.Project;
+import com.intellij.testFramework.PlatformTestUtil;
+import com.intellij.testFramework.TestDataPath;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 
-public class CfmlFoldingTest extends CfmlCodeInsightFixtureTestCase {
-  @Override
-  protected String getBasePath() {
-    return "/folding";
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
+
+@TestApplication
+@TestDataPath("$PROJECT_ROOT/contrib/CFML/testData/folding")
+public class CfmlFoldingTest {
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
+  private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+  private String myTestName;
+
+  @BeforeEach
+  void setUp(TestInfo testInfo) {
+    myTestName = PlatformTestUtil.getTestName(testInfo.getTestMethod().orElseThrow().getName(), false);
   }
 
   private void doTest() {
-    myFixture.testFolding(getTestDataPath() + "/" + getTestName(false) + ".test.cfml");
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
+    myFixture.testFolding(myFixture.getTestDataPath() + "/" + myTestName + ".test.cfml");
   }
 
+  @Test
   public void testComments() {
     doTest();
   }
 
+  @Test
   public void testMethods() {
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
     boolean oldValue = CodeFoldingSettings.getInstance().COLLAPSE_METHODS;
     CodeFoldingSettings.getInstance().COLLAPSE_METHODS = true;
-    myFixture.testFoldingWithCollapseStatus(getTestDataPath() + "/" + getTestName(false) + ".test.cfml");
+    myFixture.testFoldingWithCollapseStatus(myFixture.getTestDataPath() + "/" + myTestName + ".test.cfml");
     CodeFoldingSettings.getInstance().COLLAPSE_METHODS = oldValue;
   }
 
+  @Test
   public void testIfSwitchLoop() {
-    myFixture.testFoldingWithCollapseStatus(getTestDataPath() + "/" + getTestName(false) + ".test.cfml");
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
+    myFixture.testFoldingWithCollapseStatus(myFixture.getTestDataPath() + "/" + myTestName + ".test.cfml");
   }
 }

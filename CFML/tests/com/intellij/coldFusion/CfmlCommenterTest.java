@@ -18,57 +18,87 @@ package com.intellij.coldFusion;
 import com.intellij.codeInsight.actions.MultiCaretCodeInsightAction;
 import com.intellij.openapi.actionSystem.ActionManager;
 import com.intellij.openapi.actionSystem.IdeActions;
+import com.intellij.openapi.project.Project;
+import com.intellij.testFramework.EdtTestUtil;
+import com.intellij.testFramework.PlatformTestUtil;
+import com.intellij.testFramework.TestDataPath;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
+
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
 
 /**
  * Created by Lera Nikolaenko
  */
-public class CfmlCommenterTest extends CfmlCodeInsightFixtureTestCase {
+@TestApplication
+@TestDataPath("$PROJECT_ROOT/contrib/CFML/testData/typedHandler/commenter")
+public class CfmlCommenterTest {
+    private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
+    private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+    private String myTestName;
+
+    @BeforeEach
+    void setUp(TestInfo testInfo) {
+        myTestName = PlatformTestUtil.getTestName(testInfo.getTestMethod().orElseThrow().getName(), true);
+    }
+
+    @Test
     public void testBetweenComments() {
       doTest(IdeActions.ACTION_COMMENT_BLOCK);
     }
+    @Test
     public void testMultiLineBlockCommenter() {
         doTest(IdeActions.ACTION_COMMENT_BLOCK);
     }
+    @Test
     public void testMultiLineBlockCommenter2() {
         doTest(IdeActions.ACTION_COMMENT_BLOCK); //
     }
+    @Test
     public void testMultiLineByLineCommenter() {
         doTest(IdeActions.ACTION_COMMENT_LINE);
     }
 
+    @Test
     public void testOneLineByLineCommenter() {
         doTest(IdeActions.ACTION_COMMENT_LINE);
     }
 
+    @Test
     public void testOneLineByLineCommenter_2() {
         doTest(IdeActions.ACTION_COMMENT_LINE);
     }
 
+    @Test
     public void testOneLineBlockCommenter() {
         doTest(IdeActions.ACTION_COMMENT_BLOCK);
     }
 
+    @Test
     public void testCommentInFullyScriptedCfc() {
         doTest(IdeActions.ACTION_COMMENT_BLOCK);
     }
 
+    @Test
     public void testCommentInFullyScriptedCfc2() {
         doTest(IdeActions.ACTION_COMMENT_BLOCK);
     }
 
+    @Test
     public void testCommentInFullyScriptedCfc3() {
         doTest(IdeActions.ACTION_COMMENT_BLOCK);
     }
 
     private void doTest(final String actionId) {
-        myFixture.configureByFile(Util.getInputDataFileName(getTestName(true)));
+        CodeInsightTestFixture myFixture = codeInsightFixture.get();
+        myFixture.configureByFile(Util.getInputDataFileName(myTestName));
         MultiCaretCodeInsightAction action = (MultiCaretCodeInsightAction) ActionManager.getInstance().getAction(actionId);
-        action.actionPerformedImpl(getModule().getProject(), myFixture.getEditor());
-        myFixture.checkResultByFile(Util.getExpectedDataFileName(getTestName(true)));
-    }
-
-    @Override
-    protected String getBasePath() {
-        return "/typedHandler/commenter";
+        EdtTestUtil.runInEdtAndWait(() -> action.actionPerformedImpl(myFixture.getModule().getProject(), myFixture.getEditor()));
+        myFixture.checkResultByFile(Util.getExpectedDataFileName(myTestName));
     }
 }

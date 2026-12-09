@@ -17,15 +17,43 @@ package com.intellij.coldFusion;
 
 import com.intellij.codeInsight.TargetElementUtil;
 import com.intellij.codeInsight.hint.ImplementationViewComponent;
+import com.intellij.openapi.application.ReadAction;
+import com.intellij.openapi.project.Project;
 import com.intellij.psi.PsiElement;
+import com.intellij.testFramework.PlatformTestUtil;
+import com.intellij.testFramework.TestDataPath;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 
-public class CfmlImplementationsViewTest extends CfmlCodeInsightFixtureTestCase {
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+@TestApplication
+@TestDataPath("$PROJECT_ROOT/contrib/CFML/testData/implementationsView")
+public class CfmlImplementationsViewTest {
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
+  private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+  private String myTestName;
+
+  @BeforeEach
+  void setUp(TestInfo testInfo) {
+    myTestName = PlatformTestUtil.getTestName(testInfo.getTestMethod().orElseThrow().getName(), true);
+  }
+  @Test
   public void testQuickDefinitionViewForTagFunctions() {
-    myFixture.configureByFile(Util.getInputDataFileName(getTestName(true)));
-    PsiElement element =
-      TargetElementUtil.findTargetElement(myFixture.getEditor(), TargetElementUtil.getInstance().getAllAccepted());
-    assert element != null;
-    final String newText = ImplementationViewComponent.getNewText(element.getNavigationElement());
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
+    myFixture.configureByFile(Util.getInputDataFileName(myTestName));
+    final String newText = ReadAction.computeBlocking(() -> {
+      PsiElement element =
+        TargetElementUtil.findTargetElement(myFixture.getEditor(), TargetElementUtil.getInstance().getAllAccepted());
+      assert element != null;
+      return ImplementationViewComponent.getNewText(element.getNavigationElement());
+    });
     assertEquals(
       """
         <cffunction name="testIncludeFile" hint="test including a file" access="public" returntype="void" output="false">
@@ -34,11 +62,5 @@ public class CfmlImplementationsViewTest extends CfmlCodeInsightFixtureTestCase 
             <cfscript>
             </cfscript>
         </cffunction>""", newText);
-  }
-
-
-  @Override
-  protected String getBasePath() {
-    return "/implementationsView";
   }
 }

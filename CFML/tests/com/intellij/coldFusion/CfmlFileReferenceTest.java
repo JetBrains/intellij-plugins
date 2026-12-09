@@ -15,14 +15,39 @@
  */
 package com.intellij.coldFusion;
 
+import com.intellij.openapi.project.Project;
+import com.intellij.testFramework.EdtTestUtil;
+import com.intellij.testFramework.PlatformTestUtil;
+import com.intellij.testFramework.TestDataPath;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import org.jetbrains.annotations.NonNls;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 
-public class CfmlFileReferenceTest extends CfmlCodeInsightFixtureTestCase {
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
 
+@TestApplication
+@TestDataPath("$PROJECT_ROOT/contrib/CFML/testData/manipulator")
+public class CfmlFileReferenceTest {
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
+  private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+  private String myTestName;
+
+  @BeforeEach
+  void setUp(TestInfo testInfo) {
+    myTestName = PlatformTestUtil.getTestName(testInfo.getTestMethod().orElseThrow().getName(), true);
+  }
+
+  @Test
   public void testRename() {
     doRenameFileTest("newName.test.cfml", "<cfinclude template=\"rename.test.cfml\">");
   }
 
+  @Test
   public void testRenameInScript() {
     doRenameFileTest("newName.test.cfml", """
       <cfscript>
@@ -31,10 +56,12 @@ public class CfmlFileReferenceTest extends CfmlCodeInsightFixtureTestCase {
       </cfscript>""");
   }
 
+  @Test
   public void testMoveOldFile() throws Throwable {
     doMoveFileTest("testDir", "<cfinclude template=\"moveOldFile.test.cfml\">");
   }
 
+  @Test
   public void testMoveOldFileInScript() throws Throwable {
     doMoveFileTest("testDir", """
       <cfscript>
@@ -43,55 +70,58 @@ public class CfmlFileReferenceTest extends CfmlCodeInsightFixtureTestCase {
       </cfscript>""");
   }
 
+  @Test
   public void testFileReferencesWithErrors() {
     doHighlighting();
   }
 
+  @Test
   public void testFileReferencesWithErrorsInScript() {
     doHighlighting();
   }
 
   private void doRenameFileTest(final String newName, String fileTextWithReference) {
-    myFixture.configureByFile(Util.getInputDataFileName(getTestName(true)));
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
+    myFixture.configureByFile(Util.getInputDataFileName(myTestName));
     myFixture.addFileToProject("fileWithReference.test.cfml", fileTextWithReference);
-    myFixture.renameElement(myFixture.getFile(), newName);
-    myFixture.checkResultByFile("fileWithReference.test.cfml", Util.getExpectedDataFileName(getTestName(true)), false);
+    EdtTestUtil.runInEdtAndWait(() -> myFixture.renameElement(myFixture.getFile(), newName));
+    myFixture.checkResultByFile("fileWithReference.test.cfml", Util.getExpectedDataFileName(myTestName), false);
   }
 
+  @Test
   public void testFileNameAttributeCompletion() {
     doTestCompletionVariants("rename.test.cfml", "moveOldFile.test.cfml", "fileNameAttributeCompletion.test.cfml");
   }
 
+  @Test
   public void testFilePathInScriptCompletion() {
     doTestCompletionVariants("rename.test.cfml", "moveOldFile.test.cfml", "filePathInScriptCompletion.test.cfml");
   }
 
 
   private void doMoveFileTest(final String newPath, String fileTextWithReference) throws Exception {
-    myFixture.configureByFile(Util.getInputDataFileName(getTestName(true)));
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
+    myFixture.configureByFile(Util.getInputDataFileName(myTestName));
     myFixture.getTempDirFixture().findOrCreateDir(newPath);
     myFixture.addFileToProject("fileWithMoveReference.test.cfml", fileTextWithReference);
-    myFixture.moveFile(Util.getInputDataFileName(getTestName(true)), newPath);
-    myFixture.checkResultByFile("fileWithMoveReference.test.cfml", Util.getExpectedDataFileName(getTestName(true)), false);
+    EdtTestUtil.runInEdtAndWait(() -> myFixture.moveFile(Util.getInputDataFileName(myTestName), newPath));
+    myFixture.checkResultByFile("fileWithMoveReference.test.cfml", Util.getExpectedDataFileName(myTestName), false);
   }
 
   private void doTestCompletionVariants(@NonNls String... items) {
-    String inputDataFileName = Util.getInputDataFileName(getTestName(true));
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
+    String inputDataFileName = Util.getInputDataFileName(myTestName);
     myFixture.addFileToProject("rename.test.cfml", "");
     myFixture.addFileToProject("moveOldFile.test.cfml", "");
     myFixture.testCompletionVariants(inputDataFileName, items);
   }
 
   private void doHighlighting() {
-    myFixture.configureByFile(Util.getInputDataFileName(getTestName(true)));
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
+    myFixture.configureByFile(Util.getInputDataFileName(myTestName));
     myFixture.addFileToProject("rename.test.cfml", "");
     myFixture.addFileToProject("moveOldFile.test.cfml", "");
     myFixture.testHighlighting(true, false, true);
-  }
-
-  @Override
-  protected String getBasePath() {
-    return "/manipulator";
   }
 }
 

@@ -24,29 +24,49 @@ import com.intellij.psi.codeStyle.CodeStyleManager;
 import com.intellij.psi.codeStyle.CodeStyleSettings;
 import com.intellij.psi.codeStyle.CodeStyleSettingsManager;
 import com.intellij.psi.codeStyle.CommonCodeStyleSettings;
-import junit.framework.Assert;
+import com.intellij.testFramework.PlatformTestUtil;
+import com.intellij.testFramework.TestDataPath;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 
-public class CfmlFormatterTest extends CfmlCodeInsightFixtureTestCase {
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+@TestApplication
+@TestDataPath("$PROJECT_ROOT/contrib/CFML/testData/formatter")
+public class CfmlFormatterTest {
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
+  private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+  private String myTestName;
   protected CommonCodeStyleSettings myTestStyleSettings;
 
-  @Override
-  protected void setUp() throws Exception {
-    super.setUp();
+  @BeforeEach
+  void setUp(TestInfo testInfo) {
+    myTestName = PlatformTestUtil.getTestName(testInfo.getTestMethod().orElseThrow().getName(), true);
     setTestStyleSettings();
   }
 
+  @Test
   public void testIndent() {
     doTest();
   }
 
+  @Test
   public void testActionIndention() {
     doTest();
   }
 
+  @Test
   public void testSytheticBlockIndention() {
     doTest();
   }
 
+  @Test
   public void testSpaceBeforeParentheses() {
     myTestStyleSettings.SPACE_BEFORE_METHOD_CALL_PARENTHESES = true;
     myTestStyleSettings.SPACE_BEFORE_METHOD_PARENTHESES = true;
@@ -58,6 +78,7 @@ public class CfmlFormatterTest extends CfmlCodeInsightFixtureTestCase {
     doTest();
   }
 
+  @Test
   public void testSpaceAroundOperators() {
     myTestStyleSettings.SPACE_AROUND_ASSIGNMENT_OPERATORS = false;
     myTestStyleSettings.SPACE_AROUND_LOGICAL_OPERATORS = false;
@@ -68,6 +89,7 @@ public class CfmlFormatterTest extends CfmlCodeInsightFixtureTestCase {
     doTest();
   }
 
+  @Test
   public void testSpaceLeftBraces() {
     myTestStyleSettings.SPACE_BEFORE_METHOD_LBRACE = false;
     myTestStyleSettings.SPACE_BEFORE_IF_LBRACE = false;
@@ -80,6 +102,7 @@ public class CfmlFormatterTest extends CfmlCodeInsightFixtureTestCase {
     doTest();
   }
 
+  @Test
   public void testSpaceWithin() {
     myTestStyleSettings.SPACE_WITHIN_METHOD_CALL_PARENTHESES = true;
     myTestStyleSettings.SPACE_WITHIN_METHOD_PARENTHESES = true;
@@ -91,6 +114,7 @@ public class CfmlFormatterTest extends CfmlCodeInsightFixtureTestCase {
     doTest();
   }
 
+  @Test
   public void testSpaceOthers() {
     myTestStyleSettings.SPACE_BEFORE_WHILE_KEYWORD = false;
     myTestStyleSettings.SPACE_BEFORE_CATCH_KEYWORD = false;
@@ -106,6 +130,7 @@ public class CfmlFormatterTest extends CfmlCodeInsightFixtureTestCase {
     doTest();
   }
 
+  @Test
   public void testWrappingMeth() {
     myTestStyleSettings.METHOD_ANNOTATION_WRAP = CommonCodeStyleSettings.WRAP_AS_NEEDED;
     myTestStyleSettings.METHOD_PARAMETERS_LPAREN_ON_NEXT_LINE = true;
@@ -132,6 +157,7 @@ public class CfmlFormatterTest extends CfmlCodeInsightFixtureTestCase {
     doTest();
   }
 
+  @Test
   public void testAlignment() {
     myTestStyleSettings.ALIGN_MULTILINE_PARAMETERS = true;
     myTestStyleSettings.ALIGN_MULTILINE_FOR = false;
@@ -140,35 +166,41 @@ public class CfmlFormatterTest extends CfmlCodeInsightFixtureTestCase {
     doTest();
   }
 
+  @Test
   public void testAlignment2() {
     doTest();
   }
 
+  @Test
   public void testAlignment3() throws Exception {
     Util.runTestWithLanguageLevel(() -> {
       doTest();
       return null;
-    }, CfmlLanguage.RAILO, getProject());
+    }, CfmlLanguage.RAILO, codeInsightFixture.get().getProject());
   }
 
+  @Test
   public void testBracePlacement1() {
     myTestStyleSettings.BRACE_STYLE = CommonCodeStyleSettings.NEXT_LINE_SHIFTED2;
     myTestStyleSettings.METHOD_BRACE_STYLE = CommonCodeStyleSettings.NEXT_LINE;
     doTest();
   }
 
+  @Test
   public void testBracePlacement2() {
     myTestStyleSettings.BRACE_STYLE = CommonCodeStyleSettings.END_OF_LINE;
     myTestStyleSettings.METHOD_BRACE_STYLE = CommonCodeStyleSettings.NEXT_LINE_SHIFTED;
     doTest();
   }
 
+  @Test
   public void testSpacingInCfSetTagIfWrap() {
     myTestStyleSettings.ASSIGNMENT_WRAP = CommonCodeStyleSettings.WRAP_AS_NEEDED;
     myTestStyleSettings.SPACE_AROUND_ASSIGNMENT_OPERATORS = false;
     doTest();
   }
 
+  @Test
   public void testElseIfSpecialStatementIndention() {
     myTestStyleSettings.SPECIAL_ELSE_IF_TREATMENT = true;
     myTestStyleSettings.SPACE_AROUND_ADDITIVE_OPERATORS = false;
@@ -176,6 +208,7 @@ public class CfmlFormatterTest extends CfmlCodeInsightFixtureTestCase {
   }
   
   
+  @Test
   public void testIndentOptions() {
     CommonCodeStyleSettings.IndentOptions indentOptions = myTestStyleSettings.getIndentOptions();
     assertNotNull(indentOptions);
@@ -185,12 +218,12 @@ public class CfmlFormatterTest extends CfmlCodeInsightFixtureTestCase {
 
 
   private void setTestStyleSettings() {
-    Project project = getProject();
+    Project project = codeInsightFixture.get().getProject();
     CodeStyleSettings currSettings = CodeStyle.getSettings(project);
-    Assert.assertNotNull(currSettings);
+    assertNotNull(currSettings);
     CodeStyleSettings tempSettings = CodeStyle.createTestSettings(currSettings);
     CommonCodeStyleSettings.IndentOptions indentOptions = tempSettings.getIndentOptions(CfmlFileType.INSTANCE);
-    Assert.assertNotNull(indentOptions);
+    assertNotNull(indentOptions);
     defineStyleSettings(tempSettings);
     CodeStyleSettingsManager.getInstance(project).setTemporarySettings(tempSettings);
   }
@@ -208,15 +241,11 @@ public class CfmlFormatterTest extends CfmlCodeInsightFixtureTestCase {
 
 
   private void doTest() {
-    myFixture.configureByFile(Util.getInputDataFileName(getTestName(true)));
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
+    myFixture.configureByFile(Util.getInputDataFileName(myTestName));
     WriteCommandAction.runWriteCommandAction(null, () -> {
       CodeStyleManager.getInstance(myFixture.getProject()).reformat(myFixture.getFile());
     });
-    myFixture.checkResultByFile(Util.getExpectedDataFileName(getTestName(true)));
-  }
-
-  @Override
-  protected String getBasePath() {
-    return "/formatter";
+    myFixture.checkResultByFile(Util.getExpectedDataFileName(myTestName));
   }
 }
