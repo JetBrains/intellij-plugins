@@ -27,6 +27,11 @@ class NextJsMoveTest {
   }
 
   @Test
+  fun testSrcPagesComponentFile() {
+    js.doTest("src/components/home.tsx", "src/components/home")
+  }
+
+  @Test
   fun testAppRouteGroup() {
     js.doTest("app/dashboard", "app/(dashboard)")
   }
