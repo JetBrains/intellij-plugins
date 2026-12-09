@@ -9,6 +9,7 @@ import com.intellij.javascript.JSTypeEngineEvaluation.spteForJsEnabled
 import com.intellij.javascript.types.TSType
 import com.intellij.lang.javascript.dialects.TypeScriptLanguageDialect
 import com.intellij.lang.javascript.psi.JSElement
+import com.intellij.lang.javascript.service.JSLanguageServiceProvider
 import com.intellij.lang.javascript.service.protocol.JSLanguageServiceObject
 import com.intellij.lang.javascript.service.protocol.JSLanguageServiceSimpleCommand
 import com.intellij.lang.typescript.compiler.TypeScriptServiceEvaluationSupport
@@ -39,6 +40,7 @@ import org.jetbrains.vuejs.VuejsIcons
 import org.jetbrains.vuejs.lang.expr.VueJSLanguage
 import org.jetbrains.vuejs.lang.expr.VueTSLanguage
 import org.jetbrains.vuejs.lang.html.isVueFile
+import org.jetbrains.vuejs.lang.typescript.service.VueLanguageServiceProvider
 import org.jetbrains.vuejs.lang.typescript.service.VueServiceRuntime
 import org.jetbrains.vuejs.lang.typescript.service.VueTypeScriptPluginServiceWrapper
 import org.jetbrains.vuejs.lang.typescript.service.VueTypeScriptServiceProtocol
@@ -62,8 +64,12 @@ open class VuePluginTypeScriptService(
   servicePlugin = createServicePlugin(runtime),
 ) {
   companion object {
-    fun find(project: Project, runtime: VueServiceRuntime): VuePluginTypeScriptService? =
-      project.service<VueTypeScriptPluginServiceWrapper>().findService(runtime)
+    /** The service of [runtime], or `null` when the Vue services do not apply to [project], see [JSLanguageServiceProvider.getProviders]. */
+    @Suppress("DEPRECATION")
+    fun find(project: Project, runtime: VueServiceRuntime): VuePluginTypeScriptService? {
+      if (JSLanguageServiceProvider.getProviders(project).none { it is VueLanguageServiceProvider }) return null
+      return project.service<VueTypeScriptPluginServiceWrapper>().findService(runtime)
+    }
   }
 
   override fun createProtocol(
