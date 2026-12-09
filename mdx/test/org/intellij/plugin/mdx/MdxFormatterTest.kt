@@ -805,6 +805,27 @@ class MdxFormatterTest : MdxTestBase() {
   }
 
   /**
+   * A drag in an indented fence with an empty line moves the dragged text. The drop keeps the empty line as it is,
+   * so the marker of the dragged text stays valid, and the editor removes the right text. WEB-80501.
+   */
+  @Test
+  fun testDragInIndentedCodeFenceWithEmptyLineMovesDraggedText() {
+    val dragged = "const alpha = \"ALPHA_SELECTED\""
+    myFixture.configureByText("drag.mdx", "<div>\n    ```js\n    function alpha() {\n\n        $dragged\n    }\n" +
+                                          "    function beta() {\n<caret>\n        return 1\n    }\n    ```\n</div>\n")
+    val document = (myFixture.editor as? EditorWindow)?.delegate?.document ?: myFixture.editor.document
+    val draggedStart = document.text.indexOf(dragged)
+    val draggedRange = document.createRangeMarker(draggedStart, draggedStart + dragged.length)
+    dropText(dragged)
+    assertTrue(draggedRange.isValid)
+    WriteCommandAction.runWriteCommandAction(myFixture.project) {
+      document.deleteString(draggedRange.startOffset, draggedRange.endOffset)
+    }
+    assertEquals("<div>\n    ```js\n    function alpha() {\n\n        \n    }\n" +
+                 "    function beta() {\n        $dragged\n        return 1\n    }\n    ```\n</div>\n", hostDocumentText())
+  }
+
+  /**
    * A fence whose body has no code yet has no indentation to infer the sandbox base from, so it must come from
    * the fence's own opening line — otherwise the replayed action's output is written back at column zero.
    */
