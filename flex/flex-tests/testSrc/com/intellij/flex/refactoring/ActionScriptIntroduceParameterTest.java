@@ -9,22 +9,42 @@ import com.intellij.lang.javascript.refactoring.introduce.BasicIntroducedEntityI
 import com.intellij.lang.javascript.refactoring.introduce.JSBaseIntroduceHandler;
 import com.intellij.lang.javascript.refactoring.introduceParameter.JSIntroduceParameterHandler;
 import com.intellij.lang.javascript.refactoring.introduceParameter.JSIntroduceParameterSettings;
-import com.intellij.lang.javascript.refactoring.introduceVariable.JSIntroduceVariableTestCase;
+import com.intellij.lang.javascript.refactoring.introduceVariable.JSIntroduceVariableFixture;
 import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.Pair;
 import com.intellij.openapi.util.TextRange;
 import com.intellij.psi.PsiElement;
-import com.intellij.testFramework.fixtures.BasePlatformTestCase;
+import com.intellij.testFramework.EdtTestUtil;
+import com.intellij.testFramework.PlatformTestUtil;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import com.intellij.util.Function;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 
 import java.util.List;
 
-public class ActionScriptIntroduceParameterTest extends BasePlatformTestCase {
-  @Override
-  protected @NotNull String getTestDataPath() {
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
+
+@TestApplication
+public class ActionScriptIntroduceParameterTest {
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
+  private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+  private String testMethodName;
+
+  @BeforeEach
+  void setUp(TestInfo testInfo) {
+    testMethodName = testInfo.getTestMethod().orElseThrow().getName();
+    codeInsightFixture.get().setTestDataPath(getTestDataPath());
+  }
+
+  private @NotNull String getTestDataPath() {
     return FlexTestUtils.getTestDataPath("/refactoring/introduceParameter/");
   }
 
@@ -86,47 +106,59 @@ public class ActionScriptIntroduceParameterTest extends BasePlatformTestCase {
   }
 
   private void doTest(JSIntroduceParameterHandler handler, String ext) {
-    String fileName = getTestName(false);
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
+    String fileName = PlatformTestUtil.getTestName(testMethodName, false);
     myFixture.configureByFile(fileName + "." + ext);
     invokeHandler(handler);
     myFixture.checkResultByFile(fileName + "_after." + ext);
   }
 
   private void invokeHandler(JSIntroduceParameterHandler handler) {
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
     final Editor editor = myFixture.getEditor();
-    editor.getSettings().setVariableInplaceRenameEnabled(false);
-    handler.invoke(getProject(), myFixture.getEditor(), myFixture.getFile(), null);
-    JSIntroduceVariableTestCase.waitIntroduceHandler();
+    EdtTestUtil.runInEdtAndWait(() -> {
+      editor.getSettings().setVariableInplaceRenameEnabled(false);
+      handler.invoke(myFixture.getProject(), myFixture.getEditor(), myFixture.getFile(), null);
+      JSIntroduceVariableFixture.waitIntroduceHandler();
+    });
   }
 
+  @Test
   public void testBasic() {
     doTest(false, null, "js2");
   }
 
+  @Test
   public void testBasic_2() {
     doTest(true, "", "js2");
   }
 
+  @Test
   public void testOverride() {
     doTest(false, null, "js2");
   }
 
+  @Test
   public void testBasicInitialValue() {
     doTest(true, "\"\"", "js2");
   }
 
+  @Test
   public void testBasicInitialValue_2() {
     doTest(true, "\"\"", "js2");
   }
 
+  @Test
   public void testConstructorCall() {
     doTest(false, "123", "js2");
   }
 
+  @Test
   public void testArrayLiteral() {
     doTest(true, "[1]", "js2");
   }
 
+  @Test
   public void testConstructorCall2() {
     doTest(new JSIntroduceParameterHandler() {
 

@@ -7,6 +7,7 @@ import com.intellij.flex.model.bc.OutputType;
 import com.intellij.flex.model.bc.TargetPlatform;
 import com.intellij.flex.util.FlexTestUtils;
 import com.intellij.ide.highlighter.ModuleFileType;
+import com.intellij.ide.impl.OpenProjectTask;
 import com.intellij.lang.javascript.flex.FlexModuleType;
 import com.intellij.lang.javascript.flex.FlexUtils;
 import com.intellij.lang.javascript.flex.flashbuilder.FlashBuilderImporter;
@@ -25,12 +26,16 @@ import com.intellij.lang.javascript.flex.projectStructure.model.SharedLibraryEnt
 import com.intellij.lang.javascript.flex.projectStructure.model.impl.FlexProjectConfigurationEditor;
 import com.intellij.lang.javascript.flex.projectStructure.options.FlexProjectRootsUtil;
 import com.intellij.lang.javascript.flex.sdk.FlexSdkType2;
+import com.intellij.openapi.Disposable;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.PathMacros;
+import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.application.WriteAction;
 import com.intellij.openapi.module.ModifiableModuleModel;
+import com.intellij.openapi.module.Module;
 import com.intellij.openapi.module.ModuleManager;
 import com.intellij.openapi.options.ConfigurationException;
+import com.intellij.openapi.project.Project;
 import com.intellij.openapi.projectRoots.ProjectJdkTable;
 import com.intellij.openapi.projectRoots.Sdk;
 import com.intellij.openapi.roots.LibraryOrderEntry;
@@ -41,7 +46,6 @@ import com.intellij.openapi.roots.OrderRootType;
 import com.intellij.openapi.roots.impl.ModifiableModelCommitter;
 import com.intellij.openapi.roots.impl.libraries.LibraryEx;
 import com.intellij.openapi.roots.libraries.Library;
-import com.intellij.openapi.util.ThrowableComputable;
 import com.intellij.openapi.util.io.FileUtil;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.openapi.vfs.JarFileSystem;
@@ -50,10 +54,20 @@ import com.intellij.openapi.vfs.VfsUtil;
 import com.intellij.openapi.vfs.VfsUtilCore;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.openapi.vfs.VirtualFileManager;
-import com.intellij.testFramework.HeavyPlatformTestCase;
+import com.intellij.testFramework.EdtTestUtil;
+import com.intellij.testFramework.PlatformTestUtil;
+import com.intellij.testFramework.RunAll;
+import com.intellij.testFramework.VfsTestUtil;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.TestDisposable;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import com.intellij.util.TimeoutUtil;
 import com.intellij.util.containers.ContainerUtil;
 import org.jetbrains.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -67,58 +81,78 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.zip.ZipOutputStream;
 
-public class FlashBuilderImportTest extends HeavyPlatformTestCase {
+import static com.intellij.testFramework.junit5.fixture.FixturesKt.projectFixture;
+import static com.intellij.testFramework.junit5.fixture.FixturesKt.tempPathFixture;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
+@TestApplication
+public class FlashBuilderImportTest {
 
   private static final String FB_PROJECT_DIR_NAME = "flash_builder_importer_test";
 
-  protected VirtualFile myFlashBuilderProjectDir;
+  @SuppressWarnings("deprecation")
+  private static final TestFixture<Project> projectFixture = projectFixture(tempPathFixture(), OpenProjectTask.build(), true);
 
-  @Override
-  protected void setUp() throws Exception {
-    FlexTestUtils.allowFlexVfsRootsFor(getTestRootDisposable(), "");
-    super.setUp();
-    WriteAction.run(() -> myFlashBuilderProjectDir = prepareFlashBuilderProjectDir());
+  protected VirtualFile myFlashBuilderProjectDir;
+  private Module myModule;
+  private String testMethodName;
+
+  @BeforeEach
+  void setUp(TestInfo testInfo, @TestDisposable Disposable disposable) throws Exception {
+    testMethodName = testInfo.getTestMethod().orElseThrow().getName();
+    FlexTestUtils.allowFlexVfsRootsFor(disposable, "");
+    WriteAction.runAndWait(() -> myFlashBuilderProjectDir = prepareFlashBuilderProjectDir());
   }
 
   private VirtualFile prepareFlashBuilderProjectDir() {
-    final VirtualFile baseDir = getOrCreateProjectBaseDir();
+    final VirtualFile baseDir = PlatformTestUtil.getOrCreateProjectBaseDir(projectFixture.get());
     assert baseDir != null;
     final VirtualFile tempDataDir = baseDir.findChild(FB_PROJECT_DIR_NAME);
     if (tempDataDir != null) {
       tempDataDir.refresh(false, true);
       if (tempDataDir.exists()) {
-        delete(tempDataDir);
+        VfsTestUtil.deleteFile(tempDataDir);
       }
     }
-    return createChildDirectory(baseDir, FB_PROJECT_DIR_NAME);
+    return VfsTestUtil.createDir(baseDir, FB_PROJECT_DIR_NAME);
   }
 
-  @Override
-  protected void setUpModule() {
-  }
+  @AfterEach
+  void tearDown() throws Exception {
+    RunAll.runAll(
+      () -> {
+        if (myModule != null) {
+          final Sdk sdk = ReadAction.computeBlocking(() -> FlexUtils.getSdkForActiveBC(myModule));
+          if (sdk != null) {
+            WriteAction.runAndWait(() -> ProjectJdkTable.getInstance().removeJdk(sdk));
+          }
+        }
+      },
+      () -> {
+        if (myModule != null && !myModule.isDisposed()) {
+          WriteAction.runAndWait(() -> ModuleManager.getInstance(projectFixture.get()).disposeModule(myModule));
+        }
+        myModule = null;
+      },
+      () -> {
+        if (myFlashBuilderProjectDir != null && myFlashBuilderProjectDir.exists()) {
+          VfsTestUtil.deleteFile(myFlashBuilderProjectDir);
 
-  @Override
-  protected void tearDown() throws Exception {
-    try {
-      if (myModule != null) {
-        final Sdk sdk = FlexUtils.getSdkForActiveBC(myModule);
-        if (sdk != null) {
-          ApplicationManager.getApplication().runWriteAction(() -> ProjectJdkTable.getInstance().removeJdk(sdk));
+          myFlashBuilderProjectDir = null;
         }
       }
+    );
+  }
 
-      if (myFlashBuilderProjectDir != null && myFlashBuilderProjectDir.exists()) {
-        delete(myFlashBuilderProjectDir);
-
-        myFlashBuilderProjectDir = null;
-      }
-    }
-    catch (Throwable e) {
-      addSuppressedException(e);
-    }
-    finally {
-      super.tearDown();
-    }
+  private String getTestName(boolean lowercaseFirstLetter) {
+    return PlatformTestUtil.getTestName(testMethodName, lowercaseFirstLetter);
   }
 
   private String getStandardDotProjectFileContent() {
@@ -135,7 +169,7 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
     final FlexBuildConfigurationManager manager = FlexBuildConfigurationManager.getInstance(myModule);
     assertEquals(totalCount, manager.getBuildConfigurations().length);
     final FlexBuildConfiguration bc = manager.findConfigurationByName(name);
-    assertNotNull("Build configuration '" + name + "' not found", bc);
+    assertNotNull(bc, "Build configuration '" + name + "' not found");
     return bc;
   }
 
@@ -172,18 +206,21 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
 
     final String moduleFilePath =
       myFlashBuilderProjectDir.getPath() + "/" + flashBuilderProject.getName() + ModuleFileType.DOT_DEFAULT_EXTENSION;
-    final ModifiableModuleModel moduleModel = ModuleManager.getInstance(myProject).getModifiableModel();
-    myModule = moduleModel.newModule(moduleFilePath, FlexModuleType.getInstance().getId());
+    final Project myProject = projectFixture.get();
+    EdtTestUtil.runInEdtAndWait(() -> {
+      final ModifiableModuleModel moduleModel = ModuleManager.getInstance(myProject).getModifiableModel();
+      myModule = moduleModel.newModule(moduleFilePath, FlexModuleType.getInstance().getId());
 
-    final ModifiableRootModel rootModel = ModuleRootManager.getInstance(myModule).getModifiableModel();
-    final FlashBuilderSdkFinder sdkFinder = new FlashBuilderSdkFinder(myProject, StringUtil.notNullize(flashBuilderWorkspacePath),
-                                                                      Collections.singletonList(flashBuilderProject));
-    final FlexProjectConfigurationEditor flexEditor =
-      FlexProjectConfigurationEditor.createEditor(myProject, Collections.singletonMap(myModule, rootModel), null, null);
-    new FlashBuilderModuleImporter(myProject, flexEditor, allFBProjects, sdkFinder).setupModule(rootModel, flashBuilderProject);
-    flexEditor.commit();
-    ApplicationManager.getApplication()
-      .runWriteAction(() -> ModifiableModelCommitter.multiCommit(Collections.singletonList(rootModel), moduleModel));
+      final ModifiableRootModel rootModel = ModuleRootManager.getInstance(myModule).getModifiableModel();
+      final FlashBuilderSdkFinder sdkFinder = new FlashBuilderSdkFinder(myProject, StringUtil.notNullize(flashBuilderWorkspacePath),
+                                                                        Collections.singletonList(flashBuilderProject));
+      final FlexProjectConfigurationEditor flexEditor =
+        FlexProjectConfigurationEditor.createEditor(myProject, Collections.singletonMap(myModule, rootModel), null, null);
+      new FlashBuilderModuleImporter(myProject, flexEditor, allFBProjects, sdkFinder).setupModule(rootModel, flashBuilderProject);
+      flexEditor.commit();
+      ApplicationManager.getApplication()
+        .runWriteAction(() -> ModifiableModelCommitter.multiCommit(Collections.singletonList(rootModel), moduleModel));
+    });
   }
 
   protected static String getSomeAbsoluteFolderPath() {
@@ -193,17 +230,17 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
   }
 
   protected void checkContentRoots(final String... contentRootUrls) {
-    assertSameElements(ModuleRootManager.getInstance(myModule).getContentRootUrls(), contentRootUrls);
+    assertThat(ModuleRootManager.getInstance(myModule).getContentRootUrls()).containsExactlyInAnyOrder(contentRootUrls);
   }
 
   private void checkSourceRoots(final String... sourceRootUrls) {
-    assertSameElements(ModuleRootManager.getInstance(myModule).getSourceRootUrls(), sourceRootUrls);
+    assertThat(ModuleRootManager.getInstance(myModule).getSourceRootUrls()).containsExactlyInAnyOrder(sourceRootUrls);
   }
 
   private void checkTestSourceRoots(final String... sourceRootUrls) {
     final Collection<String> roots = ContainerUtil.newHashSet(ModuleRootManager.getInstance(myModule).getSourceRootUrls(true));
     roots.removeAll(Arrays.asList(ModuleRootManager.getInstance(myModule).getSourceRootUrls(false)));
-    assertSameElements(roots, Arrays.asList(sourceRootUrls));
+    assertThat(roots).containsExactlyInAnyOrderElementsOf(Arrays.asList(sourceRootUrls));
   }
 
   private static void checkCompilerOutputUrl(final FlexBuildConfiguration bc, final String compilerOutputUrl) {
@@ -228,11 +265,11 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
     final Iterator<Library> libraryIterator = libraries.iterator();
     for (final LibraryInfo libraryInfo : libraryInfos) {
       final Library library = libraryIterator.next();
-      assertNotNull(MessageFormat.format("Library ''{0}'' not found", libraryInfo.libraryName), library);
+      assertNotNull(library, MessageFormat.format("Library ''{0}'' not found", libraryInfo.libraryName));
       if (libraryInfo.jarFolderPath != null) {
         assertTrue(
-          MessageFormat.format("JAR directory ''{0}'' not set for library ''{1}''", libraryInfo.jarFolderPath, libraryInfo.libraryName),
-          library.isJarDirectory(VfsUtilCore.pathToUrl(libraryInfo.jarFolderPath)));
+          library.isJarDirectory(VfsUtilCore.pathToUrl(libraryInfo.jarFolderPath)),
+          MessageFormat.format("JAR directory ''{0}'' not set for library ''{1}''", libraryInfo.jarFolderPath, libraryInfo.libraryName));
       }
       if (libraryInfo.swcPath != null) {
         final String[] swcRoots = library.getRootProvider().getUrls(OrderRootType.CLASSES);
@@ -270,9 +307,10 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
     }
   }
 
+  @Test
   public void testContentAndSourceRoots() throws Exception {
-    final VirtualFile src3 = createChildDirectory(myFlashBuilderProjectDir, "src3");
-    final VirtualFile flexUnitTestsDir = createChildDirectory(src3, "flexUnitTests");
+    final VirtualFile src3 = VfsTestUtil.createDir(myFlashBuilderProjectDir, "src3");
+    final VirtualFile flexUnitTestsDir = VfsTestUtil.createDir(src3, "flexUnitTests");
     addFileWithContent("doesNotMatter.as", "", flexUnitTestsDir);
     addFileWithContent("BarTestSuite.as", "", src3);
     addFileWithContent("FooTest.as", "", src3);
@@ -307,6 +345,7 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
     checkTestSourceRoots(VfsUtilCore.pathToUrl(myFlashBuilderProjectDir.getPath() + "/src3"));
   }
 
+  @Test
   public void testRelativeOutputPath() throws Exception {
     importProject("""
                     <actionScriptProperties>
@@ -316,6 +355,7 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
                            myFlashBuilderProjectDir.getUrl() + "/subdir/out");
   }
 
+  @Test
   public void testAbsoluteOutputPath() throws Exception {
     final String someAbsolutePath = getSomeAbsoluteFolderPath();
     importProject("<actionScriptProperties>\n" +
@@ -324,6 +364,7 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
     checkCompilerOutputUrl(getBC(), VfsUtilCore.pathToUrl(someAbsolutePath));
   }
 
+  @Test
   public void testWebFlexApp() throws Exception {
     addFileWithContent("FlexApp.mxml", "", myFlashBuilderProjectDir);
     addFileWithContent(FlashBuilderImporter.DOT_FLEX_PROPERTIES, "", myFlashBuilderProjectDir);
@@ -344,7 +385,7 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
     assertEquals(ComponentSet.SparkAndMx, bc.getDependencies().getComponentSet());
     assertEquals(LinkageType.Default, bc.getDependencies().getFrameworkLinkage());
     assertNull(bc.getSdk());
-    assertEmpty(bc.getDependencies().getEntries());
+    assertThat(bc.getDependencies().getEntries()).isNullOrEmpty();
 
     assertEquals(1, bc.getCompilerOptions().getAllOptions().size());
     assertEquals("", bc.getCompilerOptions().getAdditionalConfigFilePath());
@@ -357,6 +398,7 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
     checkSourceRoots(contentRootUrl);
   }
 
+  @Test
   public void testWebFlexLib() throws Exception {
     final String dotFlexLibPropertiesContent = "<flexLibProperties>" +
                                                "  <includeResources>" +
@@ -390,9 +432,10 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
     assertEquals("", bc.getCompilerOptions().getOption("compiler.locale"));
     final String nsValue = bc.getCompilerOptions().getOption("compiler.namespaces.namespace");
     assertEquals("http://MyNamespace\t" + myFlashBuilderProjectDir.getPath() + "/path/manifest.xml", nsValue);
-    assertSameElements(bc.getCompilerOptions().getFilesToIncludeInSWC(), myFlashBuilderProjectDir.getPath() + "/src/foo/a.txt");
+    assertThat(bc.getCompilerOptions().getFilesToIncludeInSWC()).containsExactlyInAnyOrder(myFlashBuilderProjectDir.getPath() + "/src/foo/a.txt");
   }
 
+  @Test
   public void testWebASLib() {
     final String flexLibPropertiesFileContent = "<flexLibProperties useMultiPlatformConfig='false'/>";
     final String actionScriptPropertiesFileContent = """
@@ -404,6 +447,7 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
     commonASLibTest(flexLibPropertiesFileContent, actionScriptPropertiesFileContent, expectedTargetPlatform);
   }
 
+  @Test
   public void testDesktopASLib() {
     final String flexLibPropertiesFileContent = "<flexLibProperties useMultiPlatformConfig='false'/>";
     final String actionScriptPropertiesFileContent = """
@@ -416,6 +460,7 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
   }
 
   // not sure that mobile AS libs are supported by FB, but if they are - should be like this
+  @Test
   public void testMobileASLib() {
     final String flexLibPropertiesFileContent = "<flexLibProperties useMultiPlatformConfig='true'/>";
     final String actionScriptPropertiesFileContent = """
@@ -430,7 +475,7 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
   private void commonASLibTest(final String flexLibPropertiesFileContent,
                                final String actionScriptPropertiesFileContent,
                                final TargetPlatform expectedTargetPlatform) {
-    ApplicationManager.getApplication().runWriteAction(() -> {
+    WriteAction.runAndWait(() -> {
       try {
         addFileWithContent(FlashBuilderImporter.DOT_FLEX_LIB_PROPERTIES, flexLibPropertiesFileContent, myFlashBuilderProjectDir);
         importProject(actionScriptPropertiesFileContent);
@@ -456,8 +501,9 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
     assertEquals("", bc.getCompilerOptions().getOption("compiler.locale"));
   }
 
+  @Test
   public void testLibrariesCreated() throws Exception {
-    final VirtualFile subdir = createChildDirectory(myFlashBuilderProjectDir, "subdir");
+    final VirtualFile subdir = VfsTestUtil.createDir(myFlashBuilderProjectDir, "subdir");
     final VirtualFile swc = createEmptySwc(myFlashBuilderProjectDir, "somelib.swc");
     importProject("<actionScriptProperties>\n" +
                   "  <compiler>\n" +
@@ -489,10 +535,11 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
   private static VirtualFile createEmptySwc(VirtualFile dir, String name) throws IOException {
     final File jarFile = new File(dir.getPath(), name);
     new ZipOutputStream(new FileOutputStream(jarFile)).close();
-    return ApplicationManager.getApplication().runWriteAction(
-      (ThrowableComputable<VirtualFile, IOException>)() -> FlexUtils.addFileWithContent(name, FileUtil.loadFileBytes(jarFile), dir));
+    return WriteAction.computeAndWait(
+      () -> FlexUtils.addFileWithContent(name, FileUtil.loadFileBytes(jarFile), dir));
   }
 
+  @Test
   public void testBcDependencies() throws Exception {
     importProject("""
                     <actionScriptProperties>
@@ -504,7 +551,7 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
 
     final DependencyEntry[] entries = getBC().getDependencies().getEntries();
     assertEquals(1, entries.length);
-    assertInstanceOf(entries[0], BuildConfigurationEntry.class);
+    assertInstanceOf(BuildConfigurationEntry.class, entries[0]);
     assertEquals("Another Module", ((BuildConfigurationEntry)entries[0]).getBcName());
     assertEquals("Another Module", ((BuildConfigurationEntry)entries[0]).getModuleName());
     assertEquals(LinkageType.Merged, (entries[0]).getDependencyType().getLinkageType());
@@ -516,16 +563,16 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
     final VirtualFile settingsDir =
       VfsUtil.createDirectories(
         myFlashBuilderProjectDir.getPath() + "/Flash_Builder_workspace/.metadata/.plugins/org.eclipse.core.runtime/.settings");
-    final VirtualFile customSdkRoot = createChildDirectory(myFlashBuilderProjectDir, "custom_sdk");
+    final VirtualFile customSdkRoot = VfsTestUtil.createDir(myFlashBuilderProjectDir, "custom_sdk");
     final VirtualFile themesDir = VfsUtil.createDirectories(customSdkRoot.getPath() + "/frameworks/themes");
-    final VirtualFile haloDir = createChildDirectory(themesDir, "Halo");
+    final VirtualFile haloDir = VfsTestUtil.createDir(themesDir, "Halo");
     createEmptySwc(haloDir, "halo.swc");
-    final VirtualFile aeonDir = createChildDirectory(themesDir, "AeonGraphical");
+    final VirtualFile aeonDir = VfsTestUtil.createDir(themesDir, "AeonGraphical");
     addFileWithContent("AeonGraphical.css", "", aeonDir);
-    final VirtualFile wireframeDir = createChildDirectory(themesDir, "Wireframe");
+    final VirtualFile wireframeDir = VfsTestUtil.createDir(themesDir, "Wireframe");
     createEmptySwc(wireframeDir, "wireframe.swc");
 
-    final VirtualFile defaultSdkRoot = createChildDirectory(myFlashBuilderProjectDir, "default_sdk");
+    final VirtualFile defaultSdkRoot = VfsTestUtil.createDir(myFlashBuilderProjectDir, "default_sdk");
     final String settingsContentBase = "com.adobe.flexbuilder.project.flex_sdks=" +
                                        "<sdks>\\r\\n" +
                                        "  <sdk location\\=\"{0}\" name\\=\"custom sdk name\"/>\\r\\n" +
@@ -535,6 +582,7 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
     addFileWithContent("com.adobe.flexbuilder.project.prefs", settingsContent, settingsDir);
   }
 
+  @Test
   public void testDesktopFlexLibWithDefaultSdk() throws Exception {
     prepareSdkTest();
     addFileWithContent(FlashBuilderImporter.DOT_FLEX_LIB_PROPERTIES, "", myFlashBuilderProjectDir);
@@ -554,10 +602,11 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
 
     final Sdk flexSdk = bc.getSdk();
     assertNotNull(flexSdk);
-    assertInstanceOf(flexSdk.getSdkType(), FlexSdkType2.class);
+    assertInstanceOf(FlexSdkType2.class, flexSdk.getSdkType());
     assertEquals(myFlashBuilderProjectDir.getPath() + "/default_sdk", flexSdk.getHomePath());
   }
 
+  @Test
   public void testMobileFlexLib() throws Exception {
     final String dotFlexLibPropertiesContent = "<flexLibProperties useMultiPlatformConfig=\"true\">" +
                                                "</flexLibProperties>";
@@ -580,6 +629,7 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
     assertEquals("en_US\nja_JP", bc.getCompilerOptions().getOption("compiler.locale"));
   }
 
+  @Test
   public void testMobileASAndroidApp() throws Exception {
     prepareSdkTest();
     importProject("""
@@ -612,10 +662,11 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
 
     final Sdk flexSdk = bc.getSdk();
     assertNotNull(flexSdk);
-    assertInstanceOf(flexSdk.getSdkType(), FlexSdkType2.class);
+    assertInstanceOf(FlexSdkType2.class, flexSdk.getSdkType());
     assertEquals(myFlashBuilderProjectDir.getPath() + "/default_sdk", flexSdk.getHomePath());
   }
 
+  @Test
   public void testMobileFlexIOSApp() throws Exception {
     prepareSdkTest();
     addFileWithContent(FlashBuilderImporter.DOT_FLEX_PROPERTIES, "", myFlashBuilderProjectDir);
@@ -643,10 +694,11 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
 
     final Sdk flexSdk = bc.getSdk();
     assertNotNull(flexSdk);
-    assertInstanceOf(flexSdk.getSdkType(), FlexSdkType2.class);
+    assertInstanceOf(FlexSdkType2.class, flexSdk.getSdkType());
     assertEquals(myFlashBuilderProjectDir.getPath() + "/default_sdk", flexSdk.getHomePath());
   }
 
+  @Test
   public void testMobileASAppBoth() throws Exception {
     importProject("""
                     <actionScriptProperties>
@@ -667,6 +719,7 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
     assertTrue(bc.getIosPackagingOptions().isEnabled());
   }
 
+  @Test
   public void testDesktopASAppWithCustomSdk() throws Exception {
     prepareSdkTest();
     importProject("""
@@ -691,19 +744,20 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
 
     final Sdk flexSdk = bc.getSdk();
     assertNotNull(flexSdk);
-    assertInstanceOf(flexSdk.getSdkType(), FlexSdkType2.class);
+    assertInstanceOf(FlexSdkType2.class, flexSdk.getSdkType());
     assertEquals(myFlashBuilderProjectDir.getPath() + "/custom_sdk", flexSdk.getHomePath());
   }
 
+  @Test
   public void testDesktopFlexAppWithoutSdk() throws Exception {
     prepareSdkTest();
     addFileWithContent(FlashBuilderImporter.DOT_FLEX_PROPERTIES, "", myFlashBuilderProjectDir);
 
-    final VirtualFile srcDir = createChildDirectory(myFlashBuilderProjectDir, "src");
-    final VirtualFile locale1Dir = createChildDirectory(srcDir, "locale");
-    createChildDirectory(locale1Dir, "en_US");
-    final VirtualFile locale2 = createChildDirectory(myFlashBuilderProjectDir, "locale");
-    createChildDirectory(locale2, "ja_JP");
+    final VirtualFile srcDir = VfsTestUtil.createDir(myFlashBuilderProjectDir, "src");
+    final VirtualFile locale1Dir = VfsTestUtil.createDir(srcDir, "locale");
+    VfsTestUtil.createDir(locale1Dir, "en_US");
+    final VirtualFile locale2 = VfsTestUtil.createDir(myFlashBuilderProjectDir, "locale");
+    VfsTestUtil.createDir(locale2, "ja_JP");
 
     importProject("""
                     <actionScriptProperties>
@@ -723,6 +777,7 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
     checkSourceRoots(contentRootUrl + "/src", contentRootUrl + "/src/locale/en_US", contentRootUrl + "/locale/ja_JP");
   }
 
+  @Test
   public void testPathVariables() throws Exception {
     final PathMacros pathMacros = PathMacros.getInstance();
     if (pathMacros.getValue("FLASH_BUILDER_PATH_VARIABLE") != null) {
@@ -769,10 +824,11 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
   }
 
   private static VirtualFile addFileWithContent(String name, String content, VirtualFile settingsDir) throws IOException {
-    return ApplicationManager.getApplication().runWriteAction(
-      (ThrowableComputable<VirtualFile, IOException>)() -> FlexUtils.addFileWithContent(name, content, settingsDir));
+    return WriteAction.computeAndWait(
+      () -> FlexUtils.addFileWithContent(name, content, settingsDir));
   }
 
+  @Test
   public void testWebASAppsAndModules() throws Exception {
     importProject("""
                     <actionScriptProperties mainApplicationPath='pack/App1.mxml'>
@@ -803,7 +859,7 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
     assertEquals("App1.swf", bc1.getOutputFileName());
     assertEquals(path + "/bin-debug", bc1.getOutputFolder());
     final List<String> expectedCssPaths = Arrays.asList(path + "/in_project_root.css", path + "/src/pack/css_in_pack.css");
-    assertSameElements(bc1.getCssFilesToCompile(), expectedCssPaths);
+    assertThat(bc1.getCssFilesToCompile()).containsExactlyInAnyOrderElementsOf(expectedCssPaths);
 
     final Collection<FlexBuildConfiguration.RLMInfo> rlms1 = bc1.getRLMs();
     assertEquals(2, rlms1.size());
@@ -827,7 +883,7 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
     assertEquals("App2", bc2.getMainClass());
     assertEquals("App2.swf", bc2.getOutputFileName());
     assertEquals(path + "/bin-debug", bc2.getOutputFolder());
-    assertSameElements(bc2.getCssFilesToCompile(), expectedCssPaths);
+    assertThat(bc2.getCssFilesToCompile()).containsExactlyInAnyOrderElementsOf(expectedCssPaths);
 
     final Collection<FlexBuildConfiguration.RLMInfo> rlms2 = bc2.getRLMs();
     assertEquals(1, rlms2.size());
@@ -840,34 +896,35 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
     assertEquals(0, entries2.length);
   }
 
+  @Test
   public void testFilesToPackage() throws Exception {
-    createChildDirectory(myFlashBuilderProjectDir, "src");
+    VfsTestUtil.createDir(myFlashBuilderProjectDir, "src");
 
-    final VirtualFile src2 = createChildDirectory(myFlashBuilderProjectDir, "src2");
+    final VirtualFile src2 = VfsTestUtil.createDir(myFlashBuilderProjectDir, "src2");
     addFileWithContent("Main.as", "", src2); // source file - not included in package
     addFileWithContent("Main-app.xml", "", src2); // descriptor - not included
     addFileWithContent("excluded1.xml", "", src2); // excluded in .actionScriptProperties
     addFileWithContent("Main.xml", "", src2); // included
 
-    final VirtualFile sub1 = createChildDirectory(src2, "sub1");
+    final VirtualFile sub1 = VfsTestUtil.createDir(src2, "sub1");
     addFileWithContent("Foo.mxml", "", sub1); // source file - not included
     addFileWithContent("bar.properties", "", sub1); // properties file - not included
     addFileWithContent("excluded2.txt", "", sub1); // excluded in .actionScriptProperties
 
-    final VirtualFile excludedFolder = createChildDirectory(sub1, "excluded_folder"); // excluded in .actionScriptProperties
+    final VirtualFile excludedFolder = VfsTestUtil.createDir(sub1, "excluded_folder"); // excluded in .actionScriptProperties
     addFileWithContent("x.jpeg", "", excludedFolder);
 
-    final VirtualFile sub2 = createChildDirectory(sub1, "sub2");
-    createChildDirectory(sub2, ".svn");
+    final VirtualFile sub2 = VfsTestUtil.createDir(sub1, "sub2");
+    VfsTestUtil.createDir(sub2, ".svn");
     addFileWithContent("a.png", "", sub2); // included
 
-    final VirtualFile sub3 = createChildDirectory(sub2, "sub3"); // included fully
+    final VirtualFile sub3 = VfsTestUtil.createDir(sub2, "sub3"); // included fully
     addFileWithContent("b.js", "", sub3);
-    final VirtualFile sub4 = createChildDirectory(sub3, "sub4");
+    final VirtualFile sub4 = VfsTestUtil.createDir(sub3, "sub4");
     addFileWithContent("c.html", "", sub4);
 
-    final VirtualFile src3 = createChildDirectory(myFlashBuilderProjectDir, "src3"); // fully included
-    final VirtualFile fooDir = createChildDirectory(src3, "foo");
+    final VirtualFile src3 = VfsTestUtil.createDir(myFlashBuilderProjectDir, "src3"); // fully included
+    final VirtualFile fooDir = VfsTestUtil.createDir(src3, "foo");
     addFileWithContent("bar.txt", "", fooDir);
 
     importProject("""
@@ -911,8 +968,8 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
                        "src2/sub1/sub2/sub3",
                        "src3");
 
-    assertSameElements(bc.getAndroidPackagingOptions().getFilesToPackage(), expectedAndroid);
-    assertSameElements(bc.getIosPackagingOptions().getFilesToPackage(), expectedIos);
+    assertThat(bc.getAndroidPackagingOptions().getFilesToPackage()).containsExactlyInAnyOrderElementsOf(expectedAndroid);
+    assertThat(bc.getIosPackagingOptions().getFilesToPackage()).containsExactlyInAnyOrderElementsOf(expectedIos);
   }
 
   private List<AirPackagingOptions.FilePathAndPathInPackage> getExpectedPaths(final String... relPaths) {
@@ -925,10 +982,11 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
     return expected;
   }
 
+  @Test
   public void testFilesToPackage2() throws Exception {
-    final VirtualFile srcDir = createChildDirectory(myFlashBuilderProjectDir, "src");
+    final VirtualFile srcDir = VfsTestUtil.createDir(myFlashBuilderProjectDir, "src");
     addFileWithContent("asset1", "", srcDir); // included
-    final VirtualFile packDir = createChildDirectory(srcDir, "pack");
+    final VirtualFile packDir = VfsTestUtil.createDir(srcDir, "pack");
     addFileWithContent("App1.as", "", packDir); // source file - not included in package
     addFileWithContent("App1-app.xml", "", packDir); // descriptor - not included
     addFileWithContent("App2.mxml", "", packDir); // source file - not included
@@ -950,19 +1008,22 @@ public class FlashBuilderImportTest extends HeavyPlatformTestCase {
     final FlexBuildConfiguration bc1 = getBC("App1", 2);
     final FlexBuildConfiguration bc2 = getBC("App2", 2);
 
-    assertSameElements(bc1.getAirDesktopPackagingOptions().getFilesToPackage(), getExpectedPaths("src/asset1", "src/pack/asset2"));
-    assertSameElements(bc2.getAirDesktopPackagingOptions().getFilesToPackage(), getExpectedPaths("src/asset1", "src/pack/asset2"));
+    assertThat(bc1.getAirDesktopPackagingOptions().getFilesToPackage()).containsExactlyInAnyOrderElementsOf(getExpectedPaths("src/asset1", "src/pack/asset2"));
+    assertThat(bc2.getAirDesktopPackagingOptions().getFilesToPackage()).containsExactlyInAnyOrderElementsOf(getExpectedPaths("src/asset1", "src/pack/asset2"));
   }
 
+  @Test
   public void testHaloTheme() throws Exception {
     commonThemeTest("${SDK_THEMES_DIR}/frameworks/themes/Halo", "${FLEX_SDK}/frameworks/themes/Halo/halo.swc");
   }
 
+  @Test
   public void testAeonTheme() throws Exception {
     commonThemeTest("${SDK_THEMES_DIR}/frameworks/themes/AeonGraphical",
                     "${FLEX_SDK}/frameworks/themes/Halo/halo.swc\n${FLEX_SDK}/frameworks/themes/AeonGraphical/AeonGraphical.css");
   }
 
+  @Test
   public void testWireframeTheme() throws Exception {
     commonThemeTest("${SDK_THEMES_DIR}/frameworks/themes/Wireframe",
                     "${FLEX_SDK}/frameworks/themes/Spark/spark.css\n${FLEX_SDK}/frameworks/themes/Wireframe/wireframe.swc");

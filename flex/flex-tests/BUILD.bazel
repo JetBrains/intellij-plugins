@@ -104,7 +104,6 @@ jvm_library(
         "@community//json",
         "@community//xml/impl",
         "@community//platform/testIntegration-ui",
-        "@community//libraries/junit4",
         "@community//libraries/junit6",
         "@community//libraries/junit6-params",
         "@community//platform/testFramework/junit5",

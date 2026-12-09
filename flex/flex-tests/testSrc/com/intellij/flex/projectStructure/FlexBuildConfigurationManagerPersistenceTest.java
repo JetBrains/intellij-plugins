@@ -15,16 +15,28 @@ import com.intellij.openapi.components.CustomImlComponentService;
 import com.intellij.openapi.module.ModifiableModuleModel;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.module.ModuleManager;
-import com.intellij.openapi.module.ModuleType;
 import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.testFramework.EdtTestUtil;
 import com.intellij.testFramework.PlatformTestUtil;
-import org.jetbrains.annotations.NotNull;
+import com.intellij.testFramework.junit5.TestApplication;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.intellij.flex.util.FlexHeavyFixtures.flexHeavyProjectFixture;
 import static com.intellij.lang.javascript.flex.projectStructure.model.impl.FlexBuildConfigurationManagerImpl.COMPONENT_NAME;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
+@TestApplication
 public class FlexBuildConfigurationManagerPersistenceTest extends JSDaemonAnalyzerTestCase {
+  public FlexBuildConfigurationManagerPersistenceTest() {
+    super(flexHeavyProjectFixture());
+  }
+
   private static final String FIRST_BC = "first";
   private static final String SECOND_BC = "second";
   private static final String LOADED_BC = "loaded";
@@ -32,15 +44,9 @@ public class FlexBuildConfigurationManagerPersistenceTest extends JSDaemonAnalyz
   private static final String ADDITIONAL_OPTIONS = "-debug";
   private static final String SECOND_MODULE_NAME = "module2";
 
-  @Override
-  public void setUp() throws Exception {
+  @BeforeEach
+  void setUp() throws Exception {
     FlexTestUtils.allowFlexVfsRootsFor(getTestRootDisposable(), "");
-    super.setUp();
-  }
-
-  @Override
-  protected @NotNull ModuleType getModuleType() {
-    return FlexModuleType.getInstance();
   }
 
   @Override
@@ -58,16 +64,18 @@ public class FlexBuildConfigurationManagerPersistenceTest extends JSDaemonAnalyz
     return "as";
   }
 
+  @Test
   public void testCommitStoresConfigurations() {
     FlexTestUtils.modifyConfigs(myProject, editor -> {
       editor.getConfigurations(myModule)[0].setName(FIRST_BC);
       editor.createConfiguration(myModule).setName(SECOND_BC);
     });
-    PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
+    EdtTestUtil.runInEdtAndWait(PlatformTestUtil::dispatchAllInvocationEventsInIdeEventQueue);
 
     assertEquals(List.of(FIRST_BC, SECOND_BC), storedConfigurationNames(myModule));
   }
 
+  @Test
   public void testConfigurationsKeepIdentityAcrossCommit() {
     final FlexBuildConfiguration before = FlexBuildConfigurationManager.getInstance(myModule).getBuildConfigurations()[0];
 
@@ -78,6 +86,7 @@ public class FlexBuildConfigurationManagerPersistenceTest extends JSDaemonAnalyz
     assertEquals(FIRST_BC, after.getName());
   }
 
+  @Test
   public void testActiveConfigurationIsStored() {
     FlexTestUtils.modifyConfigs(myProject, editor -> {
       editor.getConfigurations(myModule)[0].setName(FIRST_BC);
@@ -86,34 +95,38 @@ public class FlexBuildConfigurationManagerPersistenceTest extends JSDaemonAnalyz
     final FlexBuildConfigurationManager manager = FlexBuildConfigurationManager.getInstance(myModule);
 
     manager.setActiveBuildConfiguration(manager.findConfigurationByName(SECOND_BC));
-    PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
+    EdtTestUtil.runInEdtAndWait(PlatformTestUtil::dispatchAllInvocationEventsInIdeEventQueue);
 
     assertEquals(SECOND_BC, storedState(myModule).myActiveConfigurationName);
   }
 
+  @Test
   public void testModuleLevelCompilerOptionIsStored() {
     FlexBuildConfigurationManager.getInstance(myModule).getModuleLevelCompilerOptions().setAdditionalOptions(ADDITIONAL_OPTIONS);
-    PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
+    EdtTestUtil.runInEdtAndWait(PlatformTestUtil::dispatchAllInvocationEventsInIdeEventQueue);
 
     assertEquals(ADDITIONAL_OPTIONS, storedState(myModule).myModuleLevelCompilerOptions.additionalOptions);
   }
 
+  @Test
   public void testNonStructuralModificationIsStored() {
     final FlexBuildConfiguration bc = FlexBuildConfigurationManager.getInstance(myModule).getActiveConfiguration();
 
     FlexProjectConfigurationEditor.makeNonStructuralModification(myModule, bc, configuration -> configuration.setMainClass(MAIN_CLASS));
-    PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
+    EdtTestUtil.runInEdtAndWait(PlatformTestUtil::dispatchAllInvocationEventsInIdeEventQueue);
 
     assertEquals(MAIN_CLASS, storedState(myModule).CONFIGURATIONS.get(0).MAIN_CLASS);
   }
 
+  @Test
   public void testStoredComponentLoadsIntoNewManager() {
     FlexTestUtils.modifyConfigs(myProject, editor -> editor.getConfigurations(myModule)[0].setName(LOADED_BC));
-    PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
+    EdtTestUtil.runInEdtAndWait(PlatformTestUtil::dispatchAllInvocationEventsInIdeEventQueue);
 
     assertEquals(LOADED_BC, new FlexBuildConfigurationManagerImpl(myModule).getActiveConfiguration().getName());
   }
 
+  @Test
   public void testRemovedModuleDependencyIsDroppedAndStored() throws Exception {
     final Module module2 = createFlexModule();
     FlexTestUtils.modifyConfigs(myProject, editor -> {
@@ -124,18 +137,18 @@ public class FlexBuildConfigurationManagerPersistenceTest extends JSDaemonAnalyz
       final ModifiableBuildConfigurationEntry entry = editor.createBcEntry(app.getDependencies(), lib, null);
       app.getDependencies().getModifiableEntries().add(entry);
     });
-    PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
+    EdtTestUtil.runInEdtAndWait(PlatformTestUtil::dispatchAllInvocationEventsInIdeEventQueue);
     assertEquals(1, storedState(myModule).CONFIGURATIONS.get(0).DEPENDENCIES.ENTRIES.length);
 
-    WriteAction.run(() -> ModuleManager.getInstance(myProject).disposeModule(module2));
-    PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
+    WriteAction.runAndWait(() -> ModuleManager.getInstance(myProject).disposeModule(module2));
+    EdtTestUtil.runInEdtAndWait(PlatformTestUtil::dispatchAllInvocationEventsInIdeEventQueue);
 
-    assertEmpty(FlexBuildConfigurationManager.getInstance(myModule).getActiveConfiguration().getDependencies().getEntries());
+    assertThat(FlexBuildConfigurationManager.getInstance(myModule).getActiveConfiguration().getDependencies().getEntries()).isNullOrEmpty();
     assertEquals(0, storedState(myModule).CONFIGURATIONS.get(0).DEPENDENCIES.ENTRIES.length);
   }
 
   private Module createFlexModule() throws Exception {
-    return WriteAction.compute(() -> {
+    return WriteAction.computeAndWait(() -> {
       final ModifiableModuleModel model = ModuleManager.getInstance(myProject).getModifiableModel();
       final VirtualFile moduleDir = getOrCreateProjectBaseDir().createChildDirectory(this, SECOND_MODULE_NAME);
       final Module module = model.newModule(moduleDir.toNioPath(), FlexModuleType.getInstance().getId());

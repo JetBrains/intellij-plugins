@@ -11,30 +11,45 @@ import com.intellij.lang.javascript.JSTestOption;
 import com.intellij.lang.javascript.JSTestOptions;
 import com.intellij.lang.javascript.JSTestUtils;
 import com.intellij.lang.javascript.JavaScriptBundle;
-import com.intellij.lang.javascript.flex.FlexModuleType;
 import com.intellij.lang.javascript.inspections.JSUnusedLocalSymbolsInspection;
 import com.intellij.lang.javascript.psi.JSFunction;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.openapi.actionSystem.IdeActions;
-import com.intellij.openapi.module.ModuleType;
+import com.intellij.openapi.project.Project;
 import com.intellij.openapi.roots.ModifiableRootModel;
 import com.intellij.openapi.roots.ModuleRootManager;
 import com.intellij.openapi.vfs.VfsUtilCore;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.util.PsiTreeUtil;
+import com.intellij.testFramework.EdtTestUtil;
 import com.intellij.testFramework.PlatformTestUtil;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import org.jetbrains.annotations.NonNls;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.util.Collection;
 
 import static com.intellij.flex.highlighting.ActionScriptHighlightingTest.invokeShowImplemenationsForLineMarker;
 import static com.intellij.flex.highlighting.ActionScriptHighlightingTest.invokeShowImplementations;
+import static com.intellij.flex.util.FlexHeavyFixtures.flexHeavyProjectFixture;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@TestApplication
 public class ActionScriptLineMarkersTest extends ActionScriptDaemonAnalyzerTestCase {
+  private static final TestFixture<Project> ourProjectFixture = flexHeavyProjectFixture();
+
+  public ActionScriptLineMarkersTest() {
+    super(ourProjectFixture);
+  }
+
   @NonNls private static final String BASE_PATH = "/js2_highlighting";
   protected Runnable myAfterCommitRunnable = null;
 
@@ -60,22 +75,15 @@ public class ActionScriptLineMarkersTest extends ActionScriptDaemonAnalyzerTestC
     return FlexTestUtils.getTestDataPath("");
   }
 
-  @Override
-  protected void setUp() throws Exception {
+  @BeforeEach
+  void setUp() throws Exception {
     FlexTestUtils.allowFlexVfsRootsFor(getTestRootDisposable(), "");
-    super.setUp();
     myAfterCommitRunnable = null;
   }
 
   @Override
   protected void setUpJdk() {
     FlexTestUtils.setupFlexSdk(myModule, getTestName(false), getClass(), getTestRootDisposable());
-  }
-
-  @NotNull
-  @Override
-  protected ModuleType getModuleType() {
-    return FlexModuleType.getInstance();
   }
 
   @Override
@@ -86,7 +94,6 @@ public class ActionScriptLineMarkersTest extends ActionScriptDaemonAnalyzerTestC
     }
   }
 
-
   @Nullable
   private PsiElement invokeGotoSuperMethodAction(@NonNls String destinationClassName) {
     return invokeActionWithCheck(destinationClassName);
@@ -94,13 +101,15 @@ public class ActionScriptLineMarkersTest extends ActionScriptDaemonAnalyzerTestC
 
   @Nullable
   private PsiElement invokeActionWithCheck(@NonNls String destinationClassName) {
-    PlatformTestUtil.invokeNamedAction(IdeActions.ACTION_GOTO_SUPER);
-    final PsiElement at = myFile.findElementAt(myEditor.getCaretModel().getOffset());
-    JSClass clazz = PsiTreeUtil.getParentOfType(at, JSClass.class);
+    return EdtTestUtil.runInEdtAndGet(() -> {
+      PlatformTestUtil.invokeNamedAction(IdeActions.ACTION_GOTO_SUPER);
+      final PsiElement at = myFile.findElementAt(myEditor.getCaretModel().getOffset());
+      JSClass clazz = PsiTreeUtil.getParentOfType(at, JSClass.class);
 
-    assertEquals(destinationClassName, clazz.getName());
+      assertEquals(destinationClassName, clazz.getName());
 
-    return at;
+      return at;
+    });
   }
 
   private static void checkSetProperty(@Nullable PsiElement at) {
@@ -116,29 +125,33 @@ public class ActionScriptLineMarkersTest extends ActionScriptDaemonAnalyzerTestC
   }
 
   @JSTestOptions({JSTestOption.WithInfos, JSTestOption.WithSymbolNames})
+  @Test
   public void testUnusedSymbols4() throws Exception {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     doSimpleHighlightingWithInvokeFixAndCheckResult("Remove unused inner class 'Foo'");
   }
 
   @JSTestOptions({JSTestOption.WithInfos, JSTestOption.WithSymbolNames})
+  @Test
   public void testHighlightStaticInstanceMembers() {
     defaultTest();
   }
 
   @JSTestOptions({JSTestOption.WithInfos, JSTestOption.WithSymbolNames})
+  @Test
   public void testGenerics() {
     defaultTest();
   }
 
   @JSTestOptions(JSTestOption.WithLineMarkers)
+  @Test
   public void testOverridingMarkersWithLineMarkers() {
     //enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     defaultTest();
   }
 
-
   @JSTestOptions(JSTestOption.WithLineMarkers)
+  @Test
   public void testOverridingMarkers3() {
     //enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     doTestFor(true, () -> {
@@ -153,6 +166,7 @@ public class ActionScriptLineMarkersTest extends ActionScriptDaemonAnalyzerTestC
   }
 
   @JSTestOptions(JSTestOption.WithLineMarkers)
+  @Test
   public void testShowImplementationsFromInterface2() {
     doTestFor(true, () -> {
       final PsiElement at = myFile.findElementAt(myEditor.getCaretModel().getOffset());
@@ -162,14 +176,15 @@ public class ActionScriptLineMarkersTest extends ActionScriptDaemonAnalyzerTestC
   }
 
   @JSTestOptions(JSTestOption.WithLineMarkers)
+  @Test
   public void testImplementingMarkerFromSwc() {
     myAfterCommitRunnable =
       () -> FlexTestUtils.addLibrary(myModule, "Lib", getTestDataPath() + BASE_PATH, "ImplementingMarkerFromSwc.swc", null, null);
     doTestFor(true, getTestName(false) + ".as");
   }
 
-
   @JSTestOptions(JSTestOption.WithLineMarkers)
+  @Test
   public void testNoOverrideForInternal() {
     DaemonCodeAnalyzerSettings myDaemonCodeAnalyzerSettings = DaemonCodeAnalyzerSettings.getInstance();
     myDaemonCodeAnalyzerSettings.SHOW_METHOD_SEPARATORS = true;
@@ -181,8 +196,8 @@ public class ActionScriptLineMarkersTest extends ActionScriptDaemonAnalyzerTestC
     }
   }
 
-
   @JSTestOptions(JSTestOption.WithLineMarkers)
+  @Test
   public void testOverridingMarkers2() {
     //enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     doTestFor(true, () -> {
@@ -198,16 +213,19 @@ public class ActionScriptLineMarkersTest extends ActionScriptDaemonAnalyzerTestC
 
   @JSTestOptions(JSTestOption.WithLineMarkers)
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testImplicitImplementMarker() {
     doTestFor(true, getTestName(false) + ".as");
   }
 
   @JSTestOptions(JSTestOption.WithLineMarkers)
+  @Test
   public void testNullQualifiedName() {
     doTestFor(true, getTestName(false) + ".as");
   }
 
   @JSTestOptions(JSTestOption.WithLineMarkers)
+  @Test
   public void testStaticMethodDoesNotImplement() throws Exception {
     final Collection<HighlightInfo> infos = doTestFor(true, getTestName(false) + ".as");
     invokeGotoSuperMethodAction("Impl");
@@ -215,6 +233,7 @@ public class ActionScriptLineMarkersTest extends ActionScriptDaemonAnalyzerTestC
   }
 
   @JSTestOptions({JSTestOption.WithLineMarkers, JSTestOption.WithoutSourceRoot})
+  @Test
   public void testLineMarkersInLibrarySource() {
     myAfterCommitRunnable = new Runnable() {
       @Override
@@ -240,11 +259,13 @@ public class ActionScriptLineMarkersTest extends ActionScriptDaemonAnalyzerTestC
   }
 
   @JSTestOptions({JSTestOption.WithInfos, JSTestOption.WithSymbolNames})
+  @Test
   public void testSemanticHighlighting() {
     defaultTest(); // IDEA-110040
   }
 
   @JSTestOptions(JSTestOption.WithLineMarkers)
+  @Test
   public void testImplementsAndImplementedMarkers() {
     //enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     doTestFor(true, () -> {

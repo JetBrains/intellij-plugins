@@ -59,7 +59,6 @@ import com.intellij.openapi.fileEditor.FileEditor;
 import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.fileEditor.TextEditor;
 import com.intellij.openapi.module.Module;
-import com.intellij.openapi.module.ModuleType;
 import com.intellij.openapi.projectRoots.Sdk;
 import com.intellij.openapi.projectRoots.SdkModificator;
 import com.intellij.openapi.roots.ContentEntry;
@@ -78,15 +77,18 @@ import com.intellij.psi.PsiPolyVariantReference;
 import com.intellij.psi.PsiReference;
 import com.intellij.psi.ResolveResult;
 import com.intellij.psi.util.PsiTreeUtil;
+import com.intellij.testFramework.EdtTestUtil;
 import com.intellij.testFramework.ExpectedHighlightingData;
 import com.intellij.testFramework.PlatformTestUtil;
 import com.intellij.testFramework.PsiTestUtil;
+import com.intellij.testFramework.junit5.TestApplication;
 import com.intellij.util.IncorrectOperationException;
 import com.sixrr.inspectjs.validity.BadExpressionStatementJSInspection;
 import com.sixrr.inspectjs.validity.FunctionWithInconsistentReturnsJSInspection;
 import org.jetbrains.annotations.NonNls;
 import org.jetbrains.annotations.NotNull;
-import org.junit.Assert;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.io.File;
 import java.io.IOException;
@@ -94,10 +96,22 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
+import static com.intellij.flex.util.FlexHeavyFixtures.flexHeavyProjectFixture;
 import static com.intellij.lang.javascript.highlighting.JSLineMarkerUtilKt.ourClassInheritorsNavHandler;
 import static com.intellij.lang.javascript.highlighting.JSLineMarkerUtilKt.ourInterfaceImplementationsNavHandler;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@TestApplication
 public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
+  public ActionScriptHighlightingTest() {
+    super(flexHeavyProjectFixture());
+  }
+
   @NonNls private static final String BASE_PATH = "/js2_highlighting/";
   protected Runnable myAfterCommitRunnable = null;
 
@@ -125,22 +139,15 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     return FlexTestUtils.getTestDataPath("");
   }
 
-  @Override
-  protected void setUp() throws Exception {
+  @BeforeEach
+  void setUp() throws Exception {
     FlexTestUtils.allowFlexVfsRootsFor(getTestRootDisposable(), "");
-    super.setUp();
     myAfterCommitRunnable = null;
   }
 
   @Override
   protected void setUpJdk() {
     FlexTestUtils.setupFlexSdk(myModule, getTestName(false), getClass(), getTestRootDisposable());
-  }
-
-  @NotNull
-  @Override
-  protected ModuleType getModuleType() {
-    return FlexModuleType.getInstance();
   }
 
   @Override
@@ -151,6 +158,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     }
   }
 
+  @Test
   public void testScriptHighlightingInE4X() throws Exception {
     //                       10        20         30           40         50
     //             01234567890123456789012 34567890123456 7 89012 34567890123456789
@@ -162,6 +170,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     assertEquals(JSTokenTypes.IDENTIFIER, iterator.getTokenType());
   }
 
+  @Test
   public void testNsOrModifierNotUnderClass() {
     Collection<HighlightInfo> infoCollection = defaultTest();
     IntentionAction action =
@@ -172,30 +181,36 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     assertNotNull(action);
   }
 
+  @Test
   public void testCreateParameter() throws Exception {
     myCheckPreview = true;
     doSimpleHighlightingWithInvokeFixAndCheckResult(JavaScriptBundle.message("javascript.fix.create.parameter", "yyy"));
   }
 
+  @Test
   public void testCreateParameter_2() throws Exception {
     myCheckPreview = true;
     doSimpleHighlightingWithInvokeFixAndCheckResult(JavaScriptBundle.message("javascript.fix.create.parameter", "yyy"));
   }
 
+  @Test
   public void testCreateParameter_3() throws Exception {
     myCheckPreview = true;
     doSimpleHighlightingWithInvokeFixAndCheckResult(JavaScriptBundle.message("javascript.fix.create.parameter", "yyy"));
   }
 
+  @Test
   public void testCreateParameter2() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult(JavaScriptBundle.message("javascript.fix.create.parameter", "yyy"));
   }
 
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testReferencingPrivatesAndIncludeMembers() {
     doTestFor(true, getTestName(false) + ".js2", getTestName(false) + "_2.js2");
   }
 
+  @Test
   public void testHighlightExtends() {
     doTestFor(true, null, () -> {
       JSTestUtils.HighlightUsagesInfo handler = JSTestUtils.getHighlightUsagesHighlights(myEditor, myFile);
@@ -208,6 +223,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     }, getTestName(false) + ".js2");
   }
 
+  @Test
   public void testHighlightImplements() {
     doTestFor(true, null, () -> {
       JSTestUtils.HighlightUsagesInfo handler = JSTestUtils.getHighlightUsagesHighlights(myEditor, myFile);
@@ -216,27 +232,32 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
       assertEquals(2, targets.size());
       assertTrue(targets.get(0).getText().contains("interface IFoo"));
       assertTrue(targets.get(1).getText().contains("interface IBar"));
-      assertSameElements(handler.readUsages, "foo", "baz");
+      assertThat(handler.readUsages).containsExactlyInAnyOrder("foo", "baz");
     }, getTestName(false) + ".js2");
   }
 
+  @Test
   public void testParsleyAndRobotlegsMetadata() {
     defaultTest();
   }
 
+  @Test
   public void testSwizMetadata() {
     defaultTest();
   }
 
+  @Test
   public void testSpringActionScriptMetadata() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithUnusedImports)
+  @Test
   public void testReferencingNameInE4X() {
     defaultTest();
   }
 
+  @Test
   public void testMethodCanBeStatic() throws Exception {
     JSMethodCanBeStaticInspection inspection = new JSMethodCanBeStaticInspection();
     JSTestUtils.setInspectionHighlightLevel(myProject, inspection, HighlightDisplayLevel.WARNING, getTestRootDisposable());
@@ -244,6 +265,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     doSimpleHighlightingWithInvokeFixAndCheckResult("Make 'static'");
   }
 
+  @Test
   public void testMethodCanBeStatic2() throws Exception {
     JSMethodCanBeStaticInspection inspection = new JSMethodCanBeStaticInspection();
     JSTestUtils.setInspectionHighlightLevel(myProject, inspection, HighlightDisplayLevel.WARNING, getTestRootDisposable());
@@ -251,6 +273,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     doSimpleHighlightingWithInvokeFixAndCheckResult("Make 'static'");
   }
 
+  @Test
   public void testMethodCanBeStatic3() throws Exception {
     JSMethodCanBeStaticInspection inspection = new JSMethodCanBeStaticInspection();
     JSTestUtils.setInspectionHighlightLevel(myProject, inspection, HighlightDisplayLevel.WARNING, getTestRootDisposable());
@@ -258,6 +281,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     doSimpleHighlightingWithInvokeFixAndCheckResult("Make 'static'");
   }
 
+  @Test
   public void testMethodCanBeStatic4() {
     enableInspectionTool(new JSMethodCanBeStaticInspection());
     defaultTest();
@@ -265,6 +289,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testMethodCanBeStaticImplicitVars() {
     JSMethodCanBeStaticInspection inspection = new JSMethodCanBeStaticInspection();
     JSTestUtils.setInspectionHighlightLevel(myProject, inspection, HighlightDisplayLevel.WARNING, getTestRootDisposable());
@@ -273,35 +298,42 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   }
 
   @FlexTestOptions(FlexTestOption.WithUnusedImports)
+  @Test
   public void testCDATAInE4X() {
     defaultTest();
   }
 
   @FlexTestOptions({FlexTestOption.WithUnusedImports, FlexTestOption.WithFlexSdk})
+  @Test
   public void testReferencingNameInE4X2() {
     defaultTest();
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexSdk, FlexTestOption.WithUnusedImports})
+  @Test
   public void testQNameProblem() {
     defaultTest();
   }
 
+  @Test
   public void testReferencingInternalClass() {
     String testName = getTestName(false);
     doTestFor(true, testName + ".js2", testName + "_2.js2");
   }
 
+  @Test
   public void testSpellChecker() {
     enableInspectionTool(new GrazieSpellCheckingInspection());
     defaultTest();
   }
 
+  @Test
   public void testSpellChecker_2() {
     enableInspectionTool(new GrazieSpellCheckingInspection());
     defaultTest();
   }
 
+  @Test
   public void testSpellChecker2() {
     enableInspectionTool(new GrazieSpellCheckingInspection());
     defaultTest();
@@ -309,103 +341,126 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testProxy() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithUnusedImports)
+  @Test
   public void testAnyAttrInE4X() {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     defaultTest();
   }
 
+  @Test
   public void testCheckingCast() {
     defaultTest();
   }
 
+  @Test
   public void testE4XPredefines() {
     defaultTest();
   }
 
+  @Test
   public void testGetObjectAndOtherMethodsWithPropertyRefs() {
     defaultTest();
   }
 
+  @Test
   public void testPrivateMethodForInterfaceImplementation() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Make method 'bar' public");
   }
 
+  @Test
   public void testDefaultProperty() {
     defaultTest();
   }
 
+  @Test
   public void testAS3NsOpenedByDefault() {
     String testName = getTestName(false);
     doTestFor(true, testName + ".js2", testName + "_2.js2");
   }
 
+  @Test
   public void testVirtualKeyword() {
     defaultTest();
   }
 
+  @Test
   public void testDeprecated() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Replace deprecated code with ResourceManager.getInstance().getResourceBundle()");
   }
 
+  @Test
   public void testDeprecated2() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Replace deprecated code with Bar.yyy");
   }
 
+  @Test
   public void testObjectMembers() {
     defaultTest();
   }
 
+  @Test
   public void testCircularDependency() {
     defaultTest();
   }
 
+  @Test
   public void testNestedClass() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testTypeEvalFails() {
     defaultTest();
   }
 
+  @Test
   public void testClassRefsInArrayElementType() {
     defaultTest();
   }
 
+  @Test
   public void testCreateClassAccessingProperty() {
     defaultTest();
   }
 
+  @Test
   public void testTypeReferenceInAs() {
     defaultTest();
   }
 
+  @Test
   public void testTypedArray() {
     defaultTest();
   }
 
+  @Test
   public void testNamespaceReferencedWithoutImport() {
     defaultTest();
   }
 
+  @Test
   public void testReportAboutUsingInterfaceInNew() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testBindableClassImplicitlyImplementsIEventDispatcher() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testBindableClassImplicitlyImplementsIEventDispatcher2() {
     doTestFor(true, new File(getTestDataPath() + BASE_PATH + getTestName(false)), (Runnable)null, getTestName(false) + "/Main.js2");
     final JSClassResolver resolver =
@@ -414,86 +469,104 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     assertNotNull(((ActionScriptClassImpl)resolver.findClassByQName("OtherClass2", myModule.getModuleScope())).getStub());
   }
 
+  @Test
   public void testImplicitGetSet() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testHighlightQualifiedNameWithoutImport() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("mx.messaging.messages.AbstractMessage?");
   }
 
+  @Test
   public void testUsingFunctionDeclarations() {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     defaultTest();
   }
 
+  @Test
   public void testReportAccessorProblems() {
     defaultTest();
   }
 
+  @Test
   public void testReportAccessorProblems2() throws Exception {
     final Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".as");
     findAndInvokeActionWithExpectedCheck(JavaScriptBundle.message("javascript.fix.set.element.visibility", "property 'foo'", "internal"), "as",
                                          infoCollection);
   }
 
+  @Test
   public void testReportAccessorProblems3() throws Exception {
     final Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".as");
     findAndInvokeActionWithExpectedCheck(JavaScriptBundle.message("javascript.fix.set.element.visibility", "property 'foo'", "public"), "as",
                                          infoCollection);
   }
 
+  @Test
   public void testReportAccessorProblems4() {
     doTestFor(true, getTestName(false) + ".as");
   }
 
+  @Test
   public void testTypeReferenceInNewWithFunExpr() {
     defaultTest();
   }
 
+  @Test
   public void testAssignmentToConst() {
     defaultTest();
   }
 
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testIncludedMembers() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".js2", testName + "_2.js2");
   }
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
+  @Test
   public void testIncompatibleOverride() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".js2");
   }
 
+  @Test
   public void testIncompatibleOverrideFix() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change return type to expected");
   }
 
+  @Test
   public void testIncompatibleOverrideFix2() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change parameters to expected");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testIncompatibleOverrideFix3() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change return type to expected");
   }
 
+  @Test
   public void testIncompatibleOverrideFix4() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change return type to expected");
   }
 
+  @Test
   public void testIncompatibleOverrideFix5() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change Base.foo() signature");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testIncompatibleOverrideFix6() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change parameters to expected");
   }
 
+  @Test
   public void testNoSuperConstructorCall() throws Exception {
     final String testName = getTestName(false);
     final Collection<HighlightInfo> infoCollection = doTestFor(true, testName + ".js2");
@@ -501,14 +574,17 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     checkResultByFile(BASE_PATH + testName + "_after.js2");
   }
 
+  @Test
   public void testNoSuperConstructorCall2() throws Exception {
     doHighlightingWithInvokeFixAndCheckResult("Insert super class constructor invocation", "js2");
   }
 
+  @Test
   public void testNoSuperConstructorCall3() throws Exception {
     doHighlightingWithInvokeFixAndCheckResult("Remove initializer", "js2");
   }
 
+  @Test
   public void testNoSuperConstructorCall4() throws Exception {
     final String testName = getTestName(false);
     final Collection<HighlightInfo> infoCollection = doTestFor(true, testName + ".js2", testName + "_2.js2");
@@ -516,189 +592,232 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     checkResultByFile(BASE_PATH + testName + "_after.js2");
   }
 
+  @Test
   public void testRemoveMethodWithAsdoc() throws Exception {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     doHighlightingWithInvokeFixAndCheckResult("Remove unused method 'Unused'", "js2");
   }
 
+  @Test
   public void testSuperConstructorCall() {
     defaultTest();
   }
 
+  @Test
   public void testDefaultConstructorVisibility() {
     defaultTest();
   }
 
+  @Test
   public void testFinalModifiers() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Remove final modifier");
   }
 
+  @Test
   public void testFinalModifiers2() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testImportBeforePackage() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".js2");
   }
 
   @FlexTestOptions(FlexTestOption.WithUnusedImports)
+  @Test
   public void testIncompatibleImplementation() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".js2", testName + "_2.js2");
   }
 
+  @Test
   public void testIncompatibleImplementationFix() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change return type to expected");
   }
 
+  @Test
   public void testIncompatibleImplementationFix2() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change parameters to expected");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testIncompatibleImplementationFix3() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change return type to expected");
   }
 
+  @Test
   public void testIncompatibleImplementationFix4() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change return type to expected");
   }
 
+  @Test
   public void testIncompatibleImplementationFix5() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change Int1.foo() signature");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testIncompatibleImplementationFix6() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change parameters to expected");
   }
 
+  @Test
   public void testJSDoc() {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     final String testName = getTestName(false);
     doTestFor(true, testName + ".js2", testName + "_2.js2");
   }
 
+  @Test
   public void testJSDoc2() {
     defaultTest();
   }
 
+  @Test
   public void testDuplicates() {
     defaultTest();
   }
 
+  @Test
   public void testDuplicatesSmall() {
     defaultTest();
   }
 
+  @Test
   public void testFunctionSignatureMismatch() {
     enableCheckGuessedTypes();
     defaultTest();
   }
 
+  @Test
   public void testFunctionSignatureMismatch2() throws Exception {
     enableCheckGuessedTypes();
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch2.foo() signature");
   }
 
+  @Test
   public void testFunctionSignatureMismatch3() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change Base.foo() signature");
   }
 
+  @Test
   public void testFunctionSignatureMismatch4() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change Base.foo() signature");
   }
 
+  @Test
   public void testFunctionSignatureMismatch5() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch5.foo() signature");
   }
 
+  @Test
   public void testFunctionSignatureMismatch6() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch6.foo() signature");
   }
 
+  @Test
   public void testFunctionSignatureMismatch7() throws Exception {
     enableCheckGuessedTypes();
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch7.foo() signature");
   }
 
+  @Test
   public void testFunctionSignatureMismatch8() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch8.foo() signature");
   }
 
+  @Test
   public void testFunctionSignatureMismatch9() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch9.foo() signature");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testFunctionSignatureMismatch10() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch10.foo() signature");
   }
 
+  @Test
   public void testFunctionSignatureMismatch11() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch11.foo() signature");
   }
 
+  @Test
   public void testFunctionSignatureMismatch12() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch12.say() signature");
   }
 
+  @Test
   public void testFunctionSignatureMismatch13() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch13.say() signature");
   }
 
+  @Test
   public void testFunctionSignatureMismatch14() throws Exception {
     enableCheckGuessedTypes();
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch14.zz() signature");
   }
 
+  @Test
   public void testFunctionSignatureMismatch15() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch15.foo() signature");
   }
 
+  @Test
   public void testFunctionSignatureMismatch16() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch16.foo() signature");
   }
 
+  @Test
   public void testFunctionSignatureMismatchRemoveParam1() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatchRemoveParam1.foo() signature");
   }
 
+  @Test
   public void testFunctionSignatureMismatchRemoveParam2() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatchRemoveParam2.foo() signature");
   }
 
+  @Test
   public void testFunctionSignatureMismatchRemoveParam3() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatchRemoveParam3.foo() signature");
   }
 
+  @Test
   public void testFunctionSignatureMismatchRemoveParam4() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatchRemoveParam4.foo() signature");
   }
 
+  @Test
   public void testFunctionSignatureMismatchChangeParam1() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatchChangeParam1.foo() signature");
   }
 
+  @Test
   public void testFunctionSignatureMismatchFixInaccessible1() {
     final Collection<HighlightInfo> infos = doTestFor(true, getTestName(false) + ".js2");
     assertInaccessible(infos, "Change FunctionSignatureMismatchFixInaccessible1.foo() signature");
   }
 
+  @Test
   public void testFunctionSignatureMismatchAddParam1() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatchAddParam1.foo() signature");
   }
 
+  @Test
   public void testFunctionSignatureMismatchAddParam2() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatchAddParam2.foo() signature");
   }
 
+  @Test
   public void testFieldPrefix() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change FieldPrefix.ee() signature");
   }
 
+  @Test
   public void testPropertyPrefix() throws Exception {
     JSCodeStyleSettings jsCodeStyleSettings = CodeStyle.getSettings(getProject()).getCustomSettings(ECMA4CodeStyleSettings.class);
     String prefix = jsCodeStyleSettings.PROPERTY_PREFIX;
@@ -713,6 +832,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testQualifyReferencesInArguments() throws Exception {
     enableCheckGuessedTypes();
     String testName = getTestName(false);
@@ -726,6 +846,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     PlatformTestUtil.assertDirectoriesEqual(dirAfter, actualDir);
   }
 
+  @Test
   public void testConstructorSignatureMismatch1() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Create constructor 'ConstructorSignatureMismatch1'");
   }
@@ -740,6 +861,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testConstructorSignatureMismatch2() throws Exception {
     Collection<HighlightInfo> infoCollection = defaultTestForTwoFiles();
     findAndInvokeIntentionAction(infoCollection, "Create constructor 'Foo'", myEditor, myFile);
@@ -748,6 +870,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testConstructorSignatureMismatch3() throws Exception {
     Collection<HighlightInfo> infoCollection = defaultTestForTwoFiles();
     findAndInvokeIntentionAction(infoCollection, "Create constructor 'Foo'", myEditor, myFile);
@@ -757,6 +880,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testCreateConstructor1() throws Exception {
     doTestCreateConstructor("Subclass1.js2", "SuperClass");
   }
@@ -774,16 +898,19 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   }
 
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testUnresolvedMembers2() {
     doTestFor(true, getTestName(false) + ".js2", getTestName(false) + "_2.js2");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testRegress() {
     defaultTest();
   }
 
+  @Test
   public void testRegress2() {
     defaultTest();
     final PsiReference ref = myFile.findReferenceAt(myEditor.getCaretModel().getOffset());
@@ -792,14 +919,17 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     assertTrue(2 == resolveResults.length);
   }
 
+  @Test
   public void testDynamicAttribute() {
     defaultTest();
   }
 
+  @Test
   public void testSeveralVisibilityModifiers() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Remove visibility modifier");
   }
 
+  @Test
   public void testQualifiedThings() {
     String testName = getTestName(false);
     doTestFor(true, testName + ".js2", testName + "_2.js2");
@@ -807,95 +937,116 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testThisTypeIsDynamic() {
     defaultTest();
   }
 
+  @Test
   public void testAssignmentTypeMismatch() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Insert cast");
   }
 
+  @Test
   public void testAssignmentTypeMismatch_2() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Insert cast");
   }
 
+  @Test
   public void testAssignmentTypeMismatch_3() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Insert cast");
   }
 
+  @Test
   public void testAssignmentTypeMismatch_4() {
     checkActionAvailable("Insert cast", false);
   }
 
+  @Test
   public void testAssignmentTypeMismatch_5() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Insert cast");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testAssignmentTypeMismatch2() {
     defaultTest();
   }
 
+  @Test
   public void testAssignmentTypeMismatch3() {
     defaultTest();
   }
 
+  @Test
   public void testBinaryArgTypeMismatch() {
     defaultTest();
   }
 
+  @Test
   public void testReportingVoidTypeIssues() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Remove return value");
   }
 
+  @Test
   public void testCheckAnnotationAttributes() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testForInTypeMismatch() {
     defaultTest();
   }
 
+  @Test
   public void testReturnTypeMismatch() {
     defaultTest();
   }
 
+  @Test
   public void testInvokedVariableTypeMismatch() {
     defaultTest();
   }
 
+  @Test
   public void testMissingReturnArgument() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithUnusedImports)
+  @Test
   public void testCorrectScopeOfImports() {
     doTestFor(true, getTestName(false) + ".js2", getTestName(false) + "_2.js2");
   }
 
   @FlexTestOptions({FlexTestOption.WithUnusedImports, FlexTestOption.WithFlexSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testCorrectScopeOfImports2() {
     defaultTest();
   }
 
+  @Test
   public void testUsingPropertyAsFunctionCall() throws Exception {
     Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".js2");
     findAndInvokeIntentionAction(infoCollection, "Remove argument list", myEditor, myFile);
     checkResultByFile(BASE_PATH + getTestName(false) + "_after.js2");
   }
 
+  @Test
   public void testImplicitlyDefined() {
     defaultTest();
   }
 
+  @Test
   public void testNSDeclarationUnderPackage() {
     defaultTest();
   }
 
+  @Test
   public void testVariableUnderPackage() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Rename variable 'Foo' to 'VariableUnderPackage'");
   }
@@ -907,31 +1058,38 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   //}
 
   @JSTestOptions(JSTestOption.WithoutSourceRoot)
+  @Test
   public void testNoSourceRoot() {
     defaultTest();
   }
 
+  @Test
   public void testCheckReadWrite() {
     defaultTest();
   }
 
+  @Test
   public void testNamespaceElementReferences() {
     defaultTest();
   }
 
+  @Test
   public void testNamespaceElementReferences2() {
     defaultTest();
-    JSReferenceExpression expr =
-      PsiTreeUtil.getParentOfType(myFile.findElementAt(myEditor.getCaretModel().getOffset()), JSReferenceExpression.class);
-    assertNotNull(expr);
-    PsiElement exprResolve = expr.resolve();
-    assertTrue(exprResolve instanceof JSFunction);
+    ReadAction.runBlocking(() -> {
+      JSReferenceExpression expr =
+        PsiTreeUtil.getParentOfType(myFile.findElementAt(myEditor.getCaretModel().getOffset()), JSReferenceExpression.class);
+      assertNotNull(expr);
+      PsiElement exprResolve = expr.resolve();
+      assertTrue(exprResolve instanceof JSFunction);
 
-    JSClass clazz = PsiTreeUtil.getParentOfType(exprResolve, JSClass.class);
-    assertNotNull(clazz);
-    assertEquals("Foo", clazz.getQualifiedName());
+      JSClass clazz = PsiTreeUtil.getParentOfType(exprResolve, JSClass.class);
+      assertNotNull(clazz);
+      assertEquals("Foo", clazz.getQualifiedName());
+    });
   }
 
+  @Test
   public void testRefsInIncludes() {
     Collection<HighlightInfo> infos = doTestFor(true, getTestName(false) + ".js2");
     findAndInvokeIntentionAction(infos, "Create file RefsInIncludesz.js2", myEditor, myFile);
@@ -939,46 +1097,55 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testUnusedSymbols() {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     defaultTest();
   }
 
+  @Test
   public void testUnusedSymbols2() {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     defaultTest();
   }
 
+  @Test
   public void testUnusedSymbols3() {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     defaultTest();
   }
 
+  @Test
   public void testUnusedSymbols4_2() throws Exception {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     doSimpleHighlightingWithInvokeFixAndCheckResult("Remove unused namespace 'baz'");
   }
 
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testUnusedGlobalSymbols() {
     globalUnusedTestWith2Files();
   }
 
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testUnusedGlobalSymbols2() {
     globalUnusedTestWith2Files();
   }
 
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testUnusedGlobalSymbols3() {
     globalUnusedTestWith2Files();
   }
 
+  @Test
   public void testUnusedGlobalSymbols4() {
     enableInspectionTool(new JSUnusedGlobalSymbolsInspection());
     defaultTest();
   }
 
+  @Test
   public void testUnusedGlobalSymbols5() {
     enableInspectionTool(new JSUnusedGlobalSymbolsInspection());
     doTestFor(true, getTestName(false) + ".as");
@@ -990,117 +1157,141 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     doTestFor(true, testName + ".js2", testName + "_2.js2");
   }
 
+  @Test
   public void testUnusedParameterHasCreateFieldQuickFix() throws Exception {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     doSimpleHighlightingWithInvokeFixAndCheckResult(JavaScriptBundle.message("javascript.create.field.intention.name", "xxx"));
   }
 
+  @Test
   public void testUnusedParameterHasCreateFieldQuickFix_2() throws Exception {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     doSimpleHighlightingWithInvokeFixAndCheckResult(JavaScriptBundle.message("javascript.create.field.intention.name", "_bar"));
   }
 
+  @Test
   public void testUnusedParameterHasCreateFieldQuickFix_3() throws Exception {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     doSimpleHighlightingWithInvokeFixAndCheckResult(JavaScriptBundle.message("javascript.create.field.intention.name", "value"));
   }
 
+  @Test
   public void testUnusedParameterHasCreateFieldQuickFix_4() throws Exception {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     doSimpleHighlightingWithInvokeFixAndCheckResult(JavaScriptBundle.message("javascript.create.field.intention.name", "_value"));
   }
 
+  @Test
   public void testUnusedParameterHasCreateFieldQuickFix_5() throws Exception {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     doSimpleHighlightingWithInvokeFixAndCheckResult(JavaScriptBundle.message("javascript.create.field.intention.name", "_bar"));
   }
 
+  @Test
   public void testUnusedParameterHasAssignToFieldQuickFix() throws Exception {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     doSimpleHighlightingWithInvokeFixAndCheckResult("Assign parameter 'xxx' to field");
   }
 
+  @Test
   public void testUnusedParameterHasAssignToFieldQuickFix_2() throws Exception {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     doSimpleHighlightingWithInvokeFixAndCheckResult("Assign parameter 'xxx' to field");
   }
 
+  @Test
   public void testUnusedParameterHasAssignToFieldQuickFix_3() throws Exception {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     doSimpleHighlightingWithInvokeFixAndCheckResult("Assign parameter 'xxx' to field");
   }
 
+  @Test
   public void testDuplicatedSymbols() {
     defaultTest();
   }
 
+  @Test
   public void testThisInStaticFunction() {
     defaultTest();
   }
 
+  @Test
   public void testDynamicUsageNoTypeCheck() {
     String testName = getTestName(false);
     doTestFor(true, testName + ".js2", testName + "_2.js2");
   }
 
+  @Test
   public void testParametersInStatics() {
     defaultTest();
   }
 
+  @Test
   public void testRestParameterIsNotMarkedAsHavingNoType() throws Exception {
     enableInspectionTool(new JSUntypedDeclarationInspection());
     doHighlightingWithInvokeFixAndCheckResult("Remove type reference", "js2");
   }
 
+  @Test
   public void testImplicitlyInternalDeclaration() throws Exception {
     enableInspectionTool(new JSImplicitlyInternalDeclarationInspection());
     doHighlightingWithInvokeFixAndCheckResult("Add explicit internal modifier", "js2");
   }
 
+  @Test
   public void testImplicitlyInternalDeclaration2() throws Exception {
     enableInspectionTool(new JSImplicitlyInternalDeclarationInspection());
     doHighlightingWithInvokeFixAndCheckResult("Add explicit internal modifier", "js2");
   }
 
+  @Test
   public void testImplicitlyInternalDeclaration3() {
     enableInspectionTool(new JSImplicitlyInternalDeclarationInspection());
     defaultTest();
   }
 
+  @Test
   public void testUntypedDeclarationForFunExpr() throws Exception {
     String fileName = getTestName(false);
     runUntypedDeclarationInspectionTestWithFix(fileName, new String[]{fileName + ".js2"}, "js2");
   }
 
+  @Test
   public void testUntypedDeclarationForFunExpr_2() throws Exception {
     String fileName = getTestName(false);
     runUntypedDeclarationInspectionTestWithFix(fileName, new String[]{fileName + ".js2"}, "js2");
   }
 
+  @Test
   public void testUntypedDeclarationForFun() throws Exception {
     String fileName = getTestName(false);
     runUntypedDeclarationInspectionTestWithFix(fileName, new String[]{fileName + ".js2"}, "js2");
   }
 
+  @Test
   public void testUntypedDeclarationForFun2() throws Exception {
     String fileName = getTestName(false);
     runUntypedDeclarationInspectionTestWithFix(fileName, new String[]{fileName + ".js2"}, "js2");
   }
 
+  @Test
   public void testUntypedDeclarationForFun2_2() throws Exception {
     String fileName = getTestName(false);
     runUntypedDeclarationInspectionTestWithFix(fileName, new String[]{fileName + ".js2"}, "js2");
   }
 
+  @Test
   public void testUntypedDeclarationForFun2_3() throws Exception {
     String fileName = getTestName(false);
     runUntypedDeclarationInspectionTestWithFix(fileName, new String[]{fileName + ".js2"}, "js2");
   }
 
+  @Test
   public void testAllowReferenceAnyFieldFromObjectType() {
     defaultTest();
   }
 
+  @Test
   public void testValidateClassAndPackageName() throws Exception {
     final Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".js2");
     IntentionAction action = findIntentionAction(infoCollection, "Rename File", myEditor, myFile);
@@ -1109,29 +1300,35 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     findAndInvokeActionWithExpectedCheck("Rename class 'XXX' to 'ValidateClassAndPackageName'", "js2", infoCollection);
   }
 
+  @Test
   public void testImportClass() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("yyy.XXX?");
   }
 
+  @Test
   public void testDoNotImportJSDefinition() {
     final Collection<HighlightInfo> infos = defaultTestForTwoFiles();
     assertNull(findIntentionAction(infos, "foo.A.Bar?", getEditor(), getFile()));
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testImportClass_2() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("mypackage.Alert?");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testImportClass_3() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("mypackage.Alert?");
   }
 
+  @Test
   public void testImportNsAddsUseNamespace() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("foo.Foo?");
   }
 
+  @Test
   public void testNoImportClass() throws Exception {
     configureByFile(getBasePath() + "/" + getTestName(false) + ".js");
     List<HighlightInfo> infoList = doHighlighting();
@@ -1140,11 +1337,13 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testImportFunction() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("mypackage.getDefinitionByName?");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testNoImportFunction() {
     Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".js2");
     IntentionAction action = findIntentionAction(infoCollection, "Bar.foo?", myEditor, myFile);
@@ -1154,22 +1353,27 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     assertNull(action);
   }
 
+  @Test
   public void testCreateClassOrInterfaceAction() {
     doCreateClassOrInterfaceTest("YYY", true, true, true);
   }
 
+  @Test
   public void testCreateClassOrInterfaceAction2() {
     doCreateClassOrInterfaceTest("YYY", false, true, true);
   }
 
+  @Test
   public void testCreateClassOrInterfaceAction3() {
     doCreateClassOrInterfaceTest("Abc", true, false, true);
   }
 
+  @Test
   public void testCreateClassOrInterfaceAction4() {
     doCreateClassOrInterfaceTest("Abc", false, false, true);
   }
 
+  @Test
   public void testCreateClassOrInterfaceAction5() {
     doCreateClassOrInterfaceTest("Abc", false, false, true);
   }
@@ -1181,10 +1385,12 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     checkResultByFile(BASE_PATH + getTestName(false) + "_created.js2");
   }
 
+  @Test
   public void testCreateClassOrInterfaceAction6() throws Exception {
     doCreateClassOrInterfaceTestWithCheck("Abc", true);
   }
 
+  @Test
   public void testCreateClassOrInterfaceAction7() throws Exception {
     String newText = """
       package ${PACKAGE_NAME}#if (${PACKAGE_NAME} != "") #end{
@@ -1204,6 +1410,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     }
   }
 
+  @Test
   public void testCreateClassOrInterfaceAction8() throws Exception {
     String newText = """
       package ${PACKAGE_NAME}#if (${PACKAGE_NAME} != "") #end{
@@ -1229,20 +1436,24 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     }
   }
 
+  @Test
   public void testCreateClassOrInterfaceAction9() throws Exception {
     doCreateClassOrInterfaceTestWithCheck("Abc", true);
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testCreateClassOrInterfaceAction10() throws Exception {
     doCreateClassOrInterfaceTestWithCheck("Abc", true);
   }
 
+  @Test
   public void testCreateClassOrInterfaceAction11() throws Exception {
     doCreateClassOrInterfaceTestWithCheck("Abc", false);
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testCreateClassOrInterfaceAction12() throws Exception {
     doCreateClassOrInterfaceTestWithCheck("Foo", true);
   }
@@ -1258,15 +1469,15 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     String actionName = classNotInterface ? classIntentionName : interfaceIntentionName;
     final IntentionAction action = findIntentionAction(infoCollection, actionName, myEditor, myFile);
 
-    assertNotNull(actionName, action);
+    assertNotNull(action, actionName);
 
     String complementaryActionName = classNotInterface ? interfaceIntentionName : classIntentionName;
     IntentionAction complementaryAction = findIntentionAction(infoCollection, complementaryActionName, myEditor, myFile);
     if (complementaryAvailable) {
-      assertNotNull(String.format("Expected action with name %s but found null", complementaryActionName), complementaryAction);
+      assertNotNull(complementaryAction, String.format("Expected action with name %s but found null", complementaryActionName));
     }
     else {
-      assertNull(String.format("Expected no action with name %s but found one", complementaryActionName), complementaryAction);
+      assertNull(complementaryAction, String.format("Expected no action with name %s but found one", complementaryActionName));
     }
 
     WriteCommandAction.runWriteCommandAction(null, () -> action.invoke(myProject, myEditor, myFile));
@@ -1275,43 +1486,51 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
 
     if (assertNoErrors) {
       List<HighlightInfo> infos = JSDaemonAnalyzerTestCase.filterUnwantedInfos(doHighlighting(), this);
-      assertEquals(String.format("Expected no highlights, but was [%s]", StringUtil.join(infos, ", ")), 0, infos.size());
+      assertEquals(0, infos.size(), String.format("Expected no highlights, but was [%s]", StringUtil.join(infos, ", ")));
     }
   }
 
+  @Test
   public void testGenerics2() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testVectorLiteral() {
     defaultTest();
   }
 
+  @Test
   public void testFunctionWithModifierNotUnderClass() {
     defaultTest();
   }
 
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testReportMissingReturn() {
     enableInspectionTool(new FunctionWithInconsistentReturnsJSInspection());
     defaultTest();
   }
 
+  @Test
   public void testReportMissingReturnFix() throws Exception {
     enableInspectionTool(new FunctionWithInconsistentReturnsJSInspection());
     doSimpleHighlightingWithInvokeFixAndCheckResult("Set return type to void");
   }
 
+  @Test
   public void testReportMissingReturnFix_2() throws Exception {
     enableInspectionTool(new FunctionWithInconsistentReturnsJSInspection());
     doSimpleHighlightingWithInvokeFixAndCheckResult("Add return statement");
   }
 
+  @Test
   public void testValidateFunctionAndPackageName() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Set package name to ''");
   }
 
+  @Test
   public void testValidateFunctionAndPackageName2() throws Exception {
     final String testName = getTestName(false);
     final Collection<HighlightInfo> infoCollection =
@@ -1320,14 +1539,17 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     findAndInvokeActionWithExpectedCheck("Set package name to 'aaa'", "js2", infoCollection);
   }
 
+  @Test
   public void testMissingOverrideWithFix() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Add override modifier");
   }
 
+  @Test
   public void testMissingOverride_2() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Remove override modifier");
   }
 
+  @Test
   public void testMissingOverrideWithFix2() throws Exception {
     final Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".js2");
 
@@ -1337,6 +1559,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     findAndInvokeActionWithExpectedCheck("Remove access modifier", "js2", infoCollection);
   }
 
+  @Test
   public void testOverridingMarkers() {
     doTestFor(true, () -> {
       final PsiElement at = invokeGotoSuperMethodAction("AAA");
@@ -1344,33 +1567,40 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     }, getTestName(false) + ".js2");
   }
 
+  @Test
   public void testOverrideTest() throws Exception {
     doOverrideMethodTestWithResultFileCheck();
   }
 
+  @Test
   public void testOverrideTestCustomNs() throws Exception {
     doOverrideMethodTestWithResultFileCheck();
   }
 
+  @Test
   public void testOverrideTestCustomNs_2() throws Exception {
     doOverrideMethodTestWithResultFileCheck();
   }
 
+  @Test
   public void testOverrideInInterface() {
     defaultTest();
   }
 
+  @Test
   public void testOverrideInInterfaceFix() {
     configureByFiles(null, BASE_PATH + getTestName(false) + ".js2");
     checkThatActionDisabled("OverrideMethods");
     checkThatActionDisabled("ImplementMethods");
   }
 
+  @Test
   public void testOverridePackageLocal() throws Exception {
     doOverrideMethodTestWithResultFileCheck();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testOverrideFunWithRestParameter() throws Exception {
     doOverrideMethodTestWithResultFileCheck();
   }
@@ -1380,15 +1610,18 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     invokeNamedActionWithExpectedFileCheck(getTestName(false), "OverrideMethods", "js2");
   }
 
+  @Test
   public void testOverrideInInterfaceFix2() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Add override modifier");
   }
 
+  @Test
   public void testImplementTest() throws Exception {
     configureByFiles(null, BASE_PATH + getTestName(false) + ".js2");
     invokeNamedActionWithExpectedFileCheck(getTestName(false), "ImplementMethods", "js2");
   }
 
+  @Test
   public void testShowImplementationsForStatic() {
     doTestFor(true, () -> {
                 final PsiElement at = myFile.findElementAt(myEditor.getCaretModel().getOffset());
@@ -1398,6 +1631,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
               getTestName(false) + ".js2");
   }
 
+  @Test
   public void testLocalClasses() {
     final String fileName = getTestName(false) + ".js2";
     doTestFor(true, () -> {
@@ -1414,6 +1648,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     }, fileName, getTestName(false) + "_2.js2");
   }
 
+  @Test
   public void testGotoSuperWorksFromClass() {
     doTestFor(true, () -> {
       final PsiElement at = invokeGotoSuperMethodAction("AAA");
@@ -1422,6 +1657,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     }, getTestName(false) + ".js2");
   }
 
+  @Test
   public void testShowImplementationsFromInterface() {
     doTestFor(true, () -> {
       final PsiElement at = myFile.findElementAt(myEditor.getCaretModel().getOffset());
@@ -1430,6 +1666,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     }, getTestName(false) + ".js2");
   }
 
+  @Test
   public void testShowImplementationsFromInterfaceCall() {
     doTestFor(true, () -> {
       final PsiElement at = myFile.findElementAt(myEditor.getCaretModel().getOffset());
@@ -1442,13 +1679,15 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   }
 
   private PsiElement invokeActionWithCheck(@NonNls String destinationClassName, @NonNls final String actionName) {
-    PlatformTestUtil.invokeNamedAction(actionName);
-    final PsiElement at = myFile.findElementAt(myEditor.getCaretModel().getOffset());
-    JSClass clazz = PsiTreeUtil.getParentOfType(at, JSClass.class);
+    return EdtTestUtil.runInEdtAndGet(() -> {
+      PlatformTestUtil.invokeNamedAction(actionName);
+      final PsiElement at = myFile.findElementAt(myEditor.getCaretModel().getOffset());
+      JSClass clazz = PsiTreeUtil.getParentOfType(at, JSClass.class);
 
-    assertEquals(destinationClassName, clazz.getName());
+      assertEquals(destinationClassName, clazz.getName());
 
-    return at;
+      return at;
+    });
   }
 
   public static PsiElement invokeShowImplementations(final Class<? extends JSNamedElement> destinationClazz, final PsiElement at) {
@@ -1464,6 +1703,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   }
 
   @JSTestOptions(JSTestOption.WithoutWarnings)
+  @Test
   public void testMoreThanOneTopLevelSymbolDeclared() {
     final Collection<HighlightInfo> infoCollection = doTestFor(false);
     final IntentionAction action = findIntentionAction(infoCollection, "Remove externally visible symbol", myEditor, myFile);
@@ -1471,17 +1711,20 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testMoreThanOneTopLevelSymbolDeclared2() {
     doTestFor(true);
   }
 
   @FlexTestOptions(FlexTestOption.WithUnusedImports)
+  @Test
   public void testImportInClass() {
     enableInspectionTool(new BadExpressionStatementJSInspection());
     doTestFor(true);
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testImplementingInterface() throws Exception {
     final String testName = getTestName(false);
     doTestFor(true, (Runnable)null, testName + ".js2", testName + "_2.js2");
@@ -1489,6 +1732,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testImplementingInterface2() throws Exception {
     final String testName = getTestName(false);
     doTestFor(true, (Runnable)null, testName + ".js2", testName + "_2.js2");
@@ -1496,6 +1740,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
+  @Test
   public void testImplementingInterfaceVector() throws Exception {
     final String testName = getTestName(false);
     doTestFor(true, (Runnable)null, testName + ".js2", testName + "_2.js2");
@@ -1504,6 +1749,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
 
   @FlexTestOptions({FlexTestOption.WithFlexSdk, FlexTestOption.WithUnusedImports})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testOptimizeImports() throws Exception {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     final String testName = getTestName(false);
@@ -1512,6 +1758,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     checkResultByFile(BASE_PATH + getTestName(false) + "_after.js2");
   }
 
+  @Test
   public void testNonImplementedInterface() throws Exception {
     final Collection<HighlightInfo> infoCollection = doTestFor(false);
     findAndInvokeIntentionAction(infoCollection, JavaScriptBundle.message("javascript.fix.implement.methods"), myEditor, myFile);
@@ -1522,6 +1769,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     assertEquals(infoCollection.size() - 1, infoCollection1.size());
   }
 
+  @Test
   public void testNonImplementedInterface2() {
     doTestFor(false, () -> {
       final int offset = myEditor.getCaretModel().getOffset();
@@ -1531,6 +1779,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     });
   }
 
+  @Test
   public void testNonImplementedInterface3() {
     final String testName = getTestName(false);
 
@@ -1539,6 +1788,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testUnresolvedThisInCallback() {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     final String testName = getTestName(false);
@@ -1546,10 +1796,12 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     doTestFor(true, testName + ".js2");
   }
 
+  @Test
   public void testThisTypeInTopLevelFunction() {
     defaultTest();
   }
 
+  @Test
   public void testHighlightThingsFromUnopenedNamespaces() {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     final String testName = getTestName(false);
@@ -1557,32 +1809,39 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     doTestFor(true, testName + ".js2");
   }
 
+  @Test
   public void testDoNotResolveStuffFromObject() {
     defaultTest();
   }
 
+  @Test
   public void testHighlightInternalThingsFromOtherPackage() {
     defaultTest();
   }
 
+  @Test
   public void testImportWithStar() throws Exception {
     doTest(BASE_PATH + getTestName(false) + ".js2", true, false, true);
   }
 
+  @Test
   public void testWithStatement() throws Exception {
     doTest(BASE_PATH + getTestName(false) + ".js2", true, false, true);
   }
 
+  @Test
   public void testStringMethodsBug() {
     defaultTest();
   }
 
+  @Test
   public void testDynamicResolve() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testConditionalBlocks() {
     FlexTestUtils.modifyBuildConfiguration(myModule, bc -> bc.getCompilerOptions()
       .setAllOptions(
@@ -1592,14 +1851,17 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     defaultTest();
   }
 
+  @Test
   public void testConstWithBindAnnotation() {
     defaultTest();
   }
 
+  @Test
   public void testGetMethod() {
     defaultTest();
   }
 
+  @Test
   public void testHighlightInternalThingsFromOtherFiles() {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     final String testName = getTestName(false);
@@ -1607,33 +1869,38 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     doTestFor(true, testName + ".js2", testName + "_2.js2");
   }
 
+  @Test
   public void testUsingNonPublicNamespace() {
     doTestFor(true, getTestName(false) + ".as", getTestName(false) + "_2.as");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexSdk, FlexTestOption.WithUnusedImports})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testMethodFromNamespace() {
     doTestFor(true, getTestName(false) + ".as");
   }
 
+  @Test
   public void testNumberToString() {
     doTestFor(true, getTestName(false) + ".as");
   }
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testVectorElementTypeIncompatible() {
     doTestFor(true, getTestName(false) + ".as");
   }
 
-
   @FlexTestOptions({FlexTestOption.WithFlexSdk, FlexTestOption.WithUnusedImports})
+  @Test
   public void testNoFqnReplaceInsideNamesake() { // IDEADEV-37712
     doTestFor(true, getTestName(false) + ".as", getTestName(false) + "_2.as");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testImplicitImplementMarker_() {
     doTestFor(true, () -> {
       final PsiElement element =
@@ -1644,77 +1911,92 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     }, getTestName(false) + ".as");
   }
 
-
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testQualified() {
     doTestFor(true, getTestName(false) + ".as", getTestName(false) + "_2.as");
   }
 
+  @Test
   public void testResolveToPackage() {
     doTestFor(true, getTestName(false) + ".js2", getTestName(false) + "_2.js2");
   }
 
   @FlexTestOptions(FlexTestOption.WithUnusedImports)
+  @Test
   public void testEmptyImport() {
     doTestFor(true, getTestName(false) + ".as", getTestName(false) + "_2.as");
   }
 
+  @Test
   public void testCastAmbiguousType() throws Exception {
     final Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".js2", getTestName(false) + "_2.js2");
     findAndInvokeActionWithExpectedCheck("Insert cast", "js2", infoCollection);
   }
 
+  @Test
   public void testStaticMethodInInterface() throws Exception {
     final Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".as");
     findAndInvokeActionWithExpectedCheck(JavaScriptBundle.message("javascript.fix.remove.static.modifier"), "as", infoCollection);
   }
 
+  @Test
   public void testMultipleVarsInPackage() throws Exception {
     final Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".as");
     findAndInvokeActionWithExpectedCheck(JavaScriptBundle.message("javascript.fix.remove.externally.visible.symbol"), "as", infoCollection);
   }
 
+  @Test
   public void testFieldCannotOverride() throws Exception {
     final Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".as");
     findAndInvokeActionWithExpectedCheck(JavaScriptBundle.message("javascript.fix.remove.override.modifier"), "as", infoCollection);
   }
 
+  @Test
   public void testNoStaticFunctionWithoutClass() {
     defaultTest();
   }
 
+  @Test
   public void testInaccessibleRefsReported() {
     Collection<HighlightInfo> highlightInfos = defaultTest();
     assertInaccessible(highlightInfos, "foo.InaccessibleRefsReported?");
     assertInaccessible(highlightInfos, "Create class 'InaccessibleRefsReported'");
   }
 
+  @Test
   public void testNamespaceDeclarationIsImplicitlyStatic() {
     defaultTest();
   }
 
+  @Test
   public void testStaticMethodCannotBeFinal() {
     defaultTest();
   }
 
+  @Test
   public void testReportWarningWhenUsingFieldOrMethodOnSomeDynamicClassInstance() {
     defaultTest();
   }
 
+  @Test
   public void testReportMultipleDynamicModifiers() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Remove dynamic modifier");
   }
 
+  @Test
   public void testAs2() {
     defaultTest();
   }
 
+  @Test
   public void testOverrideVisibility() throws Exception {
     final Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".as", getTestName(false) + "_2.as");
     findAndInvokeActionWithExpectedCheck(JavaScriptBundle.message("javascript.fix.set.element.visibility", "method 'foo'", "protected"), "as",
                                          infoCollection);
   }
 
+  @Test
   public void testOverrideVisibility2() throws Exception {
     final Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".as", getTestName(false) + "_2.as");
     findAndInvokeActionWithExpectedCheck(JavaScriptBundle.message("javascript.fix.set.element.visibility", "method 'foo'", "public"), "as",
@@ -1722,6 +2004,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   }
 
   @FlexTestOptions(FlexTestOption.WithUnusedImports)
+  @Test
   public void testNoPackageNameReplacement() {
     final String testName = getTestName(false);
     doTestFor(true, new File(getTestDataPath() + getBasePath() + File.separatorChar + testName), (Runnable)null,
@@ -1730,6 +2013,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   }
 
   @FlexTestOptions(FlexTestOption.WithUnusedImports)
+  @Test
   public void testNoPackageNameReplacement2() {
     final String testName = getTestName(false);
     doTestFor(true, new File(getTestDataPath() + getBasePath() + File.separatorChar + testName), (Runnable)null,
@@ -1737,6 +2021,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   }
 
   @JSTestOptions(JSTestOption.WithoutSourceRoot)
+  @Test
   public void testNoCreateClassFixWithNoSourceRoots() {
     Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".as");
     IntentionAction intentionAction = findIntentionAction(infoCollection, "Create class Base", myEditor, myFile);
@@ -1744,34 +2029,40 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testConditionalCompileBlock() throws Exception {
     Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".as");
     findAndInvokeActionWithExpectedCheck("flash.events.KeyboardEvent?", "as", infoCollection);
   }
 
+  @Test
   public void testStaticBlock() {
     doTestFor(true, getTestName(false) + ".as");
   }
 
   // IDEA-56342
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testMultinamesInDecompiledSwc() {
     myAfterCommitRunnable =
       () -> FlexTestUtils.addLibrary(myModule, "playerglobal", FlexImporterTest.getTestDataPath(), "PlayerGlobal10.swc", null, null);
     doTestFor(true, getTestName(false) + ".as");
   }
 
+  @Test
   public void testSetterOptionalParam() throws Exception {
     Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".as");
     findAndInvokeActionWithExpectedCheck("Remove parameter default value", "as", infoCollection);
   }
 
+  @Test
   public void testDelegateMethodsDisabled() {
     configureByFiles(null, BASE_PATH + getTestName(false) + ".js2");
     checkThatActionDisabled("DelegateMethods");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testDelegateMethods() throws Exception {
     String testName = getTestName(false);
     configureByFiles(null, BASE_PATH + testName + ".js2", BASE_PATH + testName + "_2.js2");
@@ -1779,6 +2070,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testDelegateMethods2() throws Exception {
     String testName = getTestName(false);
     configureByFiles(null, BASE_PATH + testName + ".js2", BASE_PATH + testName + "_2.js2");
@@ -1786,6 +2078,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testDelegateMethods3() throws Exception {
     String testName = getTestName(false);
     configureByFiles(null, BASE_PATH + testName + ".js2", BASE_PATH + testName + "_2.js2");
@@ -1793,56 +2086,68 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testDelegateMethods4() throws Exception {
     String testName = getTestName(false);
     configureByFiles(null, BASE_PATH + testName + ".js2", BASE_PATH + testName + "_2.js2", BASE_PATH + testName + "_3.js2");
     invokeNamedActionWithExpectedFileCheck(testName, "DelegateMethods", "js2");
   }
 
+  @Test
   public void testDelegateMethods5() throws Exception {
     String testName = getTestName(false);
     configureByFiles(null, BASE_PATH + testName + ".js2", BASE_PATH + testName + "_2.js2");
     invokeNamedActionWithExpectedFileCheck(testName, "DelegateMethods", "js2");
   }
 
+  @Test
   public void testRemoveGetterParameter() throws Exception {
     final Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".as");
     findAndInvokeActionWithExpectedCheck(JavaScriptBundle.message("javascript.fix.remove.parameter"), "as", infoCollection);
   }
 
+  @Test
   public void testRemoveGetterParameters() throws Exception {
     final Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".as");
     findAndInvokeActionWithExpectedCheck(JavaScriptBundle.message("javascript.fix.remove.parameters"), "as", infoCollection);
   }
 
+  @Test
   public void testImportForNeighbourClass() {
     doTestFor(true, getTestName(false) + ".as", getTestName(false) + "_2.as");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testInvalidAttribute() {
     doTestFor(true, getTestName(false) + ".as");
   }
 
+  @Test
   public void testNoTypeGuessFromAsdoc() throws Exception {
     final Collection<HighlightInfo> infos = doTestFor(true, getTestName(false) + ".as");
     findAndInvokeActionWithExpectedCheck(JavaScriptBundle.message("javascript.create.field.intention.name", "aa"), "as", infos);
   }
 
+  @Test
   public void testNoTypeGuessFromAsdoc2() throws Exception {
     final Collection<HighlightInfo> infos = doTestFor(true, getTestName(false) + ".as");
     findAndInvokeActionWithExpectedCheck(JavaScriptBundle.message("javascript.create.field.intention.name", "aa"), "as", infos);
   }
 
+  @Test
   public void testCreateFieldInOtherFile() throws Exception {
     final String testName = getTestName(false);
     final Collection<HighlightInfo> infos = doTestFor(true, testName + ".as", testName + "_other.as");
     findAndInvokeIntentionAction(infos, JavaScriptBundle.message("javascript.create.field.intention.name", "zzz"), myEditor, myFile);
-    setActiveEditor(createEditor(myFile.getVirtualFile().findFileByRelativePath("../" + getTestName(false) + "_other.as")));
+    EdtTestUtil.runInEdtAndWait(() -> {
+      setActiveEditor(createEditor(myFile.getVirtualFile().findFileByRelativePath("../" + getTestName(false) + "_other.as")));
+    });
     checkResultByFile(BASE_PATH + getTestName(false) + "_other_after.as");
   }
 
+  @Test
   public void testNoImportSuggestForTestClass() {
     myAfterCommitRunnable = () -> {
       final VirtualFile testsRoot = findVirtualFile(BASE_PATH + getTestName(false) + "_2");
@@ -1852,6 +2157,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     assertInaccessible(infos, "a.TestClass?");
   }
 
+  @Test
   public void testImportSuggestForProductionClass() {
     myAfterCommitRunnable = () -> {
       final ContentEntry[] contentEntries = ModuleRootManager.getInstance(myModule).getContentEntries();
@@ -1866,6 +2172,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testExtraEmptyLineInImport() throws Exception {
     final Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".as", getTestName(false) + "_2.as");
     findAndInvokeActionWithExpectedCheck("cocoa.plaf.LookAndFeelUtil?", "as", infoCollection);
@@ -1873,35 +2180,43 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testNoChangeSignatureForLibraryMethod() {
     final Collection<HighlightInfo> infos = doTestFor(true, getTestName(false) + ".js2");
     assertInaccessible(infos, "Change decodeURI() signature");
   }
 
+  @Test
   public void testStripQuotes1() {
     checkActionAvailable("Insert cast", true);
   }
 
+  @Test
   public void testStripQuotes2() {
     checkActionAvailable("Insert cast", true);
   }
 
+  @Test
   public void testStripQuotes3() {
     checkActionAvailable("Insert cast", true);
   }
 
+  @Test
   public void testStripQuotes4() {
     checkActionAvailable("Insert cast", true);
   }
 
+  @Test
   public void testStripQuotes5() {
     checkActionAvailable("Insert cast", false);
   }
 
+  @Test
   public void testStripQuotes6() {
     checkActionAvailable("Insert cast", false);
   }
 
+  @Test
   public void testStripQuotes7() {
     checkActionAvailable("Insert cast", false);
   }
@@ -1918,12 +2233,14 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testNoCreateFieldInSdkClass() {
     Collection<HighlightInfo> infos = doTestFor(true, getTestName(false) + ".as");
     assertInaccessible(infos, JavaScriptBundle.message("javascript.create.field.intention.name", "foo"));
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testNoCreateMethodInLibraryClass() {
     myAfterCommitRunnable =
       () -> FlexTestUtils.addLibrary(myModule, "Lib", getTestDataPath() + BASE_PATH, "ImplementingMarkerFromSwc.swc", null, null);
@@ -1931,22 +2248,26 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     assertInaccessible(infos, JavaScriptBundle.message("javascript.create.method.intention.name", "bar"));
   }
 
+  @Test
   public void testCreateMethodForClassInPackage() throws Exception {
     Collection<HighlightInfo> infos = doTestFor(true, getTestName(false) + ".as");
     findAndInvokeActionWithExpectedCheck("Create method 'baz'", "as", infos);
   }
 
+  @Test
   public void testInternalClassFromFileLocal() throws Exception {
     Collection<HighlightInfo> infos = doTestFor(true, getTestName(false) + ".as");
     assertInaccessible(infos, JavaScriptBundle.message("javascript.create.method.intention.name", "z"));
     findAndInvokeActionWithExpectedCheck("Make method 'z' public", "as", infos);
   }
 
+  @Test
   public void testInternalClassFromFileLocal2() throws Exception {
     Collection<HighlightInfo> infos = doTestFor(true, getTestName(false) + ".as");
     findAndInvokeActionWithExpectedCheck("Make class 'InternalClassFromFileLocal2' public", "as", infos);
   }
 
+  @Test
   public void testRelaxVisibilityFix() throws Exception {
     Collection<HighlightInfo> infos = doTestFor(true, getTestName(false) + ".as");
     assertInaccessible(infos, JavaScriptBundle.message("javascript.create.field.intention.name", "v"));
@@ -1954,113 +2275,135 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     findAndInvokeActionWithExpectedCheck("Make field 'v' internal", "as", infos);
   }
 
+  @Test
   public void testRelaxVisibilityFix2() throws Exception {
     Collection<HighlightInfo> infos = doTestFor(true, getTestName(false) + ".as");
     assertInaccessible(infos, JavaScriptBundle.message("javascript.create.method.intention.name", "foo"));
     findAndInvokeActionWithExpectedCheck("Make method 'foo' public", "as", infos);
   }
 
+  @Test
   public void testRelaxVisibilityFix3() throws Exception {
     Collection<HighlightInfo> infos = doTestFor(true, getTestName(false) + ".as");
     findAndInvokeActionWithExpectedCheck("Make field 'foo' internal", "as", infos);
   }
 
+  @Test
   public void testRelaxVisibilityFix4() throws Exception {
     Collection<HighlightInfo> infos = doTestFor(true, getTestName(false) + ".as");
     findAndInvokeActionWithExpectedCheck("Make field 'foo' protected", "as", infos);
   }
 
+  @Test
   public void testRelaxVisibilityFix5() throws Exception {
     Collection<HighlightInfo> infos = doTestFor(true, getTestName(false) + ".as");
     findAndInvokeActionWithExpectedCheck("Make field 'foo' protected", "as", infos);
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testChangeVarTypeFix1() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change 'v2' type to 'flash.display.Sprite'");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testChangeVarTypeFix2() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change 'v' type to 'mypackage.IResourceManager'");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testChangeVarTypeFix3() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change 'v2' type to 'Vector.<String>'");
   }
 
+  @Test
   public void testChangeParamTypeFix() throws Exception {
     final Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".js2");
     assertInaccessible(infoCollection, "Change 'i' type to 'ChangeParamTypeFix'");
     findAndInvokeActionWithExpectedCheck("Change ChangeParamTypeFix.foo() signature", "js2", infoCollection);
   }
 
+  @Test
   public void testChangeReturnTypeFix1() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Make 'foo' return 'String'");
   }
 
+  @Test
   public void testChangeReturnTypeFix2() throws Exception {
     final Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".js2");
     assertInaccessible(infoCollection, "Make 'foo' return 'String'");
     findAndInvokeActionWithExpectedCheck("Change Foo123.foo() signature", "js2", infoCollection);
   }
 
+  @Test
   public void testChangeReturnTypeFix3() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Make 'foo' return 'ChangeReturnTypeFix3'");
   }
 
+  @Test
   public void testCreateImplementsFix1() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Make 'CreateImplementsFix1' implement 'com.foo.MyInt'");
   }
 
+  @Test
   public void testCreateImplementsFix2() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Make 'CreateImplementsFix2' implement 'com.foo.MyInt'");
   }
 
+  @Test
   public void testCreateExtendsFix1() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Make 'CreateExtendsFix1' extend 'C'");
   }
 
+  @Test
   public void testCreateExtendsFix2() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Make 'CreateExtendsFix2' extend 'C'");
   }
 
+  @Test
   public void testCreateExtendsFix3() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Make 'C' extend 'com.D'");
   }
 
+  @Test
   public void testCreateExtendsFix4() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Make 'I2' extend 'I1'");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testChangeSignatureFixForIncompatibleReturnType1() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change ChangeSignatureFixForIncompatibleReturnType1.foo() signature");
   }
 
+  @Test
   public void testChangeSignatureFixForIncompatibleReturnType2() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change ChangeSignatureFixForIncompatibleReturnType2.foo() signature");
   }
 
+  @Test
   public void testNoChangeSignatureFixForVoidType() {
     Collection<HighlightInfo> infos = doTestFor(true, getTestName(false) + ".as");
     assertInaccessible(infos, "Change NoChangeSignatureFixForVoidType.bar() signature");
   }
 
+  @Test
   public void testNoChangeTypeFixForVoidType() {
     Collection<HighlightInfo> infos = doTestFor(true, getTestName(false) + ".as");
     assertInaccessible(infos, "Change 'v' type to 'void'");
   }
 
   private void assertInaccessible(Collection<HighlightInfo> infos, String actionName) {
-    assertNull("Action '" + actionName + "' should not be available", findIntentionAction(infos, actionName, myEditor, myFile));
+    assertNull(findIntentionAction(infos, actionName, myEditor, myFile), "Action '" + actionName + "' should not be available");
   }
 
+  @Test
   public void testBadResolveOfSuperclass() throws Exception {
-    final Module module2 = doCreateRealModuleIn("module2", myProject, FlexModuleType.getInstance());
+    final Module module2 = createModuleInProjectDir("module2", FlexModuleType.getInstance());
     final Ref<VirtualFile> fileFromModule2 = new Ref<>();
     final Ref<Sdk> sdk1 = new Ref<>();
     final Ref<Sdk> sdk2 = new Ref<>();
@@ -2092,8 +2435,10 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
 
     checkHighlighting(new ExpectedHighlightingData(myEditor.getDocument(), true, true, false));
 
-    myFile = PsiManager.getInstance(myProject).findFile(fileFromModule2.get());
-    myEditor = createEditor(fileFromModule2.get());
+    EdtTestUtil.runInEdtAndWait(() -> {
+      myFile = PsiManager.getInstance(myProject).findFile(fileFromModule2.get());
+      myEditor = createEditor(fileFromModule2.get());
+    });
     checkHighlighting(new ExpectedHighlightingData(myEditor.getDocument(), true, true, false));
   }
 
@@ -2109,6 +2454,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     }
   }
 
+  @Test
   public void testUnusedVariableValues() {
     JSUnusedAssignmentInspection tool = new JSUnusedAssignmentInspection();
     tool.myReportNotInitialized = true;
@@ -2118,24 +2464,29 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     defaultTest();
   }
 
+  @Test
   public void testUnusedVariableValues2() {
     enableInspectionTool(new JSUnusedAssignmentInspection());
 
     defaultTest();
   }
 
+  @Test
   public void testUnresolvedReferencePattern() {
     defaultTest();
   }
 
+  @Test
   public void testImplicitImplementationByPublicBindableProperty() {
     defaultTest();
   }
 
+  @Test
   public void testInitializeParameterFix() throws Exception {
     doHighlightingWithInvokeFixAndCheckResult("Initialize parameter", "as");
   }
 
+  @Test
   public void testSuperclassResolveMixedRoots() {
     // we need two SDKs so that flash.net.FileReference from SDK 4.6/playerglobal.swc
     // has more recent timestamp than its brother from SDK 4.5/airglobal.swc
@@ -2154,33 +2505,40 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     defaultTest();
   }
 
+  @Test
   public void testHangingCommaInRefList() {
     defaultTest();
   }
 
+  @Test
   public void testAddOverrideModifierWithMetadata() throws Exception {
     doHighlightingWithInvokeFixAndCheckResult("Add override modifier", "as");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testFileLocalClassInheritance() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testCorrectScopeForSuperclassCheck() {
     doTestFor(true, getTestName(false) + ".js2", getTestName(false) + "_2.js2");
   }
 
+  @Test
   public void testSameClassAndPackage() {
     doTestFor(true, getTestName(false) + ".js2", getTestName(false) + "_2.js2");
   }
 
+  @Test
   public void testNonExistingMethodAfterNew() throws Exception {
     doHighlightingWithInvokeFixAndCheckResult(JavaScriptBundle.message("javascript.create.method.intention.name", "zzz"), "js2");
   }
 
+  @Test
   public void testCorrectScopeForSuperclassCheck2() { //
     final Sdk sdk46 = FlexTestUtils.createSdk(FlexTestUtils.getPathToCompleteFlexSdk("4.6"), null, false, getTestRootDisposable());
     FlexTestUtils.modifyConfigs(myProject, e -> {
@@ -2199,6 +2557,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     defaultTest();
   }
 
+  @Test
   public void testCorrectScopeForSuperclassCheck3() { // IDEA-91539
     final Sdk sdk46 = FlexTestUtils.createSdk(FlexTestUtils.getPathToCompleteFlexSdk("4.6"), null, false, getTestRootDisposable());
     FlexTestUtils.modifyConfigs(myProject, e -> {
@@ -2209,9 +2568,10 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     doTestFor(true, getTestName(false) + ".js2", getTestName(false) + "_2.mxml");
   }
 
+  @Test
   public void testCorrectScopeForSuperclassCheck4() {
     // two dependent modules, different SDKs
-    final Module module2 = doCreateRealModuleIn("module2", myProject, FlexModuleType.getInstance());
+    final Module module2 = createModuleInProjectDir("module2", FlexModuleType.getInstance());
     final Sdk sdk45 = FlexTestUtils.createSdk(FlexTestUtils.getPathToCompleteFlexSdk("4.5"), null, false, getTestRootDisposable());
     final Sdk sdk46 = FlexTestUtils.createSdk(FlexTestUtils.getPathToCompleteFlexSdk("4.6"), null, false, getTestRootDisposable());
     FlexTestUtils.modifyConfigs(myProject, e -> {
@@ -2229,6 +2589,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     doTestFor(true, getTestName(false) + ".js2");
   }
 
+  @Test
   public void testCorrectScopeForSuperclassCheck5() {
     // same fqn in SDK and library:
     // Module depends on an swc that has SDK classes compiled in.
@@ -2247,6 +2608,7 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     doTestFor(true, getTestName(false) + ".js2");
   }
 
+  @Test
   public void testCorrectScopeForSuperclassCheck6() {
     // monkey patching SDK class
     final Sdk sdk45 = FlexTestUtils.createSdk(FlexTestUtils.getPathToCompleteFlexSdk("4.5"), null, false, getTestRootDisposable());
@@ -2258,34 +2620,40 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     doTestFor(true, getTestName(false) + ".js2", getTestName(false) + "_2.js2");
   }
 
+  @Test
   public void testCorrectScopeForSuperclassCheck7() {
     // same FQNs in different modules
-    final Module module2 = doCreateRealModuleIn("module2", myProject, FlexModuleType.getInstance());
+    final Module module2 = createModuleInProjectDir("module2", FlexModuleType.getInstance());
 
     myAfterCommitRunnable = () -> copyFileToModule(module2, getTestDataPath() + BASE_PATH + getTestName(false) + "_2.js2");
 
     configureByFiles(null, BASE_PATH + getTestName(false) + ".js2");
-    final JSClassResolver resolver =
-      JSDialectSpecificHandlersFactory.forLanguage(FlexSupportLoader.ECMA_SCRIPT_L4).getClassResolver();
-    final PsiElement class1 = resolver.findClassByQName("com.foo.Foo", myModule.getModuleScope());
-    assertNotNull(class1);
-    final PsiElement class2 = resolver.findClassByQName("com.foo.Foo", module2.getModuleScope());
-    assertNotNull(class2);
-    assertFalse(class1.isEquivalentTo(class2));
+    ReadAction.runBlocking(() -> {
+      final JSClassResolver resolver =
+        JSDialectSpecificHandlersFactory.forLanguage(FlexSupportLoader.ECMA_SCRIPT_L4).getClassResolver();
+      final PsiElement class1 = resolver.findClassByQName("com.foo.Foo", myModule.getModuleScope());
+      assertNotNull(class1);
+      final PsiElement class2 = resolver.findClassByQName("com.foo.Foo", module2.getModuleScope());
+      assertNotNull(class2);
+      assertFalse(class1.isEquivalentTo(class2));
+    });
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testCreateVarOfArrayType() throws Exception {
     final Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".as");
     findAndInvokeActionWithExpectedCheck(JavaScriptBundle.message("javascript.create.variable.intention.name", "x"), "as", infoCollection);
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testCreateObjectVar() throws Exception {
     final Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".as");
     findAndInvokeActionWithExpectedCheck(JavaScriptBundle.message("javascript.create.variable.intention.name", "foo"), "as", infoCollection);
   }
 
+  @Test
   public void testVectorWithSdk() {
     final Sdk sdk45 = FlexTestUtils.createSdk(FlexTestUtils.getPathToCompleteFlexSdk("4.5"), null, true, getTestRootDisposable());
     FlexTestUtils.modifyConfigs(myProject, editor -> {
@@ -2295,29 +2663,35 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     doTestFor(true, getTestName(false) + ".as");
   }
 
+  @Test
   public void testOptionalParams() {
     doTestFor(true, getTestName(false) + ".as");
   }
 
+  @Test
   public void testAccessInternalMemberFromProperty() {
     // IDEA-139240
     doTestFor(true, getTestName(false) + ".as", getTestName(false) + "_2.as");
   }
 
+  @Test
   public void testDoNotResolveClassMemberWhereXmlTagExpected() {
     // IDEA-138900
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testProtectedMembersWithImplicitInheritance() {
     defaultTest(); // IDEA-146722
   }
 
+  @Test
   public void testArgumentsInParenthesis() {
     defaultTest(); // IDEA-153275
   }
 
+  @Test
   public void testNoHtmlInspectionsForXmlLiteral() {
     enableInspectionTools(new HtmlUnknownTagInspection(),
                           new HtmlUnknownAttributeInspection(),
@@ -2326,10 +2700,12 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   }
 
   public static void checkThatActionDisabled(@org.intellij.lang.annotations.Language("devkit-action-id") @NotNull String actionId) {
-    final AnAction action = ActionManager.getInstance().getAction(actionId);
-    Assert.assertNotNull(action);
-    final AnActionEvent event = AnActionEvent.createFromAnAction(action, null, "", DataManager.getInstance().getDataContext());
-    action.update(event);
-    Assert.assertFalse(event.getPresentation().isEnabled());
+    EdtTestUtil.runInEdtAndWait(() -> {
+      final AnAction action = ActionManager.getInstance().getAction(actionId);
+      assertNotNull(action);
+      final AnActionEvent event = AnActionEvent.createFromAnAction(action, null, "", DataManager.getInstance().getDataContext());
+      action.update(event);
+      assertFalse(event.getPresentation().isEnabled());
+    });
   }
 }

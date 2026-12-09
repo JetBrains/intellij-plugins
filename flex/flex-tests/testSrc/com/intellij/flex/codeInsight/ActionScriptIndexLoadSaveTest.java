@@ -10,27 +10,44 @@ import com.intellij.lang.javascript.inspections.JSDeprecatedSymbolsInspection;
 import com.intellij.lang.javascript.inspections.JSUndeclaredVariableInspection;
 import com.intellij.lang.javascript.inspections.JSUnresolvedReferenceInspection;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
-import com.intellij.testFramework.fixtures.BasePlatformTestCase;
+import com.intellij.openapi.project.Project;
+import com.intellij.testFramework.PlatformTestUtil;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import org.jetbrains.annotations.NotNull;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 
 import java.util.Collection;
 import java.util.List;
 
-public class ActionScriptIndexLoadSaveTest extends BasePlatformTestCase {
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-  @Override
-  protected void setUp() throws Exception {
-    super.setUp();
-    JSTestUtils.configureRecursionAssertions(this);
+@TestApplication
+public class ActionScriptIndexLoadSaveTest {
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
+  private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+
+
+  @BeforeEach
+  void setUp(TestInfo testInfo) throws Exception {
+    codeInsightFixture.get().setTestDataPath(getTestDataPath());
+    JSTestUtils.configureRecursionAssertions(getClass(), PlatformTestUtil.getTestName(testInfo.getTestMethod().orElseThrow().getName(), false),
+                                             codeInsightFixture.get().getTestRootDisposable());
   }
 
   private void runSingleTest(String @NotNull ... fileNames) {
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
     myFixture.enableInspections(new RequiredAttributesInspection(),
                                 new JSUnresolvedReferenceInspection(),
                                 new JSUndeclaredVariableInspection(),
                                 new JSDeprecatedSymbolsInspection()
                                 );
-    JSTestUtils.initJSIndexes(getProject());
+    JSTestUtils.initJSIndexes(myFixture.getProject());
 
     myFixture.configureByFiles(fileNames);
 
@@ -41,12 +58,12 @@ public class ActionScriptIndexLoadSaveTest extends BasePlatformTestCase {
     assertEquals(collection.size(), actual.size());
   }
 
+  @Test
   public final void testSimpleJs2() {
     runSingleTest("Simple.js2");
   }
 
-  @Override
-  protected String getTestDataPath() {
+  private String getTestDataPath() {
     return FlexTestUtils.getTestDataPath("/loadsave/");
   }
 }

@@ -20,11 +20,11 @@ import com.intellij.lang.javascript.flex.projectStructure.model.ModifiableModule
 import com.intellij.lang.javascript.flex.projectStructure.model.impl.Factory;
 import com.intellij.lang.javascript.flex.projectStructure.model.impl.FlexModuleSdkSync;
 import com.intellij.lang.javascript.flex.sdk.FlexmojosSdkType;
+import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.application.WriteAction;
 import com.intellij.openapi.module.ModifiableModuleModel;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.module.ModuleManager;
-import com.intellij.openapi.module.ModuleType;
 import com.intellij.openapi.projectRoots.ProjectJdkTable;
 import com.intellij.openapi.projectRoots.Sdk;
 import com.intellij.openapi.projectRoots.SdkModificator;
@@ -38,28 +38,35 @@ import com.intellij.openapi.vfs.StandardFileSystems;
 import com.intellij.openapi.vfs.VfsUtilCore;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiElement;
+import com.intellij.testFramework.EdtTestUtil;
 import com.intellij.testFramework.PsiTestUtil;
 import com.intellij.testFramework.VfsTestUtil;
+import com.intellij.testFramework.junit5.TestApplication;
 import com.intellij.util.Consumer;
 import com.intellij.util.ThrowableRunnable;
 import com.intellij.util.containers.ContainerUtil;
 import org.jetbrains.annotations.NotNull;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static com.intellij.flex.util.FlexHeavyFixtures.flexHeavyProjectFixture;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SuppressWarnings("ConstantConditions")
+@TestApplication
 public class FlexScopeTest extends JSDaemonAnalyzerTestCase {
+  public FlexScopeTest() {
+    super(flexHeavyProjectFixture());
+  }
 
   private boolean myIsAddDirToTests = false;
 
-  @Override
-  public void setUp() throws Exception {
+  @BeforeEach
+  void setUp() throws Exception {
     FlexTestUtils.allowFlexVfsRootsFor(getTestRootDisposable(), "");
-    super.setUp();
-  }
-
-  @NotNull
-  @Override
-  protected ModuleType getModuleType() {
-    return FlexModuleType.getInstance();
   }
 
   @Override
@@ -83,6 +90,7 @@ public class FlexScopeTest extends JSDaemonAnalyzerTestCase {
     return "as";
   }
 
+  @Test
   public void testModuleLibrary() throws Exception {
     // classes from library are unresolved
     doHighlightingTest("_1");
@@ -108,6 +116,7 @@ public class FlexScopeTest extends JSDaemonAnalyzerTestCase {
     doHighlightingTest("_2");
   }
 
+  @Test
   public void testBcDependency() throws Exception {
     // module uses classes from other (non-existing) module
     doHighlightingTest("_1");
@@ -121,7 +130,7 @@ public class FlexScopeTest extends JSDaemonAnalyzerTestCase {
     doHighlightingTest("_1");
 
     // now add bc-to-bc dependency, highlighting should not change because app-on-app dependency is ignored
-    WriteAction.run(() -> FlexTestUtils.modifyConfigs(myProject, editor -> {
+    WriteAction.runAndWait(() -> FlexTestUtils.modifyConfigs(myProject, editor -> {
       final ModifiableFlexBuildConfiguration dependentBc = editor.getConfigurations(myModule)[0];
       final ModifiableFlexBuildConfiguration dependencyBc = editor.getConfigurations(module2)[0];
       final ModifiableBuildConfigurationEntry dependencyEntry =
@@ -165,8 +174,9 @@ public class FlexScopeTest extends JSDaemonAnalyzerTestCase {
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testBcDependencyInSameModule() throws Exception {
-    WriteAction.run(() -> FlexTestUtils.modifyConfigs(myProject, editor -> {
+    WriteAction.runAndWait(() -> FlexTestUtils.modifyConfigs(myProject, editor -> {
       final ModifiableFlexBuildConfiguration bc1 = editor.getConfigurations(myModule)[0];
 
       final ModifiableFlexBuildConfiguration bc2 = editor.createConfiguration(myModule);
@@ -188,6 +198,7 @@ public class FlexScopeTest extends JSDaemonAnalyzerTestCase {
     doTest(getBasePath() + getTestName(false) + suffix + "." + extension, true, false, true);
   }
 
+  @Test
   public void testNavigationElement() throws Exception {
     configureByFile(getBasePath() + getTestName(false) + ".as");
 
@@ -195,13 +206,13 @@ public class FlexScopeTest extends JSDaemonAnalyzerTestCase {
 
     final FlexBuildConfigurationManager bcManager = FlexBuildConfigurationManager.getInstance(myModule);
 
-    bcManager.setActiveBuildConfiguration(bcManager.findConfigurationByName("1"));
+    EdtTestUtil.runInEdtAndWait(() -> bcManager.setActiveBuildConfiguration(bcManager.findConfigurationByName("1")));
     VirtualFile sourceFile1 =
       StandardFileSystems.local()
         .findFileByPath(sdks.first.getHomePath() + "/frameworks/projects/spark/src/spark/components/Application.as");
     FlexNavigationTest.doTest(myEditor, sourceFile1, null, null, belongsToSdk(sdks.first));
 
-    bcManager.setActiveBuildConfiguration(bcManager.findConfigurationByName("2"));
+    EdtTestUtil.runInEdtAndWait(() -> bcManager.setActiveBuildConfiguration(bcManager.findConfigurationByName("2")));
     VirtualFile sourceFile2 =
       StandardFileSystems.local()
         .findFileByPath(sdks.second.getHomePath() + "/frameworks/projects/spark/src/spark/components/Application.as");
@@ -218,22 +229,26 @@ public class FlexScopeTest extends JSDaemonAnalyzerTestCase {
     };
   }
 
+  @Test
   public void testGotoClass() {
     prepareTwoSdks();
-    GotoClassModel2 model = new GotoClassModel2(myProject);
-    Object[] elements = model.getElementsByName("Application", true, "");
-    assertEquals(4, elements.length);
+    ReadAction.runBlocking(() -> {
+      GotoClassModel2 model = new GotoClassModel2(myProject);
+      Object[] elements = model.getElementsByName("Application", true, "");
+      assertEquals(4, elements.length);
+    });
   }
 
   /**
    * The module SDK is the SDK of the active build configuration. The SDK of another build configuration is still a library, because the
    * Flex entity of build configuration SDKs refers to it, and an SDK that no build configuration uses is not.
    */
+  @Test
   public void testSdkIsLibraryWhileABuildConfigurationUsesIt() {
     final Sdk flexSdk = FlexTestUtils.createSdk(FlexTestUtils.getPathToCompleteFlexSdk("4.6"), null, true, getTestRootDisposable());
-    final VirtualFile flexmojosRoot = getTempDir().createVirtualDir();
+    final VirtualFile flexmojosRoot = createVirtualDirectoryForContentFile();
     final VirtualFile marker = VfsTestUtil.createFile(flexmojosRoot, "marker.txt", "");
-    final Sdk flexmojosSdk = WriteAction.compute(() -> {
+    final Sdk flexmojosSdk = WriteAction.computeAndWait(() -> {
       final ProjectJdkTable jdkTable = ProjectJdkTable.getInstance();
       final Sdk sdk = jdkTable.createSdk("Flexmojos test SDK", FlexmojosSdkType.getInstance());
       final SdkModificator modificator = sdk.getSdkModificator();
@@ -243,9 +258,9 @@ public class FlexScopeTest extends JSDaemonAnalyzerTestCase {
       jdkTable.addJdk(sdk, getTestRootDisposable());
       return sdk;
     });
-    assertFalse("no build configuration uses the SDK", ProjectFileIndex.getInstance(myProject).isInLibrary(marker));
+    assertFalse(ProjectFileIndex.getInstance(myProject).isInLibrary(marker), "no build configuration uses the SDK");
 
-    WriteAction.run(() -> FlexTestUtils.modifyConfigs(myProject, editor -> {
+    WriteAction.runAndWait(() -> FlexTestUtils.modifyConfigs(myProject, editor -> {
       final ModifiableFlexBuildConfiguration bc1 = editor.getConfigurations(myModule)[0];
       bc1.setName("1");
       FlexTestUtils.setSdk(bc1, flexSdk);
@@ -254,36 +269,38 @@ public class FlexScopeTest extends JSDaemonAnalyzerTestCase {
       bc2.setName("2");
       bc2.getDependencies().setSdkEntry(Factory.createSdkEntry(flexmojosSdk.getName()));
     }));
-    assertTrue("the inactive build configuration uses the SDK", ProjectFileIndex.getInstance(myProject).isInLibrary(marker));
+    assertTrue(ProjectFileIndex.getInstance(myProject).isInLibrary(marker), "the inactive build configuration uses the SDK");
 
-    WriteAction.run(() -> FlexTestUtils.modifyConfigs(myProject, editor -> {
+    WriteAction.runAndWait(() -> FlexTestUtils.modifyConfigs(myProject, editor -> {
       final ModifiableFlexBuildConfiguration bc2 = ContainerUtil.find(editor.getConfigurations(myModule), bc -> "2".equals(bc.getName()));
       FlexTestUtils.setSdk(bc2, flexSdk);
     }));
-    assertFalse("no build configuration uses the SDK any more", ProjectFileIndex.getInstance(myProject).isInLibrary(marker));
+    assertFalse(ProjectFileIndex.getInstance(myProject).isInLibrary(marker), "no build configuration uses the SDK any more");
   }
 
+  @Test
   public void testModuleSdkFollowsActiveBuildConfiguration() {
     final Pair<Sdk, Sdk> sdks = prepareTwoSdks();
     final FlexBuildConfigurationManager bcManager = FlexBuildConfigurationManager.getInstance(myModule);
 
-    bcManager.setActiveBuildConfiguration(bcManager.findConfigurationByName("1"));
+    EdtTestUtil.runInEdtAndWait(() -> bcManager.setActiveBuildConfiguration(bcManager.findConfigurationByName("1")));
     assertEquals(sdks.first.getName(), ModuleRootManager.getInstance(myModule).getSdk().getName());
 
-    bcManager.setActiveBuildConfiguration(bcManager.findConfigurationByName("2"));
+    EdtTestUtil.runInEdtAndWait(() -> bcManager.setActiveBuildConfiguration(bcManager.findConfigurationByName("2")));
     assertEquals(sdks.second.getName(), ModuleRootManager.getInstance(myModule).getSdk().getName());
   }
 
   /** An `.iml` file from an older version names the removed composite SDK. The sync gives the module a real SDK instead. */
+  @Test
   public void testCompositeSdkDependencyIsMigrated() {
     final Pair<Sdk, Sdk> sdks = prepareTwoSdks();
     final FlexBuildConfigurationManager bcManager = FlexBuildConfigurationManager.getInstance(myModule);
-    bcManager.setActiveBuildConfiguration(bcManager.findConfigurationByName("2"));
+    EdtTestUtil.runInEdtAndWait(() -> bcManager.setActiveBuildConfiguration(bcManager.findConfigurationByName("2")));
     ModuleRootModificationUtil.updateModel(myModule, model ->
       model.setInvalidSdk(sdks.first.getName() + "\t" + sdks.second.getName(), "__CompositeFlexSdk__"));
     assertNull(ModuleRootManager.getInstance(myModule).getSdk());
 
-    WriteAction.run(() -> FlexModuleSdkSync.syncAllModuleSdks(myProject));
+    WriteAction.runAndWait(() -> FlexModuleSdkSync.syncAllModuleSdks(myProject));
 
     assertEquals(sdks.second.getName(), ModuleRootManager.getInstance(myModule).getSdk().getName());
   }
@@ -292,7 +309,7 @@ public class FlexScopeTest extends JSDaemonAnalyzerTestCase {
     final Sdk sdk1 = FlexTestUtils.createSdk(FlexTestUtils.getPathToCompleteFlexSdk("4.5"), null, true, getTestRootDisposable());
     final Sdk sdk2 = FlexTestUtils.createSdk(FlexTestUtils.getPathToCompleteFlexSdk("4.6"), null, false, getTestRootDisposable());
 
-    WriteAction.run(() -> FlexTestUtils.modifyConfigs(myProject, editor -> {
+    WriteAction.runAndWait(() -> FlexTestUtils.modifyConfigs(myProject, editor -> {
       final ModifiableFlexBuildConfiguration bc1 = editor.getConfigurations(myModule)[0];
       bc1.setName("1");
       FlexTestUtils.setSdk(bc1, sdk1);
@@ -304,9 +321,10 @@ public class FlexScopeTest extends JSDaemonAnalyzerTestCase {
     return Pair.create(sdk1, sdk2);
   }
 
+  @Test
   public void testCircularDependency() throws Exception {
     Sdk sdk = FlexTestUtils.createSdk(FlexTestUtils.getPathToCompleteFlexSdk("4.6"), null, true, getTestRootDisposable());
-    WriteAction.run(() -> {
+    WriteAction.runAndWait(() -> {
       ModifiableModuleModel m1 = ModuleManager.getInstance(myProject).getModifiableModel();
       VirtualFile moduleDir = getOrCreateProjectBaseDir().createChildDirectory(this, "module2");
       Module module2 = m1.newModule(moduleDir.toNioPath(), FlexModuleType.getInstance().getId());
@@ -339,6 +357,7 @@ public class FlexScopeTest extends JSDaemonAnalyzerTestCase {
     doHighlightingTest("");
   }
 
+  @Test
   public void testTransitiveDependency() throws Exception {
     final Module module2 = FlexTestUtils.createModule(myProject, "module2", findVirtualFile(getBasePath() + "m2"));
     final Module module3 = FlexTestUtils.createModule(myProject, "module3", findVirtualFile(getBasePath() + "m3"));
@@ -406,6 +425,7 @@ public class FlexScopeTest extends JSDaemonAnalyzerTestCase {
     new Test(LinkageType.Include, LinkageType.Include, "_3").run();
   }
 
+  @Test
   public void testTransitiveDependency2() throws Exception {
     final Module module2 = FlexTestUtils.createModule(myProject, "module2", findVirtualFile(getBasePath() + "m2"));
     final Module module3 = FlexTestUtils.createModule(myProject, "module3", findVirtualFile(getBasePath() + "m3"));
@@ -444,6 +464,7 @@ public class FlexScopeTest extends JSDaemonAnalyzerTestCase {
     doHighlightingTest("_2");
   }
 
+  @Test
   public void testMissingSdk() throws Exception {
     final Sdk sdk = FlexTestUtils.createSdk(FlexTestUtils.getPathToCompleteFlexSdk("4.5"), null, true, getTestRootDisposable());
     FlexTestUtils.modifyConfigs(myProject, editor -> {
@@ -463,6 +484,7 @@ public class FlexScopeTest extends JSDaemonAnalyzerTestCase {
     doHighlightingTest("_1");
   }
 
+  @Test
   public void testTestScope() throws Exception {
     final Sdk sdk46 = FlexTestUtils.createSdk(FlexTestUtils.getPathToCompleteFlexSdk("4.6"), null, true, getTestRootDisposable());
     final Module module2 = FlexTestUtils.createModule(myProject, "module2", findVirtualFile(getBasePath() + "m2"));
@@ -498,6 +520,7 @@ public class FlexScopeTest extends JSDaemonAnalyzerTestCase {
     doHighlightingTest("_2", "mxml", true);
   }
 
+  @Test
   public void testLibraryScope() throws Exception {
     final Module module2 = FlexTestUtils.createModule(myProject, "module2", findVirtualFile(getBasePath() + "m2"));
     FlexTestUtils.addFlexLibrary(false, myModule, "Flex Lib", true, FlexTestUtils.getTestDataPath("flexlib"), "flexlib.swc", null, null);

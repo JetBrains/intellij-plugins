@@ -6,7 +6,7 @@ import com.intellij.codeInsight.daemon.impl.HighlightInfo;
 import com.intellij.codeInsight.daemon.impl.HighlightInfoType;
 import com.intellij.codeInspection.LocalInspectionTool;
 import com.intellij.lang.annotation.HighlightSeverity;
-import com.intellij.lang.javascript.JSDaemonAnalyzerLightTestCase;
+import com.intellij.lang.javascript.JSDaemonAnalyzerFixture;
 import com.intellij.lang.javascript.JSTestOption;
 import com.intellij.lang.javascript.JSTestUtils;
 import com.intellij.lang.javascript.inspections.JSCheckFunctionSignaturesInspection;
@@ -15,6 +15,7 @@ import com.intellij.lang.javascript.inspections.JSDuplicatedDeclarationInspectio
 import com.intellij.openapi.actionSystem.CommonDataKeys;
 import com.intellij.openapi.editor.impl.DocumentImpl;
 import com.intellij.openapi.fileEditor.OpenFileDescriptor;
+import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.io.StreamUtil;
 import com.intellij.openapi.vfs.VfsUtilCore;
 import com.intellij.openapi.vfs.VirtualFile;
@@ -23,10 +24,11 @@ import com.intellij.psi.css.inspections.invalid.CssInvalidFunctionInspection;
 import com.intellij.psi.css.inspections.invalid.CssInvalidHtmlTagReferenceInspection;
 import com.intellij.psi.css.inspections.invalid.CssInvalidPropertyValueInspection;
 import com.intellij.testFramework.EditorTestUtil;
+import com.intellij.testFramework.EdtTestUtil;
 import com.intellij.testFramework.ExpectedHighlightingData;
 import com.intellij.testFramework.InspectionsKt;
 import com.intellij.testFramework.PlatformTestUtil;
-import com.intellij.testFramework.UsefulTestCase;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import com.intellij.util.Function;
 import com.intellij.util.containers.ContainerUtil;
 import org.intellij.lang.annotations.Language;
@@ -46,6 +48,10 @@ import java.util.Set;
  * @author Maxim.Mossienko
  */
 public abstract class JSDaemonAnalyzerTestCase extends JSDaemonAnalyzerTestCaseBase {
+  protected JSDaemonAnalyzerTestCase(@NotNull TestFixture<Project> projectFixture) {
+    super(projectFixture);
+  }
+
   @NonNls protected final Set<String> ourTestsWithoutDuplicatesCheck = new HashSet<>();
   @NonNls protected final Set<String> ourTestsWithoutDeprecationCheck = new HashSet<>();
   @NonNls protected final Set<String> myTestsWithJSSupportLoader = new HashSet<>();
@@ -70,7 +76,7 @@ public abstract class JSDaemonAnalyzerTestCase extends JSDaemonAnalyzerTestCaseB
 
   @Override
   protected LocalInspectionTool[] configureLocalInspectionTools() {
-    final List<LocalInspectionTool> l = JSDaemonAnalyzerLightTestCase.configureDefaultLocalInspectionTools();
+    final List<LocalInspectionTool> l = JSDaemonAnalyzerFixture.configureDefaultLocalInspectionTools();
 
     final String testName = getTestName(false);
 
@@ -108,7 +114,7 @@ public abstract class JSDaemonAnalyzerTestCase extends JSDaemonAnalyzerTestCaseB
         hasInfos,
         checkWeakWarnings
       );
-    if (action != null) action.fun(collection);
+    if (action != null) EdtTestUtil.runInEdtAndWait(() -> action.fun(collection));
     return collection;
   }
 
@@ -124,7 +130,7 @@ public abstract class JSDaemonAnalyzerTestCase extends JSDaemonAnalyzerTestCaseB
     try {
       configureByFiles(projectRoot, files);
     } catch (IOException e) {
-      addSuppressedException(e);
+      throw new RuntimeException(e);
     }
     JSTestUtils.buildJSFileGists(getProject());
   }
@@ -163,7 +169,7 @@ public abstract class JSDaemonAnalyzerTestCase extends JSDaemonAnalyzerTestCaseB
   }
 
   protected void invokeNamedActionWithExpectedFileCheck(final String testName, @Language("devkit-action-id") @NonNls final String actionId, @NonNls String ext) throws Exception {
-    PlatformTestUtil.invokeNamedAction(actionId);
+    EdtTestUtil.runInEdtAndWait(() -> PlatformTestUtil.invokeNamedAction(actionId));
 
     checkResultByFile(getBasePath() + "/" + testName + "_after." + ext);
   }
@@ -175,7 +181,7 @@ public abstract class JSDaemonAnalyzerTestCase extends JSDaemonAnalyzerTestCaseB
   protected void doGenerateTest(@Language("devkit-action-id") @NonNls final String actionId, final String suffix, @NonNls final String ext) throws Exception {
     final String testName = getTestName(false);
     doTestFor(true, testName + suffix + "." + ext);
-    PlatformTestUtil.invokeNamedAction(actionId);
+    EdtTestUtil.runInEdtAndWait(() -> PlatformTestUtil.invokeNamedAction(actionId));
     checkResultByFile(getBasePath() + "/" + testName + suffix + "_after." + ext);
   }
 
@@ -193,9 +199,9 @@ public abstract class JSDaemonAnalyzerTestCase extends JSDaemonAnalyzerTestCaseB
     return super.getData(dataId);
   }
 
-  public static List<HighlightInfo> filterUnwantedInfos(List<HighlightInfo> infoList, UsefulTestCase test) {
-    boolean checkWarnings = !JSTestUtils.testMethodHasOption(test.getClass(), UsefulTestCase.getTestName(test.getName(), false), JSTestOption.WithoutWarnings);
-    boolean checkInfos = JSTestUtils.testMethodHasOption(test.getClass(), UsefulTestCase.getTestName(test.getName(), false), JSTestOption.WithLineMarkers);
+  public static List<HighlightInfo> filterUnwantedInfos(List<HighlightInfo> infoList, JSDaemonAnalyzerTestCase test) {
+    boolean checkWarnings = !JSTestUtils.testMethodHasOption(test.getClass(), test.getTestName(false), JSTestOption.WithoutWarnings);
+    boolean checkInfos = JSTestUtils.testMethodHasOption(test.getClass(), test.getTestName(false), JSTestOption.WithLineMarkers);
     return filterUnwantedInfos(infoList, checkWarnings, checkInfos, true);
   }
 
@@ -220,7 +226,7 @@ public abstract class JSDaemonAnalyzerTestCase extends JSDaemonAnalyzerTestCaseB
 
   protected void defaultTestWithTyping(char c) throws IOException {
     defaultTest();
-    EditorTestUtil.performTypingAction(myEditor, c);
+    EdtTestUtil.runInEdtAndWait(() -> EditorTestUtil.performTypingAction(myEditor, c));
     checkAfterHighlighting();
   }
 

@@ -5,7 +5,9 @@ import com.intellij.flex.util.FlexTestUtils;
 import com.intellij.lang.javascript.flex.importer.FlexImporter;
 import com.intellij.openapi.util.io.FileUtil;
 import com.intellij.openapi.util.text.StringUtil;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -15,56 +17,78 @@ import java.nio.charset.StandardCharsets;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-public class FlexImporterTest extends TestCase {
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
+public class FlexImporterTest {
+  private String testMethodName;
+
+  @BeforeEach
+  void setUp(TestInfo testInfo) {
+    testMethodName = testInfo.getTestMethod().orElseThrow().getName();
+  }
+
+
+  @Test
   public final void testAbc() throws Exception {
     doTestFor("builtin.abc");
   }
 
+  @Test
   public final void testEmptySwf() throws Exception {
     doTestFor("Assets.swf");
   }
 
+  @Test
   public final void testHelloWorld() throws Exception {
     doTestFor("HelloWorld.swc");
   }
 
+  @Test
   public final void testDoNotCreateNsReference() throws Exception {
     doTestFor("debugger-0.2alpha2.swc");
   }
 
+  @Test
   public final void testSwf() throws Exception {
     doTestFor("employeedirectory.swf");
   }
 
+  @Test
   public final void testParamNames() throws Exception {
     doTestFor("ParamNames.swc");
   }
 
+  @Test
   public final void testCustomNsForMethod() throws Exception {
     doTestFor("Lib1.swc");
   }
 
+  @Test
   public final void testAlchemy() throws Exception {
     doTestFor("Alchemy.swc");
   }
 
+  @Test
   public final void testGenericSyntax() throws Exception {
     doTestFor("PlayerGlobal10.swc");
   }
 
+  @Test
   public final void testObfuscated() throws Exception {
     doTestFor("Obfuscated.swc");
   }
 
+  @Test
   public final void testAirGlobal_1_5() throws Exception {
     doTestFor("airglobal_1_5.swc");
   }
 
+  @Test
   public final void testDs() throws Exception {
     doTestFor("ds.swc");
   }
 
+  @Test
   public final void testHotbook() throws Exception {
     doTestFor("hotbook.swf");
   }
@@ -92,9 +116,9 @@ public class FlexImporterTest extends TestCase {
       String expected =
         StringUtil.convertLineSeparators(FileUtil.loadFile(new File(resultFileName), StandardCharsets.UTF_8));
 
-      assertEquals("interface stubs do not match", expected, result);
+      assertEquals(expected, result, "interface stubs do not match");
 
-      result = FlexImporter.dumpContentsFromStream(new ByteArrayInputStream(contents), getName().equals("testAbc"));
+      result = FlexImporter.dumpContentsFromStream(new ByteArrayInputStream(contents), testMethodName.equals("testAbc"));
       resultFileName = getTestDataPath() + fileName + ".il";
       expected =
         StringUtil.convertLineSeparators(FileUtil.loadFile(new File(resultFileName), StandardCharsets.UTF_8));

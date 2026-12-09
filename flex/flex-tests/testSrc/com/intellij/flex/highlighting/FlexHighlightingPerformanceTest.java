@@ -6,15 +6,26 @@ import com.intellij.flex.util.ActionScriptDaemonAnalyzerTestCase;
 import com.intellij.flex.util.FlexTestUtils;
 import com.intellij.lang.javascript.JSTestOption;
 import com.intellij.lang.javascript.JSTestOptions;
-import com.intellij.lang.javascript.flex.FlexModuleType;
-import com.intellij.openapi.module.ModuleType;
+import com.intellij.openapi.project.Project;
 import com.intellij.testFramework.PerformanceUnitTest;
+import com.intellij.testFramework.junit5.StressTestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import com.intellij.tools.ide.metrics.benchmark.Benchmark;
 import com.jetbrains.performancePlugin.yourkit.YourKitProfilerHandler;
 import org.jetbrains.annotations.NotNull;
+import org.junit.jupiter.api.Test;
+
+import static com.intellij.flex.util.FlexHeavyFixtures.flexHeavyProjectFixture;
 
 @PerformanceUnitTest
+@StressTestApplication
 public class FlexHighlightingPerformanceTest extends ActionScriptDaemonAnalyzerTestCase {
+  private static final TestFixture<Project> ourProjectFixture = flexHeavyProjectFixture();
+
+  public FlexHighlightingPerformanceTest() {
+    super(ourProjectFixture);
+  }
+
   @Override
   protected void setUpJdk() {
     FlexTestUtils.setupFlexSdk(myModule, getTestName(false), getClass(), getTestRootDisposable());
@@ -40,6 +51,7 @@ public class FlexHighlightingPerformanceTest extends ActionScriptDaemonAnalyzerT
   
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testPerformance() {
     if (doProfiling) YourKitProfilerHandler.startCPUProfiling();
     try {
@@ -52,9 +64,4 @@ public class FlexHighlightingPerformanceTest extends ActionScriptDaemonAnalyzerT
     }
   }
 
-  @NotNull
-  @Override
-  protected ModuleType getModuleType() {
-    return FlexModuleType.getInstance();
-  }
 }

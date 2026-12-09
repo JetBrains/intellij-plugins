@@ -73,7 +73,6 @@ import com.intellij.openapi.fileEditor.FileDocumentManager;
 import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.fileEditor.OpenFileDescriptor;
 import com.intellij.openapi.module.Module;
-import com.intellij.openapi.module.ModuleType;
 import com.intellij.openapi.project.DumbService;
 import com.intellij.openapi.projectRoots.Sdk;
 import com.intellij.openapi.projectRoots.SdkModificator;
@@ -89,6 +88,7 @@ import com.intellij.openapi.util.Disposer;
 import com.intellij.openapi.util.Ref;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.openapi.vfs.JarFileSystem;
+import com.intellij.openapi.vfs.LocalFileSystem;
 import com.intellij.openapi.vfs.StandardFileSystems;
 import com.intellij.openapi.vfs.VfsUtilCore;
 import com.intellij.openapi.vfs.VirtualFile;
@@ -116,12 +116,14 @@ import com.intellij.psi.xml.XmlFile;
 import com.intellij.refactoring.rename.RenameProcessor;
 import com.intellij.spellchecker.quickfixes.RenameTo;
 import com.intellij.testFramework.DumbModeTestUtils;
+import com.intellij.testFramework.EdtTestUtil;
 import com.intellij.testFramework.ExpectedHighlightingData;
 import com.intellij.testFramework.ExtensionTestUtil;
 import com.intellij.testFramework.IndexingTestUtil;
 import com.intellij.testFramework.PsiTestUtil;
 import com.intellij.testFramework.fixtures.CodeInsightTestUtil;
 import com.intellij.testFramework.fixtures.impl.CodeInsightTestFixtureImpl;
+import com.intellij.testFramework.junit5.TestApplication;
 import com.intellij.util.ArrayUtil;
 import com.intellij.util.IncorrectOperationException;
 import com.intellij.util.containers.ContainerUtil;
@@ -132,6 +134,9 @@ import com.intellij.xml.util.CheckXmlFileWithXercesValidatorInspection;
 import com.sixrr.inspectjs.validity.BadExpressionStatementJSInspection;
 import org.jetbrains.annotations.NonNls;
 import org.jetbrains.annotations.NotNull;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.io.File;
 import java.io.IOException;
@@ -146,7 +151,20 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 
+import static com.intellij.flex.util.FlexHeavyFixtures.flexHeavyProjectFixture;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@TestApplication
 public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
+  public FlexHighlightingTest() {
+    super(flexHeavyProjectFixture());
+  }
+
   @NonNls static final String BASE_PATH = "flex_highlighting";
 
   private Runnable myAfterCommitRunnable = null;
@@ -171,10 +189,9 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
     return FlexTestUtils.getTestDataPath("");
   }
 
-  @Override
-  protected void setUp() throws Exception {
+  @BeforeEach
+  void setUp() throws Exception {
     FlexTestUtils.allowFlexVfsRootsFor(getTestRootDisposable(), "");
-    super.setUp();
     myAfterCommitRunnable = null;
     enableInspectionTools(new XmlPathReferenceInspection(), new XmlUnresolvedReferenceInspection());
     suppressXmlNSAnnotator();
@@ -185,16 +202,9 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
     ExtensionTestUtil.maskExtensions(HighlightInfoFilter.EXTENSION_POINT_NAME, Collections.singletonList(filter), getTestRootDisposable());
   }
 
-  @Override
-  protected void tearDown() throws Exception {
+  @AfterEach
+  void tearDown() throws Exception {
     myAfterCommitRunnable = null;
-    super.tearDown();
-  }
-
-  @NotNull
-  @Override
-  protected ModuleType getModuleType() {
-    return FlexModuleType.getInstance();
   }
 
   @Override
@@ -203,6 +213,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testHtmlCss() {
     enableInspectionTool(new CssInvalidPropertyValueInspection());
     enableInspectionTool(new CssInvalidHtmlTagReferenceInspection());
@@ -211,6 +222,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testFlexSpecificFunctionsInCss() {
     enableInspectionTool(new CssInvalidPropertyValueInspection());
     enableInspectionTool(new CssInvalidFunctionInspection());
@@ -219,6 +231,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testFlexWithCss() {
     //enableInspectionTool(new FlexCssStrayBraceInspection());
     registerCommonCssInspections();
@@ -230,12 +243,14 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testFlexWithCss2() {
     enableInspectionTool(new CssUnusedSymbolInspection());
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testFlexWithCss3() throws Exception {
     enableInspectionTool(new CssNegativeValueInspection());
     enableInspectionTool(new CssNoGenericFontNameInspection());
@@ -244,6 +259,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testFlexWithCss4() {
     enableInspectionTool(new CssInvalidPropertyValueInspection());
     myAfterCommitRunnable =
@@ -254,6 +270,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testFlexWithCss5() {
     enableInspectionTool(new CssUnusedSymbolInspection());
     defaultTest();
@@ -262,6 +279,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testFlexWithCss6() {
     registerCommonCssInspections();
     myAfterCommitRunnable =
@@ -271,17 +289,20 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testFlexWithCss7() {
     enableInspectionTool(new CssInvalidPropertyValueInspection());
     enableInspectionTool(new CssInvalidHtmlTagReferenceInspection());
     doTestFor(true, getTestName(false) + ".css");
   }
 
+  @Test
   public void testFlexCssShouldNotComplainAboutUnitlessLength() {
     enableInspectionTool(new CssInvalidPropertyValueInspection());
     doTestFor(true, getTestName(false) + ".css");
   }
 
+  @Test
   public void testCssDialectMappings() {
     enableInspectionTool(new CssInvalidPropertyValueInspection());
     enableInspectionTool(new CssUnknownPropertyInspection());
@@ -296,6 +317,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testSwitchToFlexCssQuickFix1() throws Exception {
     enableInspectionTool(new CssInvalidHtmlTagReferenceInspection());
     try {
@@ -310,6 +332,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testSwitchToFlexCssQuickFix2() throws Exception {
     try {
       CssDialectMappings.getInstance(getProject()).setMapping(null, CssDialect.CLASSIC.getName());
@@ -324,6 +347,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testSwitchToFlexCssQuickFix3() throws Exception {
     enableInspectionTool(new CssInvalidHtmlTagReferenceInspection());
     try {
@@ -343,6 +367,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testSwitchToClassicCssQuickFix1() throws Exception {
     enableInspectionTool(new CssInvalidHtmlTagReferenceInspection());
     doHighlightingWithInvokeFixAndCheckResult(
@@ -350,6 +375,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testSwitchToClassicCssQuickFix2() throws Exception {
     enableInspectionTool(new CssUnknownPropertyInspection());
     doHighlightingWithInvokeFixAndCheckResult(
@@ -357,6 +383,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testSwitchToClassicCssQuickFix3() throws Exception {
     enableInspectionTool(new CssInvalidHtmlTagReferenceInspection());
     configureByFile(BASE_PATH + '/' + getTestName(false) + '.' + "mxml");
@@ -369,12 +396,14 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testFlexWithCssIdSelectorAfterClassSelector() {
     enableInspectionTool(new CssUnusedSymbolInspection());
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testFlexCssFileInsideLibrary() throws Exception {
     enableInspectionTool(new CssInvalidPropertyValueInspection());
     final String libFileName = "CssInside.zip";
@@ -402,6 +431,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testHtmlCssFile1() {
     registerCommonCssInspections();
 
@@ -409,6 +439,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testHtmlCssFile2() {
     registerCommonCssInspections();
 
@@ -432,23 +463,27 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testCallbackSignatureMismatch() {
     doTestFor(true, getTestName(false) + ".mxml", getTestName(false) + "_2.as");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testCallbackSignatureMismatch2() {
     doTestFor(true, getTestName(false) + ".as");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testCircularDependency() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testFlexWithMockFlex() throws Exception {
     final String testName = getTestName(false);
     doHighlightingWithInvokeFixAndCheckResult("Add override modifier", "mxml", testName + ".mxml", testName + "_2.as");
@@ -456,6 +491,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testItemRendererAsAttribute() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".mxml", testName + "_other.mxml");
@@ -463,6 +499,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testFlexWithMockFlex2009() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".mxml", "FlexWithMockFlex_2.as");
@@ -470,6 +507,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testSkinFile2009() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".mxml");
@@ -477,6 +515,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testSkinFile2009_2() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".mxml");
@@ -484,6 +523,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testEnhancedStatesSyntax2009() {
     final String name = getTestName(false);
     final String manifest = getTestDataPath() + "/" + getBasePath() + "/" + name + "_manifest.xml";
@@ -495,6 +535,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testFlexWithMockFlex2009_2() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".mxml", testName + "_2.mxml");
@@ -502,12 +543,14 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testFlexWithModelTag() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testCheckUniquenessInPackage() {
     String testName = getTestName(false);
     doTestFor(true, testName + ".mxml", testName + ".as");
@@ -516,6 +559,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testFlexWithMockFlex2() {
     final String testName = getTestName(false);
     doTestFor(true, null, highlightInfos -> {
@@ -543,12 +587,14 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testFlexWithMockFlex3() {
     defaultTest();
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexSdk, FlexTestOption.WithUnusedImports})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testFlexWithMockFlex3_2() throws Exception {
     final String testName = getTestName(false);
     final Collection<HighlightInfo> infoCollection = doTestFor(true, testName + ".mxml", testName + "_2.as");
@@ -558,6 +604,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testInclude() {
     final String testName = getTestName(false);
 
@@ -572,6 +619,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testInheritingFromAnotherMxmlComponent() {
     final String testName = getTestName(false);
 
@@ -581,6 +629,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testNonImplementedInterface() throws Exception {
     final String testName = getTestName(false);
     doImplementsTest(testName);
@@ -590,6 +639,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testNonImplementedInterface2() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".mxml", testName + "_2.as");
@@ -597,6 +647,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testRegress() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".mxml", testName + "_2.as");
@@ -604,6 +655,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testDefaultProperty() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".mxml");
@@ -611,6 +663,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testDefaultPropertyMxml() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".mxml", testName + "_1.mxml");
@@ -618,6 +671,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testUsingClassFactory() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".mxml");
@@ -625,6 +679,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testStateReferences() {
     enableInspectionTool(new BadExpressionStatementJSInspection());
     defaultTest();
@@ -632,11 +687,13 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testNoImportWhenComponentReferenced() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testNonImplementedInterface3() throws Exception {
     final String testName = getTestName(false);
     doImplementsTest(testName);
@@ -654,6 +711,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testFlexWithMockFlex3AsSdk() {
     final String testName = "FlexWithMockFlex3";
     doTestFor(true, testName + ".mxml");
@@ -661,42 +719,49 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testFlexWithMockFlex4() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testFlexWithMockFlex4_2() {
     defaultTest();
   }
 
   @JSTestOptions({JSTestOption.WithoutSourceRoot, JSTestOption.AllowAstAccess})
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testNoSourceRoot() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testFlex2() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testInheritedPercentage() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testDuplicatedIdsInMxml() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testSchemaProblem() {
     String testName = getTestName(false);
     doTestFor(true, testName + ".mxml", testName + "_2.as", testName + "_3.mxml", testName + "_4.mxml");
@@ -704,6 +769,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testEmbedInNodes() throws Exception {
     enableInspectionTool(new UnterminatedStatementJSInspection());
     final String testName = getTestName(false);
@@ -714,18 +780,21 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testReferencingClass() {
     doTestFor(true, getTestName(false) + ".mxml", getTestName(false) + "_2.as");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testConstructorNotAllowedInMxml() {
     doTestFor(true, getTestName(false) + ".mxml", getTestName(false) + "_2.as");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testNativeConstructorAllowedInMxml() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
@@ -733,6 +802,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   /*, WithoutSourceRoot*/
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testEmbedWithAbsLocation() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
@@ -740,6 +810,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   /*, WithoutSourceRoot*/
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testReferencingClassWithNonEmptyPackage() {
     final String testName = getTestName(false);
     final String packageName = "aaa";
@@ -750,6 +821,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testReferencingComponentWithNonEmptyPackage() {
     final String testName = getTestName(false);
     final String packageName = "aaa";
@@ -762,6 +834,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
     return new File(getTestDataPath() + getBasePath() + File.separatorChar + testName);
   }
 
+  @Test
   public void testRefsInEmbed() {
     doTestFor(true, getTestName(false) + ".as");
     enableInspectionTool(new CssUnknownTargetInspection());
@@ -770,41 +843,48 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testPathsInMxml() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testRegExpInAttribute() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testEnumeratedValues() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testDefaultPropertyWithArrayType() {
     String testName = getTestName(false);
     doTestFor(true, testName + ".mxml", testName + "_2.as", testName + "_3.as");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
+  @Test
   public void testClassesInType() {
     doTestFor(true, getTestName(false) + ".as");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testAsSpecific() {
     disableInspectionTool(JSUnusedLocalSymbolsInspection.SHORT_NAME);
     final String testName = getTestName(false);
     doTestFor(true, testName + ".as", testName + "_2.as");
   }
 
+  @Test
   public void testUsingSwcStubs() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".as", testName + ".swc");
@@ -842,38 +922,42 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   }
 
   private void checkNavigatableSymbols(String s) {
-    JavaScriptIndex scriptIndex = JavaScriptIndex.getInstance(myProject);
-    Set<String> names = new HashSet<>();
-    names.addAll(StubIndex.getInstance().getAllKeys(JSIndexKeys.JS_NAME_INDEX_KEY, myProject));
-    names.addAll(StubIndex.getInstance().getAllKeys(JSIndexKeys.JS_SYMBOL_INDEX_2_KEY, myProject));
-    String[] strings = ArrayUtil.toStringArray(names);
-    Arrays.sort(strings);
+    ReadAction.runBlocking(() -> {
+      JavaScriptIndex scriptIndex = JavaScriptIndex.getInstance(myProject);
+      Set<String> names = new HashSet<>();
+      names.addAll(StubIndex.getInstance().getAllKeys(JSIndexKeys.JS_NAME_INDEX_KEY, myProject));
+      names.addAll(StubIndex.getInstance().getAllKeys(JSIndexKeys.JS_SYMBOL_INDEX_2_KEY, myProject));
+      String[] strings = ArrayUtil.toStringArray(names);
+      Arrays.sort(strings);
 
-    assertTrue(Arrays.binarySearch(strings, s) >= 0);
+      assertTrue(Arrays.binarySearch(strings, s) >= 0);
 
-    NavigationItem[] navigationItems = ActionScriptIndexTest.getSymbolsByName(s, true, getProject());
-    assertTrue(navigationItems.length > 0);
+      NavigationItem[] navigationItems = ActionScriptIndexTest.getSymbolsByName(s, true, getProject());
+      assertTrue(navigationItems.length > 0);
 
-    boolean containedInLibrarySwf = false;
-    for (NavigationItem navigationItem : navigationItems) {
-      if (navigationItem instanceof JSNamedElement &&
-          "library.swf".equals(((PsiElement)navigationItem).getContainingFile().getName())) {
-        containedInLibrarySwf = true;
-        break;
+      boolean containedInLibrarySwf = false;
+      for (NavigationItem navigationItem : navigationItems) {
+        if (navigationItem instanceof JSNamedElement &&
+            "library.swf".equals(((PsiElement)navigationItem).getContainingFile().getName())) {
+          containedInLibrarySwf = true;
+          break;
+        }
       }
-    }
 
-    assertTrue(containedInLibrarySwf);
+      assertTrue(containedInLibrarySwf);
+    });
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testUsingImportFromScriptInAttribute() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".mxml", testName + "_2.as", testName + "_2.mxml");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testReferencingMxmlFromActionScript() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".as", "MxmlInTopLevelPackage.mxml");
@@ -881,6 +965,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testUsingSwcStubs2() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".mxml", testName + ".swc");
@@ -890,26 +975,31 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   @FlexTestOptions(
     {FlexTestOption.WithFlexFacet, FlexTestOption.WithUnusedImports})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testUsingSwcStubs3() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".as", testName + ".swc");
   }
 
+  @Test
   public void testAs2Specific() throws Exception {
     disableInspectionTool(JSUnusedLocalSymbolsInspection.SHORT_NAME);
     final String fileName = getTestName(false);
     runUntypedDeclarationInspectionTestWithFix(fileName, new String[]{fileName + ".as", fileName + "_2.as"}, "as");
   }
 
+  @Test
   public void testAs2Specific2() throws Exception {
     final String fileName = getTestName(false);
     runUntypedDeclarationInspectionTestWithFix(fileName, new String[]{fileName + ".as"}, "as");
   }
 
+  @Test
   public void testImportClassIntention() throws Exception {
     runImportClassIntentionTest("com.ImportClassIntention", "", "as");
   }
 
+  @Test
   public void testImportClassIntention2() throws Exception {
     runImportClassIntentionTest("com.ImportClassIntention2", false, "", "as");
   }
@@ -944,6 +1034,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testImportClassIntentionInMxml() throws Exception {
     runImportClassIntentionTest("com.MyClass", "", "mxml", getTestName(false) + "_2.as");
   }
@@ -955,6 +1046,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testImportClassIntentionInMxml_3() throws Exception {
     runImportClassIntentionTest("com.MyClass", "", "mxml", "ImportClassIntentionInMxml_2.as");
   }
@@ -971,17 +1063,20 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testRemoteObject() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testDuplicates() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testOverridingMethods() throws Exception {
     overrideMethodTest(getTestName(false) + "_2");
     overrideMethodTest(getTestName(false));
@@ -994,6 +1089,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testImplementingMarkers() throws Exception {
     final String testName = getTestName(false);
     doTestFor(true, (Runnable)null, testName + ".mxml", testName + ".as");
@@ -1002,12 +1098,14 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testreferencingLowercasedComponent() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testImplementingMarkers2() throws Exception {
     final String testName = getTestName(false);
     doTestFor(true, (Runnable)null, testName + ".mxml", testName.substring(0, testName.length() - 1) + ".as");
@@ -1016,6 +1114,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions({FlexTestOption.WithFlexSdk, FlexTestOption.WithUnusedImports})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testOptimizeImports() throws Exception {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     final String testName = getTestName(false);
@@ -1024,6 +1123,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexSdk, FlexTestOption.WithUnusedImports})
+  @Test
   public void testOptimizeImportsFqn() throws Exception {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     final String testName = getTestName(true);
@@ -1033,12 +1133,14 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testGenerateGetterAndSetter() throws Exception {
     doGenerateTest("Generate.GetSetAccessor.JavaScript", "mxml");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testGenerateGetterAndSetterIntentions() throws Exception {
     final String name = getTestName(false);
     doTestIntention(name + "Getter", "as", JavaScriptBundle.message("javascript.intention.create.getter", "foo"));
@@ -1048,6 +1150,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testGenerateEventHandlerInMxml() throws Exception {
     doGenerateTest("Generate.EventHandler.Actionscript", "_1", "mxml");
     doGenerateTest("Generate.EventHandler.Actionscript", "_2", "mxml");
@@ -1059,6 +1162,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testGenerateEventHandlerInAs() throws Exception {
     doGenerateTest("Generate.EventHandler.Actionscript", "_1", "as");
     doGenerateTest("Generate.EventHandler.Actionscript", "_2", "as");
@@ -1071,6 +1175,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testCreateEventHandlerIntention() throws Exception {
     final String intention = FlexBundle.message("intention.create.event.handler");
     doTestIntention("GenerateEventHandlerInMxml_1", "mxml", intention);
@@ -1094,6 +1199,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testCompilerConfigHighlighting() {
     enableInspectionTool(new CheckXmlFileWithXercesValidatorInspection());
     doTestFor(true, getTestName(false) + ".xml");
@@ -1104,6 +1210,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testReferencesInCompilerConfig() {
     doTestFor(true, getTestName(false) + ".xml");
     doTestFor(true, getTestName(false) + "_2.xml");
@@ -1112,24 +1219,28 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   @FlexTestOptions(
     {FlexTestOption.WithFlexSdk, FlexTestOption.WithFlexLib})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testUsingUrlForOtherLibrary() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testStatesProblem() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testProblemWithInstanceVarFromStaticMethod() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testSpellChecker() throws Exception {
     enableInspectionTool(new GrazieSpellCheckingInspection());
     configureByFile(getBasePath() + "/" + getTestName(false) + ".mxml");
@@ -1141,6 +1252,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testObjectCanHaveAnyAttr() {
     defaultTest();
   }
@@ -1152,12 +1264,14 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testSomeFeedbackFromAdobe() {
     defaultTest();
   }
 
   @FlexTestOptions({FlexTestOption.WithGumboSdk, FlexTestOption.WithFlexFacet})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testSomeFeedbackFromAdobe_2() {
     String testName = getTestName(false);
     doTestFor(true, testName + ".mxml", testName + "_2.as");
@@ -1165,12 +1279,14 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testBindingDestinationCanHaveThisModifier() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testSomeFeedbackFromAdobe2() {
     String testName = getTestName(false);
     doTestFor(true, testName + ".mxml", StringUtil.decapitalize(testName) + "_2.mxml");
@@ -1178,6 +1294,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testResourceReferences() {
     Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".mxml", "mybundle.properties", "mybundle3.properties");
     findAndInvokeIntentionAction(infoCollection, PropertiesBundle.message("create.property.quickfix.text"), myEditor, myFile);
@@ -1188,12 +1305,14 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testResourceReferences2() {
     doTestFor(true, getTestName(false) + ".mxml", "mybundle.properties", "mybundle3.properties");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testResourceReferencesWithPackages() {
     String testName = getTestName(false);
     doTestFor(true, getDefaultProjectRoot(testName), (Runnable)null,
@@ -1203,6 +1322,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testResolveWithInclude() {
     String testName = getTestName(false);
     doTestFor(true, testName + ".mxml", testName + "_2.as");
@@ -1219,19 +1339,20 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
     }
   }
 
-
   //@FlexTestOptions({WithJsSupportLoader})
   //public void testImportScopeOverriddenByBaseClass() throws Exception {
   //  doTestFor(true, getTestName(false) +".as", getTestName(false) +"_2.as", getTestName(false) +"_3.as");
   //}
 
   @FlexTestOptions(FlexTestOption.WithUnusedImports)
+  @Test
   public void testFqnUsingStar() {
     doTestFor(true, getTestName(false) + ".as", getTestName(false) + "_2.as", getTestName(false) + "_3.as");
   }
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testNamespacesAndManifestFiles() {
     final String name = getTestName(false);
 
@@ -1244,6 +1365,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testNamespacesAndManifestsFromCustomConfigFile() {
     final String testName = getTestName(false);
 
@@ -1256,19 +1378,21 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testManifestClassHighlighting() {
     doTestFor(true, getTestName(false) + ".xml");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testNamespacesFromSdkSwcs() {
     final String name = getTestName(false);
 
     final SdkModificator sdkModificator = FlexTestUtils.getFlexSdkModificator(getModule());
     final VirtualFile swcFile = StandardFileSystems.local().findFileByPath(getTestDataPath() + "/" + getBasePath() + "/" + name + ".swc");
     sdkModificator.addRoot(JarFileSystem.getInstance().getJarRootForLocalFile(swcFile), OrderRootType.CLASSES);
-    ApplicationManager.getApplication().runWriteAction(() -> sdkModificator.commitChanges());
+    WriteAction.runAndWait(() -> sdkModificator.commitChanges());
 
     doTestFor(true, name + ".mxml");
   }
@@ -1276,6 +1400,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   @FlexTestOptions(
     {FlexTestOption.WithFlexSdk, FlexTestOption.WithUnusedImports})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testPredefinedFunReference() {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
     doTestFor(true, getTestName(false) + ".mxml", "getFoo.swc");
@@ -1283,30 +1408,35 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testInlineComponentsClassName() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testInlineComponentsOuterFieldAccess() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testResolveTypeToComponent() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testInheritanceCheck() {
     doTestFor(true, getTestName(false) + ".mxml", getTestName(false) + "_2.as");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testAssets() {
     final String testName = getTestName(false);
     final String fileRelPath = "pack/" + testName + ".mxml";
@@ -1315,14 +1445,13 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
       StandardFileSystems.local().findFileByPath(getTestDataPath() + getBasePath() + "/" + testName + "/" + testName + ".swc");
     final SdkModificator modificator = FlexTestUtils.getFlexSdkModificator(getModule());
     modificator.addRoot(JarFileSystem.getInstance().getJarRootForLocalFile(swcFile), OrderRootType.CLASSES);
-    ApplicationManager.getApplication().runWriteAction(() -> modificator.commitChanges());
+    WriteAction.runAndWait(() -> modificator.commitChanges());
 
-    final Module dependentModule = doCreateRealModule("dependent");
+    final Module dependentModule = createModuleInProjectDir("dependent", FlexModuleType.getInstance());
     final VirtualFile contentRoot =
       StandardFileSystems.local().findFileByPath(getTestDataPath() + getBasePath() + "/" + testName + "_dependent_module");
 
     PsiTestUtil.addSourceRoot(dependentModule, contentRoot);
-
 
     final String absPath = StandardFileSystems.local().findFileByPath("").getPath();
     myAfterCommitRunnable = () -> ApplicationManager.getApplication().runWriteAction(() -> {
@@ -1348,6 +1477,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testMxScriptAndStyleSource() {
     final String testName = getTestName(false);
     final String fileRelPath = "pack/" + testName + ".mxml";
@@ -1362,34 +1492,40 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   }
 
   @FlexTestOptions({})
+  @Test
   public void testExtendMultipleClasses() {
     doTestFor(true, getTestName(false) + ".as");
   }
 
   @FlexTestOptions({})
+  @Test
   public void testExtendFinalClass() {
     doTestFor(true, getTestName(false) + ".as");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testClassAndPackageNestedInMxml() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testHttpService() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testNamespace() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testResourceBundleInSdkSources() {
     final String testName = getTestName(false);
 
@@ -1401,11 +1537,12 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
     FlexTestUtils.setupCustomSdk(myModule, swcFile, srcFile.getParent(), null);
 
-    setActiveEditor(createEditor(srcFile));
+    EdtTestUtil.runInEdtAndWait(() -> setActiveEditor(createEditor(srcFile)));
     doDoTest(true, false, true);
   }
 
   @FlexTestOptions
+  @Test
   public void testResourceBundleInLibSources() throws Exception {
     final String testName = getTestName(false);
 
@@ -1418,12 +1555,13 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
         .addLibrary(myModule, "library", getTestDataPath() + getBasePath() + "/", testName + ".swc", testName + ".zip", null);
     configureByFile(getBasePath() + "/" + testName + ".as"); // file not used; we need just to have content root configured
 
-    setActiveEditor(createEditor(srcFile));
+    EdtTestUtil.runInEdtAndWait(() -> setActiveEditor(createEditor(srcFile)));
     doDoTest(true, false, true);
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testIgnoreClassesFromOnlyLibSources() {
     final String testName = getTestName(false);
 
@@ -1436,6 +1574,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testIgnoreClassesFromOnlySdkSources() {
     final String testName = getTestName(false);
 
@@ -1444,31 +1583,36 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
     final SdkModificator modificator = FlexTestUtils.getFlexSdkModificator(myModule);
     modificator.addRoot(srcFile, OrderRootType.SOURCES);
-    ApplicationManager.getApplication().runWriteAction(() -> modificator.commitChanges());
+    WriteAction.runAndWait(() -> modificator.commitChanges());
 
     doTestFor(true, testName + "/" + testName + ".mxml");
   }
 
+  @Test
   public void testComponentsFromLibsResolvedWhenSdkNotSet() {
     FlexTestUtils.addFlexLibrary(false, myModule, "lib", true, getTestDataPath() + getBasePath(), getTestName(false) + ".swc", null, null);
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
+  @Test
   public void testIntroduceFieldAmbiguous() throws Exception {
     doHighlightingWithInvokeFixAndCheckResult(JavaScriptBundle.message("javascript.create.field.intention.name", "v"), "as",
                                               getTestName(false) + ".as", getTestName(false) + "_2.as");
   }
 
+  @Test
   public void testAddTypeToDeclarationAmbiguous() throws Exception {
     enableInspectionTool(new JSUntypedDeclarationInspection());
     doHighlightingWithInvokeFixAndCheckResult("Add Type to Declaration", "as", getTestName(false) + ".as", getTestName(false) + "_2.as");
   }
 
+  @Test
   public void testCreateFunctionAmbiguous() throws Exception {
     doHighlightingWithInvokeFixAndCheckResult(JavaScriptBundle.message("javascript.create.method.intention.name", "foo"), "as",
                                               getTestName(false) + ".as", getTestName(false) + "_2.as");
   }
 
+  @Test
   public void testImplementMethodsAmbiguous() throws Exception {
     doHighlightingWithInvokeFixAndCheckResult(JavaScriptBundle.message("javascript.fix.implement.methods"), "as", getTestName(false) + ".as",
                                               getTestName(false) + "_2.as",
@@ -1477,10 +1621,12 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testFlex4Namespaces() {
     doTestFor(true, getTestName(false) + ".mxml", getTestName(false) + "_other.as");
   }
 
+  @Test
   public void testQualifiedConstructorStillNeedsImport() throws Exception {
     doHighlightingWithInvokeFixAndCheckResult("com.foo.MyClass?", "as", getTestName(false) + ".as",
                                               getTestName(false) + "_2.as");
@@ -1488,6 +1634,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testConditionalCompilationDefinitions() {
     final String testName = getTestName(false);
     FlexTestUtils.modifyBuildConfiguration(myModule, bc -> {
@@ -1512,93 +1659,108 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
     doTestFor(true, testName + ".mxml");
   }
 
+  @Test
   public void testConditionalCompilationDefinitionsInNonProjectFiles() throws Exception {
     final String testName = getTestName(false);
     final VirtualFile file =
       StandardFileSystems.local().findFileByPath(getTestDataPath() + "/" + getBasePath() + "/" + testName + ".as");
     final File toDirIO = createTempDirectory();
-    final VirtualFile toDir = getVirtualFile(toDirIO);
+    final VirtualFile toDir = LocalFileSystem.getInstance().refreshAndFindFileByIoFile(toDirIO);
     VirtualFile copyRef =
-      copy(file, toDir, file.getName());
+      WriteCommandAction.writeCommandAction(getProject()).compute(() -> file.copy(this, toDir, file.getName()));
 
-    setActiveEditor(createEditor(copyRef));
+    EdtTestUtil.runInEdtAndWait(() -> setActiveEditor(createEditor(copyRef)));
     doDoTest(true, false, true);
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testPredefinedTagsInsideRootTagWithDefaultProperty() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testPredefinedTagsInsideNotRootTagWithDefaultProperty() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testXmlRelatedTags() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
+  @Test
   public void testNamespaceInInterface() throws Exception {
     doHighlightingWithInvokeFixAndCheckResult("Remove namespace reference", "as", getTestName(false) + ".as", "MyNs.as");
   }
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testStaticSettersCanNotBeAttributes() {
     doTestFor(true, getTestName(false) + ".mxml", getTestName(false) + "_other.as");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testFxComponent() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testNoResolveToJsVarOrFun() {
     doTestFor(true, getTestName(false) + ".mxml", getTestName(false) + ".js");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testFxPrivate() {
     doTestFor(true, getTestName(false) + ".mxml");
 
-    final JSClassResolver resolver =
-      JSDialectSpecificHandlersFactory.forLanguage(FlexSupportLoader.ECMA_SCRIPT_L4).getClassResolver();
-    final JSClass jsClass =
-      (JSClass)resolver.findClassByQName("mx.controls.CheckBox", GlobalSearchScope.moduleWithLibrariesScope(myModule));
-    final Collection<PsiReference> usages =
-      ReadAction.computeBlocking(() -> ReferencesSearch.search(jsClass, GlobalSearchScope.moduleScope(myModule)).findAll());
-    assertEquals(1, usages.size());
+    ReadAction.runBlocking(() -> {
+      final JSClassResolver resolver =
+        JSDialectSpecificHandlersFactory.forLanguage(FlexSupportLoader.ECMA_SCRIPT_L4).getClassResolver();
+      final JSClass jsClass =
+        (JSClass)resolver.findClassByQName("mx.controls.CheckBox", GlobalSearchScope.moduleWithLibrariesScope(myModule));
+      final Collection<PsiReference> usages =
+        ReadAction.computeBlocking(() -> ReferencesSearch.search(jsClass, GlobalSearchScope.moduleScope(myModule)).findAll());
+      assertEquals(1, usages.size());
+    });
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testModelTag() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testInheritDefaultProperty() {
     doTestFor(true, getTestName(false) + ".mxml", getTestName(false) + "_other.as");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testFxLibraryAndFxDefinition() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testSameShortDifferentFullClassNames() {
     // example taken from IDEA-52241
     doTestFor(true, getTestName(false) + ".mxml", getTestName(false) + "_other.as");
@@ -1606,6 +1768,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testPackagesAsNamespaces() {
     final String testName = getTestName(false);
     myAfterCommitRunnable = () -> {
@@ -1615,32 +1778,39 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
     };
     doTestFor(true, testName + "/" + testName + ".mxml");
 
-    final PsiReference psiReference = myFile.findReferenceAt(myEditor.getCaretModel().getOffset());
-    assertEquals(1, ((PsiPolyVariantReference)psiReference).multiResolve(false).length);
-    final PsiElement element = psiReference.resolve();
-    assertTrue(element instanceof JSClass);
-    assertEquals("one.two.three.MyComponent", ((JSClass)element).getQualifiedName());
+    ReadAction.runBlocking(() -> {
+      final PsiReference psiReference = myFile.findReferenceAt(myEditor.getCaretModel().getOffset());
+      assertEquals(1, ((PsiPolyVariantReference)psiReference).multiResolve(false).length);
+      final PsiElement element = psiReference.resolve();
+      assertTrue(element instanceof JSClass);
+      assertEquals("one.two.three.MyComponent", ((JSClass)element).getQualifiedName());
+    });
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testComponentIdInsideRepeaterResolvedToArray() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".mxml");
 
-    PsiElement element = InjectedLanguageManager.getInstance(myProject).findInjectedElementAt(myFile, myEditor.getCaretModel().getOffset());
-    JSExpression expression = PsiTreeUtil.getParentOfType(element, JSExpression.class);
-    assertEquals("mx.containers.Panel[]", ActionScriptResolveUtil.getQualifiedExpressionType(expression, myFile));
+    ReadAction.runBlocking(() -> {
+      PsiElement element = InjectedLanguageManager.getInstance(myProject).findInjectedElementAt(myFile, myEditor.getCaretModel().getOffset());
+      JSExpression expression = PsiTreeUtil.getParentOfType(element, JSExpression.class);
+      assertEquals("mx.containers.Panel[]", ActionScriptResolveUtil.getQualifiedExpressionType(expression, myFile));
+    });
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public final void testSuggestCorrectMxNamespace() throws Exception {
     doTestIntention(getTestName(false), "mxml", "Create namespace declaration");
   }
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public final void testUserNamespacesWithoutScheme() {
     final String name = getTestName(false);
 
@@ -1653,6 +1823,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public final void testFlex3AllowsNonVisualComponentsOnlyUnderRootTag() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".mxml", testName + "_other1.mxml", testName + "_other2.mxml", testName + "_other3.as");
@@ -1660,30 +1831,35 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public final void testFlex4AllowsNonVisualComponentsOnlyUnderDeclarationsTag() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testImplicitImport() {
     defaultTest();
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk, FlexTestOption.WithUnusedImports})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testFlex3ImplicitImport() {
     defaultTest();
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk, FlexTestOption.WithUnusedImports})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testFlex4ImplicitImport() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public final void testDoNotForgetSdkComponents() {
     final String testName = getTestName(false);
     myAfterCommitRunnable = () -> FlexTestUtils
@@ -1693,6 +1869,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testPropertiesSpecifiedByMxmlIdAttributes() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".mxml", testName + "_other.mxml", testName + "_otherSuper.mxml");
@@ -1700,6 +1877,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testFxg() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".mxml", testName + "_other.fxg");
@@ -1707,24 +1885,28 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testWebAndHttpServiceRequestTagContent() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testFxReparent() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testStaticBlock() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testLanguageNamespacesMixed() throws Exception {
     final String testName = getTestName(false);
     final Collection<HighlightInfo> infoCollection = doTestFor(true, testName + ".mxml");
@@ -1736,18 +1918,21 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testLanguageNamespaceAbsent() throws Exception {
     doHighlightingWithInvokeFixAndCheckResult("Declare Namespace http://ns.adobe.com/mxml/2009", "mxml", getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testMonkeyPatching() {
     myAfterCommitRunnable = () -> FlexTestUtils
       .addLibrary(myModule, "library", getTestDataPath() + getBasePath() + "/", getTestName(false) + ".swc", null, null);
     doTestFor(true, getTestName(false) + ".mxml", getTestName(false) + "_2.as");
   }
 
+  @Test
   public void testNotResolveTestClasses() {
     final String testName = getTestName(false);
 
@@ -1773,24 +1958,28 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testNoReferenceToAnyContentTags() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testUnusedNamespaces() {
     enableInspectionTool(new XmlUnusedNamespaceInspection());
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
+  @Test
   public void testMxmlRootTagLeadsToFinalClass() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testCreateSkinByAttributeValue() throws Exception {
     final String testName = getTestName(false);
     doHighlightingWithInvokeFixAndCheckResult("Create Skin 'MySkin'", "mxml");
@@ -1808,6 +1997,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testCreateMobileViewByTagValue() throws Exception {
     final String testName = getTestName(false);
     doHighlightingWithInvokeFixAndCheckResult("Create View 'MyView'", "mxml");
@@ -1825,6 +2015,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testCreateMobileViewByUnresolvedRef() throws Exception {
     final String testName = getTestName(false);
     doHighlightingWithInvokeFixAndCheckResult("Create View 'MyView'", "mxml");
@@ -1842,6 +2033,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testCreateClassByAttributeValue() throws Exception {
     FlexTestUtils.disableFileHeadersInTemplates(getProject());
     final String testName = getTestName(false);
@@ -1860,6 +2052,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testAddingModuleDependencyAffectsHighlighting() throws Exception {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".mxml");
@@ -1870,10 +2063,11 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
       FlexTestUtils.addFlexModuleDependency(myModule, otherModule);
       Disposer.register(getTestRootDisposable(), otherModule);
     });
-    assertEmpty(doHighlighting(HighlightSeverity.WARNING));
+    assertThat(doHighlighting(HighlightSeverity.WARNING)).isNullOrEmpty();
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testResolveToClassWithBiggestTimestamp() {
     final String testName = getTestName(false);
     myAfterCommitRunnable = () -> FlexTestUtils
@@ -1888,6 +2082,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   }
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
+  @Test
   public void testResolveToClassWithBiggestTimestamp2() {
     // older lib (lib2) contains SomeClass not implementing anything
     // newer lib (lib1) contains SomeClass implementing SomeInterface
@@ -1900,6 +2095,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
     doTestFor(true, testName + ".as");
   }
 
+  @Test
   public void testOverrideCustomNsFromSwc() throws Exception {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".as", testName + ".swc");
@@ -1911,6 +2107,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @JSTestOptions({JSTestOption.WithoutWarnings, JSTestOption.AllowAstAccess})
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
+  @Test
   public void testSqlInjection1() {
     doTestFor(false, getTestName(false) + ".as");
   }
@@ -1921,63 +2118,75 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
     findAndInvokeIntentionAction(doTestFor(true, testName + ".as"), subclass ? "Create Subclass" : "Implement Interface", myEditor, myFile);
 
     VirtualFile subclassFile = myFile.getVirtualFile().getParent().findFileByRelativePath("foo/" + testName + "Impl.as");
-    myEditor = FileEditorManager.getInstance(myProject).openTextEditor(new OpenFileDescriptor(myProject, subclassFile), true);
-    myFile = PsiDocumentManager.getInstance(myProject).getPsiFile(myEditor.getDocument());
+    EdtTestUtil.runInEdtAndWait(() -> {
+      myEditor = FileEditorManager.getInstance(myProject).openTextEditor(new OpenFileDescriptor(myProject, subclassFile), true);
+      myFile = PsiDocumentManager.getInstance(myProject).getPsiFile(myEditor.getDocument());
+    });
     checkResultByFile(getBasePath() + "/" + testName + (subclass ? "_subclass.as" : "_implementation.as"));
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testCreateSubclassIntention() throws Exception {
     testCreateSubclass(true);
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testCreateSubclassIntention2() throws Exception {
     testCreateSubclass(true);
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testCreateSubclassIntention3() throws Exception {
     testCreateSubclass(true);
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testImplementInterfaceIntention() throws Exception {
     testCreateSubclass(false);
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testLanguageTagsInInlineRenderer() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testChangeSignatureForEventHandler() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change Foo.bar() signature", getTestName(false) + ".as");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testChangeSignatureForEventHandler_2() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change Foo.bar() signature", getTestName(false) + ".as");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testChangeSignatureForEventHandler2() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change Foo.<anonymous>() signature", getTestName(false) + ".as");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testReferenceInlineComponentId() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testMxmlConstructor() {
     enableInspectionTool(new JSUnusedGlobalSymbolsInspection());
     doTestFor(true, getTestName(false) + ".mxml");
@@ -1985,18 +2194,21 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testIdAndPredefinedAttributes() {
     doTestFor(true, getTestName(false) + ".mxml", getTestName(false) + "_other.as");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testInlineComponentsImports() throws Exception {
     doHighlightingWithInvokeFixAndCheckResult("mypackage.List?", "mxml", getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testImportForNeighbourClass() {
     doTestFor(true, getTestName(false) + ".mxml", getTestName(false) + "_2.as");
   }
@@ -2004,39 +2216,41 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
   @SuppressWarnings("ConstantConditions")
+  @Test
   public void testAfterRename() throws Exception {
     configureByFile(getBasePath() + "/afterRename.xml");
-    XmlNSDescriptor nsDescriptor = ((XmlFile)getFile()).getDocument().getRootTagNSDescriptor();
-    assertTrue(nsDescriptor.toString(), nsDescriptor instanceof XmlNSDescriptorImpl);
+    XmlNSDescriptor nsDescriptor = ReadAction.computeBlocking(() -> ((XmlFile)getFile()).getDocument().getRootTagNSDescriptor());
+    assertTrue(nsDescriptor instanceof XmlNSDescriptorImpl, nsDescriptor.toString());
     doDoTest(true, true);
-    new RenameProcessor(getProject(), getFile(), "afterRename.mxml", false, false).run();
+    EdtTestUtil.runInEdtAndWait(() -> new RenameProcessor(getProject(), getFile(), "afterRename.mxml", false, false).run());
     assertEquals("afterRename.mxml", getFile().getName());
     assertFalse(myFile.isValid());
-    myFile = myPsiManager.findFile(getFile().getVirtualFile().getParent().findChild("afterRename.mxml"));
+    myFile = ReadAction.computeBlocking(() -> myPsiManager.findFile(getFile().getVirtualFile().getParent().findChild("afterRename.mxml")));
     assertTrue(myFile.isValid());
-    nsDescriptor = ((XmlFile)getFile()).getDocument().getRootTagNSDescriptor();
-    assertTrue(nsDescriptor.toString(), nsDescriptor instanceof FlexMxmlNSDescriptor);
+    nsDescriptor = ReadAction.computeBlocking(() -> ((XmlFile)getFile()).getDocument().getRootTagNSDescriptor());
+    assertTrue(nsDescriptor instanceof FlexMxmlNSDescriptor, nsDescriptor.toString());
     String newText = """
       <mx:Application  xmlns:mx="http://www.adobe.com/2006/mxml"/>
       """;
-    WriteAction.run(() -> myEditor.getDocument().setText(newText)); // restore <info> markers for doDoTest, remove <error> for unregistered URI because it's not highlighted in mxml
+    WriteAction.runAndWait(() -> myEditor.getDocument().setText(newText)); // restore <info> markers for doDoTest, remove <error> for unregistered URI because it's not highlighted in mxml
     doDoTest(true, true);
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
   @SuppressWarnings("ConstantConditions")
+  @Test
   public void testDumbMode() throws Exception {
     DumbModeTestUtils.runInDumbModeSynchronously(getProject(), () -> {
       CodeInsightTestFixtureImpl.mustWaitForSmartMode(false, getTestRootDisposable());
       assertTrue(DumbService.isDumb(getProject()));
       configureByFile(getBasePath() + "/dumbMode.mxml");
-      XmlNSDescriptor nsDescriptor = ((XmlFile)getFile()).getDocument().getRootTagNSDescriptor();
-      assertTrue(nsDescriptor.toString(), nsDescriptor instanceof FlexMxmlNSDescriptor);
+      XmlNSDescriptor nsDescriptor = ReadAction.computeBlocking(() -> ((XmlFile)getFile()).getDocument().getRootTagNSDescriptor());
+      assertTrue(nsDescriptor instanceof FlexMxmlNSDescriptor, nsDescriptor.toString());
     });
-    XmlNSDescriptor nsDescriptor = ((XmlFile)getFile()).getDocument().getRootTagNSDescriptor();
-    assertTrue(nsDescriptor.toString(), nsDescriptor instanceof FlexMxmlNSDescriptor);
-    WriteAction.run(()->getFile().getFileDocument().setText("""
+    XmlNSDescriptor nsDescriptor = ReadAction.computeBlocking(() -> ((XmlFile)getFile()).getDocument().getRootTagNSDescriptor());
+    assertTrue(nsDescriptor instanceof FlexMxmlNSDescriptor, nsDescriptor.toString());
+    WriteAction.runAndWait(()->getFile().getFileDocument().setText("""
     <mx:Application  xmlns:mx="http://www.adobe.com/2006/mxml"/>
     """)); // restore <info> markers for doDoTest
     doDoTest(true, true);
@@ -2044,6 +2258,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testMxmlAttrPreferResolveToEvent() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".mxml", testName + "_2.as");
@@ -2051,6 +2266,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testBindingType() throws Exception {
     final String testName = getTestName(false);
     Collection<HighlightInfo> highlightInfos = doTestFor(true, (Runnable)null, testName + ".mxml");
@@ -2060,6 +2276,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testBindingType2() throws Exception {
     final String testName = getTestName(false);
     Collection<HighlightInfo> highlightInfos = doTestFor(true, (Runnable)null, testName + ".mxml");
@@ -2068,44 +2285,53 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testCreateClassFromMetadataAttr() throws Exception {
     FlexTestUtils.disableFileHeadersInTemplates(getProject());
     final String testName = getTestName(false);
     findAndInvokeIntentionAction(doTestFor(true, testName + ".as"), JavaScriptBundle.message("javascript.create.class.intention.name", "Baz"), myEditor, myFile);
-    assertEmpty(filterUnwantedInfos(doHighlighting(), this));
+    assertThat(filterUnwantedInfos(doHighlighting(), this)).isNullOrEmpty();
     final VirtualFile createdFile = VfsUtilCore.findRelativeFile("foo/Baz.as", myFile.getVirtualFile().getParent());
-    myEditor = FileEditorManager.getInstance(myProject).openTextEditor(new OpenFileDescriptor(myProject, createdFile), true);
-    myFile = PsiDocumentManager.getInstance(myProject).getPsiFile(myEditor.getDocument());
+    EdtTestUtil.runInEdtAndWait(() -> {
+      myEditor = FileEditorManager.getInstance(myProject).openTextEditor(new OpenFileDescriptor(myProject, createdFile), true);
+      myFile = PsiDocumentManager.getInstance(myProject).getPsiFile(myEditor.getDocument());
+    });
     checkResultByFile(getBasePath() + "/" + testName + "_created.as");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
+  @Test
   public void testCreateEventClassFromMetadataAttr() throws Exception {
     FlexTestUtils.disableFileHeadersInTemplates(getProject());
     final String testName = getTestName(false);
     findAndInvokeIntentionAction(doTestFor(true, testName + ".as"),
                                  JavaScriptBundle.message("javascript.create.class.intention.name", "MyEvent"), myEditor, myFile);
-    assertEmpty(filterUnwantedInfos(doHighlighting(), this));
+    assertThat(filterUnwantedInfos(doHighlighting(), this)).isNullOrEmpty();
     final VirtualFile createdFile = VfsUtilCore.findRelativeFile("foo/MyEvent.as", myFile.getVirtualFile().getParent());
-    myEditor = FileEditorManager.getInstance(myProject).openTextEditor(new OpenFileDescriptor(myProject, createdFile), true);
-    myFile = PsiDocumentManager.getInstance(myProject).getPsiFile(myEditor.getDocument());
+    EdtTestUtil.runInEdtAndWait(() -> {
+      myEditor = FileEditorManager.getInstance(myProject).openTextEditor(new OpenFileDescriptor(myProject, createdFile), true);
+      myFile = PsiDocumentManager.getInstance(myProject).getPsiFile(myEditor.getDocument());
+    });
     checkResultByFile(getBasePath() + "/" + testName + "_created.as");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testImport() throws Exception {
     doHighlightingWithInvokeFixAndCheckResult("mx.rpc.http.mxml.HTTPService?", "mxml", getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public final void testMobileApplicationChildren() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public final void testInternalPropertiesInMxml() {
     final String testName = getTestName(false);
     doTestFor(true, getDefaultProjectRoot(testName), (Runnable)null, testName + "/pack/" + testName + ".mxml",
@@ -2114,12 +2340,14 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testRequireImportInParamList() {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithUnusedImports})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testOptimizeImportInParamList() throws Exception {
     doTestFor(true, getTestName(false) + ".mxml");
     invokeNamedActionWithExpectedFileCheck(getTestName(false), "OptimizeImports", "mxml");
@@ -2127,6 +2355,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testHostComponentImplicitField() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".mxml", testName + "_Skin.mxml");
@@ -2136,7 +2365,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
     final String testName = getTestName(false);
     final Collection<HighlightInfo> highlightInfos = doTestFor(true, testName + ".mxml", testName + "_other." + otherFileExtension);
     findAndInvokeIntentionAction(highlightInfos, quickFixName, myEditor, myFile);
-    assertEmpty(doHighlighting(HighlightSeverity.WARNING));
+    assertThat(doHighlighting(HighlightSeverity.WARNING)).isNullOrEmpty();
 
     final VirtualFile verificationFile = StandardFileSystems.local()
       .findFileByPath(getTestDataPath() + getBasePath() + "/" + testName + "_other_after." + otherFileExtension);
@@ -2146,42 +2375,49 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testCreateFieldByMxmlAttribute() throws Exception {
     doTestQuickFixForRedMxmlAttribute(JavaScriptBundle.message("javascript.create.field.intention.name", "foo"), "as");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testCreateFieldByMxmlAttribute2() throws Exception {
     doTestQuickFixForRedMxmlAttribute(JavaScriptBundle.message("javascript.create.field.intention.name", "foo"), "mxml");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testCreateSetterByMxmlAttribute() throws Exception {
     doTestQuickFixForRedMxmlAttribute(JavaScriptBundle.message("javascript.create.set.property.intention.name", "foo"), "as");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testCreateSetterByMxmlAttribute2() throws Exception {
     doTestQuickFixForRedMxmlAttribute(JavaScriptBundle.message("javascript.create.set.property.intention.name", "foo"), "mxml");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testDeclareEventByMxmlAttribute() throws Exception {
     doTestQuickFixForRedMxmlAttribute("Declare Event 'foo'", "as");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testDeclareEventByMxmlAttribute2() throws Exception {
     doTestQuickFixForRedMxmlAttribute("Declare Event 'foo'", "mxml");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testDeclareEventByMxmlAttribute3() throws Exception {
     doTestQuickFixForRedMxmlAttribute("Declare Event 'foo'", "mxml");
   }
@@ -2198,48 +2434,56 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithFlexUnit4})
+  @Test
   public void testGenerateTestMethod() throws Exception {
     useTestSourceRoot();
     doGenerateTest("Generate.TestMethod.Actionscript", "as");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithFlexUnit1})
+  @Test
   public void testGenerateSetUpMethod() throws Exception {
     useTestSourceRoot();
     doGenerateTest("Generate.SetUp.Actionscript", "as");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithFlexUnit4})
+  @Test
   public void testGenerateTearDownMethod() throws Exception {
     useTestSourceRoot();
     doGenerateTest("Generate.TearDown.Actionscript", "as");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithFlexUnit4})
+  @Test
   public void testGenerateTestClass() throws Exception {
     FlexTestUtils.disableFileHeadersInTemplates(getProject());
     final String testName = getTestName(false);
     configureByFiles(BASE_PATH + "/" + testName, BASE_PATH + "/" + testName + "/pack/" + testName + ".mxml");
     final FlexUnitTestCreator testCreator = new FlexUnitTestCreator();
-    assertTrue(testCreator.isAvailable(myProject, myEditor, myFile));
+    EdtTestUtil.runInEdtAndWait(() -> {
+      assertTrue(testCreator.isAvailable(myProject, myEditor, myFile));
 
-    testCreator.createTest(myProject, myEditor, myFile);
+      testCreator.createTest(myProject, myEditor, myFile);
 
-    final VirtualFile testClassFile =
-      ModuleRootManager.getInstance(myModule).getSourceRoots()[0].findFileByRelativePath("pack/" + testName + "Test.as");
-    myEditor = FileEditorManager.getInstance(myProject).openTextEditor(new OpenFileDescriptor(myProject, testClassFile), true);
-    myFile = PsiDocumentManager.getInstance(myProject).getPsiFile(myEditor.getDocument());
+      final VirtualFile testClassFile =
+        ModuleRootManager.getInstance(myModule).getSourceRoots()[0].findFileByRelativePath("pack/" + testName + "Test.as");
+      myEditor = FileEditorManager.getInstance(myProject).openTextEditor(new OpenFileDescriptor(myProject, testClassFile), true);
+      myFile = PsiDocumentManager.getInstance(myProject).getPsiFile(myEditor.getDocument());
+    });
     checkResultByFile(BASE_PATH + "/" + testName + "/pack/" + testName + "_after.as");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testSpacesInGenericVector() {
     doTestFor(true, getTestName(false) + ".as");
   }
 
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testStyleValues() {
     final String testName = getTestName(false);
     doTestFor(true, testName + ".mxml", testName + "_other.as");
@@ -2247,6 +2491,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testOutOfSourceRoot() {
     myAfterCommitRunnable = () -> {
       final ModifiableRootModel model = ModuleRootManager.getInstance(myModule).getModifiableModel();
@@ -2260,6 +2505,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testMakeMethodStatic() throws Exception {
     JSMethodCanBeStaticInspection inspection = new JSMethodCanBeStaticInspection();
     JSTestUtils.setInspectionHighlightLevel(myProject, inspection, HighlightDisplayLevel.WARNING, getTestRootDisposable());
@@ -2269,6 +2515,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexFacet)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testImplementsNonPublicInterface() throws Exception {
     String testName = getTestName(false);
     String prefix = testName + "/";
@@ -2285,10 +2532,11 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
       VfsUtilCore.loadText(f)));
   }
 
+  @Test
   public void testBadResolveOfSuperClass() {
     final Sdk sdk = FlexTestUtils.createSdk(FlexTestUtils.getPathToCompleteFlexSdk("4.5"), null, true, getTestRootDisposable());
 
-    WriteAction.run(() -> FlexTestUtils.modifyConfigs(myProject, editor -> {
+    WriteAction.runAndWait(() -> FlexTestUtils.modifyConfigs(myProject, editor -> {
       final ModifiableFlexBuildConfiguration bc1 = editor.getConfigurations(myModule)[0];
       FlexTestUtils.setSdk(bc1, sdk);
 
@@ -2301,6 +2549,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
+  @Test
   public void testAddLeadingSlashForEmbeddedAsset() throws Exception {
     myCheckPreview = true;
     final String testName = getTestName(false);
@@ -2311,9 +2560,9 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
     findAndInvokeActionWithExpectedCheck("Add leading slash", "as", infoCollection);
   }
 
-
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testUseOfTestClass() {
     myAfterCommitRunnable = () -> ApplicationManager.getApplication().runWriteAction(() -> {
       ModifiableRootModel m = ModuleRootManager.getInstance(myModule).getModifiableModel();
@@ -2331,19 +2580,22 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testReportAccessorProblems() {
     defaultTest();
   }
 
   @FlexTestOptions({FlexTestOption.WithGumboSdk, FlexTestOption.WithFlexLib})
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testGuessFrameworkNamespace() throws Throwable {
     doTestIntention(getTestName(false), "mxml", "Create namespace declaration");
   }
 
+  @Test
   public void testFontFaceProperties() {
     final Sdk sdk = FlexTestUtils.createSdk(FlexTestUtils.getPathToCompleteFlexSdk("4.5"), null, true, getTestRootDisposable());
-    WriteAction.run(() -> FlexTestUtils.modifyBuildConfiguration(myModule, bc -> FlexTestUtils.setSdk(bc, sdk)));
+    WriteAction.runAndWait(() -> FlexTestUtils.modifyBuildConfiguration(myModule, bc -> FlexTestUtils.setSdk(bc, sdk)));
 
     enableInspectionTool(new CssUnknownPropertyInspection());
     defaultTest();
@@ -2351,6 +2603,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testUnresolvedClassReference() throws Throwable {
     FlexTestUtils.disableFileHeadersInTemplates(getProject());
     final String testName = getTestName(false);
@@ -2370,6 +2623,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testUnresolvedClassReference2() throws Throwable {
     FlexTestUtils.disableFileHeadersInTemplates(getProject());
     final String testName = getTestName(false);
@@ -2392,53 +2646,63 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testTypeOfMethodNamedCall() {
     doTestFor(true, getTestName(false) + ".as");
   }
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testStateGroups() {
     defaultTest();
   }
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testStarlingEvent() {
     doTestFor(true, getTestName(false) + ".as");
   }
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
+  @Test
   public void testImplicitCoercion() {
     doTestFor(true, getTestName(false) + ".as");
   }
 
+  @Test
   public void testNewObjectClassFunction() {
     doTestFor(true, getTestName(false) + ".as");
   }
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
+  @Test
   public void testDoNotResolveNotImportedSuperClass() {
     doTestFor(true, getTestName(false) + ".as", getTestName(false) + "_other.as");
   }
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testCanBeLocalInMxml() {
     enableInspectionTool(new JSFieldCanBeLocalInspection());
     doTestFor(true, getTestName(false) + ".mxml", getTestName(false) + "_other.as");
   }
 
+  @Test
   public void testPrivateMemberAccessibleWithinFile() {
     doTestFor(true, getTestName(false) + ".as", getTestName(false) + "_other.as");
   }
 
   @FlexTestOptions(FlexTestOption.WithGumboSdk)
   @JSTestOptions(JSTestOption.AllowAstAccess)
+  @Test
   public void testPercentProxyInOverridden() {
     defaultTest();
   }
 
+  @Test
   public void testCreateMethodAfterCallExpression() throws Exception {
     doHighlightingWithInvokeFixAndCheckResult(JavaScriptBundle.message("javascript.create.method.intention.name", "bar"), "as");
   }

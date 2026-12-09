@@ -2,22 +2,46 @@
 package com.intellij.flex.highlighting;
 
 import com.intellij.flex.util.FlexTestUtils;
-import com.intellij.testFramework.fixtures.BasePlatformTestCase;
+import com.intellij.openapi.project.Project;
+import com.intellij.testFramework.PlatformTestUtil;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import org.jetbrains.annotations.NotNull;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 
-public class ActionScriptRegExpHighlightingTest extends BasePlatformTestCase {
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
 
-  public void testLookBehind() {
-    myFixture.testHighlighting(getTestName(false) + ".as");
+@TestApplication
+public class ActionScriptRegExpHighlightingTest {
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
+  private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+  private String testMethodName;
+
+  @BeforeEach
+  void setUp(TestInfo testInfo) {
+    testMethodName = testInfo.getTestMethod().orElseThrow().getName();
+    codeInsightFixture.get().setTestDataPath(getTestDataPath());
   }
 
+
+  @Test
+  public void testLookBehind() {
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
+    myFixture.testHighlighting(PlatformTestUtil.getTestName(testMethodName, false) + ".as");
+  }
+
+  @Test
   public void testNamedGroup() {
-    myFixture.testHighlighting(getTestName(false) + ".as");
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
+    myFixture.testHighlighting(PlatformTestUtil.getTestName(testMethodName, false) + ".as");
   }
 
   @NotNull
-  @Override
-  protected String getTestDataPath() {
+  private String getTestDataPath() {
     return FlexTestUtils.getTestDataPath("as_regexp");
   }
 }

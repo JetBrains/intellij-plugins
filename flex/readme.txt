@@ -37,7 +37,7 @@ Prerequisites:
 
 3. Open the project intellij-plugins/flex (Welcome screen | Open). Project is ready to use. There are 2 preconfigured run configurations:
    'Flex plugin' - to start IntelliJ IDEA + Flex Plugin from sources,
-   'All tests' - to run FlexTestSuite.
+   'All tests' - to run the tests of the com.intellij.flex package.
 
 4. If you are going to submit a GitHub pull request please add a corresponding test (if possible) and make sure that your contribution doesn't break existing tests.
 

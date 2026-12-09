@@ -3,19 +3,36 @@ package com.intellij.flex.inspections
 
 import com.intellij.flex.util.FlexTestUtils
 import com.intellij.lang.javascript.inspections.actionscript.JSFieldCanBeLocalInspection
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.PlatformTestUtil
+import com.intellij.testFramework.junit5.TestApplication
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInfo
 
-class JSFieldCanBeLocalInspectionTest : BasePlatformTestCase() {
-  override fun setUp() {
-    super.setUp()
+@TestApplication
+class JSFieldCanBeLocalInspectionTest {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
+
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+  private lateinit var testMethodName: String
+
+  @BeforeEach
+  fun setUp(testInfo: TestInfo) {
+    testMethodName = testInfo.testMethod.get().name
+    myFixture.testDataPath = getTestDataPath()
     myFixture.enableInspections(JSFieldCanBeLocalInspection())
   }
 
-  override fun getTestDataPath(): String {
+  private fun getTestDataPath(): String {
     return FlexTestUtils.getTestDataPath("/global_inspections/JSFieldCanBeLocal")
   }
 
+  @Test
   fun testMain() {
-    myFixture.testHighlighting(true, false, true, getTestName(false) + ".as")
+    myFixture.testHighlighting(true, false, true, PlatformTestUtil.getTestName(testMethodName, false) + ".as")
   }
 }

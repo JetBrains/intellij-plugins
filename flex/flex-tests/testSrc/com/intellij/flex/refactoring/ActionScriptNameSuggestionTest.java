@@ -8,25 +8,45 @@ import com.intellij.lang.javascript.psi.JSElement;
 import com.intellij.lang.javascript.psi.JSExpression;
 import com.intellij.lang.javascript.psi.JSFile;
 import com.intellij.lang.javascript.psi.JSFunction;
+import com.intellij.openapi.application.ReadAction;
+import com.intellij.openapi.project.Project;
 import com.intellij.psi.util.PsiTreeUtil;
-import com.intellij.testFramework.fixtures.BasePlatformTestCase;
+import com.intellij.testFramework.PlatformTestUtil;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import com.intellij.util.ArrayUtil;
 import com.intellij.util.ArrayUtilRt;
-import org.hamcrest.core.Is;
 import org.jetbrains.annotations.NotNull;
-import org.junit.Assert;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 
 import java.util.Collections;
 import java.util.List;
 
-public class ActionScriptNameSuggestionTest extends BasePlatformTestCase {
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-  @Override
-  protected void setUp() throws Exception {
-    super.setUp();
+@TestApplication
+public class ActionScriptNameSuggestionTest {
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
+  private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+  private String testMethodName;
+
+
+  @BeforeEach
+  void setUp(TestInfo testInfo) throws Exception {
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
+    testMethodName = testInfo.getTestMethod().orElseThrow().getName();
     myFixture.setTestDataPath(FlexTestUtils.getTestDataPath("/refactoring/introduce/nameSuggestion"));
   }
 
+  @Test
   public void testIntroduceSuggestNiceNames() {
     String[] strings = getNamesForIntroduce("js2");
     assertTrue(strings != null && strings.length > 0);
@@ -36,6 +56,7 @@ public class ActionScriptNameSuggestionTest extends BasePlatformTestCase {
     assertTrue(ArrayUtil.indexOf(strings, "2") < 0);
   }
 
+  @Test
   public void testIntroduceSuggestNiceNames2() {
     String[] strings = getNamesForIntroduce("js2");
     final String selectedName = "queryBuilder";
@@ -44,37 +65,45 @@ public class ActionScriptNameSuggestionTest extends BasePlatformTestCase {
     assertTrue(ArrayUtil.indexOf(strings, "simpleQueryBuilder") >= 0);
   }
 
+  @Test
   public void testIntroduceSuggestNiceNames3() {
-    Assert.assertThat(ArrayUtil.getFirstElement(getNamesForIntroduce("js2")), Is.is("listOfFunctions"));
+    assertEquals("listOfFunctions", ArrayUtil.getFirstElement(getNamesForIntroduce("js2")));
   }
 
+  @Test
   public void testIntroduceSuggestNiceNames4() {
-    Assert.assertThat(getNamesForIntroduce("js2")[1], Is.is("xxx1"));
+    assertEquals("xxx1", getNamesForIntroduce("js2")[1]);
   }
 
+  @Test
   public void testIntroduceSuggestNiceNames4_2() {
-    Assert.assertThat(getNamesForIntroduce("js2")[1], Is.is("xxx"));
+    assertEquals("xxx", getNamesForIntroduce("js2")[1]);
   }
 
+  @Test
   public void testIntroduceSuggestNiceNames5() {
-    Assert.assertThat(getNamesForIntroduce("js2")[0], Is.is("strings"));
+    assertEquals("strings", getNamesForIntroduce("js2")[0]);
   }
 
+  @Test
   public void testIntroduceSuggestNiceNames6() {
-    Assert.assertThat(getNamesForIntroduce("js2")[0], Is.is("xxx"));
+    assertEquals("xxx", getNamesForIntroduce("js2")[0]);
   }
 
+  @Test
   public void testIntroduceSuggestNiceNames8() {
-    Assert.assertThat(getNamesForIntroduce("js2")[0], Is.is("bar"));
+    assertEquals("bar", getNamesForIntroduce("js2")[0]);
   }
 
+  @Test
   public void testIntroduceSuggestNiceNames8_2() {
-    Assert.assertThat(getNamesForIntroduce("js2")[0], Is.is("bar"));
+    assertEquals("bar", getNamesForIntroduce("js2")[0]);
   }
 
+  @Test
   public void testIntroduceSuggestNiceNames9() {
     String[] strings = getNamesForIntroduce("as");
-    assertSameElements(strings, "iosHandler", "handler", "url");
+    assertThat(strings).containsExactlyInAnyOrder("iosHandler", "handler", "url");
   }
 
   private String[] getNamesForIntroduce(String extension) {
@@ -82,13 +111,16 @@ public class ActionScriptNameSuggestionTest extends BasePlatformTestCase {
   }
 
   private String @NotNull [] getNamesForIntroduce(String extension, String prefix, JSNamedEntityKind kind) {
-    myFixture.configureByFile(getTestName(false) + "." + extension);
-    JSExpression expression = getSelectedExpression();
-    JSElement scope = getScope(expression);
-    List<String> strings =
-      JSNameSuggestionsUtil.generateVariableNamesFromExpression(expression, scope, prefix, Collections.emptyList(),
-                                                                kind);
-    return ArrayUtilRt.toStringArray(strings);
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
+    myFixture.configureByFile(PlatformTestUtil.getTestName(testMethodName, false) + "." + extension);
+    return ReadAction.computeBlocking(() -> {
+      JSExpression expression = getSelectedExpression();
+      JSElement scope = getScope(expression);
+      List<String> strings =
+        JSNameSuggestionsUtil.generateVariableNamesFromExpression(expression, scope, prefix, Collections.emptyList(),
+                                                                  kind);
+      return ArrayUtilRt.toStringArray(strings);
+    });
   }
 
   private static JSElement getScope(JSExpression expression) {
@@ -96,10 +128,11 @@ public class ActionScriptNameSuggestionTest extends BasePlatformTestCase {
   }
 
   private @NotNull JSExpression getSelectedExpression() {
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
     int selectionStart = myFixture.getEditor().getSelectionModel().getSelectionStart();
     int selectionEnd = myFixture.getEditor().getSelectionModel().getSelectionEnd();
     JSExpression expression = PsiTreeUtil.findElementOfClassAtRange(myFixture.getFile(), selectionStart, selectionEnd, JSExpression.class);
-    Assert.assertNotNull(String.format("Expected expression between selection markers at offsets %s and %s, but was null", selectionStart, selectionEnd), expression);
+    assertNotNull(expression, String.format("Expected expression between selection markers at offsets %s and %s, but was null", selectionStart, selectionEnd));
     return expression;
   }
 }

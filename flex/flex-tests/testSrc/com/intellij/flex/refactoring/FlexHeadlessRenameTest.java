@@ -1,32 +1,47 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.flex.refactoring;
 
-import com.intellij.flex.editor.FlexProjectDescriptor;
 import com.intellij.flex.util.FlexTestUtils;
 import com.intellij.javascript.flex.FlexRenameHandler;
+import com.intellij.lang.javascript.flex.FlexModuleType;
 import com.intellij.lang.javascript.psi.JSFunction;
+import com.intellij.openapi.application.ReadAction;
+import com.intellij.openapi.project.Project;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.util.PsiTreeUtil;
 import com.intellij.refactoring.rename.HeadlessRenameProcessor;
 import com.intellij.refactoring.rename.HeadlessRenamePsiElementProcessor;
 import com.intellij.refactoring.rename.HeadlessRenameResult;
-import com.intellij.testFramework.LightProjectDescriptor;
-import com.intellij.testFramework.fixtures.BasePlatformTestCase;
+import com.intellij.testFramework.EdtTestUtil;
+import com.intellij.testFramework.PlatformTestUtil;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 
-public class FlexHeadlessRenameTest extends BasePlatformTestCase {
-  @Override
-  protected void setUp() throws Exception {
-    super.setUp();
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+@TestApplication
+public class FlexHeadlessRenameTest {
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture(FlexModuleType.MODULE_TYPE_ID);
+  private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+
+  @BeforeEach
+  void setUp(TestInfo testInfo) {
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
     FlexTestUtils.allowFlexVfsRootsFor(myFixture.getTestRootDisposable(), "");
-    FlexTestUtils.setupFlexSdk(getModule(), getTestName(false), getClass(), myFixture.getTestRootDisposable());
+    FlexTestUtils.setupFlexSdk(myFixture.getModule(), PlatformTestUtil.getTestName(testInfo.getTestMethod().orElseThrow().getName(), false),
+                               getClass(), myFixture.getTestRootDisposable());
   }
 
-  @Override
-  protected LightProjectDescriptor getProjectDescriptor() {
-    return FlexProjectDescriptor.DESCRIPTOR;
-  }
-
+  @Test
   public void testOverrideRenamesTheSuperMethod() {
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
     myFixture.configureByText("OverrideRenamesTheSuperMethod.js2", """
       package xxx {
         class YYY extends yyy.XXX {
@@ -52,13 +67,14 @@ public class FlexHeadlessRenameTest extends BasePlatformTestCase {
           }
         }
       }""");
-    JSFunction override = PsiTreeUtil.getParentOfType(myFixture.getFile().findElementAt(myFixture.getCaretOffset()), JSFunction.class);
+    JSFunction override = ReadAction.computeBlocking(
+      () -> PsiTreeUtil.getParentOfType(myFixture.getFile().findElementAt(myFixture.getCaretOffset()), JSFunction.class));
     assertNotNull(override);
-    assertInstanceOf(HeadlessRenamePsiElementProcessor.processorOf(override), FlexRenameHandler.class);
+    assertInstanceOf(FlexRenameHandler.class, ReadAction.computeBlocking(() -> HeadlessRenamePsiElementProcessor.processorOf(override)));
 
     HeadlessRenameResult result = performRename(override, "test2");
 
-    assertInstanceOf(result, HeadlessRenameResult.Applied.class);
+    assertInstanceOf(HeadlessRenameResult.Applied.class, result);
     myFixture.checkResult("""
       package xxx {
         class YYY extends yyy.XXX {
@@ -87,8 +103,8 @@ public class FlexHeadlessRenameTest extends BasePlatformTestCase {
   }
 
   private HeadlessRenameResult performRename(PsiElement element, String newName) {
-    HeadlessRenameResult planned = HeadlessRenameProcessor.analyze(getProject(), element, newName);
-    HeadlessRenameResult.Planned plan = assertInstanceOf(planned, HeadlessRenameResult.Planned.class);
-    return plan.getPlan().apply();
+    HeadlessRenameResult planned = ReadAction.computeBlocking(() -> HeadlessRenameProcessor.analyze(projectFixture.get(), element, newName));
+    HeadlessRenameResult.Planned plan = assertInstanceOf(HeadlessRenameResult.Planned.class, planned);
+    return EdtTestUtil.runInEdtAndGet(() -> plan.getPlan().apply());
   }
 }

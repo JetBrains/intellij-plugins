@@ -7,22 +7,28 @@ import com.intellij.flex.util.FlexTestUtils;
 import com.intellij.lang.javascript.JSTestOption;
 import com.intellij.lang.javascript.JSTestOptions;
 import com.intellij.lang.javascript.JavaScriptBundle;
-import com.intellij.lang.javascript.flex.FlexModuleType;
+import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.command.CommandProcessor;
 import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.fileEditor.TextEditor;
-import com.intellij.openapi.module.ModuleType;
+import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.Comparing;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiDocumentManager;
 import com.intellij.psi.PsiFile;
 import com.intellij.psi.impl.source.PsiFileImpl;
+import com.intellij.testFramework.EdtTestUtil;
 import com.intellij.testFramework.PlatformTestUtil;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import com.intellij.util.ThrowableRunnable;
 import com.intellij.util.containers.ContainerUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.io.File;
 import java.io.IOException;
@@ -30,26 +36,27 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
-public class ActionScriptStubsTest extends ActionScriptDaemonAnalyzerTestCase {
-  protected List<PsiFile> myPsiFiles = new ArrayList<>();
+import static com.intellij.flex.util.FlexHeavyFixtures.flexHeavyProjectFixture;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
-  @Override
-  protected void setUp() throws Exception {
-    FlexTestUtils.allowFlexVfsRootsFor(getTestRootDisposable(), FlexHighlightingTest.BASE_PATH);
-    super.setUp();
+@TestApplication
+public class ActionScriptStubsTest extends ActionScriptDaemonAnalyzerTestCase {
+  private static final TestFixture<Project> ourProjectFixture = flexHeavyProjectFixture();
+
+  public ActionScriptStubsTest() {
+    super(ourProjectFixture);
   }
 
-  @Override
-  protected void tearDown() throws Exception {
-    try {
-      myPsiFiles.clear();
-    }
-    catch (Throwable e) {
-      addSuppressedException(e);
-    }
-    finally {
-      super.tearDown();
-    }
+  protected List<PsiFile> myPsiFiles = new ArrayList<>();
+
+  @BeforeEach
+  void setUp() throws Exception {
+    FlexTestUtils.allowFlexVfsRootsFor(getTestRootDisposable(), FlexHighlightingTest.BASE_PATH);
+  }
+
+  @AfterEach
+  void tearDown() throws Exception {
+    myPsiFiles.clear();
   }
 
   @Override
@@ -73,12 +80,6 @@ public class ActionScriptStubsTest extends ActionScriptDaemonAnalyzerTestCase {
     FlexTestUtils.setupFlexSdk(myModule, getTestName(false), getClass(), getTestRootDisposable());
   }
 
-  @NotNull
-  @Override
-  protected ModuleType getModuleType() {
-    return FlexModuleType.getInstance();
-  }
-
   private void doTest(@Nullable final ThrowableRunnable<Exception> runnable, String... files) {
     Runnable r = runnable != null ? () -> {
       try {
@@ -92,35 +93,41 @@ public class ActionScriptStubsTest extends ActionScriptDaemonAnalyzerTestCase {
     assertNotParsed(myPsiFiles.subList(1, myPsiFiles.size())); // the first one was parsed during highlighting
 
     // we need to go though files open in editors
-    assertNotParsed(ContainerUtil.mapNotNull(FileEditorManager.getInstance(myProject).getOpenFiles(), virtualFile -> {
-      if (Comparing.equal(virtualFile, myFile.getVirtualFile())) {
-        return null; // this one is opened in editor
-      }
-      Document document = ((TextEditor)FileEditorManager.getInstance(myProject).getSelectedEditor(virtualFile)).getEditor().getDocument();
-      return PsiDocumentManager.getInstance(myProject).getPsiFile(document);
-    }));
+    EdtTestUtil.runInEdtAndWait(() -> {
+      assertNotParsed(ContainerUtil.mapNotNull(FileEditorManager.getInstance(myProject).getOpenFiles(), virtualFile -> {
+        if (Comparing.equal(virtualFile, myFile.getVirtualFile())) {
+          return null; // this one is opened in editor
+        }
+        Document document = ((TextEditor)FileEditorManager.getInstance(myProject).getSelectedEditor(virtualFile)).getEditor().getDocument();
+        return PsiDocumentManager.getInstance(myProject).getPsiFile(document);
+      }));
+    });
   }
 
   @Override
   protected VirtualFile configureByFiles(final File projectRoot, final VirtualFile @NotNull [] vFiles) throws IOException {
     VirtualFile result = super.configureByFiles(projectRoot, vFiles);
-    for (VirtualFile vFile : vFiles) {
-      // to have new instance of PsiFile created that will replace original that was parsed in order
-      // to build stubs, this one should not be parsed and should get stub tree loaded from index
-      PsiFile file = myPsiManager.findFile(vFile);
-      myPsiFiles.add(file);
-    }
+    ReadAction.runBlocking(() -> {
+      for (VirtualFile vFile : vFiles) {
+        // to have new instance of PsiFile created that will replace original that was parsed in order
+        // to build stubs, this one should not be parsed and should get stub tree loaded from index
+        PsiFile file = myPsiManager.findFile(vFile);
+        myPsiFiles.add(file);
+      }
+    });
 
     assertNotParsed(myPsiFiles);
     return result;
   }
 
   @JSTestOptions(JSTestOption.WithLineMarkers)
+  @Test
   public void testOverridingMarkersIncludes1() {
     doTest(null, getTestName(false) + ".as", getTestName(false) + "_2.as", getTestName(false) + "_3.as", getTestName(false) + "_4.as");
   }
 
   @JSTestOptions(JSTestOption.WithSymbolNames)
+  @Test
   public void testCreateVariable() {
     doTest(() -> {
       final IntentionAction action =
@@ -150,7 +157,7 @@ public class ActionScriptStubsTest extends ActionScriptDaemonAnalyzerTestCase {
   private static void assertNotParsed(Collection<PsiFile> psiFiles) {
     for (PsiFile file : psiFiles) {
       if (file instanceof PsiFileImpl) {
-        assertNull("File should not be parsed before stubs test", ((PsiFileImpl)file).getTreeElement());
+        assertNull(((PsiFileImpl)file).getTreeElement(), "File should not be parsed before stubs test");
       }
     }
   }

@@ -77,9 +77,9 @@ import com.intellij.util.ArrayUtil;
 import com.intellij.util.Consumer;
 import com.intellij.util.containers.ContainerUtil;
 import com.intellij.util.containers.FactoryMap;
-import junit.framework.Assert;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.junit.jupiter.api.Assertions;
 
 import java.io.File;
 import java.io.IOException;
@@ -136,10 +136,6 @@ public final class FlexTestUtils {
     return getTestDataPath("MockFlexSdk3");
   }
 
-  public static String getPathToMockFlex(JSTestUtils.TestDescriptor testDescriptor) {
-    return getPathToMockFlex(testDescriptor.first, testDescriptor.second);
-  }
-
   public static void setupFlexSdk(@NotNull final Module module,
                                   @NotNull String testName,
                                   @NotNull Class<?> clazz,
@@ -150,14 +146,6 @@ public final class FlexTestUtils {
     if (withFlexSdk) {
       doSetupFlexSdk(module, pathToFlexSdk, air, getSdkVersion(testName, clazz), parent);
     }
-  }
-
-  public static Sdk getSdk(JSTestUtils.TestDescriptor testDescriptor, @NotNull Disposable parent) {
-    return createSdk(getPathToMockFlex(testDescriptor), getSdkVersion(testDescriptor), parent);
-  }
-
-  private static String getSdkVersion(JSTestUtils.TestDescriptor testDescriptor) {
-    return getSdkVersion(testDescriptor.second, testDescriptor.first);
   }
 
   private static String getSdkVersion(String testName, Class<?> clazz) {
@@ -254,7 +242,7 @@ public final class FlexTestUtils {
   }
 
   public static Module createModule(@NotNull Project project, String moduleName, VirtualFile moduleContent) throws IOException {
-    return WriteAction.compute(() -> {
+    return WriteAction.computeAndWait(() -> {
       ModifiableModuleModel m1 = ModuleManager.getInstance(project).getModifiableModel();
       VirtualFile moduleDir = PlatformTestUtil.getOrCreateProjectBaseDir(project).createChildDirectory(JSTestUtils.class, moduleName);
       Module result = m1.newModule(moduleDir.toNioPath().resolve(moduleName + ".iml"), FlexModuleType.getInstance().getId());
@@ -562,10 +550,10 @@ public final class FlexTestUtils {
       }
     }
 
-    Assert.assertNotNull("Run configuration not found: " + configName, settingsToCheck);
+    Assertions.assertNotNull(settingsToCheck, "Run configuration not found: " + configName);
     final FlashRunnerParameters params = ((FlashRunConfiguration)settingsToCheck.getConfiguration()).getRunnerParameters();
-    Assert.assertEquals(className, params.getOverriddenMainClass());
-    Assert.assertEquals(FlexBuildConfigurationManager.getInstance(module).getActiveConfiguration().getName(), params.getBCName());
+    Assertions.assertEquals(className, params.getOverriddenMainClass());
+    Assertions.assertEquals(FlexBuildConfigurationManager.getInstance(module).getActiveConfiguration().getName(), params.getBCName());
   }
 
   public static void checkFlexUnitRunConfig(final RunManager runManager,
@@ -582,12 +570,12 @@ public final class FlexTestUtils {
       }
     }
 
-    Assert.assertNotNull("Run configuration not found: " + configName, settingsToCheck);
+    Assertions.assertNotNull(settingsToCheck, "Run configuration not found: " + configName);
     final FlexUnitRunnerParameters params = ((FlexUnitRunConfiguration)settingsToCheck.getConfiguration()).getRunnerParameters();
-    Assert.assertEquals(packageName, params.getPackageName());
-    Assert.assertEquals(className, params.getClassName());
-    Assert.assertEquals(methodName, params.getMethodName());
-    Assert.assertEquals(FlexBuildConfigurationManager.getInstance(module).getActiveConfiguration().getName(), params.getBCName());
+    Assertions.assertEquals(packageName, params.getPackageName());
+    Assertions.assertEquals(className, params.getClassName());
+    Assertions.assertEquals(methodName, params.getMethodName());
+    Assertions.assertEquals(FlexBuildConfigurationManager.getInstance(module).getActiveConfiguration().getName(), params.getBCName());
   }
 
   public static void createFlashRunConfig(final RunManager runManager,

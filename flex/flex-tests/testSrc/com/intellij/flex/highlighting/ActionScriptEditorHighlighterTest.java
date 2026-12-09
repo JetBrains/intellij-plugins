@@ -6,20 +6,39 @@ import com.intellij.ide.highlighter.HighlighterFactory;
 import com.intellij.lang.javascript.JSTokenTypes;
 import com.intellij.openapi.editor.highlighter.EditorHighlighter;
 import com.intellij.openapi.editor.highlighter.HighlighterIterator;
+import com.intellij.openapi.project.Project;
 import com.intellij.psi.StringEscapesTokenTypes;
-import com.intellij.testFramework.fixtures.BasePlatformTestCase;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import org.jetbrains.annotations.NotNull;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
-public class ActionScriptEditorHighlighterTest extends BasePlatformTestCase {
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-  @Override
-  protected @NotNull String getTestDataPath() {
+@TestApplication
+public class ActionScriptEditorHighlighterTest {
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
+  private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+
+  @BeforeEach
+  void setUp() {
+    codeInsightFixture.get().setTestDataPath(getTestDataPath());
+  }
+
+
+  private @NotNull String getTestDataPath() {
     return FlexTestUtils.getTestDataPath("lexer/");
   }
 
+  @Test
   public void testEditorHighlighting() {
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
     myFixture.configureByFile("1.js2");
-    EditorHighlighter highlighter = HighlighterFactory.createHighlighter(getProject(), myFixture.getFile().getVirtualFile());
+    EditorHighlighter highlighter = HighlighterFactory.createHighlighter(myFixture.getProject(), myFixture.getFile().getVirtualFile());
     highlighter.setText(myFixture.getEditor().getDocument().getText());
     HighlighterIterator iterator = highlighter.createIterator(0);
     assertEquals(JSTokenTypes.PACKAGE_KEYWORD, iterator.getTokenType());
