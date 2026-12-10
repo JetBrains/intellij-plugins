@@ -5,11 +5,18 @@ import com.intellij.lang.javascript.psi.JSExpressionStatement
 import com.intellij.lang.javascript.psi.JSIfStatement
 import com.intellij.lang.javascript.psi.JSReferenceExpression
 import com.intellij.lang.javascript.psi.ecma6.TypeScriptPropertySignature
+import com.intellij.openapi.application.runReadActionBlocking
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.testFramework.junit5.TestApplication
 import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.StructuralFingerprintSignals
 import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.psi.PsiSignalExtractor
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
 
 /**
  * Verifies [PsiSignalExtractor] over real TypeScript PSI.
@@ -17,10 +24,17 @@ import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.psi.PsiSignalExtra
  * JS and TS code keeps most logic in an anonymous callback. An anonymous function must not hide the named
  * outer scope, because two structural fingerprints need `enclosingScopeName`.
  */
-class JsPsiSignalExtractorTest : BasePlatformTestCase() {
+@TestApplication
+class JsPsiSignalExtractorTest {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
+
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
 
   /** The reported case: the problem sits in the callback that `Promise.finally` receives. */
-  fun testCallbackReportsNamedOuterFunction() = assertScope(
+  @Test
+  fun testCallbackReportsNamedOuterFunction(): Unit = assertScope(
     """
     function handler(req: string) {
       const invokeRouteModule = async (span: string) => {
@@ -38,7 +52,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** Two nested anonymous callbacks are both skipped. */
-  fun testNestedCallbacksReportNamedOuterFunction() = assertScope(
+  @Test
+  fun testNestedCallbacksReportNamedOuterFunction(): Unit = assertScope(
     """
     function handler() {
       return load().then(() => {
@@ -54,7 +69,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** An anonymous function that a named function returns right away. */
-  fun testReturnedAnonymousFunctionReportsNamedOuterFunction() = assertScope(
+  @Test
+  fun testReturnedAnonymousFunctionReportsNamedOuterFunction(): Unit = assertScope(
     """
     function makeHandler() {
       return () => {
@@ -68,7 +84,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** An immediately invoked function inside a named function. */
-  fun testInvokedAnonymousFunctionReportsNamedOuterFunction() = assertScope(
+  @Test
+  fun testInvokedAnonymousFunctionReportsNamedOuterFunction(): Unit = assertScope(
     """
     function handler() {
       (() => {
@@ -82,7 +99,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** A named function declaration keeps reporting its own name. */
-  fun testNamedFunctionReportsItself() = assertScope(
+  @Test
+  fun testNamedFunctionReportsItself(): Unit = assertScope(
     """
     function handler() {
       if (a !== b) {
@@ -94,7 +112,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** A class method keeps reporting its own name. */
-  fun testClassMethodReportsItself() = assertScope(
+  @Test
+  fun testClassMethodReportsItself(): Unit = assertScope(
     """
     class Router {
       handle() {
@@ -108,7 +127,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** JS PSI already names a function that a variable holds. The nearest scope is named, so nothing is skipped. */
-  fun testArrowFunctionInVariableReportsVariableName() = assertScope(
+  @Test
+  fun testArrowFunctionInVariableReportsVariableName(): Unit = assertScope(
     """
     const handler = () => {
       if (a !== b) {
@@ -120,7 +140,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** JS PSI already names a function that an object property holds. */
-  fun testArrowFunctionInPropertyReportsPropertyName() = assertScope(
+  @Test
+  fun testArrowFunctionInPropertyReportsPropertyName(): Unit = assertScope(
     """
     const routes = {
       onRequest: () => {
@@ -137,7 +158,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
    * The inner `it` owns the callback, and the name is the whole path. A bare `case` repeats across files,
    * and the extraction-tolerant hash mixes in no file name.
    */
-  fun testDescribeAndItReportTheFullPath() = assertScope(
+  @Test
+  fun testDescribeAndItReportTheFullPath(): Unit = assertScope(
     """
     describe('suite', () => {
       it('case', () => {
@@ -151,7 +173,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** Top-level code has no function ancestor at all, so the walk runs out at the file. */
-  fun testTopLevelCodeReportsNoScope() = assertNoScope(
+  @Test
+  fun testTopLevelCodeReportsNoScope(): Unit = assertNoScope(
     """
     if (a !== b) {
       report()
@@ -160,7 +183,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** The nearest *named* ancestor wins, not the outermost one. */
-  fun testNamedFunctionInsideCallbackReportsInnerFunction() = assertScope(
+  @Test
+  fun testNamedFunctionInsideCallbackReportsInnerFunction(): Unit = assertScope(
     """
     function outer() {
       return items.map(() => {
@@ -180,7 +204,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
    * A title beats the enclosing named function, because the walk stops at the first scope that yields a name.
    * The callback belongs to the test, not to the helper that registers it.
    */
-  fun testTitledCallbackInsideNamedFunctionReportsTitle() = assertScope(
+  @Test
+  fun testTitledCallbackInsideNamedFunctionReportsTitle(): Unit = assertScope(
     """
     function setupSuite() {
       it("works", () => {
@@ -197,7 +222,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
    * A string-literal argument is not a scope. Pins the blast radius of deriving a name from a call title:
    * `describe` and `addEventListener` share this shape, so every `click` handler would collapse into one scope.
    */
-  fun testStringLiteralArgumentIsNotAScope() = assertNoScope(
+  @Test
+  fun testStringLiteralArgumentIsNotAScope(): Unit = assertNoScope(
     """
     element.addEventListener("click", () => {
       if (a !== b) {
@@ -215,7 +241,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
    * That function finds no binding of its own, so the walk moves out to the arrow, whose call result goes to
    * `Nu`. The label belongs to an outer scope, and that is intended.
    */
-  fun testBundledIifeChainReportsBinding() = assertScope(
+  @Test
+  fun testBundledIifeChainReportsBinding(): Unit = assertScope(
     """
     var Ds = tt(() => {
       Nu = (() => {
@@ -232,7 +259,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** A problem in the outermost callback reaches the variable that holds the call result. */
-  fun testCallArgumentBoundToVariableReportsVariable() = assertScope(
+  @Test
+  fun testCallArgumentBoundToVariableReportsVariable(): Unit = assertScope(
     """
     var Ds = tt(() => {
       if (a !== b) {
@@ -246,7 +274,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   /**
    * The same call without a binding reports nothing. Pins that the callee `tt` is never used as a name.
    */
-  fun testUnassignedCallReportsNoScope() = assertNoScope(
+  @Test
+  fun testUnassignedCallReportsNoScope(): Unit = assertNoScope(
     """
     tt(() => {
       if (a !== b) {
@@ -257,7 +286,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** Every nested callback finds no binding, so they all collapse onto the one binding above them. */
-  fun testNestedCallbacksUnderOneBindingReportBinding() = assertScope(
+  @Test
+  fun testNestedCallbacksUnderOneBindingReportBinding(): Unit = assertScope(
     """
     Nu = (() => {
       return load().then(() => {
@@ -276,7 +306,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
    * The binding walk stops at the next function-like ancestor, so it never crosses `namedOne` to reach
    * `outer`. An unbounded walk would answer `outer`. This is the only case that separates the two.
    */
-  fun testBindingWalkStopsAtEnclosingFunction() = assertScope(
+  @Test
+  fun testBindingWalkStopsAtEnclosingFunction(): Unit = assertScope(
     """
     var outer = (function namedOne() {
       return () => {
@@ -290,7 +321,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** An assignment to a property. The platform already handles this, so the case guards the existing path. */
-  fun testPropertyAssignmentReportsPropertyName() = assertScope(
+  @Test
+  fun testPropertyAssignmentReportsPropertyName(): Unit = assertScope(
     """
     t.ready = function () {
       if (a !== b) {
@@ -304,7 +336,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   // --- A test callback takes the title of the test or the suite that owns it. ---
 
   /** The reported case, verbatim. The problem has no `if`, so it anchors on the `expect` call. */
-  fun testTestCallbackReportsTitle() = assertScopeAt<JSExpressionStatement>(
+  @Test
+  fun testTestCallbackReportsTitle(): Unit = assertScopeAt<JSExpressionStatement>(
     """
     it("should error if the resource isn't a valid image", async () => {
       expect(await res.text()).toBe("The requested resource isn't a valid image.")
@@ -318,7 +351,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
    * A problem in a `describe` body, outside any `it`. The suite title names it.
    * Pins that we read `allNames.lastOrNull()`, because `getTestName()` is null for a suite.
    */
-  fun testSuiteBodyReportsSuiteTitle() = assertScope(
+  @Test
+  fun testSuiteBodyReportsSuiteTitle(): Unit = assertScope(
     """
     describe('suite', () => {
       if (a !== b) {
@@ -330,7 +364,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** A modifier form. Pins that the IDE builder handles the variants, so we never keep a callee list. */
-  fun testModifierFormReportsTitle() = assertScope(
+  @Test
+  fun testModifierFormReportsTitle(): Unit = assertScope(
     """
     test.only("only this one", () => {
       if (a !== b) {
@@ -342,7 +377,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** The lookup is by text range, so a callback nested inside a test also reports that test. */
-  fun testNestedCallbackInsideTestReportsTitle() = assertScope(
+  @Test
+  fun testNestedCallbackInsideTestReportsTitle(): Unit = assertScope(
     """
     it('case', () => {
       return load().then(() => {
@@ -356,7 +392,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** A real name still beats a title, because the walk asks for the declared name first. */
-  fun testNamedHelperInsideTestReportsHelper() = assertScope(
+  @Test
+  fun testNamedHelperInsideTestReportsHelper(): Unit = assertScope(
     """
     it('case', () => {
       function helper() {
@@ -374,7 +411,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
    * `beforeEach` carries no title, and the structure model does not cover it.
    * The walk therefore falls through to the enclosing function. This documents the gap.
    */
-  fun testTitlelessHookReportsEnclosingFunction() = assertScope(
+  @Test
+  fun testTitlelessHookReportsEnclosingFunction(): Unit = assertScope(
     """
     function setupSuite() {
       beforeEach(() => {
@@ -391,7 +429,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
    * An interpolated title keeps its source text. The interpolation is not evaluated, so one call site always
    * gives one name, and the title still separates the sibling cases of the suite.
    */
-  fun testInterpolatedTitleReportsSourceText() = assertScope(
+  @Test
+  fun testInterpolatedTitleReportsSourceText(): Unit = assertScope(
     $$"""
     function setupSuite() {
       it(`renders ${name}`, () => {
@@ -408,7 +447,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
    * The reported case: a parameterised title inside a shared `runTests` function. The title must win, because
    * `runTests` holds every case of the suite and cannot separate them.
    */
-  fun testParameterisedTitleBeatsSharedTestFunction() = assertScopeAt<JSReferenceExpression>(
+  @Test
+  fun testParameterisedTitleBeatsSharedTestFunction(): Unit = assertScopeAt<JSReferenceExpression>(
     $$"""
     function runTests(ctx) {
       it(`should handle maximumDiskCacheSize ${maximumDiskCacheSize}`, async () => {
@@ -433,7 +473,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
    * The structure builder walks a function declaration where it stands, so the cases register under the
    * suite even though the call to `runTests` comes later.
    */
-  fun testEachCaseOfASharedTestFunctionReportsItsOwnTitle() = assertScopesOfAllIfs(
+  @Test
+  fun testEachCaseOfASharedTestFunctionReportsItsOwnTitle(): Unit = assertScopesOfAllIfs(
     $$"""
     describe('image optimizer', () => {
       function runTests(ctx) {
@@ -463,7 +504,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
    * The same shape with `runTests` declared outside the suite, which is the more common form. The cases
    * register with no parent suite, so `allNames` holds the title alone. The answer does not change.
    */
-  fun testSharedTestFunctionOutsideTheSuiteReportsEachTitle() = assertScopesOfAllIfs(
+  @Test
+  fun testSharedTestFunctionOutsideTheSuiteReportsEachTitle(): Unit = assertScopesOfAllIfs(
     $$"""
     function runTests(ctx) {
       it(`should handle maximumDiskCacheSize ${maximumDiskCacheSize}`, async () => {
@@ -493,7 +535,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
    * A computed title gives no title at all. `name` is the name of a variable, not a title, and every case of
    * a `for` loop over the titles would collapse onto it. The walk falls through to the enclosing function.
    */
-  fun testComputedTitleReportsEnclosingFunction() = assertScope(
+  @Test
+  fun testComputedTitleReportsEnclosingFunction(): Unit = assertScope(
     """
     function setupSuite() {
       it(name, () => {
@@ -509,7 +552,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   // --- A class-like declaration is a scope too, so a type or an interface body gets a name. ---
 
   /** The reported case: a problem on a property of a TypeScript type alias. */
-  fun testTypeAliasReportsItsName() = assertScopeAt<TypeScriptPropertySignature>(
+  @Test
+  fun testTypeAliasReportsItsName(): Unit = assertScopeAt<TypeScriptPropertySignature>(
     """
     type RunTestsCtx = {
       next: NextInstance
@@ -522,7 +566,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** An interface body behaves the same way. */
-  fun testInterfaceReportsItsName() = assertScopeAt<TypeScriptPropertySignature>(
+  @Test
+  fun testInterfaceReportsItsName(): Unit = assertScopeAt<TypeScriptPropertySignature>(
     """
     interface RunTestsCtx {
       next: NextInstance
@@ -533,7 +578,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** A method still wins over the class that holds it, because it is the nearer scope. */
-  fun testMethodWinsOverEnclosingClass() = assertScope(
+  @Test
+  fun testMethodWinsOverEnclosingClass(): Unit = assertScope(
     """
     class Router {
       handle() {
@@ -547,7 +593,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** A function that a `const` holds keeps its own name inside a test. The platform names it, not our rule. */
-  fun testNamedConstInsideTestReportsConst() = assertScope(
+  @Test
+  fun testNamedConstInsideTestReportsConst(): Unit = assertScope(
     """
     it('x', () => {
       const handler = () => {
@@ -563,7 +610,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
    * A callback with no binding inside a test. The title rule rejects it, because it is not an argument of the
    * test call. The walk then leaves it and reaches the callback of the test, which carries the title.
    */
-  fun testUnboundCallbackInsideTestReportsTitle() = assertScope(
+  @Test
+  fun testUnboundCallbackInsideTestReportsTitle(): Unit = assertScope(
     """
     it('x', () => {
       arr.map(a => {
@@ -578,7 +626,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
    * A binding nearer than the test wins. The title of a test describes its own callback, not every function
    * that the callback holds. Before the argument check, this case reported `x`.
    */
-  fun testCloserBindingInsideTestBeatsTitle() = assertScope(
+  @Test
+  fun testCloserBindingInsideTestBeatsTitle(): Unit = assertScope(
     """
     it('x', () => {
       var inner = tt(() => {
@@ -594,7 +643,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
    * The binding walk stops at the class, so the callback takes no name from outside it. The anonymous class
    * is the next scope, it has no name either, and its own binding walk answers `outer`.
    */
-  fun testCallbackInClassExtendsReportsOuterBinding() = assertScope(
+  @Test
+  fun testCallbackInClassExtendsReportsOuterBinding(): Unit = assertScope(
     """
     var outer = class extends tt(() => {
       if (a !== b) { report() }
@@ -605,7 +655,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** The walk stops at the class, so the enclosing class names the scope, never the variable outside it. */
-  fun testCallbackInClassMemberReportsClass() = assertScope(
+  @Test
+  fun testCallbackInClassMemberReportsClass(): Unit = assertScope(
     """
     var outer = {
       inner: class Holder {
@@ -620,6 +671,7 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
    * Two files with the same test title. Both report that title, so `enclosingScopeName` alone cannot tell
    * them apart. A fingerprint that must separate them has to mix in the file name.
    */
+  @Test
   fun testSameTitleInTwoFilesReportsTheSameName() {
     val body = """
       it('case', () => {
@@ -632,10 +684,12 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
     val first = myFixture.addFileToProject("first.test.ts", body)
     val second = myFixture.addFileToProject("second.test.ts", body)
 
-    val scopes = listOf(first, second).map { file ->
-      val ifStatement = PsiTreeUtil.findChildOfType(file, JSIfStatement::class.java)!!
-      val signals = PsiSignalExtractor.extractSignals(ifStatement)
-      "${signals.enclosingScopeName}:${signals.enclosingScopeType}"
+    val scopes = runReadActionBlocking {
+      listOf(first, second).map { file ->
+        val ifStatement = PsiTreeUtil.findChildOfType(file, JSIfStatement::class.java)!!
+        val signals = PsiSignalExtractor.extractSignals(ifStatement)
+        "${signals.enclosingScopeName}:${signals.enclosingScopeType}"
+      }
     }
 
     assertEquals(listOf("case:JS:TYPESCRIPT_FUNCTION_EXPRESSION", "case:JS:TYPESCRIPT_FUNCTION_EXPRESSION"), scopes)
@@ -645,6 +699,7 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
    * The same title under two different suites. The path separates them, so a generic title such as
    * `renders correctly` no longer collapses two files onto one scope name.
    */
+  @Test
   fun testSameTitleUnderTwoSuitesReportsDifferentNames() {
     fun body(suite: String) = """
       describe('$suite', () => {
@@ -659,9 +714,11 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
     val first = myFixture.addFileToProject("suite-a.test.ts", body("header"))
     val second = myFixture.addFileToProject("suite-b.test.ts", body("footer"))
 
-    val scopes = listOf(first, second).map { file ->
-      val ifStatement = PsiTreeUtil.findChildOfType(file, JSIfStatement::class.java)!!
-      PsiSignalExtractor.extractSignals(ifStatement).enclosingScopeName
+    val scopes = runReadActionBlocking {
+      listOf(first, second).map { file ->
+        val ifStatement = PsiTreeUtil.findChildOfType(file, JSIfStatement::class.java)!!
+        PsiSignalExtractor.extractSignals(ifStatement).enclosingScopeName
+      }
     }
 
     assertEquals(listOf("header > renders correctly", "footer > renders correctly"), scopes)
@@ -670,7 +727,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   // --- A CommonJS export reports `exports` like any other binding. A collision across files is not handled. ---
 
   /** The CommonJS default export, as an arrow. */
-  fun testModuleExportsArrowReportsExports() = assertScope(
+  @Test
+  fun testModuleExportsArrowReportsExports(): Unit = assertScope(
     """
     module.exports = () => {
       if (a !== b) {
@@ -682,7 +740,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** The same as a function expression. Here the platform supplies the name, not the binding walk. */
-  fun testModuleExportsFunctionReportsExports() = assertScope(
+  @Test
+  fun testModuleExportsFunctionReportsExports(): Unit = assertScope(
     """
     module.exports = function () {
       if (a !== b) {
@@ -694,7 +753,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** A bare `exports` assignment behaves the same way. */
-  fun testBareExportsReportsExports() = assertScope(
+  @Test
+  fun testBareExportsReportsExports(): Unit = assertScope(
     """
     exports = () => {
       if (a !== b) {
@@ -706,7 +766,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** A callback inside the export call. The binding walk reaches the export assignment. */
-  fun testCallbackUnderModuleExportsReportsExports() = assertScope(
+  @Test
+  fun testCallbackUnderModuleExportsReportsExports(): Unit = assertScope(
     """
     module.exports = tt(() => {
       if (a !== b) {
@@ -718,7 +779,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** A chained binding. The walk stops at the nearest binding, which is the export assignment. */
-  fun testChainedBindingThroughExportsReportsExports() = assertScope(
+  @Test
+  fun testChainedBindingThroughExportsReportsExports(): Unit = assertScope(
     """
     const x = module.exports = () => {
       if (a !== b) {
@@ -730,7 +792,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** A named export reports its own name, not `exports`. */
-  fun testNamedExportReportsItsName() = assertScope(
+  @Test
+  fun testNamedExportReportsItsName(): Unit = assertScope(
     """
     exports.handler = () => {
       if (a !== b) {
@@ -742,7 +805,8 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   )
 
   /** A field on `this` keeps its name. A common field name still collides, and that is not handled. */
-  fun testThisFieldReportsItsName() = assertScope(
+  @Test
+  fun testThisFieldReportsItsName(): Unit = assertScope(
     """
     function Ctor() {
       this.x = () => {
@@ -766,20 +830,22 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   // region the lambda shape contract, kept in sync with every other language
 
   /** An arrow function bounds the shape walk. The shape describes the call, never the binding around it. */
-  fun testShapeInsideBoundLambdaStopsAtTheLambda() =
+  @Test
+  fun testShapeInsideBoundLambdaStopsAtTheLambda(): Unit =
     assertAstShapeAt<JSCallExpression>("bound.ts", "function bar() { const f = () => weigh(1) }", "weigh(1)", "JS:CALL_EXPRESSION(JS:REFERENCE_EXPRESSION(JS:IDENTIFIER),JS:ARGUMENT_LIST)")
 
   /** The same arrow function as an argument gives the same shape. */
-  fun testShapeInsideUnboundLambdaStopsAtTheLambda() =
+  @Test
+  fun testShapeInsideUnboundLambdaStopsAtTheLambda(): Unit =
     assertAstShapeAt<JSCallExpression>("argument.ts", "function bar() { run(() => weigh(1)) }", "weigh(1)", "JS:CALL_EXPRESSION(JS:REFERENCE_EXPRESSION(JS:IDENTIFIER),JS:ARGUMENT_LIST)")
 
   /** The invariant the two tests above pin by value. A drift here breaks the baseline of every language. */
+  @Test
   fun testShapeDoesNotDependOnTheLambdaBinding() {
     val bound = astShapeOf<JSCallExpression>("bound.ts", "function bar() { const f = () => weigh(1) }", "weigh(1)")
 
     assertNotNull(bound)
-    assertEquals("the shape must not depend on the binding", bound,
-                 astShapeOf<JSCallExpression>("argument.ts", "function bar() { run(() => weigh(1)) }", "weigh(1)"))
+    assertEquals(bound, astShapeOf<JSCallExpression>("argument.ts", "function bar() { run(() => weigh(1)) }", "weigh(1)"), "the shape must not depend on the binding")
   }
 
   private inline fun <reified T : PsiElement> assertAstShapeAt(fileName: String, code: String, text: String, expected: String) {
@@ -789,10 +855,10 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   /** The AST shape at the [T] whose text equals [text]. Each snippet needs its own [fileName]. */
   private inline fun <reified T : PsiElement> astShapeOf(fileName: String, code: String, text: String): String? {
     val file = myFixture.configureByText(fileName, code)
-    val element = PsiTreeUtil.findChildrenOfType(file, T::class.java).firstOrNull { it.text == text }
-    assertNotNull("no ${T::class.simpleName} with text '$text'", element)
+    val element = runReadActionBlocking { PsiTreeUtil.findChildrenOfType(file, T::class.java).firstOrNull { it.text == text } }
+    assertNotNull(element, "no ${T::class.simpleName} with text '$text'")
 
-    return PsiSignalExtractor.extractSignals(element!!).astShape
+    return runReadActionBlocking { PsiSignalExtractor.extractSignals(element!!).astShape }
   }
 
   // endregion
@@ -800,17 +866,19 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   private fun assertNoScope(code: String) {
     val signals = signalsOfFirstIf(code)
 
-    assertNull("scope name was '${signals.enclosingScopeName}'", signals.enclosingScopeName)
-    assertNull("the type must not outlive the name", signals.enclosingScopeType)
-    assertNotNull("the AST shape is still produced", signals.astShape)
+    assertNull(signals.enclosingScopeName, "scope name was '${signals.enclosingScopeName}'")
+    assertNull(signals.enclosingScopeType, "the type must not outlive the name")
+    assertNotNull(signals.astShape, "the AST shape is still produced")
   }
 
   /** Asserts the scope of every `if` of the snippet, in source order. Pins that two cases differ. */
   private fun assertScopesOfAllIfs(code: String, vararg expected: String) {
     val file = myFixture.configureByText("sample.ts", code.trimIndent())
-    val scopes = PsiTreeUtil.findChildrenOfType(file, JSIfStatement::class.java)
-      .map { PsiSignalExtractor.extractSignals(it) }
-      .map { "${it.enclosingScopeName}:${it.enclosingScopeType}" }
+    val scopes = runReadActionBlocking {
+      PsiTreeUtil.findChildrenOfType(file, JSIfStatement::class.java)
+        .map { PsiSignalExtractor.extractSignals(it) }
+        .map { "${it.enclosingScopeName}:${it.enclosingScopeType}" }
+    }
 
     assertEquals(expected.toList(), scopes)
   }
@@ -818,16 +886,18 @@ class JsPsiSignalExtractorTest : BasePlatformTestCase() {
   /** Asserts the scope at the [T] whose text equals [text], for a snippet that holds no `if`. */
   private inline fun <reified T : PsiElement> assertScopeAt(code: String, text: String, expected: String) {
     val file = myFixture.configureByText("sample.ts", code.trimIndent())
-    val element = PsiTreeUtil.findChildrenOfType(file, T::class.java).firstOrNull { it.text == text }
-    assertNotNull("no ${T::class.simpleName} with text '$text'", element)
+    val element = runReadActionBlocking { PsiTreeUtil.findChildrenOfType(file, T::class.java).firstOrNull { it.text == text } }
+    assertNotNull(element, "no ${T::class.simpleName} with text '$text'")
 
-    val signals = PsiSignalExtractor.extractSignals(element!!)
+    val signals = runReadActionBlocking { PsiSignalExtractor.extractSignals(element!!) }
     assertEquals(expected, "${signals.enclosingScopeName}:${signals.enclosingScopeType}")
   }
 
   private fun signalsOfFirstIf(code: String): StructuralFingerprintSignals {
     val file = myFixture.configureByText("sample.ts", code.trimIndent())
-    val ifStatement = PsiTreeUtil.findChildOfType(file, JSIfStatement::class.java)!!
-    return PsiSignalExtractor.extractSignals(ifStatement)
+    return runReadActionBlocking {
+      val ifStatement = PsiTreeUtil.findChildOfType(file, JSIfStatement::class.java)!!
+      PsiSignalExtractor.extractSignals(ifStatement)
+    }
   }
 }

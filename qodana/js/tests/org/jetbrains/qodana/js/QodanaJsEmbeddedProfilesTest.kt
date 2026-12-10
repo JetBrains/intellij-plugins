@@ -1,41 +1,32 @@
 package org.jetbrains.qodana.js
 
 import com.intellij.openapi.project.Project
-import com.intellij.testFramework.ApplicationRule
-import com.intellij.testFramework.InitInspectionRule
-import com.intellij.testFramework.TemporaryDirectory
+import com.intellij.testFramework.junit5.TestApplication
 import com.intellij.testFramework.loadAndUseProjectInLoadComponentStateMode
+import com.intellij.testFramework.runInInitMode
 import com.intellij.util.PlatformUtils
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.qodana.staticAnalysis.profile.providers.QodanaEmbeddedProfile.QODANA_RECOMMENDED
 import org.jetbrains.qodana.staticAnalysis.profile.providers.QodanaEmbeddedProfile.QODANA_STARTER
 import org.jetbrains.qodana.staticAnalysis.profile.providers.QodanaEmbeddedProfilesProvider
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.ClassRule
-import org.junit.Rule
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
 import java.nio.file.Paths
 
+@TestApplication
 class QodanaJsEmbeddedProfilesTest {
-  companion object {
-    @JvmField
-    @ClassRule
-    val appRule = ApplicationRule()
-  }
-
-  @Rule
-  @JvmField
-  val tempDirManager = TemporaryDirectory()
-
-  @Rule
-  @JvmField
-  val initInspectionRule = InitInspectionRule()
+  @TempDir
+  lateinit var tempDir: Path
 
   private fun doTest(task: suspend (Project) -> Unit) {
-    runBlocking {
-      loadAndUseProjectInLoadComponentStateMode(tempDirManager, { Paths.get(it.path) }, task)
+    runInInitMode {
+      runBlocking {
+        loadAndUseProjectInLoadComponentStateMode(tempDir, { Paths.get(it.path) }, task)
+      }
     }
   }
 

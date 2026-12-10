@@ -3,34 +3,23 @@ package org.jetbrains.qodana.jvm.java
 import com.intellij.codeInspection.ex.ApplicationInspectionProfileManager
 import com.intellij.codeInspection.nullable.NullableStuffInspection
 import com.intellij.openapi.project.Project
-import com.intellij.testFramework.ApplicationRule
-import com.intellij.testFramework.InitInspectionRule
-import com.intellij.testFramework.TemporaryDirectory
+import com.intellij.testFramework.junit5.TestApplication
 import com.intellij.testFramework.loadAndUseProjectInLoadComponentStateMode
-import junit.framework.TestCase.assertTrue
+import com.intellij.testFramework.runInInitMode
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.qodana.staticAnalysis.profile.providers.QodanaEmbeddedProfile
 import org.jetbrains.qodana.staticAnalysis.profile.providers.QodanaEmbeddedProfilesProvider
-import org.junit.Before
-import org.junit.ClassRule
-import org.junit.Rule
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
 import java.nio.file.Paths
 
+@TestApplication
 class QodanaRecommendedProfileTest {
-  companion object {
-    @JvmField
-    @ClassRule
-    val appRule = ApplicationRule()
-  }
-
-  @Rule
-  @JvmField
-  val tempDirManager = TemporaryDirectory()
-
-  @Rule
-  @JvmField
-  val initInspectionRule = InitInspectionRule()
+  @TempDir
+  lateinit var tempDir: Path
 
   /**
    * Forces initialization of [ApplicationInspectionProfileManager], which is a lazy service .
@@ -42,16 +31,20 @@ class QodanaRecommendedProfileTest {
    * when [com.intellij.codeInspection.ex.InspectionProfileImpl.initInspectionTools] processes inspections
    * during [com.intellij.codeInspection.inspectionProfile.YamlInspectionProfileImpl.buildEffectiveProfile].
    */
-  @Before
+  @BeforeEach
   fun setUp() {
-    ApplicationInspectionProfileManager.getInstanceImpl()
+    runInInitMode {
+      ApplicationInspectionProfileManager.getInstanceImpl()
+    }
   }
 
   private val embeddedProfilesProvider = QodanaEmbeddedProfilesProvider()
 
   private fun doTest(task: suspend (Project) -> Unit) {
-    runBlocking {
-      loadAndUseProjectInLoadComponentStateMode(tempDirManager, { Paths.get(it.path) }, task)
+    runInInitMode {
+      runBlocking {
+        loadAndUseProjectInLoadComponentStateMode(tempDir, { Paths.get(it.path) }, task)
+      }
     }
   }
 

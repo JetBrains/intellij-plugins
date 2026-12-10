@@ -1,11 +1,12 @@
 package org.jetbrains.qodana.extensions
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.junit.runners.Parameterized
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedClass
+import org.junit.jupiter.params.provider.MethodSource
 
-@RunWith(Parameterized::class)
+@ParameterizedClass(name = "{index}: {0} and {1}")
+@MethodSource("data")
 class GitRemoteUrlTest(private val first: String, private val second: String, private val expected: Boolean) {
   @Test
   fun comparesRemoteUrls() {
@@ -13,7 +14,6 @@ class GitRemoteUrlTest(private val first: String, private val second: String, pr
   }
 
   companion object {
-    @Parameterized.Parameters(name = "{index}: {0} and {1}")
     @JvmStatic
     fun data(): Collection<Array<Any>> = listOf(
       arrayOf("git@github.com:JetBrains/qodana.git", "https://github.com/jetbrains/qodana.git", true),

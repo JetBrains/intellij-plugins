@@ -3,7 +3,7 @@ package org.jetbrains.qodana.jvm.java.migrate
 import org.assertj.core.api.Assertions.assertThat
 import org.jetbrains.qodana.staticAnalysis.inspections.runner.QodanaConfigurationException
 import org.jetbrains.qodana.staticAnalysis.script.UnvalidatedParameters
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 class MigrateClassesScriptFactoryTest {

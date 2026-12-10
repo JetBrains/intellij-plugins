@@ -110,8 +110,8 @@ jvm_library(
         "@community//plugins/git4idea/backend",
         "@community//plugins/git4idea/testFramework",
         "@community//plugins/git4idea/shared",
-        "@community//libraries/junit4",
         "@community//libraries/junit6",
+        "@community//libraries/junit6-params",
         "@community//platform/testFramework/junit5",
     ],
 )
