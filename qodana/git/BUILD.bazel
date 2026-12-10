@@ -112,6 +112,7 @@ jvm_library(
         "@community//plugins/git4idea/shared",
         "@community//libraries/junit4",
         "@community//libraries/junit6",
+        "@community//platform/testFramework/junit5",
     ],
 )
 ### auto-generated section `build intellij.qodana.git.tests` end

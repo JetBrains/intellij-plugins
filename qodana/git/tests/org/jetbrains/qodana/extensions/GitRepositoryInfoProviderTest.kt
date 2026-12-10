@@ -1,16 +1,26 @@
 package org.jetbrains.qodana.extensions
 
+import com.intellij.testFramework.junit5.TestApplication
 import git4idea.commands.Git
 import git4idea.commands.GitCommand
 import git4idea.commands.GitLineHandler
 import git4idea.repo.GitRepository
 import git4idea.repo.GitRepositoryManager
 import git4idea.test.createRepository
-import org.jetbrains.qodana.staticAnalysis.inspections.runner.QodanaRunnerWithVcsTestCase
-import org.junit.Test
+import org.jetbrains.qodana.staticAnalysis.inspections.runner.qodanaRunnerWithVcsFixture
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerProjectFixture
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
 import java.io.File
 
-class GitRepositoryInfoProviderTest : QodanaRunnerWithVcsTestCase() {
+@TestApplication
+class GitRepositoryInfoProviderTest {
+  private val projectFixture = qodanaRunnerProjectFixture()
+
+  private val vcs by qodanaRunnerWithVcsFixture(projectFixture)
+  private val project get() = vcs.qodana.project
+
   @Test
   fun findsContentRootByRemoteUrl() {
     val repository = GitRepositoryManager.getInstance(project).repositories.single()

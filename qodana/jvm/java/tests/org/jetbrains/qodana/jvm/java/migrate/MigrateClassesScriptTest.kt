@@ -1,10 +1,20 @@
 package org.jetbrains.qodana.jvm.java.migrate
 
 
+import com.intellij.openapi.application.edtWriteAction
 import com.intellij.openapi.application.invokeAndWaitIfNeeded
+import com.intellij.openapi.application.readAction
 import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.openapi.roots.ModuleRootManager
+import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.psi.PsiFile
+import com.intellij.psi.PsiManager
+import com.intellij.testFramework.IndexingTestUtil
+import com.intellij.testFramework.PsiTestUtil
 import com.intellij.testFramework.TestLoggerFactory
+import com.intellij.testFramework.common.timeoutRunBlocking
+import com.intellij.testFramework.junit5.TestApplication
 import com.intellij.testFramework.rethrowLoggedErrorsIn
 import org.assertj.core.api.Assertions.assertThat
 import org.intellij.lang.annotations.Language
@@ -12,13 +22,23 @@ import org.jetbrains.qodana.jvm.java.migrate.MigrateClassesTestUtils.mapping
 import org.jetbrains.qodana.jvm.java.migrate.MigrateClassesTestUtils.paramMap
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaProfileConfig
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaScriptConfig
-import org.jetbrains.qodana.staticAnalysis.testFramework.QodanaRunnerTestCase
-import org.junit.Ignore
-import org.junit.Test
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerFixture
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerProjectFixture
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Disabled
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
 
-@Ignore("AT-4013")
-class MigrateClassesScriptTest : QodanaRunnerTestCase() {
+@Disabled("AT-4013")
+@TestApplication
+class MigrateClassesScriptTest {
+  companion object {
+    private val projectFixture = qodanaRunnerProjectFixture()
+  }
+
+  private val qodana by qodanaRunnerFixture(projectFixture)
 
   private lateinit var sourceFile: PsiFile
 
@@ -30,23 +50,31 @@ class MigrateClassesScriptTest : QodanaRunnerTestCase() {
     class A {}
   """.trimIndent()
 
-  private fun setScriptParameters(params: Map<String, Any>) = updateQodanaConfig {
+  private fun setScriptParameters(params: Map<String, Any>) = qodana.updateQodanaConfig {
     it.copy(
       profile = QodanaProfileConfig(),
       script = QodanaScriptConfig(MigrateClassesScriptFactory.SCRIPT_NAME, params)
     )
   }
 
-  override fun setUp() {
-    super.setUp()
-    sourceFile = invokeAndWaitIfNeeded { createFile("A.java", original) }
+  @BeforeEach
+  fun setUp(@TempDir tempDir: Path): Unit = timeoutRunBlocking {
+    val dir = requireNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(tempDir))
+    val virtualFile = edtWriteAction {
+      if (!ModuleRootManager.getInstance(qodana.module).fileIndex.isInSourceContent(dir)) {
+        PsiTestUtil.addSourceContentToRoots(qodana.module, dir)
+      }
+      dir.createChildData(dir, "A.java").also { VfsUtil.saveText(it, original) }
+    }
+    IndexingTestUtil.suspendUntilIndexesAreReady(qodana.project)
+    sourceFile = readAction { requireNotNull(PsiManager.getInstance(qodana.project).findFile(virtualFile)) }
   }
 
   @Test
   fun `should fail to run when include cannot be resolved`() {
     setScriptParameters(paramMap(includeMapping = "this-does-not-exist"))
     rethrowLoggedErrorsIn {
-      val e = assertThrows<TestLoggerFactory.TestLoggerAssertionError>(::runAnalysis)
+      val e = assertThrows<TestLoggerFactory.TestLoggerAssertionError>(qodana::runAnalysis)
       assertThat(e).hasMessage("Cannot find migration this-does-not-exist - Is the required plugin installed?")
     }
   }
@@ -54,7 +82,7 @@ class MigrateClassesScriptTest : QodanaRunnerTestCase() {
   @Test
   fun `should succeed to run given existing include`() {
     setScriptParameters(paramMap(includeMapping = "JUnit (4.x -> 5.0)"))
-    runAnalysis()
+    qodana.runAnalysis()
 
     assertMigrationResult("""
       import org.junit.jupiter.api.Test;
@@ -67,7 +95,7 @@ class MigrateClassesScriptTest : QodanaRunnerTestCase() {
   @Test
   fun `should succeed to run given only custom mappings`() {
     setScriptParameters(paramMap(null, mapping("foo.Old", "foo.Next")))
-    runAnalysis()
+    qodana.runAnalysis()
 
     assertMigrationResult("""
       import org.junit.Test;
@@ -80,7 +108,7 @@ class MigrateClassesScriptTest : QodanaRunnerTestCase() {
   @Test
   fun `should succeed to run given include and custom mappings`() {
     setScriptParameters(paramMap("JUnit (4.x -> 5.0)", mapping("foo.Old", "foo.Next")))
-    runAnalysis()
+    qodana.runAnalysis()
 
     assertMigrationResult("""
       import org.junit.jupiter.api.Test;

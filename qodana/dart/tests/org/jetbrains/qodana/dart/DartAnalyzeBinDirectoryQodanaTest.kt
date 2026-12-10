@@ -6,9 +6,16 @@ import com.intellij.ide.analysisignore.AnalysisIgnoreService
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.testFramework.IndexingTestUtil
 import com.intellij.testFramework.PlatformTestUtil
+import com.intellij.testFramework.junit5.TestApplication
 import com.intellij.workspaceModel.ide.registerProjectRootBlocking
 import kotlinx.coroutines.runBlocking
-import org.junit.Test
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerProjectFixture
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.nio.file.Files
@@ -16,51 +23,57 @@ import java.nio.file.Path
 
 private const val AUTO_RECONFIGURE_ANALYSISIGNORE_PROPERTY = "qodana.dart.autoreconfigure.analysisignore"
 
-internal class DartAnalyzeBinDirectoryQodanaTest : DartAnalyzeProjectQodanaTestCase() {
+@TestApplication
+internal class DartAnalyzeBinDirectoryQodanaTest {
+  companion object {
+    private val projectFixture = qodanaRunnerProjectFixture()
+  }
+
+  private val dart by dartAnalyzeQodanaFixture(
+    projectFixture,
+    projectSourcePath = { it.testData.resolve("dart-analyze/bin-package") },
+    analyzeResponses = {
+      mapOf(
+        "" to readDartAnalyzeTestData("bin-package.json"),
+        "lib" to readDartAnalyzeTestData("bin-package-lib.json"),
+      )
+    },
+  )
+  private val qodana get() = dart.qodana
+
   private val includeDartBinDirectory = QodanaIncludeDartBinDirectory()
 
-  override val testDataBasePath: Path = Path.of(javaClass.simpleName)
-
-  override val projectSourcePath: Path
-    get() = testData.resolve("dart-analyze/bin-package")
-
-  override val analyzeResponses: Map<String, RecordedDartAnalyzeResponse>
-    get() = mapOf(
-      "" to readDartAnalyzeTestData("bin-package.json"),
-      "lib" to readDartAnalyzeTestData("bin-package-lib.json"),
-    )
-
-  override fun setUp() {
-    super.setUp()
+  @BeforeEach
+  fun setUp() {
     AnalysisIgnoreDefaultsSettings.getInstance().setLines(AnalysisIgnoreDefaults.BUILT_IN_LINES)
-    registerProjectRootBlocking(project, qodanaConfig.projectPath)
+    registerProjectRootBlocking(qodana.project, qodana.qodanaConfig.projectPath)
   }
 
   private fun beforeProjectOpened() {
-    runBlocking { includeDartBinDirectory.beforeProjectOpened(qodanaConfig) }
+    runBlocking { includeDartBinDirectory.beforeProjectOpened(qodana.qodanaConfig) }
   }
 
   private fun configureForQodana() {
-    AnalysisIgnoreService.getInstance(project).syncDefaultsBlocking()
-    IndexingTestUtil.waitUntilIndexesAreReady(project)
-    runBlocking { includeDartBinDirectory.configureForQodana(qodanaConfig, project) }
+    AnalysisIgnoreService.getInstance(qodana.project).syncDefaultsBlocking()
+    IndexingTestUtil.waitUntilIndexesAreReady(qodana.project)
+    runBlocking { includeDartBinDirectory.configureForQodana(qodana.qodanaConfig, qodana.project) }
   }
 
   private fun afterProjectClosed() {
-    runBlocking { includeDartBinDirectory.afterProjectClosed(qodanaConfig) }
+    runBlocking { includeDartBinDirectory.afterProjectClosed(qodana.qodanaConfig) }
   }
 
-  override fun tearDown() {
+  @AfterEach
+  fun tearDown() {
     AnalysisIgnoreDefaultsSettings.getInstance().setLines(AnalysisIgnoreDefaults.BUILT_IN_LINES)
-    super.tearDown()
   }
 
   @Test
   fun `reports a Dart diagnostic from the bin directory of a Dart package`() {
     assertEquals(0, openProjectAndCountBinWarnings())
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertEquals(listOf("bin/main.dart", "lib/lib.dart"), sarifResultPaths())
+    assertEquals(listOf("bin/main.dart", "lib/lib.dart"), dart.sarifResultPaths())
   }
 
   @Test
@@ -108,9 +121,9 @@ internal class DartAnalyzeBinDirectoryQodanaTest : DartAnalyzeProjectQodanaTestC
     assertEquals(AnalysisIgnoreDefaults.BUILT_IN_LINES, settings.lines)
     assertFalse(settings.isCustomized)
     assertEquals(content, Files.readString(analysisIgnore))
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertEquals(listOf("lib/lib.dart"), sarifResultPaths())
+    assertEquals(listOf("lib/lib.dart"), dart.sarifResultPaths())
     afterProjectClosed()
 
     assertEquals(AnalysisIgnoreDefaults.BUILT_IN_LINES, settings.lines)
@@ -138,8 +151,8 @@ internal class DartAnalyzeBinDirectoryQodanaTest : DartAnalyzeProjectQodanaTestC
 
   @Test
   fun `does not warn when the root bin directory does not exist`() {
-    val binDirectory = qodanaConfig.projectPath.resolve("bin")
-    val backupDirectory = qodanaConfig.projectPath.resolve("bin-backup")
+    val binDirectory = qodana.qodanaConfig.projectPath.resolve("bin")
+    val backupDirectory = qodana.qodanaConfig.projectPath.resolve("bin-backup")
     assertFalse(Files.exists(backupDirectory))
     Files.move(binDirectory, backupDirectory)
     try {
@@ -165,9 +178,9 @@ internal class DartAnalyzeBinDirectoryQodanaTest : DartAnalyzeProjectQodanaTestC
     assertEquals(customLines, settings.lines)
     assertTrue(settings.isCustomized)
     assertEquals(content, Files.readString(analysisIgnore))
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertEquals(listOf("bin/main.dart", "lib/lib.dart"), sarifResultPaths())
+    assertEquals(listOf("bin/main.dart", "lib/lib.dart"), dart.sarifResultPaths())
     afterProjectClosed()
 
     assertEquals(customLines, settings.lines)
@@ -192,9 +205,9 @@ internal class DartAnalyzeBinDirectoryQodanaTest : DartAnalyzeProjectQodanaTestC
     }
 
     assertEquals(AnalysisIgnoreDefaults.BUILT_IN_LINES, AnalysisIgnoreDefaultsSettings.getInstance().lines)
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertEquals(listOf("lib/lib.dart"), sarifResultPaths())
+    assertEquals(listOf("lib/lib.dart"), dart.sarifResultPaths())
   }
 
   @Test
@@ -208,14 +221,14 @@ internal class DartAnalyzeBinDirectoryQodanaTest : DartAnalyzeProjectQodanaTestC
 
     afterProjectClosed()
     assertEquals(customLines, AnalysisIgnoreDefaultsSettings.getInstance().lines)
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertEquals(listOf("lib/lib.dart"), sarifResultPaths())
+    assertEquals(listOf("lib/lib.dart"), dart.sarifResultPaths())
   }
 
   @Test
   fun `keeps the default exclusions of a project without pubspec yaml`() {
-    Files.delete(qodanaConfig.projectPath.resolve("pubspec.yaml"))
+    Files.delete(qodana.qodanaConfig.projectPath.resolve("pubspec.yaml"))
     assertEquals(0, openProjectAndCountBinWarnings())
 
     assertEquals(AnalysisIgnoreDefaults.BUILT_IN_LINES, AnalysisIgnoreDefaultsSettings.getInstance().lines)
@@ -223,7 +236,7 @@ internal class DartAnalyzeBinDirectoryQodanaTest : DartAnalyzeProjectQodanaTestC
 
   @Test
   fun `keeps the customized exclusions without a warning for a project without pubspec yaml`() {
-    Files.delete(qodanaConfig.projectPath.resolve("pubspec.yaml"))
+    Files.delete(qodana.qodanaConfig.projectPath.resolve("pubspec.yaml"))
     val customLines = AnalysisIgnoreDefaults.BUILT_IN_LINES + "/custom/"
     AnalysisIgnoreDefaultsSettings.getInstance().setLines(customLines)
 
@@ -240,9 +253,9 @@ internal class DartAnalyzeBinDirectoryQodanaTest : DartAnalyzeProjectQodanaTestC
 
     afterProjectClosed()
     assertEquals(customLines, AnalysisIgnoreDefaultsSettings.getInstance().lines)
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertEquals(listOf("lib/lib.dart"), sarifResultPaths())
+    assertEquals(listOf("lib/lib.dart"), dart.sarifResultPaths())
   }
 
   @Test
@@ -253,14 +266,14 @@ internal class DartAnalyzeBinDirectoryQodanaTest : DartAnalyzeProjectQodanaTestC
 
     afterProjectClosed()
     assertEquals(customLines, AnalysisIgnoreDefaultsSettings.getInstance().lines)
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertEquals(listOf("bin/main.dart", "lib/lib.dart"), sarifResultPaths())
+    assertEquals(listOf("bin/main.dart", "lib/lib.dart"), dart.sarifResultPaths())
   }
 
   private fun openProjectAndCountBinWarnings(): Int {
     val beforeWarnings = countBinWarnings { beforeProjectOpened() }
-    assertEquals("The warning should wait until project configuration finishes", 0, beforeWarnings)
+    assertEquals(0, beforeWarnings, "The warning should wait until project configuration finishes")
     return countBinWarnings { configureForQodana() }
   }
 
@@ -276,15 +289,15 @@ internal class DartAnalyzeBinDirectoryQodanaTest : DartAnalyzeProjectQodanaTestC
         System.setOut(standardOut)
       }
     }
-    val warning = "WARN - ${QodanaDartBundle.message("dart.analyze.warning.bin.excluded", qodanaConfig.projectPath)}"
+    val warning = "WARN - ${QodanaDartBundle.message("dart.analyze.warning.bin.excluded", qodana.qodanaConfig.projectPath)}"
     return output.toString(Charsets.UTF_8).lineSequence().count { it == warning }
   }
 
   private fun writeAnalysisIgnore(content: String): Path {
-    val path = qodanaConfig.projectPath.resolve(".analysisignore")
+    val path = qodana.qodanaConfig.projectPath.resolve(".analysisignore")
     Files.writeString(path, content)
     val file = requireNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(path))
-    AnalysisIgnoreService.getInstance(project).applyNow(file)
+    AnalysisIgnoreService.getInstance(qodana.project).applyNow(file)
     return path
   }
 }

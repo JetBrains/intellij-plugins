@@ -1,20 +1,27 @@
 package org.jetbrains.qodana.js
 
 import com.intellij.openapi.application.PluginPathManager
+import com.intellij.testFramework.junit5.TestApplication
 import kotlinx.coroutines.runBlocking
-import org.jetbrains.qodana.staticAnalysis.testFramework.QodanaRunnerTestCase
-import org.junit.Test
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerFixture
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerProjectFixture
+import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
-class DisabledCodeInjectionsTest : QodanaRunnerTestCase() {
-  override val testData: Path = Path.of(PluginPathManager.getPluginHomePath("qodana"), "core", "test-data")
+@TestApplication
+class DisabledCodeInjectionsTest {
+  companion object {
+    private val projectFixture = qodanaRunnerProjectFixture()
+  }
+
+  private val qodana by qodanaRunnerFixture(projectFixture, testData = Path.of(PluginPathManager.getPluginHomePath("qodana"), "core", "test-data"))
 
   @Test
   fun `html in js strings disabled`(): Unit = runBlocking {
-    runBeforeAnalysis { config, project ->
+    qodana.runBeforeAnalysis { config, project ->
       QodanaDisableJsInjections().configureForQodana(config, project)
     }
-    runAnalysis()
-    assertSarifResults()
+    qodana.runAnalysis()
+    qodana.assertSarifResults()
   }
 }

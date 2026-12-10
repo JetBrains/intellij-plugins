@@ -2,28 +2,42 @@ package org.jetbrains.qodana.dart
 
 import com.intellij.openapi.components.service
 import com.intellij.testFramework.LoggedErrorProcessor
+import com.intellij.testFramework.PlatformTestUtil
+import com.intellij.testFramework.junit5.TestApplication
 import com.jetbrains.qodana.sarif.SarifUtil
 import com.jetbrains.qodana.sarif.model.Invocation
+import com.jetbrains.qodana.sarif.model.Result
 import com.jetbrains.qodana.sarif.model.Run
 import com.jetbrains.qodana.sarif.model.SarifReport
 import org.jetbrains.qodana.staticAnalysis.sarif.notifications.RuntimeNotificationCollector
-import org.junit.Test
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerProjectFixture
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
 import java.io.IOException
 import java.io.StringWriter
 import java.nio.file.Path
 
-internal class DartAnalyzeFailureQodanaTest : DartAnalyzeProjectQodanaTestCase() {
-  override val testDataBasePath: Path = Path.of("failures")
+@TestApplication
+internal class DartAnalyzeFailureQodanaTest {
+  companion object {
+    private val projectFixture = qodanaRunnerProjectFixture()
+  }
 
-  override val projectSourcePath: Path
-    get() = testData.resolve("dart-analyze/project")
+  private val dart by dartAnalyzeQodanaFixture(
+    projectFixture,
+    testDataBasePath = { _, _ -> Path.of("failures") },
+    projectSourcePath = { it.testData.resolve("dart-analyze/project") },
+    createRunnerFactory = { _, _ -> createRunnerFactory() },
+  )
+  private val qodana get() = dart.qodana
 
   private var analyzeResult = DartAnalyzeProcessResult(0, "{\"diagnostics\":[]}", "")
   private var processFailure: Exception? = null
   private var executableAvailable = true
   private var removeExecutableAfterProbe = false
 
-  override fun createRunnerFactory(executions: MutableList<Pair<String, String>>): DartAnalyzeRunnerFactory = DartAnalyzeRunnerFactory {
+  private fun createRunnerFactory(): DartAnalyzeRunnerFactory = DartAnalyzeRunnerFactory {
     DartExecutableRunner(
       executableResolver = DartExecutableResolver { _, _ ->
         if (executableAvailable) DartExecutable.Available(Path.of("dart")) else DartExecutable.Missing
@@ -71,21 +85,21 @@ internal class DartAnalyzeFailureQodanaTest : DartAnalyzeProjectQodanaTestCase()
   }
 
   private fun assertFailureSarif(caseName: String) {
-    runBeforeAnalysis { config, project -> project.service<RuntimeNotificationCollector>().initializeForRun(config) }
+    qodana.runBeforeAnalysis { config, project -> project.service<RuntimeNotificationCollector>().initializeForRun(config) }
     LoggedErrorProcessor.executeWith<Nothing>(object : LoggedErrorProcessor() {
       override fun processError(category: String, message: String, details: Array<out String>, t: Throwable?): Set<Action> =
         if (t is IllegalStateException && t.message.orEmpty().startsWith("Dart module '")) Action.NONE
         else super.processError(category, message, details, t)
-    }, ::runAnalysis)
+    }, qodana::runAnalysis)
 
-    val run = SarifUtil.readReport(qodanaConfig.outPath.resolve("qodana.sarif.json")).runs.single()
-    assertEmpty(run.results.orEmpty())
+    val run = SarifUtil.readReport(qodana.qodanaConfig.outPath.resolve("qodana.sarif.json")).runs.single()
+    assertEquals(emptyList<Result>(), run.results.orEmpty())
     assertNull(run.properties?.get("qodana.sanity.results"))
     val notifications = run.invocations.single().toolExecutionNotifications
     notifications.forEach { notification ->
       notification.timeUtc = null
       notification.exception.message = notification.exception.message
-        .replace(qodanaConfig.projectPath.toString(), $$"$PROJECT_DIR$")
+        .replace(qodana.qodanaConfig.projectPath.toString(), $$"$PROJECT_DIR$")
         .split('\n')
         .filterNot { it.startsWith("\tat ") || it.startsWith("\t... ") }
         .joinToString("\n")
@@ -95,6 +109,6 @@ internal class DartAnalyzeFailureQodanaTest : DartAnalyzeProjectQodanaTestCase()
     ))
     val writer = StringWriter()
     SarifUtil.writeReport(writer, report)
-    assertSameLinesWithFile(getTestDataPath("expected/$caseName.sarif.json").toString(), writer.toString())
+    PlatformTestUtil.assertSameLinesWithFile(qodana.getTestDataPath("expected/$caseName.sarif.json").toString(), writer.toString())
   }
 }

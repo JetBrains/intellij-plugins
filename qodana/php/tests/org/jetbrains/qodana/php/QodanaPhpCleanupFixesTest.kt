@@ -2,19 +2,29 @@ package org.jetbrains.qodana.php
 
 import com.intellij.openapi.application.PluginPathManager
 import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.TestApplication
+import com.jetbrains.qodana.sarif.model.Result
 import org.jetbrains.qodana.staticAnalysis.inspections.config.FixesStrategy
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaPhpConfig
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaProfileConfig
-import org.jetbrains.qodana.staticAnalysis.testFramework.QodanaRunnerTestCase
-import org.junit.Test
+import org.jetbrains.qodana.staticAnalysis.testFramework.QodanaRunnerFixture
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerFixture
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerProjectFixture
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.absolutePathString
 import kotlin.io.path.readText
 
 @TestDataPath($$"$CONTENT_ROOT/../test-data/QodanaPhpCleanupFixesTest")
-class QodanaPhpCleanupFixesTest : QodanaRunnerTestCase() {
-  override val testData: Path = Paths.get(PluginPathManager.getPluginHomePath("qodana"), "php", "test-data")
+@TestApplication
+class QodanaPhpCleanupFixesTest {
+  companion object {
+    private val projectFixture = qodanaRunnerProjectFixture()
+  }
+
+  private val qodana by qodanaRunnerFixture(projectFixture, testData = Paths.get(PluginPathManager.getPluginHomePath("qodana"), "php", "test-data"))
 
   @Test
   fun testFullyQualifiedNamesCleanupIsStableAcrossRuns() {
@@ -27,31 +37,31 @@ class QodanaPhpCleanupFixesTest : QodanaRunnerTestCase() {
   }
 
   private fun runCleanupTwiceAndAssertSingleRunCleanup() {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         fixesStrategy = FixesStrategy.CLEANUP,
-        profile = QodanaProfileConfig.fromPath(getTestDataPath("inspection-profile.xml").absolutePathString()),
+        profile = QodanaProfileConfig.fromPath(qodana.getTestDataPath("inspection-profile.xml").absolutePathString()),
         php = QodanaPhpConfig("8.0"),
         disableSanityInspections = true,
         runPromoInspections = false,
       )
     }
-    runBeforeAnalysis { config, project ->
+    qodana.runBeforeAnalysis { config, project ->
       QodanaUpdatePhpLanguageLevel().configureForQodana(config, project)
     }
 
-    val containerFile = Path.of(project.basePath!!, "test-module", "container.php")
-    val expectedAfterCleanup = getTestDataPath("afterFixes/container.php").readText()
+    val containerFile = Path.of(qodana.project.basePath!!, "test-module", "container.php")
+    val expectedAfterCleanup = qodana.getTestDataPath("afterFixes/container.php").readText()
 
-    runAnalysis()
+    qodana.runAnalysis()
 
     val textAfterFirstRun = containerFile.readText()
-    assertSameLines(expectedAfterCleanup, textAfterFirstRun)
+    QodanaRunnerFixture.assertSameLines(expectedAfterCleanup, textAfterFirstRun)
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertEmpty(manager.sarifRun.results)
-    assertSarifResults()
-    assertSameLines(textAfterFirstRun, containerFile.readText())
+    assertEquals(emptyList<Result>(), qodana.manager.sarifRun.results)
+    qodana.assertSarifResults()
+    QodanaRunnerFixture.assertSameLines(textAfterFirstRun, containerFile.readText())
   }
 }

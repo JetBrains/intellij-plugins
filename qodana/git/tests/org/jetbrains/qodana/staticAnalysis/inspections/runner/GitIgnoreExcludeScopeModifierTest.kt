@@ -3,23 +3,30 @@ package org.jetbrains.qodana.staticAnalysis.inspections.runner
 import com.intellij.openapi.project.guessModuleDir
 import com.intellij.openapi.project.modules
 import com.intellij.psi.search.scope.packageSet.FilePatternPackageSet
+import com.intellij.testFramework.junit5.TestApplication
 import git4idea.repo.GitRepositoryManager
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaProfileConfig
-import org.junit.Test
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerProjectFixture
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import kotlin.io.path.absolutePathString
 
-class GitIgnoreExcludeScopeModifierTest : QodanaRunnerWithVcsTestCase() {
+@TestApplication
+class GitIgnoreExcludeScopeModifierTest {
+  private val projectFixture = qodanaRunnerProjectFixture()
 
   // All tests in this class share the same test data.
-  override val testDataBasePath: Path = Path.of(javaClass.simpleName)
+  private val vcs by qodanaRunnerWithVcsFixture(projectFixture, testDataBasePath = { testClass, _ -> Path.of(testClass.simpleName) })
+  private val qodana get() = vcs.qodana
 
   @Test
   fun runQodanaWithoutGitIgnore() {
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifSummary(
+    qodana.assertSarifSummary(
       "test-module/dir.java:7:5: Result of 'Dir.unusedResult()' is ignored",
       "test-module/dir/A.java:7:5: Result of 'A.unusedMethod()' is ignored",
       "test-module/dir/A.java:8:5: Result of 'A.unusedMethod()' is ignored",
@@ -29,35 +36,35 @@ class GitIgnoreExcludeScopeModifierTest : QodanaRunnerWithVcsTestCase() {
   }
 
   @Test
-  fun runQodanaWithGitIgnore() = runBlocking {
-    createGitIgnoreFile("/test-module/dir\n")
+  fun runQodanaWithGitIgnore(): Unit = runBlocking {
+    vcs.createGitIgnoreFile("/test-module/dir\n")
 
-    val dir = project.modules.first().guessModuleDir()!!.toNioPath().resolve("dir")
-    assertTrue(fileIsIgnored(dir))
+    val dir = qodana.project.modules.first().guessModuleDir()!!.toNioPath().resolve("dir")
+    assertTrue(vcs.fileIsIgnored(dir))
 
     ensureIgnoredFilesLoaded()
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifSummary(
+    qodana.assertSarifSummary(
       /* .gitignore '/test-module/dir' matches '/test-module/dir/..' but not '/test-module/dir.java' */
       "test-module/dir.java:7:5: Result of 'Dir.unusedResult()' is ignored"
     )
   }
 
   @Test
-  fun runQodanaWithGitIgnorePart() = runBlocking {
-    createGitIgnoreFile("/test-module/dir/A.java\n")
+  fun runQodanaWithGitIgnorePart(): Unit = runBlocking {
+    vcs.createGitIgnoreFile("/test-module/dir/A.java\n")
 
-    val srcDir = project.modules.single().guessModuleDir()!!.toNioPath().resolve("dir")
-    assertTrue(fileIsIgnored(srcDir.resolve("A.java")))
-    assertFalse(fileIsIgnored(srcDir.resolve("N.java")))
+    val srcDir = qodana.project.modules.single().guessModuleDir()!!.toNioPath().resolve("dir")
+    assertTrue(vcs.fileIsIgnored(srcDir.resolve("A.java")))
+    assertFalse(vcs.fileIsIgnored(srcDir.resolve("N.java")))
 
     ensureIgnoredFilesLoaded()
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifSummary(
+    qodana.assertSarifSummary(
       /* No problems in A.java, since it is listed in .gitignore. */
       "test-module/dir.java:7:5: Result of 'Dir.unusedResult()' is ignored",
       "test-module/dir/N.java:7:5: Result of 'N.unusedMethod()' is ignored",
@@ -74,19 +81,19 @@ class GitIgnoreExcludeScopeModifierTest : QodanaRunnerWithVcsTestCase() {
    * PackageSet pattern syntax.
    */
   @Test
-  fun `wildcards in gitignore`() = runBlocking {
-    createGitIgnoreFile("/test-module/dir/[A-M].java\n")
+  fun `wildcards in gitignore`(): Unit = runBlocking {
+    vcs.createGitIgnoreFile("/test-module/dir/[A-M].java\n")
 
-    val srcDir = project.modules.single().guessModuleDir()!!.toNioPath().resolve("dir")
+    val srcDir = qodana.project.modules.single().guessModuleDir()!!.toNioPath().resolve("dir")
 
-    assertTrue(fileIsIgnored(srcDir.resolve("A.java")))
-    assertFalse(fileIsIgnored(srcDir.resolve("N.java")))
+    assertTrue(vcs.fileIsIgnored(srcDir.resolve("A.java")))
+    assertFalse(vcs.fileIsIgnored(srcDir.resolve("N.java")))
 
     ensureIgnoredFilesLoaded()
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifSummary(
+    qodana.assertSarifSummary(
       /* .gitignore '/[A-M].java' matches 'A.java' but not 'N.java' */
       "test-module/dir.java:7:5: Result of 'Dir.unusedResult()' is ignored",
       "test-module/dir/N.java:7:5: Result of 'N.unusedMethod()' is ignored",
@@ -95,23 +102,23 @@ class GitIgnoreExcludeScopeModifierTest : QodanaRunnerWithVcsTestCase() {
   }
 
   @Test
-  fun runQodanaWithGitIgnoreYaml() = runBlocking {
-    createGitIgnoreFile("/test-module/dir\n")
+  fun runQodanaWithGitIgnoreYaml(): Unit = runBlocking {
+    vcs.createGitIgnoreFile("/test-module/dir\n")
 
     runYamlTest()
-    assertSarifSummary(
+    qodana.assertSarifSummary(
       /* .gitignore '/test-module/dir' matches '/test-module/dir/..' but not '/test-module/dir.java' */
       "test-module/dir.java:7:5: Result of 'Dir.unusedResult()' is ignored"
     )
   }
 
   @Test
-  fun runQodanaWithGitIgnorePartYaml() = runBlocking {
-    createGitIgnoreFile("/test-module/dir/A.java\n")
+  fun runQodanaWithGitIgnorePartYaml(): Unit = runBlocking {
+    vcs.createGitIgnoreFile("/test-module/dir/A.java\n")
 
     runYamlTest()
 
-    assertSarifSummary(
+    qodana.assertSarifSummary(
       /* No problems in A.java, since it is listed in .gitignore. */
       "test-module/dir.java:7:5: Result of 'Dir.unusedResult()' is ignored",
       "test-module/dir/N.java:7:5: Result of 'N.unusedMethod()' is ignored",
@@ -120,11 +127,11 @@ class GitIgnoreExcludeScopeModifierTest : QodanaRunnerWithVcsTestCase() {
   }
 
   @Test
-  fun `wildcards in gitignore yaml`() = runBlocking {
-    createGitIgnoreFile("/test-module/dir/[A-M].java\n")
+  fun `wildcards in gitignore yaml`(): Unit = runBlocking {
+    vcs.createGitIgnoreFile("/test-module/dir/[A-M].java\n")
 
     runYamlTest()
-    assertSarifSummary(
+    qodana.assertSarifSummary(
       /* .gitignore '/[A-M].java' matches 'A.java' but not 'N.java' */
       "test-module/dir.java:7:5: Result of 'Dir.unusedResult()' is ignored",
       "test-module/dir/N.java:7:5: Result of 'N.unusedMethod()' is ignored",
@@ -133,19 +140,19 @@ class GitIgnoreExcludeScopeModifierTest : QodanaRunnerWithVcsTestCase() {
   }
 
   private suspend fun runYamlTest() {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
-        profile = QodanaProfileConfig.fromPath(getTestDataPath("inspection-profile.yaml").absolutePathString()),
+        profile = QodanaProfileConfig.fromPath(qodana.getTestDataPath("inspection-profile.yaml").absolutePathString()),
       )
     }
 
     ensureIgnoredFilesLoaded()
 
-    runAnalysis()
+    qodana.runAnalysis()
   }
 
   private suspend fun ensureIgnoredFilesLoaded() {
-    val untrackedFilesHolder = GitRepositoryManager.getInstance(project).repositories.single().untrackedFilesHolder
+    val untrackedFilesHolder = GitRepositoryManager.getInstance(qodana.project).repositories.single().untrackedFilesHolder
     untrackedFilesHolder.invalidate()
     untrackedFilesHolder.awaitNotBusy()
   }

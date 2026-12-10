@@ -11,6 +11,7 @@ import com.intellij.ide.highlighter.ProjectFileType
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.EDT
 import com.intellij.openapi.application.PluginPathManager
+import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.application.edtWriteAction
 import com.intellij.openapi.extensions.DefaultPluginDescriptor
 import com.intellij.openapi.extensions.ExtensionPoint
@@ -18,6 +19,7 @@ import com.intellij.openapi.extensions.PluginId
 import com.intellij.openapi.module.JavaModuleType
 import com.intellij.openapi.module.Module
 import com.intellij.openapi.module.ModuleManager
+import com.intellij.openapi.module.ModuleType
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.projectRoots.ProjectJdkTable
 import com.intellij.openapi.roots.ModuleRootModificationUtil
@@ -89,8 +91,8 @@ private fun iprPathFixture(): TestFixture<Path> = testFixture("qodanaIprPathFixt
  * Before the test, the fixture adds a Java module with the mock JDK 1.7, as `JavaPsiTestCase` does.
  * The module has the name of the test method, as the project and the module of `JavaPsiTestCase` have.
  * The SARIF results hold this name. The module file is in the project directory.
- * The fixture copies the directory of [sourcesPath] to `test-module` in the project directory, and makes it the content root and the source root of the module.
- * When the directory does not exist, the module has no content root.
+ * The fixture copies the directory of [sourcesPath] to [moduleDirectory] in the project directory, and makes it the content root and the source root of the module.
+ * When the directory of [sourcesPath] does not exist, the module has no content root.
  * Then the fixture sets up [QodanaTestManager] with the test data of the test.
  *
  * After the test, the fixture cleans up the project as for the next light test, for example it drops the undo history.
@@ -101,7 +103,9 @@ private fun iprPathFixture(): TestFixture<Path> = testFixture("qodanaIprPathFixt
  *
  * [testData] is the directory of the test data. [testDataBasePath] gives the directory of the test, relative to [testData],
  * from the test class and the test name. The test name is the test method name without the `test` prefix, with a lowercase first letter.
- * [sourcesPath] gives the directory that the fixture copies to `test-module`.
+ * [sourcesPath] gives the directory that the fixture copies to [moduleDirectory].
+ * [moduleDirectory] is the path of the module directory, relative to the project directory.
+ * An empty path makes the project directory the module directory.
  */
 @TestOnly
 fun qodanaRunnerFixture(
@@ -109,6 +113,7 @@ fun qodanaRunnerFixture(
   testData: Path = QodanaRunnerFixture.DEFAULT_TEST_DATA,
   testDataBasePath: (testClass: Class<*>, testName: String) -> Path = { testClass, testName -> Path.of(testClass.simpleName, testName) },
   sourcesPath: (QodanaRunnerFixture) -> Path = { it.getTestDataPath("sources") },
+  moduleDirectory: String = QodanaRunnerFixture.TEST_MODULE,
 ): TestFixture<QodanaRunnerFixture> = testFixture("qodanaRunnerFixture") { context ->
   val project = projectFixture.init()
   val outputRoot = tempPathFixture().init()
@@ -128,7 +133,7 @@ fun qodanaRunnerFixture(
     moduleName = FileUtil.sanitizeFileName(testMethodName, false),
   )
   try {
-    fixture.setUp(sourcesPath)
+    fixture.setUp(sourcesPath, moduleDirectory)
   }
   catch (e: Throwable) {
     runCatching { fixture.tearDown(initialChildren, oldInitInspections) }.exceptionOrNull()?.let { e.addSuppressed(it) }
@@ -142,7 +147,7 @@ fun qodanaRunnerFixture(
 /**
  * Runs Qodana on a test project and checks the SARIF results. Create it with [qodanaRunnerFixture].
  *
- * The test project has one module. The content root of the module has the relative path `test-module`.
+ * The test project has one module. By default, the content root of the module has the relative path `test-module`.
  * When a test configures the `include` or `exclude` sections with [updateQodanaConfig],
  * the paths typically start with this prefix.
  *
@@ -218,12 +223,14 @@ class QodanaRunnerFixture internal constructor(
   lateinit var module: Module
     private set
 
+  private val addedModules = mutableListOf<Module>()
+
   lateinit var qodanaConfig: QodanaConfig
     private set
 
   private val projectPath: Path get() = Paths.get(project.basePath!!)
 
-  internal suspend fun setUp(sourcesPath: (QodanaRunnerFixture) -> Path) {
+  internal suspend fun setUp(sourcesPath: (QodanaRunnerFixture) -> Path, moduleDirectory: String) {
     val moduleFile = projectPath.resolve(moduleName + ModuleFileType.DOT_DEFAULT_EXTENSION)
     module = edtWriteAction {
       ModuleManager.getInstance(project).newModule(moduleFile, JavaModuleType.getModuleType().id)
@@ -238,13 +245,13 @@ class QodanaRunnerFixture internal constructor(
     }
     IndexingTestUtil.suspendUntilIndexesAreReady(project)
 
-    createTestStructure(sourcesPath(this))
+    createTestStructure(sourcesPath(this), moduleDirectory)
     val managerTestData = QodanaTestManager.TestData(project, testRootDisposable, projectPath, outputBasePath, ::getTestDataPath)
     qodanaConfig = manager.setUp(managerTestData)
   }
 
-  private suspend fun createTestStructure(sourceRoot: Path) {
-    val dir = projectPath.resolve(TEST_MODULE)
+  private suspend fun createTestStructure(sourceRoot: Path, moduleDirectory: String) {
+    val dir = projectPath.resolve(moduleDirectory)
     withContext(Dispatchers.IO) {
       Files.createDirectories(dir)
     }
@@ -261,8 +268,9 @@ class QodanaRunnerFixture internal constructor(
       // drops the temporary code style settings and the undo history, and closes the editors, as for a light project
       { TestApplicationManager.cleanUpProjectForNextTest(project) },
       {
-        if (this::module.isInitialized) {
-          edtWriteAction {
+        val modules = addedModules + listOfNotNull(if (this::module.isInitialized) module else null)
+        edtWriteAction {
+          for (module in modules) {
             if (!module.isDisposed) {
               ModuleManager.getInstance(project).disposeModule(module)
             }
@@ -286,6 +294,20 @@ class QodanaRunnerFixture internal constructor(
         }
       }
     }
+  }
+
+  /**
+   * Adds an empty module with the module file `<name>.iml` in the project directory, as `HeavyPlatformTestCase.doCreateRealModule` does.
+   * The fixture disposes the module after the test.
+   */
+  fun createModule(name: String): Module {
+    val moduleFile = projectPath.resolve(name + ModuleFileType.DOT_DEFAULT_EXTENSION)
+    val newModule = WriteAction.computeAndWait<Module, RuntimeException> {
+      ModuleManager.getInstance(project).newModule(moduleFile, ModuleType.EMPTY.id)
+    }
+    addedModules.add(newModule)
+    IndexingTestUtil.waitUntilIndexesAreReady(project)
+    return newModule
   }
 
   fun runAnalysis() {

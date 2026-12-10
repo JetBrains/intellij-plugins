@@ -1,37 +1,56 @@
 package org.jetbrains.qodana.dart
 
 import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.testFramework.junit5.TestApplication
 import com.jetbrains.qodana.sarif.model.Level
+import com.jetbrains.qodana.sarif.model.Notification
+import com.jetbrains.qodana.sarif.model.Result
 import com.jetbrains.qodana.sarif.SarifUtil
 import org.jetbrains.qodana.staticAnalysis.inspections.config.InspectScope
-import org.junit.Test
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerProjectFixture
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.nio.file.Path
 
-internal class DartAnalyzeSdkQodanaTest : DartAnalyzeProjectQodanaTestCase() {
-  override val projectSourcePath: Path
-    get() = if (getTestName(true) == "skips a project without Dart files") getTestDataPath("sources/test-module")
-    else testData.resolve("dart-analyze/project")
+@TestApplication
+internal class DartAnalyzeSdkQodanaTest {
+  companion object {
+    private val projectFixture = qodanaRunnerProjectFixture()
+  }
 
-  override val testDataBasePath: Path
-    get() = Path.of(javaClass.simpleName, when (val testName = getTestName(true)) {
-      "skips a project without Dart files" -> "noDartFiles"
-      "skips Dart files outside only directory" -> "outsideOnlyDirectory"
-      "skips both disabled Dart inspections" -> "disabledInspections"
-      else -> testName
-    })
+  private val dart by dartAnalyzeQodanaFixture(
+    projectFixture,
+    testDataBasePath = { testClass, testName -> Path.of(testClass.simpleName, testDataDirectory(testName)) },
+    projectSourcePath = {
+      if (it.testName == "skips a project without Dart files") it.getTestDataPath("sources/test-module")
+      else it.testData.resolve("dart-analyze/project")
+    },
+    createRunnerFactory = { _, _ -> createRunnerFactory() },
+  )
+  private val qodana get() = dart.qodana
+
+  private fun testDataDirectory(testName: String): String = when (testName) {
+    "skips a project without Dart files" -> "noDartFiles"
+    "skips Dart files outside only directory" -> "outsideOnlyDirectory"
+    "skips both disabled Dart inspections" -> "disabledInspections"
+    else -> testName
+  }
 
   private var executable: DartExecutable = DartExecutable.Missing
   private var runnerCreations = 0
   private var versionResult = DartAnalyzeProcessResult(0, "Dart SDK version: test", "")
   private val commands = mutableListOf<List<String>>()
 
-  override fun setUp() {
-    super.setUp()
-    updateQodanaConfig { it.copy(disableSanityInspections = false) }
+  @BeforeEach
+  fun setUp() {
+    qodana.updateQodanaConfig { it.copy(disableSanityInspections = false) }
   }
 
-  override fun createRunnerFactory(executions: MutableList<Pair<String, String>>): DartAnalyzeRunnerFactory = DartAnalyzeRunnerFactory {
+  private fun createRunnerFactory(): DartAnalyzeRunnerFactory = DartAnalyzeRunnerFactory {
     runnerCreations++
     DartExecutableRunner(
       executableResolver = DartExecutableResolver { _, _ -> executable },
@@ -50,96 +69,96 @@ internal class DartAnalyzeSdkQodanaTest : DartAnalyzeProjectQodanaTestCase() {
 
   @Test
   fun `reports a missing SDK once when both inspections are enabled`() {
-    runAnalysis()
+    qodana.runAnalysis()
 
     assertSdkFailureInSarif("QODANA_FLUTTER_PATH")
     assertEquals(2, runnerCreations)
-    assertEmpty(commands)
+    assertEquals(emptyList<List<String>>(), commands)
   }
 
   @Test
   fun `reports an unusable SDK as a sanity issue`() {
     executable = DartExecutable.Unusable("/missing/dart-sdk", DartExecutable.Reason.NOT_FOUND)
 
-    runAnalysis()
+    qodana.runAnalysis()
 
     assertSdkFailureInSarif("/missing/dart-sdk")
   }
 
   @Test
   fun `reports an SDK failure for a file scope`() {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         exclude = listOf(InspectScope("DartAnalyze")),
         include = listOf(InspectScope("DartAnalyze", paths = listOf("lib/main.dart"))),
       )
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
     assertSdkFailureInSarif("QODANA_FLUTTER_PATH")
   }
 
   @Test
   fun `skips a project without Dart files`() {
-    runAnalysis()
+    qodana.runAnalysis()
 
     assertSkippedAnalysis()
   }
 
   @Test
   fun `skips Dart files outside only directory`() {
-    val directory = Files.createDirectory(qodanaConfig.projectPath.resolve("config"))
+    val directory = Files.createDirectory(qodana.qodanaConfig.projectPath.resolve("config"))
     LocalFileSystem.getInstance().refreshAndFindFileByNioFile(directory)
-    updateQodanaConfig { it.copy(onlyDirectory = Path.of("config")) }
+    qodana.updateQodanaConfig { it.copy(onlyDirectory = Path.of("config")) }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
     assertSkippedAnalysis()
   }
 
   @Test
   fun `checks SDK when DartAnalyze is disabled`() {
-    updateQodanaConfig { it.copy(exclude = listOf(InspectScope("DartAnalyze"))) }
+    qodana.updateQodanaConfig { it.copy(exclude = listOf(InspectScope("DartAnalyze"))) }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
     assertSdkFailureInSarif("QODANA_FLUTTER_PATH")
     assertEquals(1, runnerCreations)
-    assertEmpty(commands)
+    assertEquals(emptyList<List<String>>(), commands)
   }
 
   @Test
   fun `drops SDK failures when sanity is disabled`() {
-    updateQodanaConfig { it.copy(disableSanityInspections = true) }
+    qodana.updateQodanaConfig { it.copy(disableSanityInspections = true) }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertEmptySarifResults()
-    assertNull(manager.sarifRun.properties?.get("qodana.sanity.results"))
+    qodana.assertEmptySarifResults()
+    assertNull(qodana.manager.sarifRun.properties?.get("qodana.sanity.results"))
     assertEquals(1, runnerCreations)
-    assertEmpty(commands)
+    assertEquals(emptyList<List<String>>(), commands)
   }
 
   @Test
   fun `drops SDK failures when the sanity inspection is excluded`() {
-    updateQodanaConfig { it.copy(exclude = listOf(InspectScope(DART_SANITY_INSPECTION_ID))) }
+    qodana.updateQodanaConfig { it.copy(exclude = listOf(InspectScope(DART_SANITY_INSPECTION_ID))) }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertEmptySarifResults()
-    assertNull(manager.sarifRun.properties?.get("qodana.sanity.results"))
+    qodana.assertEmptySarifResults()
+    assertNull(qodana.manager.sarifRun.properties?.get("qodana.sanity.results"))
     assertEquals(1, runnerCreations)
-    assertEmpty(commands)
+    assertEquals(emptyList<List<String>>(), commands)
   }
 
   @Test
   fun `skips both disabled Dart inspections`() {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(exclude = listOf(InspectScope("DartAnalyze"), InspectScope(DART_SANITY_INSPECTION_ID)))
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
     assertSkippedAnalysis()
   }
@@ -149,7 +168,7 @@ internal class DartAnalyzeSdkQodanaTest : DartAnalyzeProjectQodanaTestCase() {
     executable = DartExecutable.Available(Path.of("dart"))
     versionResult = DartAnalyzeProcessResult(1, "", "SDK failed")
 
-    runAnalysis()
+    qodana.runAnalysis()
 
     assertSdkFailureInSarif("SDK failed")
     // once in normal inspection, once in sanity (done so sanity inspection checks something by itself)
@@ -161,40 +180,40 @@ internal class DartAnalyzeSdkQodanaTest : DartAnalyzeProjectQodanaTestCase() {
   fun `runs analysis once after successful SDK probes`() {
     executable = DartExecutable.Available(Path.of("dart"))
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertEmptySarifResults()
-    assertNull(manager.sarifRun.properties?.get("qodana.sanity.results"))
+    qodana.assertEmptySarifResults()
+    assertNull(qodana.manager.sarifRun.properties?.get("qodana.sanity.results"))
     assertEquals(2, commands.count { it == listOf("dart", "--version") })
     assertEquals(1, commands.count { it == listOf("dart", "analyze", "--format=json", ".") })
   }
 
   @Test
   fun `reports an SDK failure when only directory contains Dart files`() {
-    updateQodanaConfig { it.copy(onlyDirectory = Path.of("lib")) }
+    qodana.updateQodanaConfig { it.copy(onlyDirectory = Path.of("lib")) }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
     assertSdkFailureInSarif("QODANA_FLUTTER_PATH")
     assertEquals(2, runnerCreations)
   }
 
   private fun assertSkippedAnalysis() {
-    assertSarifResults()
+    qodana.assertSarifResults()
     assertEquals(0, runnerCreations)
-    assertEmpty(manager.sarifRun.invocations.single().toolExecutionNotifications.orEmpty())
+    assertEquals(emptyList<Notification>(), qodana.manager.sarifRun.invocations.single().toolExecutionNotifications.orEmpty())
   }
 
   // framework filters out duplicates before comparing thus using dedicated checks here
   private fun assertSdkFailureInSarif(messageFragment: String) {
-    assertEmpty(manager.sarifRun.results)
-    val sanityResults = SarifUtil.readResultsFromObject(requireNotNull(manager.sarifRun.properties?.get("qodana.sanity.results")))
+    assertEquals(emptyList<Result>(), qodana.manager.sarifRun.results)
+    val sanityResults = SarifUtil.readResultsFromObject(requireNotNull(qodana.manager.sarifRun.properties?.get("qodana.sanity.results")))
     assertEquals(1, sanityResults.size)
     val result = sanityResults.single()
     assertEquals(DART_SANITY_INSPECTION_ID, result.ruleId)
     assertEquals(Level.ERROR, result.level)
     assertEquals($$"file://$PROJECT_DIR$", result.singleLocation().physicalLocation.artifactLocation.uri)
     assertTrue(result.message.text.contains(messageFragment))
-    assertEmpty(manager.sarifRun.invocations.single().toolExecutionNotifications.orEmpty())
+    assertEquals(emptyList<Notification>(), qodana.manager.sarifRun.invocations.single().toolExecutionNotifications.orEmpty())
   }
 }

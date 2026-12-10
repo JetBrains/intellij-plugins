@@ -2,35 +2,43 @@ package org.jetbrains.qodana.jvm.coverage
 
 import com.intellij.openapi.application.PluginPathManager
 import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.TestApplication
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaProfileConfig
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaScriptConfig
 import org.jetbrains.qodana.staticAnalysis.inspections.coverageData.COVERAGE_DATA
 import org.jetbrains.qodana.staticAnalysis.script.scoped.SCOPED_SCRIPT_NAME
-import org.jetbrains.qodana.staticAnalysis.testFramework.QodanaRunnerTestCase
-import org.junit.Test
-import java.nio.file.Path
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerFixture
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerProjectFixture
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.nio.file.Paths
 import kotlin.io.path.writeText
 
 @TestDataPath($$"$CONTENT_ROOT/../test-data/QodanaScopedScriptRunnerTest")
-class QodanaScopedScriptRunnerTest : QodanaRunnerTestCase() {
-  override val testData: Path = Paths.get(PluginPathManager.getPluginHomePath("qodana"), "jvm", "coverage", "test-data")
-
-  override fun setUp() {
-    super.setUp()
-    System.setProperty(COVERAGE_DATA, getTestDataPath("coverage").toString())
+@TestApplication
+class QodanaScopedScriptRunnerTest {
+  companion object {
+    private val projectFixture = qodanaRunnerProjectFixture()
   }
 
-  override fun tearDown() {
+  private val qodana by qodanaRunnerFixture(projectFixture, testData = Paths.get(PluginPathManager.getPluginHomePath("qodana"), "jvm", "coverage", "test-data"))
+
+  @BeforeEach
+  fun setUp() {
+    System.setProperty(COVERAGE_DATA, qodana.getTestDataPath("coverage").toString())
+  }
+
+  @AfterEach
+  fun tearDown() {
     System.clearProperty(COVERAGE_DATA)
-    super.tearDown()
   }
 
   @Test
   fun testWithoutChangesData() {
-    val scope = qodanaConfig.projectPath.resolve("scope")
+    val scope = qodana.qodanaConfig.projectPath.resolve("scope")
 
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         script = QodanaScriptConfig(SCOPED_SCRIPT_NAME, mapOf("scope-file" to scope.toString())),
         profile = QodanaProfileConfig.named("qodana.single:JvmCoverageInspection"),
@@ -49,19 +57,19 @@ class QodanaScopedScriptRunnerTest : QodanaRunnerTestCase() {
 
     try {
       System.setProperty("qodana.skip.coverage.issues.reporting", "true")
-      runAnalysis()
+      qodana.runAnalysis()
     }
     finally {
       System.clearProperty("qodana.skip.coverage.issues.reporting")
     }
-    assertSarifResults()
+    qodana.assertSarifResults()
   }
 
   @Test
   fun testXmlReport() {
-    val scope = qodanaConfig.projectPath.resolve("scope")
+    val scope = qodana.qodanaConfig.projectPath.resolve("scope")
 
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         script = QodanaScriptConfig(SCOPED_SCRIPT_NAME, mapOf("scope-file" to scope.toString())),
         profile = QodanaProfileConfig.named("qodana.single:JvmCoverageInspection"),
@@ -87,19 +95,19 @@ class QodanaScopedScriptRunnerTest : QodanaRunnerTestCase() {
 
     try {
       System.setProperty("qodana.skip.coverage.issues.reporting", "true")
-      runAnalysis()
+      qodana.runAnalysis()
     }
     finally {
       System.clearProperty("qodana.skip.coverage.issues.reporting")
     }
-    assertSarifResults()
+    qodana.assertSarifResults()
   }
 
   @Test
   fun testFirstStepComputesNothing() {
-    val scope = qodanaConfig.projectPath.resolve("scope")
+    val scope = qodana.qodanaConfig.projectPath.resolve("scope")
 
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         script = QodanaScriptConfig(SCOPED_SCRIPT_NAME, mapOf("scope-file" to scope.toString())),
         profile = QodanaProfileConfig.named("qodana.single:JvmCoverageInspection"),
@@ -125,11 +133,11 @@ class QodanaScopedScriptRunnerTest : QodanaRunnerTestCase() {
 
     try {
       System.setProperty("qodana.skip.coverage.computation", "true")
-      runAnalysis()
+      qodana.runAnalysis()
     }
     finally {
       System.clearProperty("qodana.skip.coverage.computation")
     }
-    assertSarifResults()
+    qodana.assertSarifResults()
   }
 }

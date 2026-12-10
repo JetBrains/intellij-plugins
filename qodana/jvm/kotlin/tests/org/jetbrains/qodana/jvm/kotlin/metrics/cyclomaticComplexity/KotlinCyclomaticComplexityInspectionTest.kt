@@ -2,25 +2,32 @@ package org.jetbrains.qodana.jvm.kotlin.metrics.cyclomaticComplexity
 
 import com.intellij.openapi.application.PluginPathManager
 import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.TestApplication
 import com.intellij.testFramework.replaceService
 import com.intellij.util.application
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.qodana.cloud.api.IjQDCloudClientProvider
 import org.jetbrains.qodana.cloud.api.IjQDCloudClientProviderTestImpl
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaProfileConfig
-import org.jetbrains.qodana.staticAnalysis.testFramework.QodanaRunnerTestCase
-import org.junit.Test
-import java.nio.file.Path
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerFixture
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerProjectFixture
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.nio.file.Paths
 
 @TestDataPath($$"$CONTENT_ROOT/../test-data/KotlinCyclomaticComplexityInspectionTest")
-class KotlinCyclomaticComplexityInspectionTest: QodanaRunnerTestCase() {
-  override val testData: Path = Paths.get(PluginPathManager.getPluginHomePath("qodana"), "jvm", "kotlin", "test-data")
+@TestApplication
+class KotlinCyclomaticComplexityInspectionTest {
+  companion object {
+    private val projectFixture = qodanaRunnerProjectFixture()
+  }
 
-  override fun setUp() {
-    super.setUp()
-    application.replaceService(IjQDCloudClientProvider::class.java, IjQDCloudClientProviderTestImpl(), testRootDisposable)
-    manager.registerEmbeddedProfilesTestProvider()
+  private val qodana by qodanaRunnerFixture(projectFixture, testData = Paths.get(PluginPathManager.getPluginHomePath("qodana"), "jvm", "kotlin", "test-data"))
+
+  @BeforeEach
+  fun setUp() {
+    application.replaceService(IjQDCloudClientProvider::class.java, IjQDCloudClientProviderTestImpl(), qodana.testRootDisposable)
+    qodana.manager.registerEmbeddedProfilesTestProvider()
   }
 
   @Test
@@ -71,13 +78,13 @@ class KotlinCyclomaticComplexityInspectionTest: QodanaRunnerTestCase() {
   private fun executeTest() {
     runBlocking {
       setUpProfile()
-      runAnalysis()
-      assertSarifResults()
+      qodana.runAnalysis()
+      qodana.assertSarifResults()
     }
   }
 
   private fun setUpProfile() {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(profile = QodanaProfileConfig.named("qodana.single:CyclomaticComplexityInspection"))
     }
   }

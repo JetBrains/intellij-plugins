@@ -2,19 +2,21 @@ package org.jetbrains.qodana.inspectionKts.js
 
 import com.intellij.openapi.application.PluginPathManager
 import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.TestApplication
 import com.jetbrains.qodana.sarif.model.Result
 import com.jetbrains.qodana.sarif.model.Run
 import org.jetbrains.qodana.inspectionKts.core.FORCE_DISABLE_INSPECTION_KTS
 import org.jetbrains.qodana.inspectionKts.templates.InspectionKtsTemplate
 import org.jetbrains.qodana.staticAnalysis.QodanaTestFixture
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaProfileConfig
-import org.jetbrains.qodana.staticAnalysis.testFramework.QodanaRunnerTestCase
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerFixture
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerProjectFixture
 import org.jetbrains.qodana.staticAnalysis.testFramework.reinstantiateInspectionRelatedServices
 import org.jetbrains.qodana.staticAnalysis.withSystemProperty
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Test
-import java.nio.file.Path
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
 import java.nio.file.Paths
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.createTempDirectory
@@ -27,8 +29,13 @@ private const val INTERNAL_INSPECTIONS_RESULTS_KEY = "qodana.internal.results"
 private const val INTERNAL_INSPECTIONS_ID_PREFIX = "qodana.internal."
 
 @TestDataPath($$"$CONTENT_ROOT/../test-data/QodanaJsInspectionKtsTest")
-class QodanaJsInspectionKtsTest : QodanaRunnerTestCase() {
-  override val testData: Path = Paths.get(PluginPathManager.getPluginHomePath("qodana"), "inspectionKts", "js", "test-data")
+@TestApplication
+class QodanaJsInspectionKtsTest {
+  companion object {
+    private val projectFixture = qodanaRunnerProjectFixture()
+  }
+
+  private val qodana by qodanaRunnerFixture(projectFixture, testData = Paths.get(PluginPathManager.getPluginHomePath("qodana"), "inspectionKts", "js", "test-data"))
 
   @Test
   fun `testTemplate provides valid inspection`(): Unit = QodanaTestFixture.runTest {
@@ -36,18 +43,18 @@ class QodanaJsInspectionKtsTest : QodanaRunnerTestCase() {
     val filename = "my-js-inspection"
     val inspectionKtsContent = inspectionKtsTemplate.templateContent.invoke(filename)
 
-    withInspectionKtsFile(qodanaConfig.projectPath, filename, inspectionKtsContent) {
-      updateQodanaConfig {
+    withInspectionKtsFile(qodana.qodanaConfig.projectPath, filename, inspectionKtsContent) {
+      qodana.updateQodanaConfig {
         it.copy(
           profile = QodanaProfileConfig.named("qodana.single:MyJsInspection"),
         )
       }
-      reinstantiateInspectionRelatedServices(project, testRootDisposable)
-      reinstantiateKtsServices(project, testRootDisposable)
+      reinstantiateInspectionRelatedServices(qodana.project, qodana.testRootDisposable)
+      reinstantiateKtsServices(qodana.project, qodana.testRootDisposable)
 
-      runAnalysis()
+      qodana.runAnalysis()
 
-      assertSarifResults()
+      qodana.assertSarifResults()
     }
   }
 
@@ -57,18 +64,18 @@ class QodanaJsInspectionKtsTest : QodanaRunnerTestCase() {
     val filename = "my-js-inspection"
     val inspectionKtsContent = inspectionKtsTemplate.templateContent.invoke(filename)
 
-    withInspectionKtsFile(qodanaConfig.projectPath, "js/$filename", inspectionKtsContent) {
-      updateQodanaConfig {
+    withInspectionKtsFile(qodana.qodanaConfig.projectPath, "js/$filename", inspectionKtsContent) {
+      qodana.updateQodanaConfig {
         it.copy(
           profile = QodanaProfileConfig.named("qodana.single:MyJsInspection"),
         )
       }
-      reinstantiateInspectionRelatedServices(project, testRootDisposable)
-      reinstantiateKtsServices(project, testRootDisposable)
+      reinstantiateInspectionRelatedServices(qodana.project, qodana.testRootDisposable)
+      reinstantiateKtsServices(qodana.project, qodana.testRootDisposable)
 
-      runAnalysis()
+      qodana.runAnalysis()
 
-      assertSarifResults()
+      qodana.assertSarifResults()
     }
   }
 
@@ -78,19 +85,19 @@ class QodanaJsInspectionKtsTest : QodanaRunnerTestCase() {
     val filename = "my-js-inspection"
 
     withInternalInspectionKtsFile(filename, inspectionKtsTemplate.templateContent.invoke(filename)) {
-      updateQodanaConfig {
+      qodana.updateQodanaConfig {
         it.copy(
           profile = QodanaProfileConfig.named("empty"),
         )
       }
-      reinstantiateInspectionRelatedServices(project, testRootDisposable)
-      reinstantiateKtsServices(project, testRootDisposable)
+      reinstantiateInspectionRelatedServices(qodana.project, qodana.testRootDisposable)
+      reinstantiateKtsServices(qodana.project, qodana.testRootDisposable)
 
-      runAnalysis()
+      qodana.runAnalysis()
     }
 
-    assertEmpty(manager.sarifRun.results.orEmpty())
-    assertOnlyInternalResults(manager.sarifRun)
+    assertEquals(emptyList<Result>(), qodana.manager.sarifRun.results.orEmpty())
+    assertOnlyInternalResults(qodana.manager.sarifRun)
   }
 
   @Test
@@ -99,19 +106,19 @@ class QodanaJsInspectionKtsTest : QodanaRunnerTestCase() {
     val filename = "my-js-inspection"
 
     withInternalInspectionKtsFile(filename, inspectionKtsTemplate.templateContent.invoke(filename)) {
-      updateQodanaConfig {
+      qodana.updateQodanaConfig {
         it.copy(
           profile = QodanaProfileConfig.named("qodana.recommended"),
         )
       }
-      reinstantiateInspectionRelatedServices(project, testRootDisposable)
-      reinstantiateKtsServices(project, testRootDisposable)
+      reinstantiateInspectionRelatedServices(qodana.project, qodana.testRootDisposable)
+      reinstantiateKtsServices(qodana.project, qodana.testRootDisposable)
 
-      runAnalysis()
+      qodana.runAnalysis()
     }
 
     // `qodana.recommended` enables FlexInspect inspections, the internal one included, but Qodana runs it in the internal group only.
-    assertOnlyInternalResults(manager.sarifRun)
+    assertOnlyInternalResults(qodana.manager.sarifRun)
   }
 
   @Test
@@ -120,21 +127,21 @@ class QodanaJsInspectionKtsTest : QodanaRunnerTestCase() {
     val filename = "my-js-inspection"
     val inspectionKtsContent = inspectionKtsTemplate.templateContent.invoke(filename)
 
-    withInspectionKtsFile(qodanaConfig.projectPath, filename, inspectionKtsContent) {
+    withInspectionKtsFile(qodana.qodanaConfig.projectPath, filename, inspectionKtsContent) {
       withInternalInspectionKtsFile(filename, inspectionKtsContent) {
-        updateQodanaConfig {
+        qodana.updateQodanaConfig {
           it.copy(
             profile = QodanaProfileConfig.named("qodana.single:MyJsInspection"),
           )
         }
-        reinstantiateInspectionRelatedServices(project, testRootDisposable)
-        reinstantiateKtsServices(project, testRootDisposable)
+        reinstantiateInspectionRelatedServices(qodana.project, qodana.testRootDisposable)
+        reinstantiateKtsServices(qodana.project, qodana.testRootDisposable)
 
-        runAnalysis()
+        qodana.runAnalysis()
       }
     }
 
-    val run = manager.sarifRun
+    val run = qodana.manager.sarifRun
     assertEquals(List(3) { "MyJsInspection" }, run.results.orEmpty().map { it.ruleId })
     assertOnlyInternalResults(run)
   }
@@ -142,30 +149,30 @@ class QodanaJsInspectionKtsTest : QodanaRunnerTestCase() {
   @Test
   fun `testInternal inspection compilation failure does not break analysis`(): Unit = QodanaTestFixture.runTest {
     withInternalInspectionKtsFile("broken", "this is not kotlin") {
-      updateQodanaConfig {
+      qodana.updateQodanaConfig {
         it.copy(
           profile = QodanaProfileConfig.named("empty"),
         )
       }
-      reinstantiateInspectionRelatedServices(project, testRootDisposable)
-      reinstantiateKtsServices(project, testRootDisposable)
+      reinstantiateInspectionRelatedServices(qodana.project, qodana.testRootDisposable)
+      reinstantiateKtsServices(qodana.project, qodana.testRootDisposable)
 
-      runAnalysis()
+      qodana.runAnalysis()
     }
 
-    assertSarifExitCode(0)
-    assertNull(manager.sarifRun.properties?.get(INTERNAL_INSPECTIONS_RESULTS_KEY))
+    qodana.assertSarifExitCode(0)
+    assertNull(qodana.manager.sarifRun.properties?.get(INTERNAL_INSPECTIONS_RESULTS_KEY))
   }
 
   @Test
   fun `testDisabled flexInspect doesnt hang`(): Unit = QodanaTestFixture.runTest {
     withSystemProperty(FORCE_DISABLE_INSPECTION_KTS, "true") {
-      updateQodanaConfig {
+      qodana.updateQodanaConfig {
         it.copy(
           profile = QodanaProfileConfig.named("empty"),
         )
       }
-      runAnalysis()
+      qodana.runAnalysis()
     }
   }
 }

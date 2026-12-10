@@ -6,25 +6,32 @@ import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.testFramework.IndexingTestUtil
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.TestApplication
 import com.intellij.util.indexing.FileBasedIndex
 import com.jetbrains.clones.index.HashFragmentIndex
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.qodana.staticAnalysis.inspections.config.InspectScope
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaProfileConfig
-import org.jetbrains.qodana.staticAnalysis.testFramework.QodanaRunnerTestCase
-import org.junit.Test
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerFixture
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerProjectFixture
+import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
 @TestDataPath($$"$CONTENT_ROOT/../test-data/QodanaRunnerTest")
-class QodanaRunnerTest : QodanaRunnerTestCase() {
-  override val testData: Path = Path.of(PluginPathManager.getPluginHomePath("qodana"), "js", "test-data")
+@TestApplication
+class QodanaRunnerTest {
+  companion object {
+    private val projectFixture = qodanaRunnerProjectFixture()
+  }
+
+  private val qodana by qodanaRunnerFixture(projectFixture, testData = Path.of(PluginPathManager.getPluginHomePath("qodana"), "js", "test-data"))
 
   @Test
-  fun testDuplicatedCodeInspection() = runBlocking {
+  fun testDuplicatedCodeInspection(): Unit = runBlocking {
     buildHashFragmentIndex()
     useDuplicatedCodeProfile()
-    runAnalysis()
-    assertSarifResults()
+    qodana.runAnalysis()
+    qodana.assertSarifResults()
   }
 
   /**
@@ -32,12 +39,12 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
    * result database. That one fragment must not remove the whole cluster.
    */
   @Test
-  fun testDuplicatedCodeExcludedFragment() = runBlocking {
+  fun testDuplicatedCodeExcludedFragment(): Unit = runBlocking {
     buildHashFragmentIndex()
     useDuplicatedCodeProfile(exclude = listOf(InspectScope("DuplicatedCode", listOf("test-module/Excluded.js"))))
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResultLocations("test-module/App.js:3", "test-module/App.js:14")
+    qodana.assertSarifResultLocations("test-module/App.js:3", "test-module/App.js:14")
   }
 
   /**
@@ -46,12 +53,12 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
    * P and Q there. The aggregate report still names both fragments, so the report must keep them.
    */
   @Test
-  fun testDuplicatedCodeNestedFragment() = runBlocking {
+  fun testDuplicatedCodeNestedFragment(): Unit = runBlocking {
     buildHashFragmentIndex()
     useDuplicatedCodeProfile()
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResultLocations(
+    qodana.assertSarifResultLocations(
       "test-module/Big.js:2",
       "test-module/Big.js:3",
       "test-module/Other.js:2",
@@ -62,17 +69,17 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
 
   @Test
   fun `testEmbedded problem`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         profile = QodanaProfileConfig.named("qodana.single:CssInvalidHtmlTagReference"),
       )
     }
-    runAnalysis()
-    assertSarifResults()
+    qodana.runAnalysis()
+    qodana.assertSarifResults()
   }
 
   private fun useDuplicatedCodeProfile(exclude: List<InspectScope> = emptyList()) {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         profile = QodanaProfileConfig.named("qodana.single:DuplicatedCode"),
         exclude = exclude,
@@ -86,8 +93,8 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
     HashFragmentIndex.requestRebuild()
     invokeAndWaitIfNeeded {
       PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
-      IndexingTestUtil.waitUntilIndexesAreReady(project)
-      FileBasedIndex.getInstance().ensureUpToDate(HashFragmentIndex.NAME, project, GlobalSearchScope.projectScope(project))
+      IndexingTestUtil.waitUntilIndexesAreReady(qodana.project)
+      FileBasedIndex.getInstance().ensureUpToDate(HashFragmentIndex.NAME, qodana.project, GlobalSearchScope.projectScope(qodana.project))
     }
   }
 }
