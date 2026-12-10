@@ -1,0 +1,146 @@
+# Angular Split Mode Migration Plan
+
+Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends on [IJPL-258142](https://youtrack.jetbrains.com/issue/IJPL-258142), which is resolved.
+
+## Target
+
+- Kind: plugin
+- Plugin id or platform module: `AngularJS` (root module `intellij.angular.plugin`)
+- Plan root: `contrib/Angular/angular-plugin`
+- Root descriptor or owning module: `contrib/Angular/angular-plugin/resources/META-INF/plugin.xml`
+- Last verified: 2026-12-10, `master-dis` after `81ae2b51736ab`
+
+## Current Split State
+
+- Loading mode: split. `intellij.angular.common` loads on the frontend and on the backend. `intellij.angular.backend` loads only where `intellij.javascript.backend` loads.
+- Architecture generation: v2.
+- Root descriptor state: the root `plugin.xml` holds `<dependencies>` on two plugins and one `dependencySupport` extension. Both are safe on the frontend. The module-layout worker asks for a metadata-only root; this plan keeps them, because a v2 plugin may declare its plugin dependencies there.
+- Content modules: `intellij.angular.common`, `intellij.angular.backend`, `intellij.angular.free` (required), `intellij.angular.tslint`.
+- Frontend product: `intellij.platform.frontend.split` bundles the Angular plugin and the HtmlTools plugin. The DataGrip and JetBrains Light frontends exclude both.
+- Evidence: the packaging test (`//build/tests/smoke:all-products-packaging_test`), including its frontend plugin dependency check, and `ProductModulesXmlConsistencyTest`.
+
+## Refactoring Overview
+
+- Goal: the frontend parses and highlights Angular templates and runs the Angular typing behavior locally. Resolve, indexes, inspections and the TypeScript service stay on the backend.
+- Target architecture: one plugin. `intellij.angular.common` holds the languages, file types, lexers, parsers, element types, PSI, syntax highlighters, formatters and part of the editor behavior. `intellij.angular.backend` depends on it and keeps the model.
+- Language selection: no new transport. `WebFrameworkHtmlLanguageSubstitutor` selects the Angular template language on the backend. `FrontendLanguageSubstitutor` (`remote-dev/cwm-guest`) gives the same language to the frontend.
+- Precedent: `dbfe0b507b935` (WEB-80635) moved the Vue language core to `intellij.vuejs.common` in the same way.
+- Scope boundaries: no basic Angular plugin for JetBrains Light. No RPC. No frontend resolve.
+- Planned milestone checklist:
+  - [ ] M6. Check the split mode by hand, with the testing checklist of the language split guide.
+- Current milestone: M6.
+- Finished milestones:
+  - [x] M1. `182e11fc4353c` moves `XmlASTWrapperPsiElement` to `intellij.javascript.web.common`. Evidence: Bazel build.
+  - [x] M2. `0cfaeab47ed28` cuts the language code from the model in place. Evidence: 2378 Angular tests, 0 failed.
+  - [x] M3. `61abe485496eb` moves the language core to `intellij.angular.common`. Evidence: Bazel build, 2593 Angular tests, 0 failed, the packaging test.
+  - [x] HtmlTools. `dc757cb1ae6c1` moves the HtmlTools code and registrations to `intellij.html.tools.backend`. The required module `intellij.angular.free` depends on the HtmlTools plugin. Evidence: 226 HtmlTools tests, the packaging test.
+  - [x] M4. `81ae2b51736ab` adds the Angular and HtmlTools plugins to the frontend product. Evidence: the packaging test, `ProductModulesXmlConsistencyTest`.
+  - [x] M5. The blocks typed handler, the in-element comment typed handler and commenter, and the block word selection handler move to `intellij.angular.common`, as JS registers its typing handlers in `intellij.javascript.common`. Evidence: the full Angular test suite.
+
+## Current In-Progress Task
+
+- Status: blocked
+- Active feature slice or milestone: M6
+- Current worker: none
+- Objective: confirm the split mode in a running IDE.
+- Files, descriptors, modules, or entry points in scope: none.
+- Decisions already made: see the decisions below.
+- Last completed step: M5.
+- Next concrete step: run `{ANY IDE} Split (dev build)`, open an Angular template, and compare "View PSI Structure of Current File..." on the frontend and on the host.
+- Expected evidence or validation: identical PSI trees, an empty stub tree on the frontend, Angular highlighting without a backend round trip.
+- Stop or handoff condition: none.
+- Open questions or blockers: an agent cannot drive a split-mode IDE in this environment.
+
+### Decisions
+
+- `Angular2PsiResolveSupport` is an open application service in the common module. The PSI asks it for the component class of a template, the pipe call type, the pipe `transform` check, `strictTemplates`, and the types and the use scope of the template variables. The default gives no result; `Angular2BackendPsiResolveSupport` overrides it.
+- `Angular2HtmlNgContentSelector.selector` became a backend extension property, because `Angular2DirectiveSelector` needs the model. The PSI gives `selectorText`. The developer decided not to cache the selector or move the selector types.
+- The template file element type reads its stub version from the `languageStubDefinition` of `Angular2Html`, which only the backend registers.
+- `intellij.angular.common` has `visibility="internal"`, because the Rider JavaScript appender uses it.
+- The color settings page stays in the backend. Its icon is `AngularIcons`, and the web-types files and the backend descriptor load the same icon file by path from the backend module.
+
+## Module And Descriptor Inventory
+
+- Module or descriptor: `intellij.angular.plugin`
+  - Effective kind: shared
+  - Runtime role: plugin container
+  - Compile/runtime dependencies: plugins `com.intellij.modules.jetbrains`, `JavaScript`
+  - Evidence: the packaging test
+- Module or descriptor: `intellij.angular.common`
+  - Effective kind: shared
+  - Runtime role: language core and editor behavior
+  - Compile/runtime dependencies: `intellij.angular.free`, the modules of the basic JavaScript plugin, `intellij.javascript.web.common`, XML, PolySymbols, platform
+  - Evidence: the generated descriptor dependencies; the frontend plugin dependency check of the packaging test
+- Module or descriptor: `intellij.angular.free`
+  - Effective kind: shared
+  - Runtime role: free tier notification, Angular context web types
+  - Compile/runtime dependencies: plugin `HtmlTools`, PolySymbols, `intellij.platform.trialPromotion.common`
+  - Evidence: the frontend plugin dependency check of the packaging test
+- Module or descriptor: `intellij.angular.backend`
+  - Effective kind: backend
+  - Runtime role: model, resolve, indexes, inspections, completion, TypeScript service
+  - Compile/runtime dependencies: `intellij.angular.common`, `intellij.javascript.backend`, `intellij.javascript.web`, `intellij.css.backend`, `intellij.html.tools.backend`
+  - Evidence: the generated descriptor dependencies
+
+## Feature Inventory
+
+- Feature: language core, formatting and code style
+  - Entry points: `fileType`, `lang.parserDefinition`, `lang.syntaxHighlighterFactory`, `lang.syntaxHighlighter`, `braceMatcher`, `lang.braceMatcher`, `quoteHandler`, `html.embeddedContentSupport`, `metaLanguageProvider`, `tree.CustomLanguageASTComparator`, `lang.elementManipulator`, `lang.formatter`, `fileIndentOptionsProvider`, `lang.rearranger`, `langCodeStyleSettingsProvider`, `additionalTextAttributes`, `JavaScript.commonHandlersFactory`
+  - Current owner: `intellij.angular.common`
+  - State: partial (not checked in a running split-mode IDE)
+  - Next worker: none
+  - Evidence: the Angular tests and the packaging test
+- Feature: typing behavior
+  - Entry points: `typedHandler` (`Angular2HtmlBlocksTypedHandler`, `Angular2InElementCommentTypedHandler`), `multiLangCommenter`, `extendWordSelectionHandler`
+  - Current owner: `intellij.angular.common`
+  - State: partial (not checked in a running split-mode IDE)
+  - Next worker: none
+  - Evidence: the Angular tests
+- Feature: interpolation braces typing and folding
+  - Entry points: `typedHandler` (`Angular2BracesInterpolationTypedHandler`), `lang.foldingBuilder` (`Angular2HtmlFoldingBuilder`)
+  - Current owner: `intellij.angular.backend`
+  - State: blocked
+  - Next worker: language-plugin
+  - Evidence: the braces handler extends `JSInjectionBracesUtil.InterpolationBracesCompleter` from `intellij.javascript.backend`. The folding builder extends `XmlFoldingBuilder` from `intellij.xml.analysis.impl`, a backend module.
+- Feature: color settings page
+  - Entry points: `colorSettings` (`Angular2ColorsAndFontsPage`)
+  - Current owner: `intellij.angular.backend`
+  - State: blocked
+  - Next worker: code-placement
+  - Evidence: see the icon decision above
+- Feature: resolve, indexes, inspections, completion, TypeScript service
+  - Entry points: the rest of `intellij.angular.backend.xml`
+  - Current owner: `intellij.angular.backend`
+  - State: not-applicable
+  - Next worker: none
+  - Evidence: the language split guide keeps resolve and indexes on the backend
+
+## Remaining Work
+
+- [ ] M6: a manual split-mode check with the testing checklist.
+- [ ] Move `JSInjectionBracesUtil.InterpolationBracesCompleter` to a shared JavaScript module, then move `Angular2BracesInterpolationTypedHandler`. The Vue handler has the same blocker.
+- [ ] Decide where the Angular icon lives, then move the color settings page.
+
+## Blockers
+
+- File and call site: `org.angular2.editor.Angular2BracesInterpolationTypedHandler`
+  - Blocking API, dependency, product wiring, or decision: `JSInjectionBracesUtil` is in `intellij.javascript.backend`
+  - Source of truth: build
+  - Next worker or required developer decision: language-plugin
+- File and call site: `org.angular2.lang.html.highlighting.Angular2ColorsAndFontsPage`
+  - Blocking API, dependency, product wiring, or decision: `icons/angular2.svg` is loaded by path from the backend module
+  - Source of truth: local inference because the web-types files name the path
+  - Next worker or required developer decision: developer decision
+
+## Validation
+
+- Lint or inspections: the plugin model validation of `plugin-model-tool`.
+- Build or tests: Bazel build of all dependent modules; the Angular test suite; 226 HtmlTools tests; the packaging test; `ProductModulesXmlConsistencyTest`.
+- Split-mode proof: not run.
+- Refactoring outcome: real implementation moved
+- Residual risk: the template file types depend on the language substitution of the backend. If the frontend gets no substitution for a file, it shows the file as HTML. On the frontend the PSI gets no model, so a frontend feature that reads `Angular2HtmlBlock.definition` gets the block config only from the PolySymbols queries that the frontend can run.
+
+## Change Log
+
+- 2026-12-10: inventory and plan.
+- 2026-12-10: M1 to M5 done; the HtmlTools split added; M6 blocked on a manual check.
