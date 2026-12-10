@@ -8,8 +8,6 @@ import com.intellij.psi.PsiReference
 import com.intellij.psi.StubBasedPsiElement
 import com.intellij.psi.impl.source.resolve.reference.ReferenceProvidersRegistry
 import com.intellij.psi.tree.IElementType
-import org.angular2.entities.Angular2DirectiveSelector
-import org.angular2.entities.Angular2DirectiveSelectorImpl
 import org.angular2.lang.html.psi.Angular2HtmlElementVisitor
 import org.angular2.lang.html.psi.Angular2HtmlNgContentSelector
 import org.angular2.lang.html.stub.Angular2HtmlNgContentSelectorStub
@@ -24,20 +22,19 @@ class Angular2HtmlNgContentSelectorImpl : StubBasedPsiElementBase<Angular2HtmlNg
   override fun getIElementType(): IElementType =
     elementTypeImpl
 
-  override val selector: Angular2DirectiveSelector
+  override val selectorText: String?
     get() {
       val stub = greenStub
-      val text: String? = if (stub != null) {
+      return if (stub != null) {
         stub.selector
       }
       else {
         text
       }
-      return Angular2DirectiveSelectorImpl(this, text, 0)
     }
 
   override fun toString(): String {
-    return "Angular2HtmlNgContentSelector ($selector)"
+    return "Angular2HtmlNgContentSelector (${selectorText ?: "<null>"})"
   }
 
   override fun getReference(): PsiReference? {

@@ -3,8 +3,10 @@ package org.angular2.lang.html.psi
 
 import com.intellij.model.psi.PsiExternalReferenceHost
 import com.intellij.psi.PsiElement
-import org.angular2.entities.Angular2DirectiveSelector
 
 interface Angular2HtmlNgContentSelector : PsiElement, PsiExternalReferenceHost {
-  val selector: Angular2DirectiveSelector
+  /**
+   * The text of the `select` attribute value. The stub gives it when the AST is not loaded.
+   */
+  val selectorText: String?
 }

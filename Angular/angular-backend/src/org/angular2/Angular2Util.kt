@@ -8,7 +8,6 @@ import com.intellij.lang.javascript.psi.ecma6.TypeScriptField
 import com.intellij.lang.javascript.psi.resolve.JSResolveProcessorBase
 import com.intellij.lang.javascript.psi.util.JSFindFirstResolveProcessor
 import com.intellij.lang.javascript.psi.util.JSStubBasedPsiTreeUtil.processDeclarationsInScope
-import com.intellij.openapi.util.text.StringUtil
 import com.intellij.psi.PsiElement
 import com.intellij.psi.ResolveState
 import com.intellij.util.asSafely
@@ -16,15 +15,6 @@ import org.angular2.lang.html.parser.Angular2AttributeNameParser
 import org.angular2.lang.html.psi.PropertyBindingType
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.contract
-
-fun templateBindingVarToDirectiveInput(name: String, templateName: String): String =
-  templateName + StringUtil.capitalize(name)
-
-fun directiveInputToTemplateBindingVar(name: String, templateName: String): String =
-  StringUtil.decapitalize(name.removePrefix(templateName))
-
-fun isTemplateBindingDirectiveInput(name: String, templateName: String): Boolean =
-  name.startsWith(templateName) && name.getOrNull(templateName.length)?.isUpperCase() == true
 
 fun isFromImportedPackage(name: String, context: PsiElement, vararg packageNames: String): Boolean =
   FindFirstFieldIgnoringResolveProcessor(name)

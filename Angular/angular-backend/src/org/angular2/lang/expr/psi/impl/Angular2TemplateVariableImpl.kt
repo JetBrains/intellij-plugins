@@ -18,7 +18,7 @@ import com.intellij.psi.util.PsiModificationTracker
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.util.parentOfType
 import com.intellij.util.asSafely
-import org.angular2.codeInsight.config.Angular2Compiler.isStrictTemplates
+import org.angular2.lang.Angular2PsiResolveSupport
 import org.angular2.lang.expr.psi.Angular2TemplateBinding
 import org.angular2.lang.expr.psi.Angular2TemplateBindings
 
@@ -40,7 +40,7 @@ class Angular2TemplateVariableImpl : JSVariableImpl<JSVariableStub<in JSVariable
       propertyType = signature?.jsType
     }
     if (propertyType == null || propertyType is JSAnyType) {
-      if (!isStrictTemplates(this)) {
+      if (!Angular2PsiResolveSupport.getInstance().isStrictTemplates(this)) {
         for (candidate in bindings.bindings) {
           if (candidate !== binding && !candidate.keyIsVar() && propertyName == candidate.key) {
             propertyType = JSResolveUtil.getExpressionJSType(candidate.expression)

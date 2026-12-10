@@ -56,6 +56,7 @@ import org.angular2.entities.Angular2DirectiveSelectorImpl
 import org.angular2.entities.Angular2EntitiesProvider
 import org.angular2.entities.Angular2EntityUtils
 import org.angular2.entities.Angular2FrameworkHandler
+import org.angular2.entities.selector
 import org.angular2.index.getFunctionNameFromIndex
 import org.angular2.index.resolveComponentsFromIndex
 import org.angular2.lang.expr.Angular2ExprDialect

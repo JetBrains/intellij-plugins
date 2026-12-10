@@ -19,13 +19,12 @@ import com.intellij.psi.search.SearchScope
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.util.parentOfType
 import com.intellij.util.IncorrectOperationException
+import org.angular2.lang.Angular2PsiResolveSupport
 import org.angular2.lang.expr.Angular2ExprDialect
 import org.angular2.lang.html.psi.Angular2HtmlAttrVariable
 import org.angular2.lang.html.psi.Angular2HtmlLet
 import org.angular2.lang.html.psi.Angular2HtmlReference
 import org.angular2.lang.html.stub.Angular2HtmlVariableElementType
-import org.angular2.lang.types.Angular2LetType
-import org.angular2.lang.types.Angular2ReferenceType
 
 class Angular2HtmlAttrVariableImpl : JSVariableImpl<JSVariableStub<JSVariable>, JSVariable>, Angular2HtmlAttrVariable, HintedReferenceHost {
   constructor(node: ASTNode) : super(node)
@@ -33,11 +32,8 @@ class Angular2HtmlAttrVariableImpl : JSVariableImpl<JSVariableStub<JSVariable>, 
   override val kind: Angular2HtmlAttrVariable.Kind
     get() = (iElementType as Angular2HtmlVariableElementType).kind
 
-  override fun calculateType(): JSType {
-    return when (kind) {
-      Angular2HtmlAttrVariable.Kind.REFERENCE -> Angular2ReferenceType(this)
-      Angular2HtmlAttrVariable.Kind.LET -> Angular2LetType(this)
-    }
+  override fun calculateType(): JSType? {
+    return Angular2PsiResolveSupport.getInstance().getAttrVariableType(this)
   }
 
   override fun getLanguage(): Language = Angular2ExprDialect.forContext(this)
@@ -67,10 +63,7 @@ class Angular2HtmlAttrVariableImpl : JSVariableImpl<JSVariableStub<JSVariable>, 
     }
 
   override fun getUseScope(): SearchScope {
-    return when (kind) {
-      Angular2HtmlAttrVariable.Kind.REFERENCE -> Angular2ReferenceType.getUseScope(this)
-      Angular2HtmlAttrVariable.Kind.LET -> Angular2LetType.getUseScope(this)
-    }
+    return Angular2PsiResolveSupport.getInstance().getAttrVariableUseScope(this) ?: super.getUseScope()
   }
 
   @Throws(IncorrectOperationException::class)

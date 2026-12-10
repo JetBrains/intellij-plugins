@@ -9,12 +9,11 @@ import com.intellij.polySymbols.context.PolyContext
 import com.intellij.polySymbols.framework.PolySymbolFramework.Companion.KIND_FRAMEWORK
 import com.intellij.psi.PsiElement
 import com.intellij.psi.stubs.StubBuildCachedValuesManager
-import org.angular2.Angular2Framework
-import org.angular2.angular2Framework
 import org.angular2.lang.html.Angular2HtmlDialect
 import org.angular2.lang.html.Angular2TemplateSyntax
 
 object Angular2LangUtil {
+  const val ANGULAR_FRAMEWORK_ID: String = "angular"
   const val ANGULAR_CORE_PACKAGE: String = "@angular/core"
   const val ANGULAR_CORE_RX_INTEROP_PACKAGE: String = "@angular/core/rxjs-interop"
   const val ANGULAR_COMMON_PACKAGE: String = "@angular/common"
@@ -43,7 +42,7 @@ object Angular2LangUtil {
     if (StubBuildCachedValuesManager.isBuildingStubs)
       true
     else
-      PolyContext.get(KIND_FRAMEWORK, context) == Angular2Framework.ID
+      PolyContext.get(KIND_FRAMEWORK, context) == ANGULAR_FRAMEWORK_ID
 
   @JvmStatic
   fun getTemplateSyntax(context: PsiElement?): Angular2TemplateSyntax =
@@ -60,7 +59,7 @@ object Angular2LangUtil {
 
   @JvmStatic
   fun isAngular2Context(project: Project, context: VirtualFile): Boolean {
-    return angular2Framework.isInContext(context, project)
+    return PolyContext.get(KIND_FRAMEWORK, context, project) == ANGULAR_FRAMEWORK_ID
   }
 
   fun isAngular2HtmlFileType(fileType: FileType?): Boolean =

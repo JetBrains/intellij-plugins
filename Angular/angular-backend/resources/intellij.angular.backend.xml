@@ -83,6 +83,9 @@
   </extensionPoints>
 
   <extensions defaultExtensionNs="com.intellij">
+    <applicationService serviceInterface="org.angular2.lang.Angular2PsiResolveSupport"
+                        serviceImplementation="org.angular2.lang.Angular2BackendPsiResolveSupport"/>
+
     <additionalTextAttributes scheme="IntelliJ Light" file="colorSchemes/Angular2IntelliJLight.xml"/>
     <additionalTextAttributes scheme="Darcula" file="colorSchemes/Angular2Darcula.xml"/>
     <additionalTextAttributes scheme="High contrast" file="colorSchemes/Angular2HighContrast.xml"/>

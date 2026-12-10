@@ -11,6 +11,7 @@ import com.intellij.util.SmartList
 import com.intellij.util.concurrency.SynchronizedClearableLazy
 import org.angular2.entities.Angular2DirectiveSelector.SimpleSelectorWithPsi
 import org.angular2.entities.metadata.psi.Angular2MetadataDirectiveBase
+import org.angular2.lang.html.psi.Angular2HtmlNgContentSelector
 import org.angular2.lang.selector.Angular2DirectiveSimpleSelector
 import org.angular2.lang.selector.Angular2DirectiveSimpleSelector.Angular2DirectiveSimpleSelectorWithRanges
 import org.angular2.lang.selector.Angular2DirectiveSimpleSelector.ParseException
@@ -168,3 +169,9 @@ class Angular2DirectiveSelectorImpl(
     }
   }
 }
+
+/**
+ * The selector of the `select` attribute of an `<ng-content>` tag.
+ */
+val Angular2HtmlNgContentSelector.selector: Angular2DirectiveSelector
+  get() = Angular2DirectiveSelectorImpl(this, selectorText, 0)

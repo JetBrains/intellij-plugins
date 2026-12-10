@@ -6,9 +6,9 @@ import com.intellij.lang.javascript.psi.resolve.JSEvaluateContext
 import com.intellij.lang.javascript.psi.resolve.JSTypeProcessor
 import com.intellij.psi.xml.XmlAttribute
 import org.angular2.Angular2InjectionUtils.findInjectedAngularExpression
+import org.angular2.lang.Angular2PsiResolveSupport
 import org.angular2.lang.expr.psi.impl.Angular2EmptyTemplateBindings
 import org.angular2.lang.html.psi.Angular2HtmlTemplateBindings
-import org.angular2.lang.types.Angular2TypeUtils
 
 /**
  * @see Angular2HtmlTemplateBindings
@@ -21,7 +21,7 @@ interface Angular2TemplateBindings : Angular2EmbeddedExpression, JSEvaluableElem
 
   val bindings: Array<Angular2TemplateBinding>
   override fun evaluate(evaluateContext: JSEvaluateContext, typeProcessor: JSTypeProcessor): Boolean {
-    val type = Angular2TypeUtils.getTemplateBindingsContextType(this)
+    val type = Angular2PsiResolveSupport.getInstance().getTemplateBindingsContextType(this)
     if (type != null) typeProcessor.process(type, evaluateContext)
     return true
   }

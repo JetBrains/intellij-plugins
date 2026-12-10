@@ -97,7 +97,7 @@ class Angular2Framework : WebFramework() {
 
   companion object {
 
-    const val ID: String = "angular"
+    const val ID: String = Angular2LangUtil.ANGULAR_FRAMEWORK_ID
 
   }
 }

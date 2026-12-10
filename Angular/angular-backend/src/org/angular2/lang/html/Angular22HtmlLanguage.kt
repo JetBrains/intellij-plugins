@@ -3,8 +3,6 @@ package org.angular2.lang.html
 
 import org.angular2.lang.Angular2Bundle
 import org.angular2.lang.html.highlighting.Angular2HtmlSyntaxHighlighterFactoryBase
-import org.angular2.lang.html.index.Angular2HtmlIdIndexer
-import org.angular2.lang.html.index.Angular2HtmlTodoIndexer
 import org.angular2.lang.html.parser.Angular2TemplateParserDefinitionBase
 import org.jetbrains.annotations.Nls
 
@@ -28,7 +26,3 @@ object Angular22HtmlFileType : Angular2TemplateFileTypeBase(Angular22HtmlLanguag
 open class Angular22HtmlParserDefinition : Angular2TemplateParserDefinitionBase(Angular22HtmlLanguage)
 
 internal class Angular22HtmlSyntaxHighlighterFactory : Angular2HtmlSyntaxHighlighterFactoryBase(Angular22HtmlLanguage)
-
-internal class Angular22HtmlIdIndexer : Angular2HtmlIdIndexer(Angular22HtmlLanguage)
-
-internal class Angular22HtmlTodoIndexer : Angular2HtmlTodoIndexer(Angular22HtmlLanguage)

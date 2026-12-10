@@ -43,8 +43,6 @@ import org.angular2.lang.html.psi.Angular2HtmlLet
 import org.angular2.lang.html.psi.Angular2HtmlRecursiveElementVisitor
 import org.angular2.lang.html.psi.Angular2HtmlReference
 import org.angular2.lang.html.psi.Angular2HtmlTemplateBindings
-import org.angular2.web.ELEMENT_NG_TEMPLATE
-import org.jetbrains.annotations.NonNls
 import java.util.function.Consumer
 
 internal class Angular2TemplateElementsScopeProvider : Angular2TemplateScopesProvider() {
@@ -327,17 +325,6 @@ internal class Angular2TemplateElementsScopeProvider : Angular2TemplateScopesPro
         .toImplicitElement()
     }
   }
-}
-
-@NonNls
-private const val LEGACY_TEMPLATE_TAG = "template"
-
-internal fun isTemplateTag(tag: XmlTag?): Boolean {
-  return tag != null && isTemplateTag(tag.localName)
-}
-
-internal fun isTemplateTag(tagName: String?): Boolean {
-  return ELEMENT_NG_TEMPLATE.equals(tagName!!, ignoreCase = true) || LEGACY_TEMPLATE_TAG.equals(tagName, ignoreCase = true)
 }
 
 internal fun getTemplateElementsScopeFor(element: PsiElement): Angular2TemplateScope? =

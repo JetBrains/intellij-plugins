@@ -15,6 +15,7 @@ import org.angular2.Angular2DecoratorUtil.isLiteralInNgDecorator
 import org.angular2.entities.Angular2DirectiveSelector
 import org.angular2.entities.Angular2DirectiveSelectorSymbol
 import org.angular2.entities.Angular2EntitiesProvider
+import org.angular2.entities.selector
 import org.angular2.lang.html.psi.Angular2HtmlNgContentSelector
 
 abstract class Angular2SelectorReferenceProvider : PsiPolySymbolReferenceProvider<PsiExternalReferenceHost> {

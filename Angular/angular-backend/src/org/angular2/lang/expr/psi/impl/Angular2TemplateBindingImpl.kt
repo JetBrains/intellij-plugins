@@ -10,12 +10,12 @@ import com.intellij.lang.javascript.psi.impl.JSStatementImpl
 import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.tree.IElementType
 import com.intellij.util.containers.ContainerUtil
+import org.angular2.lang.Angular2PsiResolveSupport
 import org.angular2.lang.expr.parser.Angular2ElementTypes
 import org.angular2.lang.expr.psi.Angular2ElementVisitor
 import org.angular2.lang.expr.psi.Angular2TemplateBinding
 import org.angular2.lang.expr.psi.Angular2TemplateBindingKey
 import org.angular2.lang.expr.psi.Angular2TemplateBindings
-import org.angular2.lang.types.Angular2TemplateBindingType
 
 class Angular2TemplateBindingImpl(elementType: IElementType,
                                   override val key: String,
@@ -39,7 +39,7 @@ class Angular2TemplateBindingImpl(elementType: IElementType,
       if (!keyIsVar()) {
         val bindings = parent as? Angular2TemplateBindings
         if (bindings != null) {
-          return Angular2TemplateBindingType(bindings, key)
+          return Angular2PsiResolveSupport.getInstance().getTemplateBindingKeyType(bindings, key)
         }
       }
       return null
