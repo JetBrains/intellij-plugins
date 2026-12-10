@@ -42,7 +42,6 @@ jvm_library(
         "@community//platform/testFramework/junit5/codeInsight",
         "//plugins/css/common",
         "//plugins/JavaScriptLanguage/javascript-psi-impl",
-        "@community//java/java-runtime:rt",
         "//plugins/JavaScriptLanguage/javascript-parser",
         "@community//plugins/htmltools:html-tools",
         "@community//xml/xml-parser:parser",

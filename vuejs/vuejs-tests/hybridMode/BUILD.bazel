@@ -61,7 +61,6 @@ jvm_library(
         "//plugins/css/common",
         "//plugins/JavaScriptLanguage/javascript-psi-impl",
         "//plugins/css/plugin",
-        "@community//java/java-runtime:rt",
         "//plugins/JavaScriptLanguage/javascript-parser",
         "@community//plugins/htmltools:html-tools",
         "@community//xml/xml-parser:parser",

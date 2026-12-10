@@ -45,7 +45,6 @@
     <orderEntry type="module" module-name="intellij.css.common" scope="TEST" />
     <orderEntry type="module" module-name="intellij.javascript.psi.impl" scope="TEST" />
     <orderEntry type="module" module-name="intellij.css.plugin" scope="TEST" />
-    <orderEntry type="module" module-name="intellij.java.rt" scope="TEST" />
     <orderEntry type="module" module-name="intellij.javascript.parser" scope="TEST" />
     <orderEntry type="module" module-name="intellij.html.tools" scope="TEST" />
     <orderEntry type="module" module-name="intellij.xml.parser" scope="TEST" />

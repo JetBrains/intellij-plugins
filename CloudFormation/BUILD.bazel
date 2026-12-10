@@ -115,7 +115,6 @@ jvm_library(
         "@community//platform/testFramework",
         "@community//platform/core-ui",
         "@community//libraries/commons/lang3",
-        "@community//java/java-runtime:rt",
         "//contrib/CloudFormation:cloudFormation",
         "@community//libraries/assertj-core",
         "@community//libraries/junit6",
