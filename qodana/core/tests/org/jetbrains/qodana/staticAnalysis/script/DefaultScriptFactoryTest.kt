@@ -1,11 +1,14 @@
 package org.jetbrains.qodana.staticAnalysis.script
 
-import org.jetbrains.qodana.staticAnalysis.QodanaTestCase
+import com.intellij.testFramework.junit5.TestApplication
+import org.jetbrains.qodana.staticAnalysis.QodanaTestFixture.Companion.runTest
 import org.jetbrains.qodana.staticAnalysis.inspections.runner.QodanaConfigurationException
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-class DefaultScriptFactoryTest : QodanaTestCase() {
+@TestApplication
+class DefaultScriptFactoryTest {
 
   @Test
   fun `createScript no parameters`() = runTest {

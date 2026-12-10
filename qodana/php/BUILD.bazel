@@ -113,6 +113,7 @@ jvm_library(
         "//phpstorm/coverage",
         "@community//libraries/junit4",
         "@community//libraries/junit6",
+        "@community//platform/testFramework/junit5",
         "//phpstorm/php-openapi:php",
         "//phpstorm/php-backend",
         "//plugins/taint-analysis/php",

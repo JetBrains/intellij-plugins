@@ -1,6 +1,6 @@
 package org.jetbrains.qodana.staticAnalysis.inspections.runner
 
-import org.jetbrains.qodana.staticAnalysis.QodanaTestCase.Companion.runTest
+import org.jetbrains.qodana.staticAnalysis.QodanaTestFixture.Companion.runTest
 import org.junit.Test
 import java.nio.file.Path
 

@@ -7,6 +7,11 @@ jvm_provided_library(
     lib = "@community//libraries/junit4",
 )
 
+jvm_provided_library(
+    name = "community_libraries_junit6_provided",
+    lib = "@community//libraries/junit6",
+)
+
 jvm_library(
     name = "qodana-testFramework",
     srcs = glob(
@@ -39,12 +44,14 @@ jvm_library(
         "@community//java/java-impl:impl",
         "@community//platform/util/jdom",
         "@community//platform/testFramework",
+        "@community//platform/testFramework/junit5",
         "@community//platform/util/coroutines",
         "@community//java/testFramework",
         "@community//platform/core-ui",
         "@community//platform/core-impl",
         "//contrib/qodana/util",
         ":community_libraries_junit4_provided",
+        ":community_libraries_junit6_provided",
     ],
 )
 ### auto-generated section `build intellij.qodana.testFramework` end

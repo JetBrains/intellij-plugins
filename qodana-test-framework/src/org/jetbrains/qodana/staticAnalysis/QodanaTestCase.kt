@@ -24,6 +24,7 @@ import org.junit.runners.JUnit4
 import java.nio.file.Paths
 import kotlin.io.path.Path
 
+@Deprecated("Use the JUnit 6 fixture qodanaFixture(qodanaProjectFixture()), see QodanaTestFixture")
 @RunWith(JUnit4::class)
 abstract class QodanaTestCase : LightPlatformTestCase() {
   companion object {

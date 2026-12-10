@@ -6,7 +6,7 @@ import com.jetbrains.qodana.sarif.model.Result
 import com.jetbrains.qodana.sarif.model.Run
 import org.jetbrains.qodana.inspectionKts.core.FORCE_DISABLE_INSPECTION_KTS
 import org.jetbrains.qodana.inspectionKts.templates.InspectionKtsTemplate
-import org.jetbrains.qodana.staticAnalysis.QodanaTestCase
+import org.jetbrains.qodana.staticAnalysis.QodanaTestFixture
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaProfileConfig
 import org.jetbrains.qodana.staticAnalysis.testFramework.QodanaRunnerTestCase
 import org.jetbrains.qodana.staticAnalysis.testFramework.reinstantiateInspectionRelatedServices
@@ -31,7 +31,7 @@ class QodanaJsInspectionKtsTest : QodanaRunnerTestCase() {
   override val testData: Path = Paths.get(PluginPathManager.getPluginHomePath("qodana"), "inspectionKts", "js", "test-data")
 
   @Test
-  fun `testTemplate provides valid inspection`(): Unit = QodanaTestCase.runTest {
+  fun `testTemplate provides valid inspection`(): Unit = QodanaTestFixture.runTest {
     val inspectionKtsTemplate = InspectionKtsTemplate.Provider.templates().first { it.uiDescriptor.id == JsInspectionKtsTemplateProvider.ID }
     val filename = "my-js-inspection"
     val inspectionKtsContent = inspectionKtsTemplate.templateContent.invoke(filename)
@@ -52,7 +52,7 @@ class QodanaJsInspectionKtsTest : QodanaRunnerTestCase() {
   }
 
   @Test
-  fun `testInspection works in flexinspect subdir`(): Unit = QodanaTestCase.runTest {
+  fun `testInspection works in flexinspect subdir`(): Unit = QodanaTestFixture.runTest {
     val inspectionKtsTemplate = InspectionKtsTemplate.Provider.templates().first { it.uiDescriptor.id == JsInspectionKtsTemplateProvider.ID }
     val filename = "my-js-inspection"
     val inspectionKtsContent = inspectionKtsTemplate.templateContent.invoke(filename)
@@ -73,7 +73,7 @@ class QodanaJsInspectionKtsTest : QodanaRunnerTestCase() {
   }
 
   @Test
-  fun `testInternal inspection results stay out of report`(): Unit = QodanaTestCase.runTest {
+  fun `testInternal inspection results stay out of report`(): Unit = QodanaTestFixture.runTest {
     val inspectionKtsTemplate = InspectionKtsTemplate.Provider.templates().first { it.uiDescriptor.id == JsInspectionKtsTemplateProvider.ID }
     val filename = "my-js-inspection"
 
@@ -94,7 +94,7 @@ class QodanaJsInspectionKtsTest : QodanaRunnerTestCase() {
   }
 
   @Test
-  fun `testInternal inspection stays internal in recommended profile`(): Unit = QodanaTestCase.runTest {
+  fun `testInternal inspection stays internal in recommended profile`(): Unit = QodanaTestFixture.runTest {
     val inspectionKtsTemplate = InspectionKtsTemplate.Provider.templates().first { it.uiDescriptor.id == JsInspectionKtsTemplateProvider.ID }
     val filename = "my-js-inspection"
 
@@ -115,7 +115,7 @@ class QodanaJsInspectionKtsTest : QodanaRunnerTestCase() {
   }
 
   @Test
-  fun `testInternal inspection does not clash with project one of same id`(): Unit = QodanaTestCase.runTest {
+  fun `testInternal inspection does not clash with project one of same id`(): Unit = QodanaTestFixture.runTest {
     val inspectionKtsTemplate = InspectionKtsTemplate.Provider.templates().first { it.uiDescriptor.id == JsInspectionKtsTemplateProvider.ID }
     val filename = "my-js-inspection"
     val inspectionKtsContent = inspectionKtsTemplate.templateContent.invoke(filename)
@@ -140,7 +140,7 @@ class QodanaJsInspectionKtsTest : QodanaRunnerTestCase() {
   }
 
   @Test
-  fun `testInternal inspection compilation failure does not break analysis`(): Unit = QodanaTestCase.runTest {
+  fun `testInternal inspection compilation failure does not break analysis`(): Unit = QodanaTestFixture.runTest {
     withInternalInspectionKtsFile("broken", "this is not kotlin") {
       updateQodanaConfig {
         it.copy(
@@ -158,7 +158,7 @@ class QodanaJsInspectionKtsTest : QodanaRunnerTestCase() {
   }
 
   @Test
-  fun `testDisabled flexInspect doesnt hang`(): Unit = QodanaTestCase.runTest {
+  fun `testDisabled flexInspect doesnt hang`(): Unit = QodanaTestFixture.runTest {
     withSystemProperty(FORCE_DISABLE_INSPECTION_KTS, "true") {
       updateQodanaConfig {
         it.copy(

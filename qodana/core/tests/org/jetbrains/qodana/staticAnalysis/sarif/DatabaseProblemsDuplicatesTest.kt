@@ -2,26 +2,32 @@ package org.jetbrains.qodana.staticAnalysis.sarif
 
 import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.util.io.FileUtil
+import com.intellij.testFramework.PlatformTestUtil
+import com.intellij.testFramework.junit5.TestApplication
 import com.jetbrains.qodana.sarif.SarifUtil
 import com.jetbrains.qodana.sarif.model.Result
 import com.jetbrains.qodana.sarif.model.Run
 import com.jetbrains.qodana.sarif.model.SarifReport
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
-import org.jetbrains.qodana.staticAnalysis.QodanaTestCase
 import org.jetbrains.qodana.staticAnalysis.inspections.runner.QodanaToolResultDatabase
 import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.BaselineEqualityV1
-import org.junit.Test
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import java.io.StringWriter
 import java.nio.file.Path
 import kotlin.io.path.absolutePathString
 
-class DatabaseProblemsDuplicatesTest : QodanaTestCase() {
+@TestApplication
+class DatabaseProblemsDuplicatesTest {
   private val commonPathsInspectionsSample = listOf(
     Path.of("Duplicates.json"),
     Path.of("MergeTags.json"),
   )
   private val gson = SarifUtil.createGson()
+
+  @TempDir
+  lateinit var tempDir: Path
 
   @Test
   fun `duplicates eliminated tags are merged`(): Unit = runBlocking {
@@ -37,7 +43,7 @@ class DatabaseProblemsDuplicatesTest : QodanaTestCase() {
       val report = SarifReport().withRuns(listOf(Run().withResults(database.resultsFlowByGroup("").toList())))
       val writer = StringWriter()
       SarifUtil.writeReport(writer, report)
-      assertSameLinesWithFile(testSarifPath.absolutePathString(), writer.toString())
+      PlatformTestUtil.assertSameLinesWithFile(testSarifPath.absolutePathString(), writer.toString())
     }
   }
 
@@ -46,6 +52,6 @@ class DatabaseProblemsDuplicatesTest : QodanaTestCase() {
   }
 
   private fun getTempOutputPath(): Path {
-    return FileUtil.createTempDirectory(getTestName(false), null, true).toPath()
+    return FileUtil.createTempDirectory(tempDir.toFile(), "db", null, true).toPath()
   }
 }

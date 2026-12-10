@@ -1,7 +1,10 @@
 package org.jetbrains.qodana.staticAnalysis.inspections.runner
 
+import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.PathManager
 import com.intellij.testFramework.RunAll
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.TestDisposable
 import com.intellij.testFramework.replaceService
 import com.intellij.util.ThrowableRunnable
 import com.intellij.util.application
@@ -24,10 +27,17 @@ import org.jetbrains.qodana.cloudclient.QDCloudHttpClient
 import org.jetbrains.qodana.cloudclient.QDCloudResponse
 import org.jetbrains.qodana.cloudclient.qodanaCloudResponse
 import org.jetbrains.qodana.staticAnalysis.QodanaEnvEmpty
-import org.jetbrains.qodana.staticAnalysis.QodanaTestCase
+import org.jetbrains.qodana.staticAnalysis.QodanaTestFixture.Companion.runTest
 import org.jetbrains.qodana.staticAnalysis.addQodanaEnvMock
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaBaseline
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.nio.file.Path
@@ -50,7 +60,8 @@ import kotlin.time.TimeSource
 private const val FRONTEND_URL = "https://tests-qodana.cloud"
 
 /** Tests the baseline that the analysis downloads from Qodana Cloud, through a fake linters API. */
-class CloudBaselineServiceTest : QodanaTestCase() {
+@TestApplication
+class CloudBaselineServiceTest {
   private val downloaded = mutableListOf<Path>()
   private var server: HttpServer? = null
   /** A second server, for the target of a redirect. */
@@ -63,19 +74,22 @@ class CloudBaselineServiceTest : QodanaTestCase() {
   private val stalledServer = CountDownLatch(1)
   private val cloudProvider = CountingCloudClientProvider()
 
-  override fun setUp() {
-    super.setUp()
+  @TestDisposable
+  private lateinit var testRootDisposable: Disposable
+
+  @BeforeEach
+  fun setUp() {
     application.replaceService(IjQDCloudClientProvider::class.java, cloudProvider, testRootDisposable)
   }
 
-  override fun tearDown() {
+  @AfterEach
+  fun tearDown() {
     RunAll.runAll(
       ThrowableRunnable<Throwable> { stalledServer.countDown() },
       ThrowableRunnable<Throwable> { server?.stop(0) },
       ThrowableRunnable<Throwable> { otherServer?.stop(0) },
       ThrowableRunnable<Throwable> { handlers.shutdownNow() },
       ThrowableRunnable<Throwable> { downloaded.forEach { it.deleteIfExists() } },
-      ThrowableRunnable<Throwable> { super.tearDown() },
     )
   }
 
@@ -106,7 +120,7 @@ class CloudBaselineServiceTest : QodanaTestCase() {
   fun `without the variable and without a file the run gets a cloud baseline that downloads later`() = runTest {
     tokenOnly()
 
-    assertInstanceOf(resolveBaseline(baselineFile = null, frontendUrl = FRONTEND_URL), QodanaBaseline.Cloud::class.java)
+    assertInstanceOf(QodanaBaseline.Cloud::class.java, resolveBaseline(baselineFile = null, frontendUrl = FRONTEND_URL))
     assertEquals(0, cloudProvider.clients)
   }
 
@@ -220,8 +234,8 @@ class CloudBaselineServiceTest : QodanaTestCase() {
       requests.set(0)
       cloudProvider.lintersHost = serve { it.sendResponseHeaders(status, -1) }
 
-      assertNull("HTTP $status", download())
-      assertEquals("HTTP $status", 1, requests.get())
+      assertNull(download(), "HTTP $status")
+      assertEquals(1, requests.get(), "HTTP $status")
     }
   }
 
@@ -360,7 +374,7 @@ class CloudBaselineServiceTest : QodanaTestCase() {
       delay(200.milliseconds)
       val cancel = TimeSource.Monotonic.markNow()
       download.cancelAndJoin()
-      assertTrue("the download must stop at the next read", cancel.elapsedNow() < 5.seconds)
+      assertTrue(cancel.elapsedNow() < 5.seconds, "the download must stop at the next read")
     }
     assertEquals(before, cloudBaselineFiles())
   }

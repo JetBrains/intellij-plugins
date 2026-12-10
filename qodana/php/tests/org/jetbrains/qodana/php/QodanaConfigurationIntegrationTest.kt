@@ -1,6 +1,6 @@
 package org.jetbrains.qodana.php
 
-import org.jetbrains.qodana.staticAnalysis.QodanaTestCase.Companion.runTest
+import org.jetbrains.qodana.staticAnalysis.QodanaTestFixture.Companion.runTest
 import org.jetbrains.qodana.staticAnalysis.inspections.runner.QodanaConfigurationIntegrationBaseTest
 import org.jetbrains.qodana.staticAnalysis.inspections.runner.baseProfile
 import org.junit.Test

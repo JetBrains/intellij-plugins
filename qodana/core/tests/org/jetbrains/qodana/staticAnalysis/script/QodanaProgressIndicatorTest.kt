@@ -4,17 +4,20 @@ import com.intellij.codeInspection.ex.JobDescriptor
 import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.NotNullLazyValue
+import com.intellij.testFramework.junit5.TestApplication
 import com.intellij.ui.content.ContentManager
 import kotlinx.coroutines.CoroutineScope
 import org.assertj.core.api.Assertions.assertThat
-import org.jetbrains.qodana.staticAnalysis.QodanaTestCase
+import org.jetbrains.qodana.staticAnalysis.QodanaTestFixture.Companion.runTest
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaConfig
 import org.jetbrains.qodana.staticAnalysis.inspections.coverageData.CoverageStatisticsData
 import org.jetbrains.qodana.staticAnalysis.inspections.coverageData.QodanaCoverageComputationState
 import org.jetbrains.qodana.staticAnalysis.inspections.runner.QodanaGlobalInspectionContext
 import org.jetbrains.qodana.staticAnalysis.profile.QodanaProfile
+import org.jetbrains.qodana.staticAnalysis.qodanaFixture
+import org.jetbrains.qodana.staticAnalysis.qodanaProjectFixture
 import org.jetbrains.qodana.staticAnalysis.testFramework.RecordingMessageReporter
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.nio.file.Files
@@ -22,7 +25,15 @@ import java.nio.file.Path
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
 
-class QodanaProgressIndicatorTest : QodanaTestCase() {
+@TestApplication
+class QodanaProgressIndicatorTest {
+  companion object {
+    private val projectFixture = qodanaProjectFixture()
+  }
+
+  private val qodana by qodanaFixture(projectFixture)
+  private val project get() = qodana.project
+
   @Test
   fun `indicator logs only local analysis progress once per percent`() {
     val reporter = RecordingMessageReporter()
@@ -45,12 +56,12 @@ class QodanaProgressIndicatorTest : QodanaTestCase() {
     val reporter = RecordingMessageReporter()
     val indicator = QodanaProgressIndicator(reporter)
     indicator.isIndeterminate = false
-    val config = qodanaConfig()
+    val config = qodana.qodanaConfig()
     val context = TestQodanaGlobalInspectionContext(
       project = project,
       config = config,
       outputPath = Files.createTempDirectory("qodana-progress-indicator-test"),
-      profile = constructProfile(config),
+      profile = qodana.constructProfile(config),
       qodanaRunScope = this,
       coverageStatisticsData = CoverageStatisticsData(QodanaCoverageComputationState.DEFAULT, project),
     )
@@ -99,12 +110,12 @@ class QodanaProgressIndicatorTest : QodanaTestCase() {
   @Test
   fun `context logs no files found when local analysis queue is empty`() = runTest {
     val indicator = QodanaProgressIndicator(RecordingMessageReporter())
-    val config = qodanaConfig()
+    val config = qodana.qodanaConfig()
     val context = TestQodanaGlobalInspectionContext(
       project = project,
       config = config,
       outputPath = Files.createTempDirectory("qodana-progress-indicator-test"),
-      profile = constructProfile(config),
+      profile = qodana.constructProfile(config),
       qodanaRunScope = this,
       coverageStatisticsData = CoverageStatisticsData(QodanaCoverageComputationState.DEFAULT, project),
     )
@@ -197,12 +208,12 @@ class QodanaProgressIndicatorTest : QodanaTestCase() {
   }
 
   private fun createContext(qodanaRunScope: CoroutineScope): TestQodanaGlobalInspectionContext {
-    val config = qodanaConfig()
+    val config = qodana.qodanaConfig()
     return TestQodanaGlobalInspectionContext(
       project = project,
       config = config,
       outputPath = Files.createTempDirectory("qodana-progress-indicator-test"),
-      profile = constructProfile(config),
+      profile = qodana.constructProfile(config),
       qodanaRunScope = qodanaRunScope,
       coverageStatisticsData = CoverageStatisticsData(QodanaCoverageComputationState.DEFAULT, project),
     )

@@ -1,12 +1,17 @@
 package org.jetbrains.qodana.staticAnalysis.sarif
 
+import com.intellij.testFramework.junit5.TestApplication
 import com.jetbrains.qodana.sarif.model.ArtifactLocation
-import junit.framework.TestCase
-import org.jetbrains.qodana.staticAnalysis.QodanaTestCase
+import org.jetbrains.qodana.staticAnalysis.QodanaTestFixture.Companion.runTest
 import org.jetbrains.qodana.staticAnalysis.withSystemProperty
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
-class OriginalUriBaseIdsTest : QodanaTestCase() {
+@TestApplication
+class OriginalUriBaseIdsTest {
 
   @Test
   fun `empty property creates only SRCROOT`() = runTest {
@@ -61,7 +66,7 @@ class OriginalUriBaseIdsTest : QodanaTestCase() {
       val srcRoot = originalUriBaseIds[OriginalUriBaseId.SRCROOT.uriBaseId] as ArtifactLocation
 
       assertTrue(srcRoot.uri.endsWith("/"))
-      TestCase.assertEquals("subdir/project/", srcRoot.uri)
+      assertEquals("subdir/project/", srcRoot.uri)
     }
   }
 
@@ -71,7 +76,7 @@ class OriginalUriBaseIdsTest : QodanaTestCase() {
       val originalUriBaseIds = createRegularOriginalUriBaseIds()
       val srcRoot = originalUriBaseIds[OriginalUriBaseId.SRCROOT.uriBaseId] as ArtifactLocation
 
-      TestCase.assertEquals("subdir/project/", srcRoot.uri)
+      assertEquals("subdir/project/", srcRoot.uri)
     }
   }
 
@@ -82,7 +87,7 @@ class OriginalUriBaseIdsTest : QodanaTestCase() {
       val srcRoot = originalUriBaseIds[OriginalUriBaseId.SRCROOT.uriBaseId] as ArtifactLocation
 
       assertFalse(srcRoot.uri.startsWith("/"))
-      TestCase.assertEquals("subdir/project/", srcRoot.uri)
+      assertEquals("subdir/project/", srcRoot.uri)
     }
   }
 
@@ -93,7 +98,7 @@ class OriginalUriBaseIdsTest : QodanaTestCase() {
       val srcRoot = originalUriBaseIds[OriginalUriBaseId.SRCROOT.uriBaseId] as ArtifactLocation
 
       assertFalse(srcRoot.uri.contains("\\"))
-      TestCase.assertEquals("subdir/project/", srcRoot.uri)
+      assertEquals("subdir/project/", srcRoot.uri)
     }
   }
 
@@ -103,7 +108,7 @@ class OriginalUriBaseIdsTest : QodanaTestCase() {
       val originalUriBaseIds = createRegularOriginalUriBaseIds()
       val srcRoot = originalUriBaseIds[OriginalUriBaseId.SRCROOT.uriBaseId] as ArtifactLocation
 
-      TestCase.assertEquals("subdir/project/", srcRoot.uri)
+      assertEquals("subdir/project/", srcRoot.uri)
     }
   }
 
@@ -113,7 +118,7 @@ class OriginalUriBaseIdsTest : QodanaTestCase() {
       val originalUriBaseIds = createRegularOriginalUriBaseIds()
       val srcRoot = originalUriBaseIds[OriginalUriBaseId.SRCROOT.uriBaseId] as ArtifactLocation
 
-      TestCase.assertEquals("subdir/project/", srcRoot.uri)
+      assertEquals("subdir/project/", srcRoot.uri)
     }
   }
 
@@ -160,9 +165,9 @@ class OriginalUriBaseIdsTest : QodanaTestCase() {
   }
 
   private fun checkArtifactLocation(artifactLocation: ArtifactLocation, expectedUri: String?, expectedUriBaseId: String?, expectedDescription: String?) {
-    TestCase.assertEquals(expectedUri, artifactLocation.uri)
-    TestCase.assertEquals(expectedUriBaseId, artifactLocation.uriBaseId)
-    TestCase.assertEquals(expectedDescription, artifactLocation.description?.text)
+    assertEquals(expectedUri, artifactLocation.uri)
+    assertEquals(expectedUriBaseId, artifactLocation.uriBaseId)
+    assertEquals(expectedDescription, artifactLocation.description?.text)
   }
 
   private fun createRegularOriginalUriBaseIds() =

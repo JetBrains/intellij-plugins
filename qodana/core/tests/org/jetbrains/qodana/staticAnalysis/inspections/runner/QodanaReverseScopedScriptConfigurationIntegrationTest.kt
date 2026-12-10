@@ -5,7 +5,7 @@ import com.intellij.idea.IJIgnore
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.registry.Registry
 import org.jetbrains.qodana.registry.QodanaRegistry.SCOPE_EXTENDING_ENABLE_KEY
-import org.jetbrains.qodana.staticAnalysis.QodanaTestCase
+import org.jetbrains.qodana.staticAnalysis.QodanaTestFixture
 import org.jetbrains.qodana.staticAnalysis.scopes.InspectionToolScopeExtender
 import org.jetbrains.qodana.staticAnalysis.scopes.QodanaScopeExtenderProvider
 import org.jetbrains.qodana.staticAnalysis.script.scoped.REVERSE_SCOPED_SCRIPT_NAME
@@ -210,7 +210,7 @@ class QodanaReverseScopedScriptConfigurationIntegrationTest : QodanaConfiguratio
       "$testProjectPath/out")
 
     val additionalFiles = mutableSetOf<String>()
-    QodanaTestCase.runTest {
+    QodanaTestFixture.runTest {
       val script = buildScript(cliArgs, project, projectFiles, this)
       additionalFiles.addAll(script.runContext.getAdditionalFiles())
     }

@@ -6,19 +6,31 @@ import com.intellij.codeInspection.ex.InspectionToolWrapper
 import com.intellij.openapi.util.JDOMUtil
 import com.intellij.profile.codeInspection.BaseInspectionProfileManager
 import com.intellij.profile.codeInspection.InspectionProfileManager
+import com.intellij.testFramework.junit5.TestApplication
 import org.assertj.core.api.Assertions.assertThat
 import org.intellij.lang.annotations.Language
 import org.jetbrains.qodana.staticAnalysis.ConfigTester
-import org.jetbrains.qodana.staticAnalysis.QodanaTestCase
 import org.jetbrains.qodana.staticAnalysis.inspections.runner.QodanaException
 import org.jetbrains.qodana.staticAnalysis.inspections.runner.externalTools.ExternalInspectionDescriptor
 import org.jetbrains.qodana.staticAnalysis.profile.providers.QODANA_EMPTY_PROFILE_NAME
+import org.jetbrains.qodana.staticAnalysis.qodanaFixture
+import org.jetbrains.qodana.staticAnalysis.qodanaProjectFixture
 import org.jetbrains.qodana.staticAnalysis.registerDynamicExternalInspectionsInTests
 import org.jetbrains.qodana.staticAnalysis.testFramework.reinstantiateInspectionRelatedServices
-import org.junit.Ignore
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Disabled
+import org.junit.jupiter.api.Test
 
-class QodanaInspectionProfileManagerTest : QodanaTestCase() {
+@TestApplication
+class QodanaInspectionProfileManagerTest {
+  companion object {
+    private val projectFixture = qodanaProjectFixture()
+  }
+
+  private val qodana by qodanaFixture(projectFixture)
+  private val project get() = qodana.project
+
   private val qodanaApplicationInspectionProfileManager: QodanaApplicationInspectionProfileManager
     get() = QodanaApplicationInspectionProfileManager.getInstance()
 
@@ -26,10 +38,10 @@ class QodanaInspectionProfileManagerTest : QodanaTestCase() {
 
   private lateinit var dynamicExternalInspections: List<ExternalInspectionDescriptor>
 
-  override fun setUp() {
-    super.setUp()
-    reinstantiateInspectionRelatedServices(project, testRootDisposable)
-    dynamicExternalInspections = registerDynamicExternalInspectionsInTests(configTester, testRootDisposable).describeTools(project)
+  @BeforeEach
+  fun setUp() {
+    reinstantiateInspectionRelatedServices(project, qodana.testRootDisposable)
+    dynamicExternalInspections = registerDynamicExternalInspectionsInTests(configTester, qodana.testRootDisposable).describeTools(project)
   }
 
   private fun createQodanaToolsAssertingDynamicExternalTools(): List<InspectionToolWrapper<*, *>> {
@@ -169,7 +181,7 @@ class QodanaInspectionProfileManagerTest : QodanaTestCase() {
   }
 
   @Test
-  @Ignore
+  @Disabled
   fun `successfully clone from profile with qodana registrar and manager`() {
     val sourceInspectionProfile = InspectionProfileImpl(
       "",
@@ -221,7 +233,7 @@ class QodanaInspectionProfileManagerTest : QodanaTestCase() {
         <option name="myName" value="foo" />
       </profile>
     """.trimIndent()
-    assertThat(writeProfile(profileWithNullBaseProfile)).isEqualTo(expectedXmlWithoutChangedTool)
+    assertThat(qodana.writeProfile(profileWithNullBaseProfile)).isEqualTo(expectedXmlWithoutChangedTool)
   }
 
   @Test
@@ -237,7 +249,7 @@ class QodanaInspectionProfileManagerTest : QodanaTestCase() {
         <option name="myName" value="$QODANA_EMPTY_PROFILE_NAME" />
       </profile>
     """.trimIndent()
-    assertThat(writeProfile(emptyProfile)).isEqualTo(expectedXmlWithoutChangedTool)
+    assertThat(qodana.writeProfile(emptyProfile)).isEqualTo(expectedXmlWithoutChangedTool)
   }
 
   @Test
@@ -253,7 +265,7 @@ class QodanaInspectionProfileManagerTest : QodanaTestCase() {
         <option name="myName" value="$QODANA_BASE_PROFILE_NAME" />
       </profile>
     """.trimIndent()
-    assertThat(writeProfile(baseProfile)).isEqualTo(expectedXmlWithoutChangedTool)
+    assertThat(qodana.writeProfile(baseProfile)).isEqualTo(expectedXmlWithoutChangedTool)
   }
 
   @Test
@@ -270,7 +282,7 @@ class QodanaInspectionProfileManagerTest : QodanaTestCase() {
         <inspection_tool class="${notEnabledTool.shortName}" enabled="true" level="${notEnabledTool.level.name}" enabled_by_default="false" />
       </profile>
     """.trimIndent()
-    assertThat(writeProfile(profileBasedOnEmptyProfile)).isEqualTo(expectedXmlWithoutChangedTool)
+    assertThat(qodana.writeProfile(profileBasedOnEmptyProfile)).isEqualTo(expectedXmlWithoutChangedTool)
   }
 
   @Test
@@ -287,6 +299,6 @@ class QodanaInspectionProfileManagerTest : QodanaTestCase() {
         <inspection_tool class="${notEnabledTool.shortName}" enabled="true" level="${notEnabledTool.level.name}" enabled_by_default="false" />
       </profile>
     """.trimIndent()
-    assertThat(writeProfile(profileBasedOnBaseProfile)).isEqualTo(expectedXmlWithoutChangedTool)
+    assertThat(qodana.writeProfile(profileBasedOnBaseProfile)).isEqualTo(expectedXmlWithoutChangedTool)
   }
 }

@@ -12,9 +12,11 @@ import com.intellij.psi.search.scope.packageSet.NamedScope
 import com.intellij.psi.search.scope.packageSet.NamedScopeManager
 import com.intellij.psi.search.scope.packageSet.PackageSetBase
 import com.intellij.testFramework.VfsTestUtil
+import com.intellij.testFramework.junit5.TestApplication
 import kotlinx.coroutines.runBlocking
+import org.assertj.core.api.Assertions.assertThat
 import org.jetbrains.qodana.license.QodanaLicenseType
-import org.jetbrains.qodana.staticAnalysis.QodanaTestCase
+import org.jetbrains.qodana.staticAnalysis.QodanaTestFixture.Companion.runTest
 import org.jetbrains.qodana.staticAnalysis.inspections.config.DEFAULT_EXCLUDE_SCOPE_MODIFIER
 import org.jetbrains.qodana.staticAnalysis.inspections.config.InspectScope
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QODANA_EXCLUDE_SCOPE_MODIFIER
@@ -24,36 +26,50 @@ import org.jetbrains.qodana.staticAnalysis.inspections.runner.startup.LoadedProf
 import org.jetbrains.qodana.staticAnalysis.newProfileWithInspections
 import org.jetbrains.qodana.staticAnalysis.profile.MainInspectionGroup
 import org.jetbrains.qodana.staticAnalysis.profile.QodanaProfile
+import org.jetbrains.qodana.staticAnalysis.qodanaFixture
+import org.jetbrains.qodana.staticAnalysis.qodanaProjectFixture
 import org.jetbrains.qodana.staticAnalysis.scopes.QodanaAnalysisScope
 import org.jetbrains.qodana.util.QodanaMessageReporter
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
-class QodanaInspectionScopesIntegrationTest : QodanaTestCase() {
+@TestApplication
+class QodanaInspectionScopesIntegrationTest {
+  companion object {
+    private val projectFixture = qodanaProjectFixture()
+  }
+
+  private val qodana by qodanaFixture(projectFixture)
+  private val project get() = qodana.project
 
   var scopes: Array<NamedScope> = emptyArray()
 
   lateinit var inspectionContext: QodanaGlobalInspectionContext
 
-  override fun setUp() {
-    super.setUp()
+  @TempDir
+  lateinit var tempDir: Path
+
+  @BeforeEach
+  fun setUp() {
     scopes = NamedScopeManager.getInstance(project).scopes
   }
 
-  override fun tearDown() {
+  @AfterEach
+  fun tearDown() {
     try {
       if (::inspectionContext.isInitialized) {
         runBlocking {
           inspectionContext.closeQodanaContext()
         }
       }
-      NamedScopeManager.getInstance(project).scopes = scopes
-    }
-    catch (e: Throwable) {
-      addSuppressedException(e)
     }
     finally {
-      super.tearDown()
+      NamedScopeManager.getInstance(project).scopes = scopes
     }
   }
 
@@ -63,7 +79,7 @@ class QodanaInspectionScopesIntegrationTest : QodanaTestCase() {
 
     val wrappers = provideTest(excludedInspections = mapOf(excludedInspectionName to emptyList())).invoke(dummyPsiFile())
 
-    assertDoesntContain(wrappers.map { it.shortName }, excludedInspectionName)
+    assertThat(wrappers.map { it.shortName }).doesNotContain(excludedInspectionName)
   }
 
   @Test
@@ -72,7 +88,7 @@ class QodanaInspectionScopesIntegrationTest : QodanaTestCase() {
 
     val wrappers = provideTest(includedInspections = mapOf(includedInspectionName to emptyList())).invoke(dummyPsiFile())
 
-    assertContainsElements(wrappers.map { it.shortName }, includedInspectionName)
+    assertThat(wrappers.map { it.shortName }).contains(includedInspectionName)
   }
 
   @Test
@@ -83,9 +99,9 @@ class QodanaInspectionScopesIntegrationTest : QodanaTestCase() {
 
     val wrappersInExcludedPaths = excludedPaths.map { wrappersByFile.invoke(dummyPsiFile(it)) }
 
-    assertDoesntContain(wrappersInExcludedPaths[0].map { it.shortName }, excludedInspectionName)
-    assertDoesntContain(wrappersInExcludedPaths[1].map { it.shortName }, excludedInspectionName)
-    assertContainsElements(wrappersByFile.invoke(dummyPsiFile("c")).map { it.shortName }, excludedInspectionName)
+    assertThat(wrappersInExcludedPaths[0].map { it.shortName }).doesNotContain(excludedInspectionName)
+    assertThat(wrappersInExcludedPaths[1].map { it.shortName }).doesNotContain(excludedInspectionName)
+    assertThat(wrappersByFile.invoke(dummyPsiFile("c")).map { it.shortName }).contains(excludedInspectionName)
   }
 
   @Test
@@ -96,9 +112,9 @@ class QodanaInspectionScopesIntegrationTest : QodanaTestCase() {
 
     val wrappersInIncludedPaths = includedPaths.map { wrappersByFile.invoke(dummyPsiFile(it)) }
 
-    assertContainsElements(wrappersInIncludedPaths[0].map { it.shortName }, includedInspectionName)
-    assertContainsElements(wrappersInIncludedPaths[1].map { it.shortName }, includedInspectionName)
-    assertDoesntContain(wrappersByFile.invoke(dummyPsiFile("c")).map { it.shortName }, includedInspectionName)
+    assertThat(wrappersInIncludedPaths[0].map { it.shortName }).contains(includedInspectionName)
+    assertThat(wrappersInIncludedPaths[1].map { it.shortName }).contains(includedInspectionName)
+    assertThat(wrappersByFile.invoke(dummyPsiFile("c")).map { it.shortName }).doesNotContain(includedInspectionName)
   }
 
   @Test
@@ -109,8 +125,8 @@ class QodanaInspectionScopesIntegrationTest : QodanaTestCase() {
 
     val wrappersInExcludedPaths = wrappersByFile.invoke(dummyPsiFile("$excludedDir/b"))
 
-    assertDoesntContain(wrappersInExcludedPaths.map { it.shortName }, excludedInspectionName)
-    assertContainsElements(wrappersByFile.invoke(dummyPsiFile("c")).map { it.shortName }, excludedInspectionName)
+    assertThat(wrappersInExcludedPaths.map { it.shortName }).doesNotContain(excludedInspectionName)
+    assertThat(wrappersByFile.invoke(dummyPsiFile("c")).map { it.shortName }).contains(excludedInspectionName)
   }
 
   @Test
@@ -125,8 +141,8 @@ class QodanaInspectionScopesIntegrationTest : QodanaTestCase() {
     val wrappersInExcludedPaths = wrappersByFile.invoke(dummyPsiFile(excludedDir))
     val wrappersInIncludedPaths = wrappersByFile.invoke(dummyPsiFile(includedDir))
 
-    assertDoesntContain(wrappersInExcludedPaths.map { it.shortName }, inspectionName)
-    assertContainsElements(wrappersInIncludedPaths.map { it.shortName }, inspectionName)
+    assertThat(wrappersInExcludedPaths.map { it.shortName }).doesNotContain(inspectionName)
+    assertThat(wrappersInIncludedPaths.map { it.shortName }).contains(inspectionName)
   }
 
   @Test
@@ -140,8 +156,8 @@ class QodanaInspectionScopesIntegrationTest : QodanaTestCase() {
     val wrappersInExcludedPaths = wrappersByFile.invoke(dummyPsiFile(excludedDir))
     val wrappersInIncludedPaths = wrappersByFile.invoke(dummyPsiFile("b"))
 
-    assertDoesntContain(wrappersInExcludedPaths.map { it.shortName }, inspectionName)
-    assertContainsElements(wrappersInIncludedPaths.map { it.shortName }, inspectionName)
+    assertThat(wrappersInExcludedPaths.map { it.shortName }).doesNotContain(inspectionName)
+    assertThat(wrappersInIncludedPaths.map { it.shortName }).contains(inspectionName)
   }
 
   @Test
@@ -157,11 +173,11 @@ class QodanaInspectionScopesIntegrationTest : QodanaTestCase() {
     val firstWrappers = wrappersByFile.invoke(dummyPsiFile(firstInspectionPath))
     val secondWrappers = wrappersByFile.invoke(dummyPsiFile(secondInspectionPath))
 
-    assertDoesntContain(firstWrappers.map { it.shortName }, firstInspectionName)
-    assertContainsElements(firstWrappers.map { it.shortName }, secondInspectionName)
+    assertThat(firstWrappers.map { it.shortName }).doesNotContain(firstInspectionName)
+    assertThat(firstWrappers.map { it.shortName }).contains(secondInspectionName)
 
-    assertDoesntContain(secondWrappers.map { it.shortName }, secondInspectionName)
-    assertContainsElements(secondWrappers.map { it.shortName }, firstInspectionName)
+    assertThat(secondWrappers.map { it.shortName }).doesNotContain(secondInspectionName)
+    assertThat(secondWrappers.map { it.shortName }).contains(firstInspectionName)
   }
 
   @Test
@@ -176,14 +192,14 @@ class QodanaInspectionScopesIntegrationTest : QodanaTestCase() {
     val secondWrappers = wrappersByFile.invoke(dummyPsiFile(secondInspectionPath))
     val wrappersForThirdPath = wrappersByFile.invoke(dummyPsiFile("c"))
 
-    assertContainsElements(firstWrappers.map { it.shortName }, firstInspectionName)
-    assertDoesntContain(firstWrappers.map { it.shortName }, secondInspectionName)
+    assertThat(firstWrappers.map { it.shortName }).contains(firstInspectionName)
+    assertThat(firstWrappers.map { it.shortName }).doesNotContain(secondInspectionName)
 
-    assertContainsElements(secondWrappers.map { it.shortName }, secondInspectionName)
-    assertDoesntContain(secondWrappers.map { it.shortName }, firstInspectionName)
+    assertThat(secondWrappers.map { it.shortName }).contains(secondInspectionName)
+    assertThat(secondWrappers.map { it.shortName }).doesNotContain(firstInspectionName)
 
 
-    assertDoesntContain(wrappersForThirdPath.map { it.shortName }, firstInspectionName, secondInspectionName)
+    assertThat(wrappersForThirdPath.map { it.shortName }).doesNotContain(firstInspectionName, secondInspectionName)
   }
 
   @Test
@@ -194,7 +210,7 @@ class QodanaInspectionScopesIntegrationTest : QodanaTestCase() {
 
     val wrappers = wrappersByFile.invoke(dummyPsiFile())
 
-    assertEmpty(wrappers)
+    assertThat(wrappers).isEmpty()
   }
 
   @Test
@@ -209,9 +225,9 @@ class QodanaInspectionScopesIntegrationTest : QodanaTestCase() {
     val nonIgnoredWrappers = wrappersByFile(dummyPsiFile())
 
     wrappersInExcludedPaths.forEach { (path, wrappers) ->
-      assertEmpty(path, wrappers)
+      assertThat(wrappers).describedAs(path).isEmpty()
     }
-    assertContainsElements(nonIgnoredWrappers.map { it.shortName }, *inspections)
+    assertThat(nonIgnoredWrappers.map { it.shortName }).containsAll(inspections.asList())
   }
 
   @Test
@@ -219,8 +235,8 @@ class QodanaInspectionScopesIntegrationTest : QodanaTestCase() {
     val inspections = arrayOf("UNUSED_IMPORT", "HardCodedStringLiteral", "JavaReflectionInvocation")
     val wrappersByFile = provideTest(inspectionsInProfile = inspections)
 
-    assertEmpty(wrappersByFile(dummyPsiFile(".qodana")))
-    assertContainsElements(wrappersByFile(dummyPsiFile()).map { it.shortName }, *inspections)
+    assertThat(wrappersByFile(dummyPsiFile(".qodana"))).isEmpty()
+    assertThat(wrappersByFile(dummyPsiFile()).map { it.shortName }).containsAll(inspections.asList())
   }
 
   @Test
@@ -228,8 +244,8 @@ class QodanaInspectionScopesIntegrationTest : QodanaTestCase() {
     val inspections = arrayOf("UNUSED_IMPORT", "HardCodedStringLiteral", "JavaReflectionInvocation")
     val wrappersByFile = provideTest(inspectionsInProfile = inspections)
 
-    assertEmpty(wrappersByFile(dummyPsiFile(".edict")))
-    assertContainsElements(wrappersByFile(dummyPsiFile("edict")).map { it.shortName }, *inspections)
+    assertThat(wrappersByFile(dummyPsiFile(".edict"))).isEmpty()
+    assertThat(wrappersByFile(dummyPsiFile("edict")).map { it.shortName }).containsAll(inspections.asList())
   }
 
   @Test
@@ -255,7 +271,7 @@ class QodanaInspectionScopesIntegrationTest : QodanaTestCase() {
       val outputPath = getTempOutputPath()
 
       val qodanaConfig = QodanaConfig.fromYaml(
-        projectPath = Path.of(getSourceRoot().path),
+        projectPath = Path.of(qodana.sourceRoot.path),
         outPath = outputPath,
         yaml = QodanaYamlConfig.EMPTY_V1.copy(
           exclude = excludedInspections.map { InspectScope(it.key, it.value) },
@@ -297,9 +313,9 @@ class QodanaInspectionScopesIntegrationTest : QodanaTestCase() {
     val extension = language.associatedFileType?.defaultExtension ?: "unknown"
     val className = if (relativePath.isNotBlank()) "Name-$relativePath" else "Name"
     val filename = "$relativePath/$className.$extension"
-    val virtualFile = VfsTestUtil.createFile(getSourceRoot(), filename, "class $className{}")
+    val virtualFile = VfsTestUtil.createFile(qodana.sourceRoot, filename, "class $className{}")
 
-    return object : PsiFileBase(psiManager.findViewProvider(virtualFile)!!, language) {
+    return object : PsiFileBase(qodana.psiManager.findViewProvider(virtualFile)!!, language) {
       override fun getVirtualFile() = virtualFile
       override fun getFileType() = virtualFile.fileType
     }
@@ -307,9 +323,9 @@ class QodanaInspectionScopesIntegrationTest : QodanaTestCase() {
 
   /** Whether the always-applied exclusion covers a file at [relativePath] of the content root. */
   private fun isEmbeddedExclude(relativePath: String): Boolean {
-    val contentRoot = ProjectFileIndex.getInstance(project).getContentRootForFile(getSourceRoot())!!
+    val contentRoot = ProjectFileIndex.getInstance(project).getContentRootForFile(qodana.sourceRoot)!!
     val file = VfsTestUtil.createFile(contentRoot, relativePath, "")
-    val scope = QODANA_EXCLUDE_SCOPE_MODIFIER.scope.getProfileScope(Path.of(getSourceRoot().path)) as PackageSetBase
+    val scope = QODANA_EXCLUDE_SCOPE_MODIFIER.scope.getProfileScope(Path.of(qodana.sourceRoot.path)) as PackageSetBase
     return scope.contains(file, project, null)
   }
 
@@ -321,6 +337,6 @@ class QodanaInspectionScopesIntegrationTest : QodanaTestCase() {
   }
 
   private fun getTempOutputPath(): Path {
-    return FileUtil.createTempDirectory(getTestName(false), null, true).toPath()
+    return FileUtil.createTempDirectory(tempDir.toFile(), qodana.testName, null, true).toPath()
   }
 }

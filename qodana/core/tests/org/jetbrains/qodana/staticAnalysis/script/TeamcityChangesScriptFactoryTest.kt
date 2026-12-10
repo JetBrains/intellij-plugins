@@ -1,9 +1,11 @@
 package org.jetbrains.qodana.staticAnalysis.script
 
-import org.jetbrains.qodana.staticAnalysis.QodanaTestCase
-import org.junit.Test
+import com.intellij.testFramework.junit5.TestApplication
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
-class TeamcityChangesScriptFactoryTest : QodanaTestCase() {
+@TestApplication
+class TeamcityChangesScriptFactoryTest {
 
   @Test
   fun `parseParameters without path`() {

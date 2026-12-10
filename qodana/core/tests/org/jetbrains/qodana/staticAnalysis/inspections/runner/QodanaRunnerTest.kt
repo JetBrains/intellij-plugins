@@ -31,7 +31,7 @@ import org.jetbrains.qodana.respond200PublishReport
 import org.jetbrains.qodana.registry.QodanaRegistry.REDUCED_SCOPE_INCLUDE_REMOVED_FILES_ENABLE_KEY
 import org.jetbrains.qodana.registry.QodanaRegistry.REVERSE_SCOPED_INCLUDE_UNCHANGED_ENABLE_KEY
 import org.jetbrains.qodana.staticAnalysis.QodanaEnvEmpty
-import org.jetbrains.qodana.staticAnalysis.QodanaTestCase.Companion.runTest
+import org.jetbrains.qodana.staticAnalysis.QodanaTestFixture.Companion.runTest
 import org.jetbrains.qodana.staticAnalysis.addQodanaEnvMock
 import org.jetbrains.qodana.staticAnalysis.inspections.config.FailureConditions
 import org.jetbrains.qodana.staticAnalysis.inspections.config.FixesStrategy

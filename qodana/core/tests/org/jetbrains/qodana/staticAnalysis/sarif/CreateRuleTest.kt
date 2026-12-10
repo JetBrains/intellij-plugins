@@ -3,13 +3,24 @@ package org.jetbrains.qodana.staticAnalysis.sarif
 import com.intellij.codeHighlighting.HighlightDisplayLevel
 import com.intellij.codeInspection.LocalInspectionTool
 import com.intellij.codeInspection.ex.LocalInspectionToolWrapper
-import junit.framework.TestCase
-import org.jetbrains.qodana.staticAnalysis.QodanaTestCase
-import org.jetbrains.qodana.staticAnalysis.newProfileWithInspections
-import org.junit.Test
+import com.intellij.testFramework.junit5.TestApplication
 import kotlinx.coroutines.test.runTest as coroutineTest
+import org.jetbrains.qodana.staticAnalysis.newProfileWithInspections
+import org.jetbrains.qodana.staticAnalysis.qodanaFixture
+import org.jetbrains.qodana.staticAnalysis.qodanaProjectFixture
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
-class CreateRuleTest : QodanaTestCase() {
+@TestApplication
+class CreateRuleTest {
+  companion object {
+    private val projectFixture = qodanaProjectFixture()
+  }
+
+  private val qodana by qodanaFixture(projectFixture)
+  private val project get() = qodana.project
 
   @Test
   fun `default configuration enabled`() = coroutineTest {
@@ -88,7 +99,7 @@ class CreateRuleTest : QodanaTestCase() {
     tools.addTool("enabled scope", LocalInspectionToolWrapper(tool), true, HighlightDisplayLevel.WARNING)
 
     val rule = createRule(tools, 1, "")
-    TestCase.assertEquals("No description available", rule.fullDescription?.text)
-    TestCase.assertEquals("No description available", rule.fullDescription?.markdown)
+    assertEquals("No description available", rule.fullDescription?.text)
+    assertEquals("No description available", rule.fullDescription?.markdown)
   }
 }

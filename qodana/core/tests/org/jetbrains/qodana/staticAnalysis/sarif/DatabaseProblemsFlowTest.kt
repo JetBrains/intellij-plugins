@@ -2,10 +2,12 @@ package org.jetbrains.qodana.staticAnalysis.sarif
 
 import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.util.io.FileUtil
+import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.common.timeoutRunBlocking
+import com.intellij.testFramework.junit5.TestApplication
 import com.jetbrains.qodana.sarif.SarifUtil
-import com.jetbrains.qodana.sarif.baseline.BaselineCalculation.EQUAL_INDICATOR
 import com.jetbrains.qodana.sarif.baseline.BaselineCalculation.ENCLOSING_SCOPE_INDICATOR
+import com.jetbrains.qodana.sarif.baseline.BaselineCalculation.EQUAL_INDICATOR
 import com.jetbrains.qodana.sarif.baseline.BaselineCalculation.EXTRACTION_AND_REFACTOR_TOLERANT_INDICATOR
 import com.jetbrains.qodana.sarif.baseline.BaselineCalculation.MOVE_AND_REFACTOR_TOLERANT_INDICATOR
 import com.jetbrains.qodana.sarif.model.ArtifactLocation
@@ -20,18 +22,22 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import org.jetbrains.qodana.staticAnalysis.QodanaTestCase
+import org.assertj.core.api.Assertions.assertThat
 import org.jetbrains.qodana.staticAnalysis.inspections.runner.ProblemType
 import org.jetbrains.qodana.staticAnalysis.inspections.runner.QodanaToolResultDatabase
 import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.BaselineEqualityV1
-import org.junit.After
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import java.io.StringWriter
 import java.nio.file.Path
 import kotlin.io.path.absolutePathString
 
-class DatabaseProblemsFlowTest : QodanaTestCase() {
+@TestApplication
+class DatabaseProblemsFlowTest {
   private val commonPathsInspectionsSample = listOf(
     Path.of("JSUnresolvedVariable.json"),
     Path.of("BusyWait.json"),
@@ -39,7 +45,10 @@ class DatabaseProblemsFlowTest : QodanaTestCase() {
   private lateinit var database: QodanaToolResultDatabase
   private val gson = SarifUtil.createGson()
 
-  @Before
+  @TempDir
+  lateinit var tempDir: Path
+
+  @BeforeEach
   fun setUpDb() {
     database = QodanaToolResultDatabase.create(getTempOutputPath())
     commonPathsInspectionsSample.forEach { p ->
@@ -50,7 +59,7 @@ class DatabaseProblemsFlowTest : QodanaTestCase() {
     }
   }
 
-  @After
+  @AfterEach
   fun closeDb() {
     database.close()
   }
@@ -64,7 +73,7 @@ class DatabaseProblemsFlowTest : QodanaTestCase() {
     val writer = StringWriter()
     SarifUtil.writeReport(writer, report)
 
-    assertSameLinesWithFile(testSarifPath.absolutePathString(), writer.toString())
+    PlatformTestUtil.assertSameLinesWithFile(testSarifPath.absolutePathString(), writer.toString())
   }
 
   @Test
@@ -78,16 +87,16 @@ class DatabaseProblemsFlowTest : QodanaTestCase() {
     val expectedResultsSecondRun = expectedResults.toMutableList()
 
     databaseProblemsFlow.collect { result ->
-      assertTrue(couldNotFindResultMessage(result), result in expectedResults)
+      assertTrue(result in expectedResults, couldNotFindResultMessage(result))
       expectedResults.remove(result)
     }
-    assertEmpty(expectedResults)
+    assertThat(expectedResults).isEmpty()
 
     databaseProblemsFlow.collect { result ->
-      assertTrue(couldNotFindResultMessage(result), result in expectedResultsSecondRun)
+      assertTrue(result in expectedResultsSecondRun, couldNotFindResultMessage(result))
       expectedResultsSecondRun.remove(result)
     }
-    assertEmpty(expectedResultsSecondRun)
+    assertThat(expectedResultsSecondRun).isEmpty()
   }
 
   @Test
@@ -102,18 +111,18 @@ class DatabaseProblemsFlowTest : QodanaTestCase() {
 
     launch(Dispatchers.IO) {
       databaseProblemsFlow.collect { result ->
-        assertTrue(couldNotFindResultMessage(result), result in expectedResults)
+        assertTrue(result in expectedResults, couldNotFindResultMessage(result))
         expectedResults.remove(result)
       }
-      assertEmpty(expectedResults)
+      assertThat(expectedResults).isEmpty()
     }
 
     launch(Dispatchers.IO) {
       databaseProblemsFlow.collect { result ->
-        assertTrue(couldNotFindResultMessage(result), result in expectedResultsSecondRun)
+        assertTrue(result in expectedResultsSecondRun, couldNotFindResultMessage(result))
         expectedResultsSecondRun.remove(result)
       }
-      assertEmpty(expectedResultsSecondRun)
+      assertThat(expectedResultsSecondRun).isEmpty()
     }
   }
 
@@ -131,7 +140,7 @@ class DatabaseProblemsFlowTest : QodanaTestCase() {
     val result = loadRelatedResult("VulnerableLibrariesLocal", emptyList())
 
     assertEquals(ProblemType.REGULAR.name, result.properties?.get(PROBLEM_TYPE)?.toString())
-    assertEmpty(result.relatedLocations)
+    assertThat(result.relatedLocations).isEmpty()
   }
 
   @Test
@@ -170,7 +179,7 @@ class DatabaseProblemsFlowTest : QodanaTestCase() {
 
     val results = database.resultsFlowByGroup(inspectionGroup).toList()
 
-    assertSize(1, results)
+    assertEquals(1, results.size)
     val result = results.single()
     assertEquals("descriptor-aware-v2", result.partialFingerprints.get(EQUAL_INDICATOR, 2))
     assertEquals("move-and-refactor-tolerant", result.partialFingerprints.get(MOVE_AND_REFACTOR_TOLERANT_INDICATOR, 1))
@@ -184,7 +193,7 @@ class DatabaseProblemsFlowTest : QodanaTestCase() {
   }
 
   private fun getTempOutputPath(): Path {
-    return FileUtil.createTempDirectory(getTestName(false), null, true).toPath()
+    return FileUtil.createTempDirectory(tempDir.toFile(), "db", null, true).toPath()
   }
 
   private fun couldNotFindResultMessage(result: Result) =

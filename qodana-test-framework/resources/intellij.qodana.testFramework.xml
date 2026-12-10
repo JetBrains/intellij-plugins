@@ -4,6 +4,7 @@
     <plugin id="org.intellij.qodana"/>
     <module name="intellij.libraries.gson"/>
     <module name="intellij.libraries.junit4"/>
+    <module name="intellij.libraries.junit6"/>
     <module name="intellij.platform.analysis"/>
     <module name="intellij.platform.analysis.impl"/>
     <module name="intellij.platform.core"/>
@@ -14,6 +15,7 @@
     <module name="intellij.platform.lang.impl"/>
     <module name="intellij.platform.projectModel"/>
     <module name="intellij.platform.testFramework"/>
+    <module name="intellij.platform.testFramework.junit5"/>
     <module name="intellij.platform.util.coroutines"/>
   </dependencies>
   <!-- endregion -->

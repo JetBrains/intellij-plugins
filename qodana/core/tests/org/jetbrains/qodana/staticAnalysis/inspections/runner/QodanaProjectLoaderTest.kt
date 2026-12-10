@@ -1,14 +1,16 @@
 package org.jetbrains.qodana.staticAnalysis.inspections.runner
 
+import com.intellij.testFramework.junit5.TestApplication
 import org.assertj.core.api.Assertions.assertThat
-import org.jetbrains.qodana.staticAnalysis.QodanaTestCase
+import org.jetbrains.qodana.staticAnalysis.QodanaTestFixture.Companion.runTest
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaConfig
 import org.jetbrains.qodana.staticAnalysis.inspections.runner.startup.QodanaProjectLoader
 import org.jetbrains.qodana.util.QodanaMessageReporter
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import kotlin.io.path.Path
 
-class QodanaProjectLoaderTest : QodanaTestCase() {
+@TestApplication
+class QodanaProjectLoaderTest {
   @Test
   fun `open project should fail with configuration error when project path does not exist`() = runTest {
     val config = QodanaConfig.fromYaml(

@@ -1,14 +1,25 @@
 package org.jetbrains.qodana.staticAnalysis.profile
 
 import com.intellij.codeInsight.daemon.impl.HighlightVisitorBasedInspection
+import com.intellij.testFramework.junit5.TestApplication
 import org.jetbrains.qodana.license.QodanaLicenseType
-import org.jetbrains.qodana.staticAnalysis.QodanaTestCase
 import org.jetbrains.qodana.staticAnalysis.inspections.config.InspectScope
 import org.jetbrains.qodana.staticAnalysis.inspections.runner.QodanaConfigurationException
-import org.junit.Assert
-import org.junit.Test
+import org.jetbrains.qodana.staticAnalysis.qodanaFixture
+import org.jetbrains.qodana.staticAnalysis.qodanaProjectFixture
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
 
-class QodanaSingleInspectionProfileTest : QodanaTestCase() {
+@TestApplication
+class QodanaSingleInspectionProfileTest {
+  companion object {
+    private val projectFixture = qodanaProjectFixture()
+  }
+
+  private val qodana by qodanaFixture(projectFixture)
+  private val project get() = qodana.project
+
   @Test
   fun `generate profile`() {
     val profile = QodanaInspectionProfileProvider.runProviders("qodana.single:unused", project)
@@ -22,7 +33,7 @@ class QodanaSingleInspectionProfileTest : QodanaTestCase() {
 
   @Test
   fun `unknown inspection id is a configuration error`() {
-    val e = Assert.assertThrows(QodanaConfigurationException::class.java) {
+    val e = assertThrows(QodanaConfigurationException::class.java) {
       QodanaInspectionProfileProvider.runProviders("qodana.single:NoSuchInspectionId", project)
     }
 
@@ -32,7 +43,7 @@ class QodanaSingleInspectionProfileTest : QodanaTestCase() {
   @Test
   fun exclude() {
     val profile = QodanaInspectionProfileProvider.runProviders("qodana.single:unused", project)
-    val config = qodanaConfig { copy(exclude = listOf(InspectScope("unused", listOf("path")))) }
+    val config = qodana.qodanaConfig { copy(exclude = listOf(InspectScope("unused", listOf("path")))) }
     val qodanaProfile = QodanaProfile(MainInspectionGroup(profile!!).applyConfig(config, project, false), emptyList(), project,
                                       config.license.type)
 
@@ -68,13 +79,13 @@ class QodanaSingleInspectionProfileTest : QodanaTestCase() {
           </scope>
         </inspection_tool>
       </profile>
-    """.trimIndent(), writeProfile(effectiveProfile))
+    """.trimIndent(), qodana.writeProfile(effectiveProfile))
   }
 
   @Test
   fun `include and exclude`() {
     val profile = QodanaInspectionProfileProvider.runProviders("qodana.single:unused", project)
-    val config = qodanaConfig {
+    val config = qodana.qodanaConfig {
       copy(
         exclude = listOf(InspectScope("unused", listOf("path"))),
         include = listOf(InspectScope(HighlightVisitorBasedInspection.SHORT_NAME, listOf("path")))
@@ -119,13 +130,13 @@ class QodanaSingleInspectionProfileTest : QodanaTestCase() {
           </scope>
         </inspection_tool>
       </profile>
-    """.trimIndent(), writeProfile(effectiveProfile))
+    """.trimIndent(), qodana.writeProfile(effectiveProfile))
   }
 
   @Test
   fun `include and exclude 2`() {
     val profile = QodanaInspectionProfileProvider.runProviders("qodana.single:unused", project)
-    val config = qodanaConfig {
+    val config = qodana.qodanaConfig {
       copy(
         exclude = listOf(InspectScope("unused", listOf("path"))),
         include = listOf(InspectScope(HighlightVisitorBasedInspection.SHORT_NAME))
@@ -169,13 +180,13 @@ class QodanaSingleInspectionProfileTest : QodanaTestCase() {
           </scope>
         </inspection_tool>
       </profile>
-    """.trimIndent(), writeProfile(effectiveProfile))
+    """.trimIndent(), qodana.writeProfile(effectiveProfile))
   }
 
   @Test
   fun `include and exclude 3`() {
     val profile = QodanaInspectionProfileProvider.runProviders("qodana.single:unused", project)
-    val config = qodanaConfig {
+    val config = qodana.qodanaConfig {
       copy(
         exclude = listOf(InspectScope("unused", listOf("path")), InspectScope("All", listOf("exclPath"))),
         include = listOf(InspectScope(HighlightVisitorBasedInspection.SHORT_NAME))
@@ -232,13 +243,13 @@ class QodanaSingleInspectionProfileTest : QodanaTestCase() {
     </scope>
   </inspection_tool>
 </profile>
-    """.trimIndent(), writeProfile(effectiveProfile))
+    """.trimIndent(), qodana.writeProfile(effectiveProfile))
   }
 
   @Test
   fun `include and exclude 4`() {
     val profile = QodanaInspectionProfileProvider.runProviders("qodana.single:unused", project)
-    val config = qodanaConfig {
+    val config = qodana.qodanaConfig {
       copy(
         exclude = listOf(InspectScope("All", listOf("exclPath"))),
         include = listOf(InspectScope(HighlightVisitorBasedInspection.SHORT_NAME, listOf("path")))
@@ -284,13 +295,13 @@ class QodanaSingleInspectionProfileTest : QodanaTestCase() {
     </scope>
   </inspection_tool>
 </profile>
-""".trimIndent(), writeProfile(effectiveProfile))
+""".trimIndent(), qodana.writeProfile(effectiveProfile))
   }
 
   @Test
   fun `exclude 2`() {
     val profile = QodanaInspectionProfileProvider.runProviders("qodana.single:RedundantThrows", project)
-    val config = qodanaConfig("""
+    val config = qodana.qodanaConfig("""
       version: "1.0"
       exclude:
         - name: All
@@ -315,7 +326,7 @@ class QodanaSingleInspectionProfileTest : QodanaTestCase() {
           <scope name="qodana.yaml.exclude.All" level="INFORMATION" enabled="false" />
         </inspection_tool>
       </profile>
-    """.trimIndent(), writeProfile(effectiveProfile))
+    """.trimIndent(), qodana.writeProfile(effectiveProfile))
 
     //val scopeName = effectiveProfile.getTools("RedundantThrows", project).nonDefaultTools!![0].scopeName
     //val scope = NamedScopeManager.getScope(project, scopeName)

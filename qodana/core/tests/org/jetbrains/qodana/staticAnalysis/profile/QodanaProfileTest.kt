@@ -1,17 +1,29 @@
 package org.jetbrains.qodana.staticAnalysis.profile
 
 import com.intellij.openapi.util.JDOMUtil
+import com.intellij.testFramework.junit5.TestApplication
 import org.intellij.lang.annotations.Language
 import org.jdom.Element
 import org.jetbrains.qodana.license.QodanaLicenseType
-import org.jetbrains.qodana.staticAnalysis.QodanaTestCase
 import org.jetbrains.qodana.staticAnalysis.inspections.config.InspectScope
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaConfig
 import org.jetbrains.qodana.staticAnalysis.newProfileWithInspections
-import org.junit.Test
+import org.jetbrains.qodana.staticAnalysis.qodanaFixture
+import org.jetbrains.qodana.staticAnalysis.qodanaProjectFixture
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import java.nio.file.Paths
 
-class QodanaProfileTest : QodanaTestCase() {
+@TestApplication
+class QodanaProfileTest {
+  companion object {
+    private val projectFixture = qodanaProjectFixture()
+  }
+
+  private val qodana by qodanaFixture(projectFixture)
+  private val project get() = qodana.project
 
   @Test
   fun `copy structured inspection options`() {
@@ -36,9 +48,9 @@ class QodanaProfileTest : QodanaTestCase() {
       </profile>
     """.trimIndent()
 
-    val effectiveProfile = parseXmlProfile(xml)
+    val effectiveProfile = qodana.parseXmlProfile(xml)
 
-    assertEquals(xml, writeProfile(effectiveProfile))
+    assertEquals(xml, qodana.writeProfile(effectiveProfile))
   }
 
   @Test
@@ -52,9 +64,9 @@ class QodanaProfileTest : QodanaTestCase() {
       </profile>
     """.trimIndent()
 
-    val effectiveProfile = parseXmlProfile(xml)
+    val effectiveProfile = qodana.parseXmlProfile(xml)
 
-    assertEquals(xml, writeProfile(effectiveProfile))
+    assertEquals(xml, qodana.writeProfile(effectiveProfile))
   }
 
   @Test
@@ -76,9 +88,9 @@ class QodanaProfileTest : QodanaTestCase() {
       </profile>
     """.trimIndent()
 
-    val effectiveProfile = parseXmlProfile(xml)
+    val effectiveProfile = qodana.parseXmlProfile(xml)
 
-    assertEquals(xml, writeProfile(effectiveProfile))
+    assertEquals(xml, qodana.writeProfile(effectiveProfile))
   }
 
   @Test
@@ -101,10 +113,10 @@ class QodanaProfileTest : QodanaTestCase() {
       // language= (to suppress the wrong XML error 'Top level element is not completed'; see IDEA-296469)
       .replace(Regex("\n +(\\w+)"), " $1") // join the attributes into a single line
 
-    val effectiveProfile = parseXmlProfile(xml)
+    val effectiveProfile = qodana.parseXmlProfile(xml)
 
     assertEquals(2, effectiveProfile.getAllEnabledInspectionTools(project).size)
-    assertEquals(xml, writeProfile(effectiveProfile))
+    assertEquals(xml, qodana.writeProfile(effectiveProfile))
   }
 
   @Test
@@ -174,7 +186,7 @@ class QodanaProfileTest : QodanaTestCase() {
   @Test
   fun `include a custom inspection`() {
     val profileManager = QodanaInspectionProfileManager.getInstance(project)
-    val config = qodanaConfig { copy(include = listOf(InspectScope("unused"))) }
+    val config = qodana.qodanaConfig { copy(include = listOf(InspectScope("unused"))) }
 
     val profile = QodanaInspectionProfile.newWithDisabledTools("", profileManager)
     val mainGroup = MainInspectionGroup(profile).applyConfig(config, project, false)
@@ -194,7 +206,7 @@ class QodanaProfileTest : QodanaTestCase() {
     val profile = newProfileWithInspections(inspectionName)
       .also { it.getToolDefaultState(inspectionName, project).isEnabled = false }
 
-    val config = qodanaConfig { /* default */ this }
+    val config = qodana.qodanaConfig { /* default */ this }
     val mainGroup = MainInspectionGroup(profile).applyConfig(config, project, false)
     val sanityGroup = SanityInspectionGroup("", profile).applyConfig(config, project, false)
     val promoGroup = PromoInspectionGroup("", profile).applyConfig(config, project, false)
@@ -209,7 +221,7 @@ class QodanaProfileTest : QodanaTestCase() {
     val inspectionName = "UNUSED_IMPORT"
     val profile = newProfileWithInspections(inspectionName)
 
-    val config = qodanaConfig { /* default */ this }
+    val config = qodana.qodanaConfig { /* default */ this }
     val mainGroup = MainInspectionGroup(profile).applyConfig(config, project, false)
     val sanityGroup = SanityInspectionGroup("", profile).applyConfig(config, project, false)
     val promoGroup = PromoInspectionGroup("", profile).applyConfig(config, project, false)

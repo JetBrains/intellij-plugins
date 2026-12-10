@@ -1,10 +1,11 @@
 package org.jetbrains.qodana.staticAnalysis.script
 
 import com.intellij.openapi.util.io.FileUtil
+import com.intellij.testFramework.junit5.TestApplication
 import org.assertj.core.api.AbstractObjectAssert
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
-import org.jetbrains.qodana.staticAnalysis.QodanaTestCase
+import org.jetbrains.qodana.staticAnalysis.QodanaTestFixture.Companion.runTest
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaConfig
 import org.jetbrains.qodana.staticAnalysis.inspections.runner.OutputFormat
 import org.jetbrains.qodana.staticAnalysis.inspections.runner.QodanaConfigurationException
@@ -19,15 +20,20 @@ import org.jetbrains.qodana.staticAnalysis.script.scoped.SCOPE_ARG
 import org.jetbrains.qodana.staticAnalysis.script.scoped.STAGE_ARG
 import org.jetbrains.qodana.staticAnalysis.script.scoped.Stage
 import org.jetbrains.qodana.util.QodanaMessageReporter
-import org.junit.Test
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.fail
 import java.nio.file.Path
 import kotlin.io.path.Path
 import kotlin.io.path.pathString
 
-class ReverseScopedScriptFactoryTest : QodanaTestCase() {
+@TestApplication
+class ReverseScopedScriptFactoryTest {
   private val subject = ReverseScopedScriptFactory()
+
+  @TempDir
+  lateinit var tempDir: Path
 
   private fun createScript(args: Map<String, String>, projectPath: Path = Path("/absolute/project")) =
     subject.createScript(
@@ -101,7 +107,7 @@ class ReverseScopedScriptFactoryTest : QodanaTestCase() {
 
   @Test
   fun `create script uses stages correctly`() = runTest {
-    val scopeFile = FileUtil.createTempFile("scope", null)
+    val scopeFile = FileUtil.createTempFile(tempDir.toFile(), "scope", null)
     assertThat(createScript(mapOf(SCOPE_ARG to scopeFile.absolutePath, STAGE_ARG to Stage.NEW.name)))
       .isInstance<ReverseScopedScriptNew>()
 
@@ -115,7 +121,7 @@ class ReverseScopedScriptFactoryTest : QodanaTestCase() {
 
   @Test
   fun `create script uses absolute path`() = runTest {
-    val scopeFile = FileUtil.createTempFile("scope", null)
+    val scopeFile = FileUtil.createTempFile(tempDir.toFile(), "scope", null)
     val script = createScript(mapOf(SCOPE_ARG to scopeFile.absolutePath, STAGE_ARG to Stage.NEW.name))
 
     assertThat(script).isInstance<ReverseScopedScriptNew>()
@@ -128,7 +134,7 @@ class ReverseScopedScriptFactoryTest : QodanaTestCase() {
   @Test
   fun `create script resolves relative path`() = runTest {
     val scopeFile = "scope.txt"
-    val proj = FileUtil.createTempDirectory("project", null)
+    val proj = FileUtil.createTempDirectory(tempDir.toFile(), "project", null)
     val projectPath = Path(proj.absolutePath)
     FileUtil.createTempFile(proj, scopeFile, null)
 

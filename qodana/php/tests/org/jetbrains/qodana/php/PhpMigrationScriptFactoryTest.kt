@@ -1,13 +1,16 @@
 package org.jetbrains.qodana.php
 
+import com.intellij.testFramework.junit5.TestApplication
 import com.jetbrains.php.config.PhpLanguageLevel
-import org.jetbrains.qodana.staticAnalysis.QodanaTestCase
+import org.jetbrains.qodana.staticAnalysis.QodanaTestFixture.Companion.runTest
 import org.jetbrains.qodana.staticAnalysis.inspections.runner.QodanaConfigurationException
 import org.jetbrains.qodana.staticAnalysis.script.buildScript
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-class PhpMigrationScriptFactoryTest : QodanaTestCase() {
+@TestApplication
+class PhpMigrationScriptFactoryTest {
 
   @Test
   fun `parseParameters good`() {
