@@ -17,13 +17,15 @@ import com.intellij.psi.xml.XmlTag
 import org.jetbrains.vuejs.VuejsIcons
 import org.jetbrains.vuejs.codeInsight.fromAsset
 import org.jetbrains.vuejs.codeInsight.toAsset
+import org.jetbrains.vuejs.lang.html.VUE_FRAMEWORK_DISPLAY_NAME
 import org.jetbrains.vuejs.lang.html.VueFileType
 import org.jetbrains.vuejs.lang.html.VueLanguage
 import java.util.function.Predicate
 import javax.swing.Icon
 
 class VueFramework : WebFramework() {
-  override val displayName: String = "Vue"
+  override val displayName: String = VUE_FRAMEWORK_DISPLAY_NAME
+
   override val icon: Icon
     get() = VuejsIcons.Vue
 

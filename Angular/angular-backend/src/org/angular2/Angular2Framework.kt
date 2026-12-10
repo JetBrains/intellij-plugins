@@ -41,7 +41,7 @@ class Angular2Framework : WebFramework() {
     get() = AngularIcons.Angular2
 
   override val displayName: String
-    get() = "Angular"
+    get() = Angular2LangUtil.ANGULAR_FRAMEWORK_DISPLAY_NAME
 
   override fun getFileType(kind: SourceFileKind, context: VirtualFile, project: Project): WebFrameworkHtmlFileType? =
     when (kind) {

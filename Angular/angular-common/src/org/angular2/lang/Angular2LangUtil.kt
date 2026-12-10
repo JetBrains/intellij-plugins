@@ -14,6 +14,7 @@ import org.angular2.lang.html.Angular2TemplateSyntax
 
 object Angular2LangUtil {
   const val ANGULAR_FRAMEWORK_ID: String = "angular"
+  const val ANGULAR_FRAMEWORK_DISPLAY_NAME: String = "Angular"
   const val ANGULAR_CORE_PACKAGE: String = "@angular/core"
   const val ANGULAR_CORE_RX_INTEROP_PACKAGE: String = "@angular/core/rxjs-interop"
   const val ANGULAR_COMMON_PACKAGE: String = "@angular/common"
