@@ -58,6 +58,7 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
 - `Angular2HtmlNgContentSelector.selector` became a backend extension property, because `Angular2DirectiveSelector` needs the model. The PSI gives `selectorText`. The developer decided not to cache the selector or move the selector types.
 - The template file element type reads its stub version from the `languageStubDefinition` of `Angular2Html`, which only the backend registers.
 - `intellij.angular.common` has `visibility="internal"`, because the Rider JavaScript appender uses it.
+- The frontend gets the PolyContext of each open file from the backend through `PolyContextCustomDataSynchronizer` in `intellij.platform.polySymbols`. The manual check found that the frontend had no PolyContext before this change.
 - `AngularIcons` and `icons/angular2.svg` are in the common module. The backend keeps a copy of the SVG, because the web-types files and the backend actions load the icon by path from the backend module. The `icon-robots.txt` of the backend skips the copy, so the icon class generator makes no second class.
 
 ## Module And Descriptor Inventory
@@ -131,3 +132,4 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
 - 2026-12-10: inventory and plan.
 - 2026-12-10: M1 to M5 done; the HtmlTools split added; M6 blocked on a manual check.
 - 2026-12-10: M5b done; the braces, folding and color page blockers resolved.
+- 2026-12-10: the PolyContext of each open file now reaches the frontend; M6 must run again.
