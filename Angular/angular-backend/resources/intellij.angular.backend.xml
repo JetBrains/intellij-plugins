@@ -229,10 +229,7 @@
     <referencesSearch implementation="org.angular2.findUsages.Angular2ReferenceSearcher"/>
     <gotoSymbolContributor implementation="org.angular2.navigation.Angular2GotoSymbolContributor"/>
     <gotoRelatedProvider implementation="org.angular2.navigation.Angular2GotoRelatedProvider"/>
-    <typedHandler implementation="org.angular2.codeInsight.blocks.Angular2HtmlBlocksTypedHandler"/>
     <typedHandler implementation="org.angular2.editor.Angular2BracesInterpolationTypedHandler"/>
-    <typedHandler implementation="org.angular2.editor.Angular2InElementCommentTypedHandler" order="before xmlSlash"/>
-    <multiLangCommenter implementation="org.angular2.editor.Angular2InElementCommentProvider"/>
     <moveFileHandler implementation="org.angular2.refactoring.Angular2MoveFileHandler" order="first"/>
     <completion.htmlInTextCompletionPopupExtension
       implementation="org.angular2.codeInsight.blocks.Angular2HtmlBlocksInTextCompletionPopupExtension"/>
@@ -261,7 +258,6 @@
                                implementationClass="org.angular2.codeInsight.blocks.Angular2BlockParameterInfoHandler"/>
 
     <!-- Angular 2 HTML template contributions -->
-    <extendWordSelectionHandler implementation="org.angular2.editor.AngularBlockExtendWordSelectionHandler"/>
     <multiHostInjector implementation="org.angular2.editor.Angular2Injector" order="after JSCommentInjector, before JSConfigurationInjector"
                        id="angular2"/>
     <xml.xmlExtension implementation="org.angular2.codeInsight.Angular2HtmlExtension" order="before html, before poly-symbols-react"

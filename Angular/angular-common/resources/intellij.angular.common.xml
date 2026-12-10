@@ -113,6 +113,11 @@
     <lang.braceMatcher language="Angular2" implementationClass="com.intellij.lang.javascript.highlighting.JSBraceMatcher"/>
     <lang.elementManipulator forClass="org.angular2.lang.html.psi.Angular2HtmlNgContentSelector"
                              implementationClass="org.angular2.lang.html.psi.impl.Angular2HtmlNgContentSelectorManipulator"/>
+
+    <typedHandler implementation="org.angular2.codeInsight.blocks.Angular2HtmlBlocksTypedHandler"/>
+    <typedHandler implementation="org.angular2.editor.Angular2InElementCommentTypedHandler" order="before xmlSlash"/>
+    <multiLangCommenter implementation="org.angular2.editor.Angular2InElementCommentProvider"/>
+    <extendWordSelectionHandler implementation="org.angular2.editor.AngularBlockExtendWordSelectionHandler"/>
   </extensions>
 
   <extensions defaultExtensionNs="JavaScript">
