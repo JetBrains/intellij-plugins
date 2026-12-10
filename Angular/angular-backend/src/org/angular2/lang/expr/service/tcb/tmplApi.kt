@@ -1,7 +1,7 @@
 package org.angular2.lang.expr.service.tcb
 
 import com.intellij.extapi.psi.ASTWrapperPsiElement
-import com.intellij.javascript.web.html.XmlASTWrapperPsiElement
+import com.intellij.javascript.web.common.html.XmlASTWrapperPsiElement
 import com.intellij.lang.javascript.JSTokenTypes
 import com.intellij.lang.javascript.psi.JSElement
 import com.intellij.lang.javascript.psi.JSExpression

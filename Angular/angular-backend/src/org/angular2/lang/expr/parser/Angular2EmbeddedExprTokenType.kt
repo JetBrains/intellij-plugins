@@ -2,7 +2,7 @@
 package org.angular2.lang.expr.parser
 
 import com.intellij.html.embedding.HtmlCustomEmbeddedContentTokenType
-import com.intellij.javascript.web.html.XmlASTWrapperPsiElement
+import com.intellij.javascript.web.common.html.XmlASTWrapperPsiElement
 import com.intellij.lang.ASTNode
 import com.intellij.lang.PsiBuilder
 import com.intellij.lexer.Lexer

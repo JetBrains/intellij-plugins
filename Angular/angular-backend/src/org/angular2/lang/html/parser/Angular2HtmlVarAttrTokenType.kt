@@ -4,7 +4,7 @@ package org.angular2.lang.html.parser
 import com.intellij.html.embedding.HtmlCustomEmbeddedContentTokenType
 import com.intellij.ide.highlighter.custom.AbstractCustomLexer
 import com.intellij.ide.highlighter.custom.tokens.TokenParser
-import com.intellij.javascript.web.html.XmlASTWrapperPsiElement
+import com.intellij.javascript.web.common.html.XmlASTWrapperPsiElement
 import com.intellij.lang.ASTNode
 import com.intellij.lang.PsiBuilder
 import com.intellij.lang.javascript.JSElementTypes
