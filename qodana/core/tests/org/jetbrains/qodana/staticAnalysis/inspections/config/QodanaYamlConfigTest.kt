@@ -2,27 +2,26 @@ package org.jetbrains.qodana.staticAnalysis.inspections.config
 
 import com.intellij.idea.TestFor
 import com.intellij.openapi.util.SystemInfo.isUnix
-import com.intellij.testFramework.HeavyPlatformTestCase
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.fixture.projectFixture
 import kotlinx.coroutines.runBlocking
 import org.assertj.core.api.Assertions.assertThat
 import org.intellij.lang.annotations.Language
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.Assumptions
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.fail
-import org.junit.runner.RunWith
-import org.junit.runners.JUnit4
 import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.pathString
 import kotlin.io.path.writeText
 
-@RunWith(JUnit4::class)
-class QodanaYamlConfigTest : HeavyPlatformTestCase() {
-
-  @Before
-  fun createTemporaryDirectory() {
-    tempDir.createDir() // The TemporaryDirectory doesn't create the root directory by itself.
+@TestApplication
+class QodanaYamlConfigTest {
+  companion object {
+    private val projectFixture = projectFixture()
   }
+
+  private val project get() = projectFixture.get()
 
   /**
    * When the inspection profile is specified by an absolute path,
@@ -31,7 +30,7 @@ class QodanaYamlConfigTest : HeavyPlatformTestCase() {
   @Test
   @TestFor(issues = ["QD-4429"])
   fun `load with absolute profile path`() {
-    org.junit.Assume.assumeTrue(isUnix)
+    Assumptions.assumeTrue(isUnix)
     writeQodanaYaml("""
       version: 1.0
       profile:

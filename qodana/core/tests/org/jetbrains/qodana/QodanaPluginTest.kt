@@ -4,9 +4,7 @@ import com.intellij.notification.Notification
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.components.ComponentManager
 import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture
-import junit.framework.TestCase.assertEquals
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
@@ -15,6 +13,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.jetbrains.qodana.coroutines.QodanaDispatchers
 import org.jetbrains.qodana.coroutines.QodanaDispatchersProviderTestImpl
 import org.jetbrains.qodana.report.ReportDescriptor
+import org.junit.jupiter.api.Assertions.assertEquals
 import java.nio.file.Path
 
 
@@ -86,7 +85,7 @@ suspend fun assertReportIsAvailableSignalsCount(reportDescriptor: ReportDescript
     block()
     dispatchAllTasksOnUi()
     job.cancelAndJoin()
-    BasePlatformTestCase.assertEquals(expected, actual)
+    assertEquals(expected, actual)
   }
 }
 

@@ -14,7 +14,7 @@ import org.jetbrains.qodana.staticAnalysis.profile.providers.QodanaEmbeddedProfi
 import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerFixture
 import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerProjectFixture
 import org.jetbrains.qodana.staticAnalysis.testFramework.reinstantiateInspectionRelatedServices
-import org.junit.Assert
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.io.path.absolutePathString
@@ -93,7 +93,7 @@ class QodanaYamlProfileTest {
     reinstantiateInspectionRelatedServices(qodana.project, qodana.testRootDisposable)
     runYamlTest()
     val rule = qodana.manager.sarifRun.tool.extensions.flatMap { it.rules }.find { it.id == tool.shortName }
-    Assert.assertEquals("""Language/A_B/C\/test""", rule?.relationships?.first()?.target?.id)
+    assertEquals("""Language/A_B/C\/test""", rule?.relationships?.first()?.target?.id)
   }
 
   @Test
@@ -103,8 +103,8 @@ class QodanaYamlProfileTest {
     reinstantiateInspectionRelatedServices(qodana.project, qodana.testRootDisposable)
     runYamlTest()
     val rule = qodana.manager.sarifRun.tool.extensions.flatMap { it.rules }.find { it.id == tool.shortName }
-    Assert.assertEquals("""Language/A_B/C\/test""", rule?.relationships?.first()?.target?.id)
-    Assert.assertTrue(rule?.defaultConfiguration?.enabled!!)
+    assertEquals("""Language/A_B/C\/test""", rule?.relationships?.first()?.target?.id)
+    assertTrue(rule?.defaultConfiguration?.enabled!!)
   }
 
 
@@ -135,9 +135,9 @@ class QodanaYamlProfileTest {
     qodana.runAnalysis()
 
     val resultPaths = qodana.manager.sarifRun.results.map { it.locations.single().physicalLocation.artifactLocation.uri }
-    Assert.assertTrue(resultPaths.any { it.endsWith("A.java") })
-    Assert.assertTrue(resultPaths.any { it.endsWith("B.java") })
-    Assert.assertTrue(resultPaths.none { it.endsWith("C.java") })
+    assertTrue(resultPaths.any { it.endsWith("A.java") })
+    assertTrue(resultPaths.any { it.endsWith("B.java") })
+    assertTrue(resultPaths.none { it.endsWith("C.java") })
   }
 
   @Test

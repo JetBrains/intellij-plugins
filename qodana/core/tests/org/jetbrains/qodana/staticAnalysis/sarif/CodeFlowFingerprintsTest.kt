@@ -17,9 +17,9 @@ import com.jetbrains.qodana.sarif.model.ThreadFlow
 import com.jetbrains.qodana.sarif.model.ThreadFlowLocation
 import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.BaselineEqualityV1
 import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.BaselineEqualityV2
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Test
 
 class CodeFlowFingerprintsTest {
   @Test

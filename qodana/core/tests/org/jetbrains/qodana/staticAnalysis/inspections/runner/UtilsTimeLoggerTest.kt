@@ -1,9 +1,9 @@
 package org.jetbrains.qodana.staticAnalysis.inspections.runner
 
 import com.intellij.util.TimeoutUtil
-import org.junit.Test
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
 class UtilsTimeLoggerTest {
   @Test

@@ -2,16 +2,30 @@ package org.jetbrains.qodana.staticAnalysis.inspections.runner
 
 import com.intellij.codeInspection.DefaultInspectionToolResultExporter
 import com.intellij.openapi.components.PathMacroManager
-import com.intellij.openapi.util.io.FileUtil
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.fixture.projectFixture
 import com.jetbrains.qodana.sarif.baseline.BaselineCalculation
 import kotlinx.coroutines.runBlocking
 import org.assertj.core.api.Assertions.assertThat
 import org.jdom.Element
 import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.StructuralFingerprintSignals
 import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.psi.PsiFingerprintData
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
 
-class XmlProblemStructuralFingerprintTest : BasePlatformTestCase() {
+@TestApplication
+class XmlProblemStructuralFingerprintTest {
+  companion object {
+    private val projectFixture = projectFixture()
+  }
+
+  private val project get() = projectFixture.get()
+
+  @TempDir
+  lateinit var tempDir: Path
+
+  @Test
   fun testXmlProblemStoresPsiStructuralSignalsBeforeFingerprinting(): Unit = runBlocking {
     val fingerprintData = PsiFingerprintData(
       structuralSignals = StructuralFingerprintSignals(
@@ -21,7 +35,7 @@ class XmlProblemStructuralFingerprintTest : BasePlatformTestCase() {
         problemElementType = "CALL_EXPRESSION",
       ),
     )
-    val database = QodanaToolResultDatabase.create(FileUtil.createTempDirectory(getTestName(false), null, true).toPath())
+    val database = QodanaToolResultDatabase.create(tempDir)
 
     try {
       val result = XmlProblem(problemElement(), fingerprintData = fingerprintData)

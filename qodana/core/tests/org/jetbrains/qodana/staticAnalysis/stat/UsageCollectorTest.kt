@@ -1,7 +1,9 @@
 package org.jetbrains.qodana.staticAnalysis.stat
 
 import com.intellij.internal.statistic.FUCollectorTestCase
-import com.intellij.testFramework.HeavyPlatformTestCase
+import com.intellij.openapi.Disposable
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.TestDisposable
 import com.jetbrains.fus.reporting.model.lion3.LogEvent
 import org.jetbrains.qodana.staticAnalysis.inspections.config.FixesStrategy
 import org.jetbrains.qodana.staticAnalysis.inspections.config.InspectScope
@@ -9,14 +11,15 @@ import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaBaseline
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaConfig
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaYamlConfig
 import org.jetbrains.qodana.staticAnalysis.stat.UsageCollector.profileForReporting
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.junit.runners.JUnit4
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import java.nio.file.Paths
 
-@RunWith(JUnit4::class)
-class UsageCollectorTest : HeavyPlatformTestCase() {
+@TestApplication
+class UsageCollectorTest {
+  @TestDisposable
+  lateinit var testRootDisposable: Disposable
 
   @Test
   fun splitEnv() {

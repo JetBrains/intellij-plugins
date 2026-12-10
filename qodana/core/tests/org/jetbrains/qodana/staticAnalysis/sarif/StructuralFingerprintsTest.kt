@@ -3,13 +3,13 @@ package org.jetbrains.qodana.staticAnalysis.sarif
 import com.jetbrains.qodana.sarif.baseline.BaselineCalculation
 import com.jetbrains.qodana.sarif.model.ArtifactContent
 import com.jetbrains.qodana.sarif.model.ArtifactLocation
+import com.jetbrains.qodana.sarif.model.Level
 import com.jetbrains.qodana.sarif.model.Location
 import com.jetbrains.qodana.sarif.model.LogicalLocation
 import com.jetbrains.qodana.sarif.model.Message
 import com.jetbrains.qodana.sarif.model.PhysicalLocation
 import com.jetbrains.qodana.sarif.model.PropertyBag
 import com.jetbrains.qodana.sarif.model.Region
-import com.jetbrains.qodana.sarif.model.Level
 import com.jetbrains.qodana.sarif.model.Result
 import com.jetbrains.qodana.sarif.model.VersionedMap
 import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.BaselineEqualityV2
@@ -18,17 +18,17 @@ import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.ExtractionAndRefac
 import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.MoveAndRefactorTolerantIndicator
 import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.ScopeAndShapeTolerantIndicator
 import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.ShiftTolerantIndicator
-import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.withPartialFingerprints
+import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.StructuralFingerprintSignals
 import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.addStructuralFingerprints
 import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.areStructuralFingerprintsEnabled
-import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.StructuralFingerprintSignals
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.withPartialFingerprints
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
 /** Unit coverage for the structural / shift-tolerant fingerprint indicators and the [withPartialFingerprints] pipeline. */
 class StructuralFingerprintsTest {
@@ -251,8 +251,8 @@ class StructuralFingerprintsTest {
       baselinePrints.get(BaselineCalculation.SHIFT_TOLERANT_INDICATOR, 1),
     )
     assertNull(
-      "a version bump would hide the hash from a baseline written at version 1",
       baselinePrints.get(BaselineCalculation.SHIFT_TOLERANT_INDICATOR, 2),
+      "a version bump would hide the hash from a baseline written at version 1",
     )
   }
 
@@ -287,7 +287,7 @@ class StructuralFingerprintsTest {
     val calc = ScopeAndShapeTolerantIndicator
     val first = calc.calculate(result(uri = "src/A.java", startLine = 10), signals(problemElementType = "IF_STATEMENT"))
     val second = calc.calculate(result(uri = "src/A.java", startLine = 99), signals(problemElementType = "IF_STATEMENT"))
-    assertEquals("two problems of one rule on one element kind share the hash", first, second)
+    assertEquals(first, second, "two problems of one rule on one element kind share the hash")
 
     val otherRule = calc.calculate(result(uri = "src/A.java", ruleId = "Other"), signals(problemElementType = "IF_STATEMENT"))
     assertNotEquals(first, otherRule)

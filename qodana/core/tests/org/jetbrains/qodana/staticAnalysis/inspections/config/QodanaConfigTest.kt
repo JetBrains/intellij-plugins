@@ -1,16 +1,18 @@
 package org.jetbrains.qodana.staticAnalysis.inspections.config
 
 import com.intellij.testFramework.assertInstanceOf
+import com.intellij.testFramework.junit5.TestApplication
 import org.intellij.lang.annotations.Language
 import org.jetbrains.qodana.staticAnalysis.inspections.runner.OutputFormat
 import org.jetbrains.qodana.staticAnalysis.inspections.runner.QodanaConfigurationException
 import org.jetbrains.qodana.util.QodanaMessageReporter
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.nio.file.Path
 
+@TestApplication
 class QodanaConfigTest {
 
   @Test

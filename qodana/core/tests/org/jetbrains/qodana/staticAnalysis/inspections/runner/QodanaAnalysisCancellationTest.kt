@@ -1,16 +1,36 @@
 package org.jetbrains.qodana.staticAnalysis.inspections.runner
 
+import com.intellij.openapi.Disposable
 import com.intellij.openapi.components.service
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.util.registry.Registry
 import com.intellij.packageChecker.model.exceptions.AnalysisException
 import com.intellij.packageChecker.model.exceptions.PackageCheckerHeadlessAnalysisException
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.TestDisposable
+import com.intellij.testFramework.junit5.fixture.projectFixture
 import org.jetbrains.qodana.QodanaBundle
 import org.jetbrains.qodana.registry.QodanaRegistry
 import org.jetbrains.qodana.staticAnalysis.packageChecker.PackageCheckerInspectListener
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
-class QodanaAnalysisCancellationTest : BasePlatformTestCase() {
+@TestApplication
+class QodanaAnalysisCancellationTest {
+  companion object {
+    private val projectFixture = projectFixture()
+  }
+
+  private val project get() = projectFixture.get()
+
+  @TestDisposable
+  lateinit var testRootDisposable: Disposable
+
+  @Test
   fun testQodanaAnalysisCancellationHookIsConsumedOnce() {
     val firstCause = Throwable("first")
     val secondCause = Throwable("second")
@@ -34,6 +54,7 @@ class QodanaAnalysisCancellationTest : BasePlatformTestCase() {
     }
   }
 
+  @Test
   fun testPackageCheckerInspectListenerRequestsCancellation() {
     val failure = PackageCheckerHeadlessAnalysisException("failed", Throwable("boom"))
     val cancellationRequests = mutableListOf<Pair<String, Throwable?>>()
@@ -57,6 +78,7 @@ class QodanaAnalysisCancellationTest : BasePlatformTestCase() {
     }
   }
 
+  @Test
   fun testPackageCheckerInspectListenerIgnoresGenericAnalysisException() {
     val cancellationRequests = mutableListOf<Pair<String, Throwable?>>()
 
@@ -74,6 +96,7 @@ class QodanaAnalysisCancellationTest : BasePlatformTestCase() {
     }
   }
 
+  @Test
   fun testPackageCheckerInspectListenerReportsWarningWhenCancellationIsDisabled() {
     Registry.get(QodanaRegistry.PACKAGE_CHECKER_CANCEL_ON_FAILURE_KEY).setValue(false, testRootDisposable)
     val cancellationRequests = mutableListOf<Pair<String, Throwable?>>()
@@ -97,6 +120,7 @@ class QodanaAnalysisCancellationTest : BasePlatformTestCase() {
     }
   }
 
+  @Test
   fun testDirectQodanaCancellationKeepsWrapperForReporting() {
     val cause = PackageCheckerHeadlessAnalysisException("failed", Throwable("boom"))
     val cancellation = QodanaCancellationException(PackageCheckerInspectListener.PACKAGE_CHECKER_QODANA_CANCELLATION_MESSAGE)
@@ -105,6 +129,7 @@ class QodanaAnalysisCancellationTest : BasePlatformTestCase() {
     assertSame(cancellation, cancellationThrowableToReport(cancellation))
   }
 
+  @Test
   fun testProcessCanceledExceptionKeepsQodanaCancellationWrapperForReporting() {
     val cause = PackageCheckerHeadlessAnalysisException("failed", Throwable("boom"))
     val cancellation = QodanaCancellationException(PackageCheckerInspectListener.PACKAGE_CHECKER_QODANA_CANCELLATION_MESSAGE)

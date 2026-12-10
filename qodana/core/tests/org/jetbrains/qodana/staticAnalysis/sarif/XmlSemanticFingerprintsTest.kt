@@ -2,13 +2,17 @@ package org.jetbrains.qodana.staticAnalysis.sarif
 
 import com.intellij.lang.html.HTMLLanguage
 import com.intellij.lang.xml.XMLLanguage
+import com.intellij.openapi.Disposable
+import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.openapi.util.registry.Registry
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFileFactory
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.xml.XmlFile
 import com.intellij.psi.xml.XmlTag
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.TestDisposable
+import com.intellij.testFramework.junit5.fixture.projectFixture
 import com.jetbrains.qodana.sarif.model.ArtifactLocation
 import com.jetbrains.qodana.sarif.model.Location
 import com.jetbrains.qodana.sarif.model.Message
@@ -20,30 +24,48 @@ import org.jetbrains.qodana.registry.QodanaRegistry
 import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.BaselineEqualityV2
 import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.additionalFingerprintData
 import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.psi.PsiFingerprintDataExtractor
-import org.junit.Assert.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
-class XmlSemanticFingerprintsTest : BasePlatformTestCase() {
-  override fun setUp() {
-    super.setUp()
+@TestApplication
+class XmlSemanticFingerprintsTest {
+  companion object {
+    private val projectFixture = projectFixture()
+  }
+
+  private val project get() = projectFixture.get()
+
+  @TestDisposable
+  lateinit var testRootDisposable: Disposable
+
+  @BeforeEach
+  fun setUp() {
     setXmlSemanticIdentityEnabled(true)
   }
 
+  @Test
   fun testXmlProblemsHaveNoXmlSemanticIdentityWithoutTheRegistryKey() {
     setXmlSemanticIdentityEnabled(false)
-    val psiFile = PsiFileFactory.getInstance(project).createFileFromText("plugin.xml", XMLLanguage.INSTANCE, """
-      <idea-plugin>
-        <extensions defaultExtensionNs="com.intellij">
-          <extension point="com.intellij.foo" implementation="a.b.C"/>
-        </extensions>
-      </idea-plugin>
-    """.trimIndent()) as XmlFile
-
     val props = PropertyBag()
-    PsiFingerprintDataExtractor.extract(extensionTag(psiFile.rootTag ?: error("Missing root tag"))).storeIn(props)
+    runReadActionBlocking {
+      val psiFile = PsiFileFactory.getInstance(project).createFileFromText("plugin.xml", XMLLanguage.INSTANCE, """
+        <idea-plugin>
+          <extensions defaultExtensionNs="com.intellij">
+            <extension point="com.intellij.foo" implementation="a.b.C"/>
+          </extensions>
+        </idea-plugin>
+      """.trimIndent()) as XmlFile
+
+      PsiFingerprintDataExtractor.extract(extensionTag(psiFile.rootTag ?: error("Missing root tag"))).storeIn(props)
+    }
 
     assertNull(props[BaselineEqualityV2.ADDITIONAL_FINGERPRINT_DATA])
   }
 
+  @Test
   fun testXmlAttributeValueFingerprintIgnoresFileRename() {
     val before = fingerprintState("META-INF/plugin-old.xml", """
       <idea-plugin>
@@ -67,6 +89,7 @@ class XmlSemanticFingerprintsTest : BasePlatformTestCase() {
     assertMatchingFingerprints(before, after)
   }
 
+  @Test
   fun testXmlTagFingerprintIgnoresFileMove() {
     val before = fingerprintState("old/META-INF/plugin.xml", """
       <idea-plugin>
@@ -86,6 +109,7 @@ class XmlSemanticFingerprintsTest : BasePlatformTestCase() {
     assertMatchingFingerprints(before, after)
   }
 
+  @Test
   fun testXmlTagFingerprintIgnoresNewRootTagAttribute() {
     val before = fingerprintState("META-INF/plugin.xml", """
       <idea-plugin>
@@ -105,6 +129,7 @@ class XmlSemanticFingerprintsTest : BasePlatformTestCase() {
     assertMatchingFingerprints(before, after)
   }
 
+  @Test
   fun testXmlTagFingerprintIgnoresResourceBundleOfActions() {
     val before = fingerprintState("META-INF/plugin.xml", """
       <idea-plugin>
@@ -124,6 +149,7 @@ class XmlSemanticFingerprintsTest : BasePlatformTestCase() {
     assertMatchingFingerprints(before, after)
   }
 
+  @Test
   fun testXmlTagFingerprintIgnoresOrderOfRegistration() {
     val before = fingerprintState("META-INF/plugin.xml", """
       <idea-plugin>
@@ -143,6 +169,7 @@ class XmlSemanticFingerprintsTest : BasePlatformTestCase() {
     assertMatchingFingerprints(before, after)
   }
 
+  @Test
   fun testXmlTagFingerprintsOfRegistrationsWithDifferentImplementationClassesDoNotMatch() {
     val first = fingerprintState("META-INF/plugin.xml", """
       <idea-plugin>
@@ -162,6 +189,7 @@ class XmlSemanticFingerprintsTest : BasePlatformTestCase() {
     assertDifferentFingerprints(first, second)
   }
 
+  @Test
   fun testXmlTagFingerprintIgnoresClassChildTagsOfJpaPersistenceUnit() {
     val before = fingerprintState("META-INF/persistence.xml", """
       <persistence>
@@ -184,6 +212,7 @@ class XmlSemanticFingerprintsTest : BasePlatformTestCase() {
     assertMatchingFingerprints(before, after)
   }
 
+  @Test
   fun testXmlTextFingerprintIgnoresDependencyReorder() {
     val before = fingerprintState("pom.xml", """
       <project>
@@ -223,6 +252,7 @@ class XmlSemanticFingerprintsTest : BasePlatformTestCase() {
     assertMatchingFingerprints(before, after)
   }
 
+  @Test
   fun testXmlTagFingerprintIgnoresNamespacePrefixRename() {
     val namespace = "http://www.springframework.org/schema/beans"
     val before = fingerprintState("spring.xml", """
@@ -243,6 +273,7 @@ class XmlSemanticFingerprintsTest : BasePlatformTestCase() {
     assertMatchingFingerprints(before, after)
   }
 
+  @Test
   fun testXmlAttributeFingerprintIgnoresFormattingAndAttributeOrderChanges() {
     val before = fingerprintState("META-INF/plugin.xml", """
       <idea-plugin><extensions defaultExtensionNs="com.intellij"><extension point="com.intellij.foo" implementation="a.b.C" id="sample"/></extensions></idea-plugin>
@@ -266,6 +297,7 @@ class XmlSemanticFingerprintsTest : BasePlatformTestCase() {
     assertMatchingFingerprints(before, after)
   }
 
+  @Test
   fun testSimilarXmlSiblingsWithDifferentStableIdsDoNotMatch() {
     val xml = """
       <beans>
@@ -283,16 +315,19 @@ class XmlSemanticFingerprintsTest : BasePlatformTestCase() {
     assertDifferentFingerprints(alpha, beta)
   }
 
+  @Test
   fun testHtmlTagsHaveNoXmlSemanticIdentity() {
-    val psiFile = PsiFileFactory.getInstance(project).createFileFromText(
-      "index.html",
-      HTMLLanguage.INSTANCE,
-      "<body><div class=\"navigation-bar\"><style>padding-left: 10px</style></div></body>",
-    )
-    val styleTag = PsiTreeUtil.findChildrenOfType(psiFile, XmlTag::class.java).single { it.name == "style" }
-
     val props = PropertyBag()
-    PsiFingerprintDataExtractor.extract(styleTag).storeIn(props)
+    runReadActionBlocking {
+      val psiFile = PsiFileFactory.getInstance(project).createFileFromText(
+        "index.html",
+        HTMLLanguage.INSTANCE,
+        "<body><div class=\"navigation-bar\"><style>padding-left: 10px</style></div></body>",
+      )
+      val styleTag = PsiTreeUtil.findChildrenOfType(psiFile, XmlTag::class.java).single { it.name == "style" }
+
+      PsiFingerprintDataExtractor.extract(styleTag).storeIn(props)
+    }
 
     assertNull(props.additionalFingerprintData().xmlSemanticIdentity)
   }
@@ -305,7 +340,7 @@ class XmlSemanticFingerprintsTest : BasePlatformTestCase() {
     filePath: String,
     xml: String,
     selector: (XmlTag) -> PsiElement,
-  ): FingerprintState {
+  ): FingerprintState = runReadActionBlocking {
     val psiFile = PsiFileFactory.getInstance(project)
       .createFileFromText(filePath.substringAfterLast('/'), XMLLanguage.INSTANCE, xml) as XmlFile
     val rootTag = psiFile.rootTag ?: error("Missing root tag")
@@ -322,7 +357,7 @@ class XmlSemanticFingerprintsTest : BasePlatformTestCase() {
       .withLocations(listOf(location(filePath, xml, element)))
     result.properties = props
 
-    return FingerprintState(
+    FingerprintState(
       baselineV2 = BaselineEqualityV2.calculate(result),
       xmlSemanticIdentity = xmlSemanticIdentity,
     )

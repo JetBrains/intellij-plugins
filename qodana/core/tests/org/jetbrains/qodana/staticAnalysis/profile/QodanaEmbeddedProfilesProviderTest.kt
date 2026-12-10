@@ -7,42 +7,32 @@ import com.intellij.profile.codeInspection.PROFILE_DIR
 import com.intellij.profile.codeInspection.PROJECT_DEFAULT_PROFILE_NAME
 import com.intellij.profile.codeInspection.ProjectInspectionProfileManager
 import com.intellij.project.stateStore
-import com.intellij.testFramework.ApplicationRule
-import com.intellij.testFramework.InitInspectionRule
-import com.intellij.testFramework.TemporaryDirectory
-import com.intellij.testFramework.UsefulTestCase
+import com.intellij.testFramework.junit5.TestApplication
 import com.intellij.testFramework.loadAndUseProjectInLoadComponentStateMode
+import com.intellij.testFramework.runInInitMode
 import kotlinx.coroutines.runBlocking
 import org.assertj.core.api.Assertions.assertThat
 import org.jetbrains.qodana.staticAnalysis.profile.providers.QodanaEmbeddedProfile
 import org.jetbrains.qodana.staticAnalysis.profile.providers.QodanaEmbeddedProfile.QODANA_RECOMMENDED
 import org.jetbrains.qodana.staticAnalysis.profile.providers.QodanaEmbeddedProfile.QODANA_STARTER
 import org.jetbrains.qodana.staticAnalysis.profile.providers.QodanaEmbeddedProfilesProvider
-import org.junit.Assert.assertEquals
-import org.junit.ClassRule
-import org.junit.Rule
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.readText
 
+@TestApplication
 class QodanaEmbeddedProfilesProviderTest {
-  companion object {
-    @JvmField
-    @ClassRule
-    val appRule = ApplicationRule()
-  }
-
-  @Rule
-  @JvmField
-  val tempDirManager = TemporaryDirectory()
-
-  @Rule
-  @JvmField
-  val initInspectionRule = InitInspectionRule()
+  @TempDir
+  lateinit var tempDir: Path
 
   private fun doTest(task: suspend (Project) -> Unit) {
-    runBlocking {
-      loadAndUseProjectInLoadComponentStateMode(tempDirManager, { Paths.get(it.path) }, task)
+    runInInitMode {
+      runBlocking {
+        loadAndUseProjectInLoadComponentStateMode(tempDir, { Paths.get(it.path) }, task)
+      }
     }
   }
 
@@ -115,7 +105,7 @@ class QodanaEmbeddedProfilesProviderTest {
       val enabledInRecommended = recommended.getAllEnabledInspectionTools(project).map { it.shortName }.toSet()
       val enabledInStarter = starter.getAllEnabledInspectionTools(project).map { it.shortName }.toSet()
 
-      UsefulTestCase.assertEmpty(enabledInStarter - enabledInRecommended)
+      assertThat(enabledInStarter - enabledInRecommended).isEmpty()
     }
   }
 

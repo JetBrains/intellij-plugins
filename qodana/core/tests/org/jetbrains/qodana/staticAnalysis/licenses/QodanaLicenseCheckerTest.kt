@@ -4,8 +4,9 @@ import org.jetbrains.qodana.license.QodanaLicense
 import org.jetbrains.qodana.license.QodanaLicenseChecker
 import org.jetbrains.qodana.license.QodanaLicenseType
 import org.jetbrains.qodana.staticAnalysis.inspections.runner.QodanaException
-import org.junit.Assert
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
 import java.text.SimpleDateFormat
 
 class QodanaLicenseCheckerTest {
@@ -41,7 +42,7 @@ class QodanaLicenseCheckerTest {
         "isAutoProlongated": false
       }
     """.trimIndent()
-    Assert.assertEquals(
+    assertEquals(
       QodanaLicense(QodanaLicenseType.ULTIMATE_PLUS, false, SimpleDateFormat("yyyy-MM-dd").parse("2023-10-20")),
       QodanaLicenseChecker.parseLicense(license))
   }
@@ -73,7 +74,7 @@ class QodanaLicenseCheckerTest {
         "isAutoProlongated": false
       }
     """.trimIndent()
-    Assert.assertEquals(
+    assertEquals(
       QodanaLicense(QodanaLicenseType.PREMIUM_LIGHT, false, SimpleDateFormat("yyyy-MM-dd").parse("2023-10-20")),
       QodanaLicenseChecker.parseLicense(license))
   }
@@ -108,7 +109,7 @@ class QodanaLicenseCheckerTest {
          "aiAllowed":false
       }
     """.trimIndent()
-    Assert.assertEquals(
+    assertEquals(
       QodanaLicense(QodanaLicenseType.ULTIMATE_PLUS, true, SimpleDateFormat("yyyy-MM-dd").parse("2024-01-22")),
       QodanaLicenseChecker.parseLicense(license))
   }
@@ -146,7 +147,7 @@ class QodanaLicenseCheckerTest {
         "isAutoProlongated": false
       }
     """.trimIndent()
-    Assert.assertThrows(QodanaException::class.java) { QodanaLicenseChecker.parseLicense(license) }
+    assertThrows(QodanaException::class.java) { QodanaLicenseChecker.parseLicense(license) }
   }
 
   @Test
@@ -173,7 +174,7 @@ class QodanaLicenseCheckerTest {
         "isAutoProlongated": false
       }
     """.trimIndent()
-    Assert.assertThrows(QodanaException::class.java) { QodanaLicenseChecker.parseLicense(license) }
+    assertThrows(QodanaException::class.java) { QodanaLicenseChecker.parseLicense(license) }
   }
 
   @Test
@@ -203,7 +204,7 @@ class QodanaLicenseCheckerTest {
         "isAutoProlongated": false
       }
     """.trimIndent()
-    Assert.assertThrows(QodanaException::class.java) { QodanaLicenseChecker.parseLicense(license) }
+    assertThrows(QodanaException::class.java) { QodanaLicenseChecker.parseLicense(license) }
   }
 
   @Test
@@ -223,7 +224,7 @@ class QodanaLicenseCheckerTest {
         "isAutoProlongated": false
       }
     """.trimIndent()
-    Assert.assertThrows(QodanaException::class.java) { QodanaLicenseChecker.parseLicense(license) }
+    assertThrows(QodanaException::class.java) { QodanaLicenseChecker.parseLicense(license) }
   }
 
   @Test
@@ -231,6 +232,6 @@ class QodanaLicenseCheckerTest {
     val license = """
       <xml></xml>
     """.trimIndent()
-    Assert.assertThrows(QodanaException::class.java) { QodanaLicenseChecker.parseLicense(license) }
+    assertThrows(QodanaException::class.java) { QodanaLicenseChecker.parseLicense(license) }
   }
 }

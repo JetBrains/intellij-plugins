@@ -1,14 +1,21 @@
 package org.jetbrains.qodana.staticAnalysis.sarif
 
+import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.openapi.vfs.VfsUtil
-import com.intellij.testFramework.builders.ModuleFixtureBuilder
-import com.intellij.testFramework.fixtures.CodeInsightFixtureTestCase
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.junit.runners.JUnit4
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.junit5.TestApplication
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
-@RunWith(JUnit4::class)
-class ContextSnippetTest : CodeInsightFixtureTestCase<ModuleFixtureBuilder<*>>() {
+@TestApplication
+class ContextSnippetTest {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
+
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+
   @Test
   fun `full text snippet`() {
     doTest("""
@@ -107,14 +114,16 @@ class ContextSnippetTest : CodeInsightFixtureTestCase<ModuleFixtureBuilder<*>>()
 
   private fun doTest(text: String, len: Int = 0) {
     val file = myFixture.configureByText("A.java", text)
-    val logicalPosition = myFixture.editor.caretModel.logicalPosition
-    val problem = CommonDescriptor("", logicalPosition.line + 1, logicalPosition.column, len, null, null)
-    val region = getContextRegion(problem, VfsUtil.loadText(file.virtualFile))
-    val selectionModel = myFixture.editor.selectionModel
-    assertEquals(selectionModel.selectedText, region?.snippet?.text)
-    assertEquals(selectionModel.selectionStart, region?.charOffset)
-    val selectionStart = editor.offsetToLogicalPosition(selectionModel.selectionStart)
-    assertEquals(selectionStart.column + 1, region?.startColumn)
-    assertEquals(selectionStart.line + 1, region?.startLine)
+    runReadActionBlocking {
+      val logicalPosition = myFixture.editor.caretModel.logicalPosition
+      val problem = CommonDescriptor("", logicalPosition.line + 1, logicalPosition.column, len, null, null)
+      val region = getContextRegion(problem, VfsUtil.loadText(file.virtualFile))
+      val selectionModel = myFixture.editor.selectionModel
+      assertEquals(selectionModel.selectedText, region?.snippet?.text)
+      assertEquals(selectionModel.selectionStart, region?.charOffset)
+      val selectionStart = myFixture.editor.offsetToLogicalPosition(selectionModel.selectionStart)
+      assertEquals(selectionStart.column + 1, region?.startColumn)
+      assertEquals(selectionStart.line + 1, region?.startLine)
+    }
   }
 }

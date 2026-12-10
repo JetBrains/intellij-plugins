@@ -10,12 +10,12 @@ import org.jetbrains.qodana.staticAnalysis.testFramework.QODANA_LOG_CATEGORY
 import org.jetbrains.qodana.staticAnalysis.testFramework.RecordingMessageReporter
 import org.jetbrains.qodana.staticAnalysis.testFramework.logRecordsFrom
 import org.jetbrains.qodana.util.QodanaMessageReporter
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.OutputStream
@@ -144,7 +144,7 @@ class QodanaOutOfMemoryTest {
     val oneWalk = CountingCause().also { ExceptionUtil.findCauseAndSuppressed(it, Throwable::class.java) }.reads
     val classified = CountingCause().also { memoryVerdict(it) }.reads
 
-    assertTrue("$classified reads against $oneWalk for a single walk", classified <= oneWalk)
+    assertTrue(classified <= oneWalk, "$classified reads against $oneWalk for a single walk")
   }
 
   @Test
@@ -238,7 +238,7 @@ class QodanaOutOfMemoryTest {
   fun `the memory message points the operator at the documentation`() {
     val message = QodanaBundle.message("cli.out.of.memory")
 
-    assertTrue(message, message.contains("jetbrains.com/help/qodana"))
+    assertTrue(message.contains("jetbrains.com/help/qodana"), message)
   }
 
   @Test
@@ -246,8 +246,8 @@ class QodanaOutOfMemoryTest {
     assertEquals(1, handle { throw SimulatedHeapExhaustion() })
 
     // Nothing reaches the reporter: its message would have asked for a bug report.
-    assertTrue(reporter.errorMessages.toString(), reporter.errorMessages.isEmpty())
-    assertTrue(reporter.errors.toString(), reporter.errors.isEmpty())
+    assertTrue(reporter.errorMessages.isEmpty(), reporter.errorMessages.toString())
+    assertTrue(reporter.errors.isEmpty(), reporter.errors.toString())
     assertEquals(QodanaBundle.message("cli.out.of.memory") + "\n", written())
   }
 
@@ -263,7 +263,7 @@ class QodanaOutOfMemoryTest {
     }
 
     val expected = "Memory verdict: " + MemoryVerdict.SOFT_LIMIT_FROM_NATIVE_THREAD.name
-    assertTrue(warnings.toString(), warnings.any { it.first == expected })
+    assertTrue(warnings.any { it.first == expected }, warnings.toString())
   }
 
   @Test
@@ -271,8 +271,8 @@ class QodanaOutOfMemoryTest {
     // The platform wraps any throwable this way, and reportError(Throwable) would print the whole trace.
     assertEquals(1, handle { throw ProcessCanceledException(SimulatedHeapExhaustion()) })
 
-    assertTrue(reporter.errors.toString(), reporter.errors.isEmpty())
-    assertTrue(written(), written().contains("out of memory"))
+    assertTrue(reporter.errors.isEmpty(), reporter.errors.toString())
+    assertTrue(written().contains("out of memory"), written())
   }
 
   @Test
@@ -283,10 +283,10 @@ class QodanaOutOfMemoryTest {
 
     assertEquals(1, handle { throw ProcessCanceledException(reason) })
 
-    assertTrue(reporter.errors.toString(), reporter.errors.isEmpty())
+    assertTrue(reporter.errors.isEmpty(), reporter.errors.toString())
     val message = reporter.errorMessages.single().orEmpty()
-    assertTrue(message, message.contains("analysis timed out"))
-    assertTrue(message, message.contains("out of memory"))
+    assertTrue(message.contains("analysis timed out"), message)
+    assertTrue(message.contains("out of memory"), message)
     assertEquals("", written())
   }
 
@@ -301,9 +301,9 @@ class QodanaOutOfMemoryTest {
     assertEquals(1, runBlocking { runReportingTerminalFailure(rendering, sink) { throw ProcessCanceledException(reason) } })
 
     val shown = rendering.rendered.joinToString("\n")
-    assertTrue(shown, shown.contains("analysis timed out"))
-    assertFalse(shown, shown.contains(SimulatedHeapExhaustion::class.java.name))
-    assertFalse(shown, shown.contains("\tat "))
+    assertTrue(shown.contains("analysis timed out"), shown)
+    assertFalse(shown.contains(SimulatedHeapExhaustion::class.java.name), shown)
+    assertFalse(shown.contains("\tat "), shown)
   }
 
   @Test
@@ -320,8 +320,8 @@ class QodanaOutOfMemoryTest {
     for (e in excluded) {
       val message = consoleMessage(e, memoryVerdict(e)).orEmpty()
 
-      assertTrue(message, message.contains("internal error"))
-      if (e === genuine) assertTrue(message, message.contains("java.lang.OutOfMemoryError"))
+      assertTrue(message.contains("internal error"), message)
+      if (e === genuine) assertTrue(message.contains("java.lang.OutOfMemoryError"), message)
     }
   }
 
@@ -329,7 +329,7 @@ class QodanaOutOfMemoryTest {
   fun `an ordinary failure still goes to the reporter`() {
     assertEquals(1, handle { throw RuntimeException("kaboom") })
 
-    assertTrue(reporter.errorMessages.toString(), reporter.errorMessages.single().orEmpty().contains("kaboom"))
+    assertTrue(reporter.errorMessages.single().orEmpty().contains("kaboom"), reporter.errorMessages.toString())
     assertEquals("", written())
   }
 
@@ -345,7 +345,7 @@ class QodanaOutOfMemoryTest {
       assertEquals(1, runBlocking { runReportingTerminalFailure(reporter, broken) { throw SimulatedHeapExhaustion() } })
     }
 
-    assertTrue(warnings.toString(), warnings.any { "out of memory" in it.first })
+    assertTrue(warnings.any { "out of memory" in it.first }, warnings.toString())
   }
 
   @Test
@@ -359,7 +359,7 @@ class QodanaOutOfMemoryTest {
         throw ProcessCanceledException(QodanaCancellationException("analysis timed out"))
       }
     })
-    assertTrue(written(), written().contains("out of memory"))
+    assertTrue(written().contains("out of memory"), written())
   }
 
   @Test
@@ -386,9 +386,9 @@ class QodanaOutOfMemoryTest {
     val named = warnings.single { MemoryVerdict.SOFT_LIMIT.name in it.first }
     assertNotEquals(warnings.single { "out of memory" in it.first }, named)
     assertEquals(emptyList<Pair<String, Throwable?>>(), warnings.filter { it.second != null })
-    assertFalse(named.first, "\tat " in named.first)
+    assertFalse("\tat " in named.first, named.first)
     // The thrown class's name is exactly what this record must not restate.
-    assertFalse(named.first, SimulatedHeapExhaustion::class.java.name in named.first)
+    assertFalse(SimulatedHeapExhaustion::class.java.name in named.first, named.first)
   }
 
   @Test
@@ -400,10 +400,10 @@ class QodanaOutOfMemoryTest {
     val trigger = OutOfMemoryError::class.java.simpleName
     val warnings = logRecordsFrom(QODANA_LOG_CATEGORY) { assertEquals(1, handle { throw OutOfMemoryError() }) }
 
-    assertTrue(warnings.toString(), warnings.isNotEmpty())
+    assertTrue(warnings.isNotEmpty(), warnings.toString())
     for ((message, thrown) in warnings) {
-      assertFalse(message, trigger in message)
-      assertFalse(message, thrown != null && trigger in thrown.toString())
+      assertFalse(trigger in message, message)
+      assertFalse(thrown != null && trigger in thrown.toString(), message)
     }
   }
 
@@ -416,7 +416,7 @@ class QodanaOutOfMemoryTest {
         runReportingTerminalFailure(failingReporter, sink) { throw QodanaCancellationException("analysis timed out") }
       })
     }
-    assertTrue(cancellationWarnings.toString(), cancellationWarnings.any { "Qodana run cancelled: analysis timed out" in it.first })
+    assertTrue(cancellationWarnings.any { "Qodana run cancelled: analysis timed out" in it.first }, cancellationWarnings.toString())
 
     // Old code logged before reporting on the QodanaException branch, so a throwing logger there cost the console
     // message. `Logger.warn` consults `LoggedErrorProcessor` before it formats or emits anything (see
@@ -431,7 +431,7 @@ class QodanaOutOfMemoryTest {
       assertEquals(1, handle { throw QodanaException("boom") })
     }
     val message = reporter.errorMessages.single().orEmpty()
-    assertTrue(message, message.contains("Qodana exited abnormally because: boom"))
+    assertTrue(message.contains("Qodana exited abnormally because: boom"), message)
   }
 
   @Test
@@ -461,7 +461,7 @@ class QodanaOutOfMemoryTest {
       object : VirtualMachineError("CodeCache is full. Compiler has been disabled.") {},
     )
 
-    for (e in fixedCeiling) assertEquals(e.toString(), e, logRecordFor(e).second)
+    for (e in fixedCeiling) assertEquals(e, logRecordFor(e).second, e.toString())
   }
 
   @Test
@@ -472,6 +472,6 @@ class QodanaOutOfMemoryTest {
     val logged = logRecordFor(ProcessCanceledException(reason))
 
     assertNull(logged.second)
-    assertFalse(logged.first, "\tat " in logged.first)
+    assertFalse("\tat " in logged.first, logged.first)
   }
 }

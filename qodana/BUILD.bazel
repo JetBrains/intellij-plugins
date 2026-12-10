@@ -375,7 +375,6 @@ jvm_library(
         "@community//platform/statistics/testFramework",
         "//plugins/package-checker/core:packageChecker",
         "//contrib/qodana/packageChecker",
-        "@community//libraries/junit4",
         "@community//libraries/junit6",
         "@community//platform/testFramework/junit5",
         "@community//plugins/lombok/testFramework",

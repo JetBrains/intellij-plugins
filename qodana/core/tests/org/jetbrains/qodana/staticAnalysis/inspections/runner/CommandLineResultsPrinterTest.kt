@@ -7,8 +7,8 @@ import com.jetbrains.qodana.sarif.model.PropertyBag
 import com.jetbrains.qodana.sarif.model.Result
 import com.jetbrains.qodana.sarif.model.Result.BaselineState
 import org.jetbrains.qodana.staticAnalysis.sarif.QodanaSeverity
-import org.junit.Test
 import org.junit.jupiter.api.Assertions.assertLinesMatch
+import org.junit.jupiter.api.Test
 import kotlin.random.Random
 
 private const val MAIN_RESULTS_TITLE = "Qodana - Test summary"

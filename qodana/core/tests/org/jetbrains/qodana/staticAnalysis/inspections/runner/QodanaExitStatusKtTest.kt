@@ -2,6 +2,7 @@ package org.jetbrains.qodana.staticAnalysis.inspections.runner
 
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.command.impl.DummyProject
+import com.intellij.testFramework.junit5.TestApplication
 import com.jetbrains.qodana.sarif.model.Invocation
 import com.jetbrains.qodana.sarif.model.Notification
 import com.jetbrains.qodana.sarif.model.PropertyBag
@@ -20,15 +21,16 @@ import org.jetbrains.qodana.staticAnalysis.sarif.ResultSummaryContributor
 import org.jetbrains.qodana.staticAnalysis.sarif.getOrAssignProperties
 import org.jetbrains.qodana.staticAnalysis.sarif.notifications.ToolErrorInspectListener
 import org.jetbrains.qodana.staticAnalysis.sarif.resultSummary
+import org.jetbrains.qodana.staticAnalysis.sarif.withKind
 import org.jetbrains.qodana.staticAnalysis.script.scoped.REVERSE_SCOPED_SCRIPT_NAME
 import org.jetbrains.qodana.staticAnalysis.script.scoped.SCOPED_BASELINE_PROPERTY
 import org.jetbrains.qodana.staticAnalysis.script.scoped.STAGE_ARG
 import org.jetbrains.qodana.staticAnalysis.script.scoped.Stage
-import org.jetbrains.qodana.staticAnalysis.sarif.withKind
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import kotlin.io.path.Path
 
+@TestApplication
 class QodanaExitStatusKtTest {
   // dependency license audit conditions covered below
   private fun withRun(f: (Run) -> Unit): ExitStatus {

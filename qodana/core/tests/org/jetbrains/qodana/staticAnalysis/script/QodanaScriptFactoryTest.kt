@@ -1,15 +1,14 @@
 package org.jetbrains.qodana.staticAnalysis.script
 
-import com.intellij.testFramework.HeavyPlatformTestCase
+import com.intellij.testFramework.junit5.TestApplication
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaScriptConfig
 import org.jetbrains.qodana.staticAnalysis.inspections.runner.QodanaConfigurationException
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.junit.runner.RunWith
-import org.junit.runners.JUnit4
 
-@RunWith(JUnit4::class)
-class QodanaScriptFactoryTest : HeavyPlatformTestCase() {
+@TestApplication
+class QodanaScriptFactoryTest {
 
   @Test
   fun `parseParameters default`() {

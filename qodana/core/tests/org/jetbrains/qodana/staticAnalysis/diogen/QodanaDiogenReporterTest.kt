@@ -15,7 +15,7 @@ import org.jetbrains.qodana.staticAnalysis.inspections.runner.QodanaException
 import org.jetbrains.qodana.staticAnalysis.inspections.runner.QodanaTimeoutException
 import org.jetbrains.qodana.staticAnalysis.testFramework.QODANA_LOG_CATEGORY
 import org.jetbrains.qodana.staticAnalysis.testFramework.logRecordsFrom
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import kotlin.time.Duration.Companion.seconds
 
 class QodanaDiogenReporterTest {

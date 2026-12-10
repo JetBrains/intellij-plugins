@@ -4,11 +4,11 @@ package org.jetbrains.qodana.staticAnalysis.inspections.runner
 import com.intellij.openapi.progress.ProcessCanceledException
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.qodana.QodanaBundle
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
 /**
  * Regression tests for a hang where the platform logger's rethrow of a control-flow exception skipped the caller's
@@ -51,31 +51,31 @@ class QodanaTerminalErrorTest {
   fun `an internal fault is reported as a Qodana bug, not as a stack trace`() {
     val message = shown(RuntimeException("kaboom")).orEmpty()
 
-    assertTrue(message, message.contains("internal error"))
-    assertTrue(message, message.contains("jb.gg/qodana-issue"))
+    assertTrue(message.contains("internal error"), message)
+    assertTrue(message.contains("jb.gg/qodana-issue"), message)
     // The throwable identifies the fault, so it must precede the log pointer rather than land in its argument slot.
-    assertTrue(message, message.indexOf("java.lang.RuntimeException: kaboom") < message.indexOf("idea.log"))
+    assertTrue(message.indexOf("java.lang.RuntimeException: kaboom") < message.indexOf("idea.log"), message)
   }
 
   @Test
   fun `an internal fault with no message is identified by its class name, not by null`() {
     val message = shown(RuntimeException()).orEmpty()
 
-    assertTrue(message, message.contains("internal error"))
-    assertTrue(message, message.contains(RuntimeException::class.java.name))
-    assertFalse(message, message.contains("null"))
+    assertTrue(message.contains("internal error"), message)
+    assertTrue(message.contains(RuntimeException::class.java.name), message)
+    assertFalse(message.contains("null"), message)
   }
 
   @Test
   fun `an anonymous internal fault is still identified, though its simple name is empty`() {
     val e = object : RuntimeException("boom") {}
     // The pathological case this guards against: Class.getSimpleName() is contractually "" for an anonymous class.
-    assertTrue(e.javaClass.simpleName, e.javaClass.simpleName.isEmpty())
+    assertTrue(e.javaClass.simpleName.isEmpty(), e.javaClass.simpleName)
 
     val message = shown(e).orEmpty()
 
-    assertTrue(message, message.contains("internal error"))
-    assertTrue(message, message.contains(e.javaClass.name))
+    assertTrue(message.contains("internal error"), message)
+    assertTrue(message.contains(e.javaClass.name), message)
   }
 
   @Test
@@ -87,6 +87,6 @@ class QodanaTerminalErrorTest {
     assertEquals(QodanaBundle.message("cli.run.cancelled"), shown(abort))
     val (message, thrown) = logged(abort)
     assertNull(thrown)
-    assertTrue(message, message.contains("\tat "))
+    assertTrue(message.contains("\tat "), message)
   }
 }
