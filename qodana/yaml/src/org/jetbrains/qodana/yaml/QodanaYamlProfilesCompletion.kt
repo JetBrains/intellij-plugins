@@ -12,13 +12,9 @@ import org.jetbrains.qodana.staticAnalysis.profile.QodanaProjectInspectionProfil
 import org.jetbrains.yaml.psi.YAMLFile
 
 
-private val DEFAULT_PROFILES = listOf(
-  QodanaLookupElement("Default", "Default profile")
-)
-
 class QodanaYamlProfilesCompletion : QodanaYamlCompletionContributorBase() {
   override suspend fun variantsForKey(key: String, file: YAMLFile, prefix: String): List<QodanaLookupElement> = when (key) {
-    QODANA_PROFILE_NAME -> DEFAULT_PROFILES + getAllProfileAsync(file.project).map(::QodanaProfileLookupElement)
+    QODANA_PROFILE_NAME -> listOf(QodanaLookupElement("Default", "Default profile")) + getAllProfileAsync(file.project).map(::QodanaProfileLookupElement)
     else -> emptyList()
   }
 
