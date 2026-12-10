@@ -15,7 +15,7 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
 - Loading mode: split. `intellij.angular.common` loads on the frontend and on the backend. `intellij.angular.backend` loads only where `intellij.javascript.backend` loads.
 - Architecture generation: v2.
 - Root descriptor state: the root `plugin.xml` holds `<dependencies>` on two plugins and one `dependencySupport` extension. Both are safe on the frontend. The module-layout worker asks for a metadata-only root; this plan keeps them, because a v2 plugin may declare its plugin dependencies there.
-- Content modules: `intellij.angular.common`, `intellij.angular.backend`, `intellij.angular.free` (required), `intellij.angular.tslint`.
+- Content modules: `intellij.angular.common`, `intellij.angular.backend`, `intellij.angular.frontend.split`, `intellij.angular.free` (required), `intellij.angular.tslint`.
 - Frontend product: `intellij.platform.frontend.split` bundles the Angular plugin and the HtmlTools plugin. The DataGrip and JetBrains Light frontends exclude both.
 - Evidence: the packaging test (`//build/tests/smoke:all-products-packaging_test`), including its frontend plugin dependency check, and `ProductModulesXmlConsistencyTest`.
 
@@ -73,6 +73,11 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
   - Runtime role: language core and editor behavior
   - Compile/runtime dependencies: `intellij.angular.free`, the modules of the basic JavaScript plugin, `intellij.javascript.web.common`, XML, PolySymbols, platform
   - Evidence: the generated descriptor dependencies; the frontend plugin dependency check of the packaging test
+- Module or descriptor: `intellij.angular.frontend.split`
+  - Effective kind: frontend, split mode only
+  - Runtime role: runs the comment, selection, brace and move actions in Angular templates on the frontend
+  - Compile/runtime dependencies: `intellij.angular.common`, `intellij.rd.client`, `intellij.platform.frontend.split`
+  - Evidence: the packaging test; the manual check found these actions slow before the module
 - Module or descriptor: `intellij.angular.free`
   - Effective kind: shared
   - Runtime role: free tier notification, Angular context web types
@@ -133,3 +138,4 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
 - 2026-12-10: M1 to M5 done; the HtmlTools split added; M6 blocked on a manual check.
 - 2026-12-10: M5b done; the braces, folding and color page blockers resolved.
 - 2026-12-10: the PolyContext of each open file now reaches the frontend; M6 must run again.
+- 2026-12-10: M6 steps 1 to 4 pass, except the comment and extend selection actions; `intellij.angular.frontend.split` added for them.

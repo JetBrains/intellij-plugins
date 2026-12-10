@@ -19,4 +19,7 @@ abstract class Angular2TemplateLanguageBase(baseLanguage: Language, id: String) 
 
   override val frameworkDisplayName: @Nls String
     get() = Angular2LangUtil.ANGULAR_FRAMEWORK_DISPLAY_NAME
+
+  override val runsEditorActionsOnFrontend: Boolean
+    get() = true
 }
