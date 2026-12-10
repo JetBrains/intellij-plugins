@@ -6,6 +6,7 @@
     <module name="intellij.angular.common"/>
     <module name="intellij.angular.free"/>
     <module name="intellij.css.backend"/>
+    <module name="intellij.html.tools.backend"/>
     <module name="intellij.javascript.backend"/>
     <module name="intellij.javascript.backend.css"/>
     <module name="intellij.javascript.codeinsight"/>

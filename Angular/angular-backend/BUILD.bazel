@@ -75,6 +75,7 @@ jvm_library(
         "@community//xml/impl",
         "@community//libraries/gson",
         "@community//plugins/htmltools:html-tools",
+        "@community//plugins/htmltools/backend",
         "@community//libraries/jackson/jackson",
         "@community//libraries/jackson/databind",
         "@community//libraries/stream",

@@ -38,6 +38,7 @@ jvm_library(
         "//plugins/JavaScriptLanguage/testFramework",
         "//plugins/JavaScriptLanguage/javascript-backend",
         "@community//plugins/htmltools:html-tools",
+        "@community//plugins/htmltools/backend",
         "//plugins/JavaScriptLanguage/plugin",
         "//plugins/css/common/psi",
         "@community//plugins/copyright",

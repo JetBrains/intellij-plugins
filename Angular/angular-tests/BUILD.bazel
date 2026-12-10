@@ -104,6 +104,7 @@ jvm_library(
         "//contrib/postcss/paid",
         "//tests/resharper:resharper-testFramework",
         "@community//plugins/htmltools:html-tools",
+        "@community//plugins/htmltools/backend",
         "@community//libraries/jackson/jackson",
         "@community//libraries/jackson/databind",
         "//contrib/tslint",

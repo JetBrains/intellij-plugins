@@ -40,6 +40,7 @@
     <orderEntry type="module" module-name="intellij.css.plugin" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.libraries.gson" />
     <orderEntry type="module" module-name="intellij.html.tools" />
+    <orderEntry type="module" module-name="intellij.html.tools.backend" />
     <orderEntry type="module" module-name="intellij.libraries.jackson" />
     <orderEntry type="module" module-name="intellij.libraries.jackson.databind" />
     <orderEntry type="module" module-name="intellij.libraries.stream" />

@@ -65,6 +65,7 @@ jvm_library(
         "//plugins/css/plugin",
         "//plugins/JavaScriptLanguage/javascript-parser",
         "@community//plugins/htmltools:html-tools",
+        "@community//plugins/htmltools/backend",
         "@community//xml/xml-parser:parser",
         "@community//xml/xml-analysis-api:analysis",
         "@community//spellchecker",
