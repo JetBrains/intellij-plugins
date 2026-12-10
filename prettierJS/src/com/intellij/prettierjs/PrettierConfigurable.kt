@@ -264,6 +264,10 @@ class PrettierConfigurable(private val project: Project) : BoundSearchableConfig
     override fun getActionOnSaveInfos(context: ActionOnSaveContext):
       List<ActionOnSaveInfo> = listOf(PrettierOnSaveActionInfo(context))
 
+    override fun preloadStoredState(project: Project) {
+      PrettierConfiguration.getInstance(project)
+    }
+
     override fun getSearchableOptions(): Collection<String> {
       return listOf(PrettierBundle.message("run.on.save.checkbox.on.actions.on.save.page"))
     }
