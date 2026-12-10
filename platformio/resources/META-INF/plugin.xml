@@ -93,6 +93,7 @@
   </content>
 
   <extensions defaultExtensionNs="com.intellij">
+    <externalSystem.defaultAutoReloadType implementation="com.jetbrains.cidr.cpp.embedded.platformio.project.PlatformioDefaultAutoReloadType"/>
     <configurationType order="last" id="platformio"
                        implementation="com.jetbrains.cidr.cpp.embedded.platformio.PlatformioConfigurationType"/>
     <fileType id="platformio" name="platformio" fileNames="platformio.ini" fieldName="INSTANCE"
