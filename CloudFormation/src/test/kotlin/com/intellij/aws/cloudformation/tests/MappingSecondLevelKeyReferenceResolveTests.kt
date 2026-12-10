@@ -1,13 +1,20 @@
 package com.intellij.aws.cloudformation.tests
 
 import com.intellij.aws.cloudformation.references.CloudFormationMappingSecondLevelKeyReference
-import java.io.File
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.fixture.projectFixture
+import org.junit.jupiter.api.Test
 
-class MappingSecondLevelKeyReferenceResolveTests : ResolveTestsBase(CloudFormationMappingSecondLevelKeyReference::class.java) {
-  fun testFindInMapRefToSecondLevelKey() {
-    assertEntityResolve("findInMapRefToSecondLevelKey.template", "Arch")
+@TestApplication
+class MappingSecondLevelKeyReferenceResolveTests {
+  companion object {
+    private val projectFixture = projectFixture(openAfterCreation = true)
   }
 
-  override val testDataRoot: File
-    get() = TestUtil.getTestDataFile("secondLevelKeyResolve")
+  private val myFixture by resolveTestFixture(projectFixture, CloudFormationMappingSecondLevelKeyReference::class.java, TestUtil.getTestDataFile("secondLevelKeyResolve"))
+
+  @Test
+  fun testFindInMapRefToSecondLevelKey() {
+    myFixture.assertEntityResolve("findInMapRefToSecondLevelKey.template", "Arch")
+  }
 }

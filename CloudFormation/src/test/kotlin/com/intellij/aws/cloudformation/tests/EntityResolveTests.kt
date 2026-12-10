@@ -1,69 +1,92 @@
 package com.intellij.aws.cloudformation.tests
 
 import com.intellij.aws.cloudformation.references.CloudFormationEntityReference
-import java.io.File
+import com.intellij.aws.cloudformation.tests.ResolveTestFixture.Companion.NotResolved
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.fixture.projectFixture
+import org.junit.jupiter.api.Test
 
-class EntityResolveTests : ResolveTestsBase(CloudFormationEntityReference::class.java) {
+@TestApplication
+class EntityResolveTests {
+  companion object {
+    private val projectFixture = projectFixture(openAfterCreation = true)
+  }
+
+  private val myFixture by resolveTestFixture(projectFixture, CloudFormationEntityReference::class.java, TestUtil.getTestDataFile("resolve"))
+
+  @Test
   fun testDependsOnSingle() {
-    assertEntityResolve("dependsOnSingle.template", "WebServerUser")
+    myFixture.assertEntityResolve("dependsOnSingle.template", "WebServerUser")
   }
 
+  @Test
   fun testDependsOnMulti() {
-    assertEntityResolve("dependsOnMulti.template", "WebServerUser1", "WebServerUser2")
+    myFixture.assertEntityResolve("dependsOnMulti.template", "WebServerUser1", "WebServerUser2")
   }
 
+  @Test
   fun testFindInMapRefToResource() {
-    assertEntityResolve("findInMapRefToResource.template", NotResolved)
+    myFixture.assertEntityResolve("findInMapRefToResource.template", NotResolved)
   }
 
+  @Test
   fun testFindInMapRefToMapping() {
-    assertEntityResolve("findInMapRefToMapping.template", "AWSInstanceType2Arch")
+    myFixture.assertEntityResolve("findInMapRefToMapping.template", "AWSInstanceType2Arch")
   }
 
+  @Test
   fun testGetAttrParameterRef() {
-    assertEntityResolve("getAttrParameterRef.template", NotResolved)
+    myFixture.assertEntityResolve("getAttrParameterRef.template", NotResolved)
   }
 
+  @Test
   fun testGetAttrResourceRef() {
-    assertEntityResolve("getAttrResourceRef.template", "WebServerUser")
+    myFixture.assertEntityResolve("getAttrResourceRef.template", "WebServerUser")
   }
 
+  @Test
   fun testRefToResource() {
-    assertEntityResolve("refToResource.template", "WebServerUser")
+    myFixture.assertEntityResolve("refToResource.template", "WebServerUser")
   }
 
+  @Test
   fun testRefToParameter() {
-    assertEntityResolve("refToParameter.template", "WebServerInstanceType")
+    myFixture.assertEntityResolve("refToParameter.template", "WebServerInstanceType")
   }
 
+  @Test
   fun testRefToParameterInCloudFormationInterfaceParameterLabels() {
-    assertEntityResolve("refToParameterInCloudFormationInterfaceParameterLabels.template", "WebServer12InstanceType1", "WebServer12InstanceType2", NotResolved)
+    myFixture.assertEntityResolve("refToParameterInCloudFormationInterfaceParameterLabels.template", "WebServer12InstanceType1", "WebServer12InstanceType2", NotResolved)
   }
 
+  @Test
   fun testRefToParameterInCloudFormationInterfaceParameterGroups() {
-    assertEntityResolve("refToParameterInCloudFormationInterfaceParameterGroups.template", NotResolved, "WebServerInstanceType1", "WebServerInstanceType2")
+    myFixture.assertEntityResolve("refToParameterInCloudFormationInterfaceParameterGroups.template", NotResolved, "WebServerInstanceType1", "WebServerInstanceType2")
   }
 
+  @Test
   fun testRefToMapping() {
-    assertEntityResolve("refToMapping.template", NotResolved)
+    myFixture.assertEntityResolve("refToMapping.template", NotResolved)
   }
 
+  @Test
   fun testRefToOutput() {
-    assertEntityResolve("refToOutput.template", NotResolved, NotResolved)
+    myFixture.assertEntityResolve("refToOutput.template", NotResolved, NotResolved)
   }
 
-  fun testConditionOnResource() = assertEntityResolve("conditionOnResource.template", "CreateProdResources")
+  @Test
+  fun testConditionOnResource() = myFixture.assertEntityResolve("conditionOnResource.template", "CreateProdResources")
 
-  fun testShortRef() = assertEntityResolve("shortRef.yaml", "WebServer")
+  @Test
+  fun testShortRef() = myFixture.assertEntityResolve("shortRef.yaml", "WebServer")
 
+  @Test
   fun testCondition() {
-    assertEntityResolve("condition.template", "CreateProdResources")
+    myFixture.assertEntityResolve("condition.template", "CreateProdResources")
   }
 
+  @Test
   fun testConditionInIf() {
-    assertEntityResolve("conditionInIf.template", "CreateProdResources")
+    myFixture.assertEntityResolve("conditionInIf.template", "CreateProdResources")
   }
-
-  override val testDataRoot: File
-    get() = TestUtil.getTestDataFile("resolve")
 }

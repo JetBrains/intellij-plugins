@@ -1,19 +1,38 @@
 package com.intellij.aws.cloudformation.tests
 
 import com.intellij.codeInsight.TargetElementUtil
+import com.intellij.openapi.application.runReadActionBlocking
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
 import com.intellij.refactoring.rename.RenameProcessor
-import com.intellij.testFramework.LightPlatformCodeInsightTestCase
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.runInEdtAndWait
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
-class RenameTests : LightPlatformCodeInsightTestCase() {
-  fun testSimpleEntity() {
-    configureByFile("simpleEntity.template")
-    val element = TargetElementUtil.findTargetElement(
-        editor, TargetElementUtil.ELEMENT_NAME_ACCEPTED or TargetElementUtil.REFERENCED_ELEMENT_ACCEPTED)!!
-    RenameProcessor(getProject(), element, "NEW_NAME", false, false).run()
-    checkResultByFile("simpleEntity.after.template")
+@TestApplication
+class RenameTests {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
   }
 
-  override fun getTestDataPath(): String {
-    return TestUtil.getTestDataPath("rename")
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+
+  @BeforeEach
+  fun setUp() {
+    myFixture.testDataPath = TestUtil.getTestDataPath("rename")
+  }
+
+  @Test
+  fun testSimpleEntity() {
+    myFixture.configureByFile("simpleEntity.template")
+    val element = runReadActionBlocking {
+      TargetElementUtil.findTargetElement(
+          myFixture.editor, TargetElementUtil.ELEMENT_NAME_ACCEPTED or TargetElementUtil.REFERENCED_ELEMENT_ACCEPTED)!!
+    }
+    runInEdtAndWait {
+      RenameProcessor(myFixture.project, element, "NEW_NAME", false, false).run()
+    }
+    myFixture.checkResultByFile("simpleEntity.after.template")
   }
 }

@@ -9,7 +9,7 @@ import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.platform.testFramework.core.FileComparisonFailedError
 import com.intellij.psi.PsiFile
-import junit.framework.TestCase
+import org.junit.jupiter.api.Assertions
 import java.io.File
 import java.io.IOException
 import java.io.StringWriter
@@ -58,7 +58,7 @@ object TestUtil {
 
     if (actualNormalized.isBlank()) {
       if (expectFile.exists()) {
-        TestCase.fail("Actual content is empty (i.e. no problems) => expect file $expectFile should not exist")
+        Assertions.fail<Unit>("Actual content is empty (i.e. no problems) => expect file $expectFile should not exist")
       }
 
       return

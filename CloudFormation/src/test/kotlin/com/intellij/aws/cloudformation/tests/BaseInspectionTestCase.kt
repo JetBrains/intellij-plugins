@@ -9,17 +9,24 @@ import com.intellij.aws.cloudformation.inspections.YamlUnresolvedReferencesInspe
 import com.intellij.codeInspection.InspectionManager
 import com.intellij.json.psi.JsonFile
 import com.intellij.psi.PsiFile
-import com.intellij.testFramework.builders.ModuleFixtureBuilder
-import com.intellij.testFramework.fixtures.CodeInsightFixtureTestCase
-import com.intellij.testFramework.fixtures.ModuleFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.junit5.TestApplication
 import org.jetbrains.yaml.psi.YAMLFile
-import org.junit.Assert
-import org.junit.Assume
-import org.junit.Ignore
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.io.File
 
-abstract class BaseInspectionTestCase(private val folder: String) : CodeInsightFixtureTestCase<ModuleFixtureBuilder<ModuleFixture>>() {
+@TestApplication
+abstract class BaseInspectionTestCase(private val folder: String) {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
+
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+
   private fun getTestResultContent(psiFile: PsiFile): String {
     val filePath = psiFile.virtualFile.path
     println("Working on $filePath")
@@ -50,9 +57,9 @@ abstract class BaseInspectionTestCase(private val folder: String) : CodeInsightF
 
   @Test
   fun testAll() {
-    Assume.assumeTrue("Test disabled", false)
+    assumeTrue(false, "Test disabled")
     val testsPath = File(myFixture.testDataPath)
-    Assert.assertTrue("Is not a directory: $testsPath", testsPath.isDirectory)
+    assertTrue(testsPath.isDirectory, "Is not a directory: $testsPath")
 
     val list = (testsPath.listFiles() ?: emptyArray())
         .filter {
@@ -60,10 +67,10 @@ abstract class BaseInspectionTestCase(private val folder: String) : CodeInsightF
             !it.name.endsWith(".expected") &&
             !it.name.endsWith("swagger.yaml")
         }
-    Assert.assertTrue("No files in $testsPath", list.isNotEmpty())
+    assertTrue(list.isNotEmpty(), "No files in $testsPath")
 
     val allPsiFiles = myFixture.configureByFiles(*list.map { it.name }.toTypedArray())
-    Assert.assertTrue(allPsiFiles.size == list.size)
+    assertTrue(allPsiFiles.size == list.size)
 
     for (psiFile in allPsiFiles) {
       val actualContent = getTestResultContent(psiFile)
@@ -73,8 +80,8 @@ abstract class BaseInspectionTestCase(private val folder: String) : CodeInsightF
     }
   }
 
-  override fun setUp() {
-    super.setUp()
+  @BeforeEach
+  fun setUp() {
     myFixture.testDataPath = TestUtil.getTestDataPath(folder)
   }
 }

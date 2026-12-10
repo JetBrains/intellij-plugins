@@ -1,18 +1,32 @@
 package com.intellij.aws.cloudformation.tests
 
-import com.intellij.testFramework.LightPlatformCodeInsightTestCase
+import com.intellij.openapi.application.runReadActionBlocking
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.junit5.TestApplication
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.io.File
 
-class ReferencesTest: LightPlatformCodeInsightTestCase() {
-  fun testRefRange() {
-    configureByFile("refRange.yaml")
-    TestUtil.checkContent(
-        File(testDataPath, "refRange.yaml.expected"),
-        TestUtil.renderReferences(file)
-    )
+@TestApplication
+class ReferencesTest {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
   }
 
-  override fun getTestDataPath(): String {
-    return TestUtil.getTestDataPath("references")
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+
+  @BeforeEach
+  fun setUp() {
+    myFixture.testDataPath = TestUtil.getTestDataPath("references")
+  }
+
+  @Test
+  fun testRefRange() {
+    val file = myFixture.configureByFile("refRange.yaml")
+    TestUtil.checkContent(
+        File(myFixture.testDataPath, "refRange.yaml.expected"),
+        runReadActionBlocking { TestUtil.renderReferences(file) }
+    )
   }
 }

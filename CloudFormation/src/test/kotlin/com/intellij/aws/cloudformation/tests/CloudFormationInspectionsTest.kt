@@ -2,12 +2,31 @@ package com.intellij.aws.cloudformation.tests
 
 import com.intellij.aws.cloudformation.CloudFormationInspections
 import com.intellij.aws.cloudformation.CloudFormationParser
-import com.intellij.testFramework.LightPlatformCodeInsightTestCase
-import com.intellij.testFramework.UsefulTestCase
+import com.intellij.openapi.application.runReadActionBlocking
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.junit5.TestApplication
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.io.File
 
-class CloudFormationInspectionsTest : LightPlatformCodeInsightTestCase() {
+@TestApplication
+class CloudFormationInspectionsTest {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
+
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+
+  @BeforeEach
+  fun setUp() {
+    myFixture.testDataPath = TestUtil.getTestDataPath("inspections")
+  }
+
+  @Test
   fun testNoOutputs() = inspectionsTest("noOutputs.template")
+  @Test
   fun testMaxOutputs() {
     CloudFormationInspections.customMaxMetadataOutputs = 60
     try {
@@ -17,22 +36,22 @@ class CloudFormationInspectionsTest : LightPlatformCodeInsightTestCase() {
     }
   }
 
+  @Test
   fun testNoResourcesSection() = inspectionsTest("noResourcesSection.template")
+  @Test
   fun testNoResources() = inspectionsTest("noResources.template")
 
   fun inspectionsTest(fileName: String) {
-    configureByFile(fileName)
+    val file = myFixture.configureByFile(fileName)
 
-    val parsed = CloudFormationParser.parse(file)
-    UsefulTestCase.assertEmpty(parsed.problems)
+    val parsed = runReadActionBlocking { CloudFormationParser.parse(file) }
+    assertThat(parsed.problems).isEmpty()
 
-    val actualProblems = CloudFormationInspections.inspectFile(parsed)
-    val actualProblemsString = TestUtil.renderProblems(file, actualProblems.problems)
+    val actualProblemsString = runReadActionBlocking {
+      val actualProblems = CloudFormationInspections.inspectFile(parsed)
+      TestUtil.renderProblems(file, actualProblems.problems)
+    }
 
-    TestUtil.checkContent(File(testDataPath, fileName.removeSuffix(".template") + ".expected"), actualProblemsString)
-  }
-
-  override fun getTestDataPath(): String {
-    return TestUtil.getTestDataPath("inspections")
+    TestUtil.checkContent(File(myFixture.testDataPath, fileName.removeSuffix(".template") + ".expected"), actualProblemsString)
   }
 }
