@@ -14,6 +14,7 @@ import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.testFramework.EditorTestUtil
 import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.RegistryKey
 import org.intellij.plugin.mdx.lang.MdxLanguage
 import org.intellij.plugins.markdown.editor.tables.ui.MarkdownTableInlayProvider
 import org.intellij.plugins.markdown.lang.psi.impl.MarkdownTable
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.Test
 
 @Suppress("MarkdownIncorrectTableFormatting")
 @TestDataPath($$"$PROJECT_ROOT/contrib/mdx/testData/markdownTable")
+@RegistryKey(key = "markdown.table.inlays.enabled", value = "true")
 class MdxMarkdownTableTest : MdxTestBase() {
   @Test
   fun testMarkdownTableInlayProviderSupportsMdxTables() {
