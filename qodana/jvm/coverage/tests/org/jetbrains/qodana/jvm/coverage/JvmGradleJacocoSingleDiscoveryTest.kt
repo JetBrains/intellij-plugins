@@ -1,16 +1,21 @@
 package org.jetbrains.qodana.jvm.coverage
 
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.junit.runners.Parameterized
+import com.intellij.testFramework.junit5.TestApplication
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.QodanaCoverageInspectionFixture.Case
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.QodanaCoverageInspectionFixture.ReportLocation
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedClass
+import org.junit.jupiter.params.provider.MethodSource
 
+@TestApplication
+@ParameterizedClass(name = "{0}")
+@MethodSource("data")
+class JvmGradleJacocoSingleDiscoveryTest(case: Case) {
+  private val coverage by jvmCoverageDiscoveryFixture(case)
 
-@RunWith(Parameterized::class)
-class JvmGradleJacocoSingleDiscoveryTest(case: Case) : JvmCoverageDiscoveryTest("JvmCoverageInspection", case) {
-  @Test fun discoverCoverage() = runDiscovery()
+  @Test fun discoverCoverage(): Unit = coverage.runDiscovery()
 
   companion object {
-    @Parameterized.Parameters(name = "{0}")
     @JvmStatic
     fun data(): Collection<Case> = listOf(
       Case("jacocoTestDir", ReportLocation("report.xml", "build/reports/jacoco/test/jacocoTestReport.xml")),

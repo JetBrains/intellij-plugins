@@ -5,15 +5,21 @@ import com.intellij.coverage.CoverageFileProvider
 import com.intellij.coverage.CoverageRunner
 import com.intellij.php.coverage.PhpUnitCoverageEngine
 import com.intellij.rt.coverage.util.ProjectDataLoader
-import com.intellij.testFramework.UsefulTestCase
-import junit.framework.TestCase
-import org.jetbrains.qodana.staticAnalysis.inspections.coverage.QodanaCoverageInspectionTest
+import com.intellij.testFramework.junit5.TestApplication
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.qodanaCoverageInspectionFixture
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.qodanaCoverageProjectFixture
 import org.jetbrains.qodana.staticAnalysis.inspections.coverage.remapCoverageFromCloud
 import org.jetbrains.qodana.staticAnalysis.inspections.coverageData.QodanaCoverageComputationState
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
-class PhpCoverageInspectionTest: QodanaCoverageInspectionTest("PhpCoverageInspection") {
+@TestApplication
+class PhpCoverageInspectionTest {
+  private val coverage by qodanaCoverageInspectionFixture(projectFixture, "PhpCoverageInspection")
   private val dummyProvider: CoverageFileProvider = object : CoverageFileProvider {
     override fun getCoverageDataFilePath() = ""
 
@@ -24,76 +30,78 @@ class PhpCoverageInspectionTest: QodanaCoverageInspectionTest("PhpCoverageInspec
 
   @Test
   fun phpunit() {
-    runUnderCover()
-    assertSarifResults()
-    assertChangedLines(mapOf())
-    assertCoverageProjectDataMatchesGolden("PhpUnitCoverageEngine", "PhpUnitCoverageEngine.xml")
+    coverage.runUnderCover()
+    coverage.assertSarifResults()
+    coverage.assertChangedLines(mapOf())
+    coverage.assertCoverageProjectDataMatchesGolden("PhpUnitCoverageEngine", "PhpUnitCoverageEngine.xml")
 
     val engine = CoverageEngine.EP_NAME.findExtensionOrFail(PhpUnitCoverageEngine::class.java)
-    val path = qodanaConfig.coverage.coveragePath.resolve("PhpUnitCoverageEngine")
+    val path = coverage.qodanaConfig.coverage.coveragePath.resolve("PhpUnitCoverageEngine")
     val coverageRunner = CoverageRunner.getInstanceById("PhpCoverage")!!
     val data = ProjectDataLoader.load(path.toFile())
-    val projectDir = qodanaConfig.projectPath
+    val projectDir = coverage.qodanaConfig.projectPath
     // assert that prefix was removed before storing the data
     assertFalse(data.classes.any { Path.of(it.key).startsWith(projectDir) })
-    val suite = engine.createCoverageSuite("test", project, coverageRunner, dummyProvider, -1)!!
+    val suite = engine.createCoverageSuite("test", coverage.project, coverageRunner, dummyProvider, -1)!!
     val bundle = remapCoverageFromCloud(suite, data, emptyMap())
     val coverageData = bundle?.coverageData
-    TestCase.assertNotNull(coverageData)
-    UsefulTestCase.assertSize(2, coverageData!!.classes.entries)
+    assertNotNull(coverageData)
+    assertEquals(2, coverageData!!.classes.entries.size)
     // assert that prefix was restored and bundle was correctly built
     assertTrue(coverageData.classes.all { Path.of(it.key).startsWith(projectDir) })
   }
 
   @Test
   fun coverageInfoWithProblemReport() {
-    runUnderCoverDataInSources()
-    assertSarifResults()
-    assertCoverageProjectDataMatchesGolden("PhpUnitCoverageEngine", "PhpUnitCoverageEngine.xml")
+    coverage.runUnderCoverDataInSources()
+    coverage.assertSarifResults()
+    coverage.assertCoverageProjectDataMatchesGolden("PhpUnitCoverageEngine", "PhpUnitCoverageEngine.xml")
   }
 
   @Test
   fun coverageFromCustomLocation() {
-    runUnderCoverDataInSources()
-    assertSarifResults()
+    coverage.runUnderCoverDataInSources()
+    coverage.assertSarifResults()
   }
 
   @Test
   fun coverageInfoWithoutProblemReport() {
-    runUnderCoverDataInSources()
-    assertSarifResults()
-    assertCoverageProjectDataMatchesGolden("PhpUnitCoverageEngine", "PhpUnitCoverageEngine.xml")
+    coverage.runUnderCoverDataInSources()
+    coverage.assertSarifResults()
+    coverage.assertCoverageProjectDataMatchesGolden("PhpUnitCoverageEngine", "PhpUnitCoverageEngine.xml")
   }
 
   @Test
   fun warnMissingCoverage() {
-    runUnderCover("inspection-profile.xml")
-    assertSarifResults()
+    coverage.runUnderCover("inspection-profile.xml")
+    coverage.assertSarifResults()
   }
 
   @Test
   fun incrementalFirstStage() {
-    runIncrementalAnalysis(QodanaCoverageComputationState.SKIP_COMPUTE, SCOPE)
-    assertSarifResults()
+    coverage.runIncrementalAnalysis(QodanaCoverageComputationState.SKIP_COMPUTE, SCOPE)
+    coverage.assertSarifResults()
   }
 
   @Test
   fun incrementalSecondStage() {
-    runIncrementalAnalysis(QodanaCoverageComputationState.INCREMENTAL_REPORT, SCOPE)
-    assertChangedLines(mapOf("src/FooCls.php" to (21..28).toSet() + (70..72).toSet()))
-    assertCoverageProjectDataMatchesGolden("PhpUnitCoverageEngine", "PhpUnitCoverageEngine.xml")
-    assertSarifResults()
+    coverage.runIncrementalAnalysis(QodanaCoverageComputationState.INCREMENTAL_REPORT, SCOPE)
+    coverage.assertChangedLines(mapOf("src/FooCls.php" to (21..28).toSet() + (70..72).toSet()))
+    coverage.assertCoverageProjectDataMatchesGolden("PhpUnitCoverageEngine", "PhpUnitCoverageEngine.xml")
+    coverage.assertSarifResults()
   }
 
   @Test
   fun incrementalSecondStageWithoutProblemReport() {
-    runIncrementalAnalysis(QodanaCoverageComputationState.INCREMENTAL_REPORT, SCOPE)
-    assertFalse(qodanaConfig.coverage.reportProblems)
-    assertNoCoverageProblems()
-    assertSarifResults()
+    coverage.runIncrementalAnalysis(QodanaCoverageComputationState.INCREMENTAL_REPORT, SCOPE)
+    assertFalse(coverage.qodanaConfig.coverage.reportProblems)
+    coverage.assertNoCoverageProblems()
+    coverage.assertSarifResults()
   }
 
   private companion object {
+    private val projectFixture = qodanaCoverageProjectFixture()
+
     // The scope includes partially covered baz() and uncovered BaseClass lines.
     private const val SCOPE = """
       {

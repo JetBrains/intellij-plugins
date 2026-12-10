@@ -3,36 +3,46 @@ package org.jetbrains.qodana.php
 import com.intellij.coverage.view.CoverageViewManager
 import com.intellij.php.coverage.PhpCoverageEngine
 import com.intellij.rt.coverage.data.LineCoverage
-import kotlinx.coroutines.runBlocking
+import com.intellij.testFramework.common.timeoutRunBlocking
+import com.intellij.testFramework.junit5.TestApplication
 import org.jetbrains.qodana.coverage.CHANGED_LINES_ARTIFACT_ID
 import org.jetbrains.qodana.report.ReportMetadata
-import org.jetbrains.qodana.staticAnalysis.inspections.coverage.QodanaCoverageUiTestBase
-import org.junit.Test
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.QodanaCoverageInspectionFixture
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.qodanaCoverageProjectFixture
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.qodanaCoverageUiFixture
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import kotlin.time.Duration.Companion.minutes
 
-class PhpCoverageUiTest : QodanaCoverageUiTestBase("PhpCoverageInspectionTest") {
+@TestApplication
+class PhpCoverageUiTest {
+  private val projectFixture = qodanaCoverageProjectFixture({ QodanaCoverageInspectionFixture.TEST_DATA.resolve("PhpCoverageInspectionTest").resolve("sources") })
+  private val coverage by qodanaCoverageUiFixture(projectFixture, "PhpCoverageInspectionTest")
 
   @Test
-  fun loadsRegularCoverageReport(): Unit = runBlocking {
+  fun loadsRegularCoverageReport(): Unit = timeoutRunBlocking(timeout = 2.minutes) {
     val metadata = mapOf<String, ReportMetadata>(
-      PHPUNIT_COVERAGE to coverageArtifact("phpunit", "PhpUnitCoverageEngine.xml", PHPUNIT_COVERAGE),
+      PHPUNIT_COVERAGE to coverage.coverageArtifact("phpunit", "PhpUnitCoverageEngine.xml", PHPUNIT_COVERAGE),
     )
-    highlightCoverageReport(metadata)
+    coverage.highlightCoverageReport(metadata)
 
-    val bundle = manager.currentSuitesBundle
-    assertNotNull("Coverage suite was not opened", bundle)
-    assertTrue("Unexpected engine: ${bundle!!.coverageEngine}", bundle.coverageEngine is PhpCoverageEngine)
-    assertEquals(1, manager.activeSuites().size)
-    assertNotNull("Coverage view was not created", CoverageViewManager.getInstance(project).getView(bundle))
+    val bundle = coverage.manager.currentSuitesBundle
+    assertNotNull(bundle, "Coverage suite was not opened")
+    assertTrue(bundle!!.coverageEngine is PhpCoverageEngine, "Unexpected engine: ${bundle.coverageEngine}")
+    assertEquals(1, coverage.manager.activeSuites().size)
+    assertNotNull(CoverageViewManager.getInstance(coverage.project).getView(bundle), "Coverage view was not created")
 
     // index.php is not present here due to PHP check that files with zero coverage shoould be ignored
     // see com.intellij.php.coverage.PhpCoverageAnnotator.getLinesCoverageInformationString
-    assertCoverageTree(bundle, """
+    coverage.assertCoverageTree(bundle, """
       -sources
        -src
         FooCls.php
     """.trimIndent())
 
-    openFileInEditor("src/FooCls.php")
+    coverage.openFileInEditor("src/FooCls.php")
     assertEquals(
       mapOf(
         7 to LineCoverage.FULL, 9 to LineCoverage.FULL,
@@ -49,71 +59,71 @@ class PhpCoverageUiTest : QodanaCoverageUiTestBase("PhpCoverageInspectionTest") 
         66 to LineCoverage.NONE, 67 to LineCoverage.NONE, 68 to LineCoverage.FULL,
         71 to LineCoverage.NONE, 72 to LineCoverage.NONE,
       ),
-      gutterCoverage("src/FooCls.php"),
+      coverage.gutterCoverage("src/FooCls.php"),
     )
-    openFileInEditor("src/index.php")
+    coverage.openFileInEditor("src/index.php")
     assertEquals(
       mapOf(2 to LineCoverage.NONE),
-      gutterCoverage("src/index.php"),
+      coverage.gutterCoverage("src/index.php"),
     )
 
-    openFileInEditor("src/BarCls.php")
+    coverage.openFileInEditor("src/BarCls.php")
     assertTrue(
-      "src/BarCls.php should not be highlighted",
-      gutterCoverage("src/BarCls.php").isNullOrEmpty()
+      coverage.gutterCoverage("src/BarCls.php").isNullOrEmpty(),
+      "src/BarCls.php should not be highlighted"
     )
 
-    openFileInEditor("tests/FooTest.php")
+    coverage.openFileInEditor("tests/FooTest.php")
     assertTrue(
-      "tests/FooTest.php should not be highlighted",
-      gutterCoverage("tests/FooTest.php").isNullOrEmpty()
+      coverage.gutterCoverage("tests/FooTest.php").isNullOrEmpty(),
+      "tests/FooTest.php should not be highlighted"
     )
   }
 
   @Test
-  fun loadsIncrementalCoverageReport(): Unit = runBlocking {
+  fun loadsIncrementalCoverageReport(): Unit = timeoutRunBlocking(timeout = 2.minutes) {
     val metadata = mapOf(
-      PHPUNIT_COVERAGE to coverageArtifact("incrementalSecondStage", "PhpUnitCoverageEngine.xml", PHPUNIT_COVERAGE),
-      CHANGED_LINES_ARTIFACT_ID to changedLinesArtifact("incrementalSecondStage"),
+      PHPUNIT_COVERAGE to coverage.coverageArtifact("incrementalSecondStage", "PhpUnitCoverageEngine.xml", PHPUNIT_COVERAGE),
+      CHANGED_LINES_ARTIFACT_ID to coverage.changedLinesArtifact("incrementalSecondStage"),
     )
-    highlightCoverageReport(metadata)
+    coverage.highlightCoverageReport(metadata)
 
-    val bundle = manager.currentSuitesBundle
-    assertNotNull("Coverage suite was not opened", bundle)
-    assertNotNull("Coverage view was not created", CoverageViewManager.getInstance(project).getView(bundle!!))
+    val bundle = coverage.manager.currentSuitesBundle
+    assertNotNull(bundle, "Coverage suite was not opened")
+    assertNotNull(CoverageViewManager.getInstance(coverage.project).getView(bundle!!), "Coverage view was not created")
 
-    assertCoverageTree(bundle, """
+    coverage.assertCoverageTree(bundle, """
       -sources
        -src
         FooCls.php
     """.trimIndent())
 
-    openFileInEditor("src/FooCls.php")
+    coverage.openFileInEditor("src/FooCls.php")
     assertEquals(
       mapOf(
         21 to LineCoverage.FULL, 23 to LineCoverage.FULL, 24 to LineCoverage.FULL,
         26 to LineCoverage.NONE, 27 to LineCoverage.NONE, 28 to LineCoverage.NONE,
         71 to LineCoverage.NONE, 72 to LineCoverage.NONE,
       ),
-      gutterCoverage("src/FooCls.php"),
+      coverage.gutterCoverage("src/FooCls.php"),
     )
 
-    openFileInEditor("src/index.php")
+    coverage.openFileInEditor("src/index.php")
     assertTrue(
-      "src/index.php should not be highlighted in incremental report",
-      gutterCoverage("src/index.php").isNullOrEmpty()
+      coverage.gutterCoverage("src/index.php").isNullOrEmpty(),
+      "src/index.php should not be highlighted in incremental report"
     )
 
-    openFileInEditor("src/BarCls.php")
+    coverage.openFileInEditor("src/BarCls.php")
     assertTrue(
-      "src/BarCls.php should not be highlighted",
-      gutterCoverage("src/BarCls.php").isNullOrEmpty()
+      coverage.gutterCoverage("src/BarCls.php").isNullOrEmpty(),
+      "src/BarCls.php should not be highlighted"
     )
 
-    openFileInEditor("tests/FooTest.php")
+    coverage.openFileInEditor("tests/FooTest.php")
     assertTrue(
-      "tests/FooTest.php should not be highlighted",
-      gutterCoverage("tests/FooTest.php").isNullOrEmpty()
+      coverage.gutterCoverage("tests/FooTest.php").isNullOrEmpty(),
+      "tests/FooTest.php should not be highlighted"
     )
   }
 }

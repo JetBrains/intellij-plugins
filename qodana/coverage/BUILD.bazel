@@ -83,7 +83,6 @@ jvm_library(
         "@community//plugins/coverage-common:coverage",
         "@community//plugins/coverage-common/intellij.platform.coverage.agent:coverage-agent",
         "//contrib/qodana",
-        "@community//java/testFramework",
         "//contrib/qodana-test-framework:qodana-testFramework",
         "@community//platform/testFramework",
         "//contrib/qodana/coverage",
@@ -92,7 +91,8 @@ jvm_library(
         "@community//platform/util/concurrency",
         "@community//platform/platform-impl/concurrency",
         "@community//platform/ide-core",
-        "@community//libraries/junit4",
+        "@community//platform/testFramework/junit5",
+        "@community//libraries/junit6",
     ],
 )
 ### auto-generated section `build intellij.qodana.coverage.tests` end

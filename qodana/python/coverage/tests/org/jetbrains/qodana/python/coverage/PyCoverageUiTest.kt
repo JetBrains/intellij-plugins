@@ -3,28 +3,38 @@ package org.jetbrains.qodana.python.coverage
 import com.intellij.coverage.view.CoverageViewManager
 import com.intellij.python.pro.coverage.PyCoverageEngine
 import com.intellij.rt.coverage.data.LineCoverage
-import kotlinx.coroutines.runBlocking
+import com.intellij.testFramework.common.timeoutRunBlocking
+import com.intellij.testFramework.junit5.TestApplication
 import org.jetbrains.qodana.coverage.CHANGED_LINES_ARTIFACT_ID
 import org.jetbrains.qodana.report.ReportMetadata
-import org.jetbrains.qodana.staticAnalysis.inspections.coverage.QodanaCoverageUiTestBase
-import org.junit.Test
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.QodanaCoverageInspectionFixture
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.qodanaCoverageProjectFixture
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.qodanaCoverageUiFixture
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import kotlin.time.Duration.Companion.minutes
 
-class PyCoverageUiTest : QodanaCoverageUiTestBase("PyCoverageInspectionTest") {
+@TestApplication
+class PyCoverageUiTest {
+  private val projectFixture = qodanaCoverageProjectFixture({ QodanaCoverageInspectionFixture.TEST_DATA.resolve("PyCoverageInspectionTest").resolve("sources") })
+  private val coverage by qodanaCoverageUiFixture(projectFixture, "PyCoverageInspectionTest")
 
   @Test
-  fun loadsRegularCoverageReport(): Unit = runBlocking {
+  fun loadsRegularCoverageReport(): Unit = timeoutRunBlocking(timeout = 2.minutes) {
     val metadata = mapOf<String, ReportMetadata>(
-      PY_COVERAGE to coverageArtifact("py", "PyCoverageEngine.xml", PY_COVERAGE),
+      PY_COVERAGE to coverage.coverageArtifact("py", "PyCoverageEngine.xml", PY_COVERAGE),
     )
-    highlightCoverageReport(metadata)
+    coverage.highlightCoverageReport(metadata)
 
-    val bundle = manager.currentSuitesBundle
-    assertNotNull("Coverage suite was not opened", bundle)
-    assertTrue("Unexpected engine: ${bundle!!.coverageEngine}", bundle.coverageEngine is PyCoverageEngine)
-    assertEquals(1, manager.activeSuites().size)
-    assertNotNull("Coverage view was not created", CoverageViewManager.getInstance(project).getView(bundle))
+    val bundle = coverage.manager.currentSuitesBundle
+    assertNotNull(bundle, "Coverage suite was not opened")
+    assertTrue(bundle!!.coverageEngine is PyCoverageEngine, "Unexpected engine: ${bundle.coverageEngine}")
+    assertEquals(1, coverage.manager.activeSuites().size)
+    assertNotNull(CoverageViewManager.getInstance(coverage.project).getView(bundle), "Coverage view was not created")
 
-    assertCoverageTree(bundle, """
+    coverage.assertCoverageTree(bundle, """
       -sources
        -src
         FooCls.py
@@ -33,7 +43,7 @@ class PyCoverageUiTest : QodanaCoverageUiTestBase("PyCoverageInspectionTest") {
         FooTest.py
     """.trimIndent())
 
-    openFileInEditor("src/FooCls.py")
+    coverage.openFileInEditor("src/FooCls.py")
     assertEquals(
       mapOf(
         1 to LineCoverage.FULL, 2 to LineCoverage.FULL, 3 to LineCoverage.FULL, 4 to LineCoverage.FULL,
@@ -52,62 +62,62 @@ class PyCoverageUiTest : QodanaCoverageUiTestBase("PyCoverageInspectionTest") {
         41 to LineCoverage.FULL, 42 to LineCoverage.FULL,
         43 to LineCoverage.NONE, 44 to LineCoverage.NONE, 45 to LineCoverage.NONE,
       ),
-      gutterCoverage("src/FooCls.py"),
+      coverage.gutterCoverage("src/FooCls.py"),
     )
-    openFileInEditor("src/another.py")
+    coverage.openFileInEditor("src/another.py")
     assertEquals(
       mapOf(1 to LineCoverage.FULL, 2 to LineCoverage.NONE, 3 to LineCoverage.NONE),
-      gutterCoverage("src/another.py"),
+      coverage.gutterCoverage("src/another.py"),
     )
-    openFileInEditor("tests/FooTest.py")
+    coverage.openFileInEditor("tests/FooTest.py")
     assertEquals(
       mapOf(
         1 to LineCoverage.FULL, 2 to LineCoverage.FULL, 5 to LineCoverage.FULL,
         7 to LineCoverage.FULL, 8 to LineCoverage.FULL, 9 to LineCoverage.FULL,
         10 to LineCoverage.FULL, 11 to LineCoverage.FULL,
       ),
-      gutterCoverage("tests/FooTest.py"),
+      coverage.gutterCoverage("tests/FooTest.py"),
     )
   }
 
   @Test
-  fun loadsIncrementalCoverageReport(): Unit = runBlocking {
+  fun loadsIncrementalCoverageReport(): Unit = timeoutRunBlocking(timeout = 2.minutes) {
     val metadata = mapOf(
-      PY_COVERAGE to coverageArtifact("incrementalSecondStage", "PyCoverageEngine.xml", PY_COVERAGE),
-      CHANGED_LINES_ARTIFACT_ID to changedLinesArtifact("incrementalSecondStage"),
+      PY_COVERAGE to coverage.coverageArtifact("incrementalSecondStage", "PyCoverageEngine.xml", PY_COVERAGE),
+      CHANGED_LINES_ARTIFACT_ID to coverage.changedLinesArtifact("incrementalSecondStage"),
     )
-    highlightCoverageReport(metadata)
+    coverage.highlightCoverageReport(metadata)
 
-    val bundle = manager.currentSuitesBundle
-    assertNotNull("Coverage suite was not opened", bundle)
-    assertNotNull("Coverage view was not created", CoverageViewManager.getInstance(project).getView(bundle!!))
+    val bundle = coverage.manager.currentSuitesBundle
+    assertNotNull(bundle, "Coverage suite was not opened")
+    assertNotNull(CoverageViewManager.getInstance(coverage.project).getView(bundle!!), "Coverage view was not created")
 
-    assertCoverageTree(bundle, """
+    coverage.assertCoverageTree(bundle, """
       -sources
        -src
         FooCls.py
     """.trimIndent())
 
-    openFileInEditor("src/FooCls.py")
+    coverage.openFileInEditor("src/FooCls.py")
     assertEquals(
       mapOf(
         20 to LineCoverage.FULL, 21 to LineCoverage.FULL, 22 to LineCoverage.FULL,
         23 to LineCoverage.NONE, 24 to LineCoverage.NONE, 25 to LineCoverage.NONE,
         26 to LineCoverage.NONE, 27 to LineCoverage.NONE, 28 to LineCoverage.NONE,
       ),
-      gutterCoverage("src/FooCls.py"),
+      coverage.gutterCoverage("src/FooCls.py"),
     )
 
-    openFileInEditor("src/another.py")
+    coverage.openFileInEditor("src/another.py")
     assertTrue(
-      "src/another.py should not be highlighted in incremental report",
-      gutterCoverage("src/another.py").isNullOrEmpty()
+      coverage.gutterCoverage("src/another.py").isNullOrEmpty(),
+      "src/another.py should not be highlighted in incremental report"
     )
 
-    openFileInEditor("tests/FooTest.py")
+    coverage.openFileInEditor("tests/FooTest.py")
     assertTrue(
-      "tests/FooTest.py should not be highlighted in incremental report",
-      gutterCoverage("tests/FooTest.py").isNullOrEmpty()
+      coverage.gutterCoverage("tests/FooTest.py").isNullOrEmpty(),
+      "tests/FooTest.py should not be highlighted in incremental report"
     )
   }
 }

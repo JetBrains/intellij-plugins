@@ -1,18 +1,23 @@
 package org.jetbrains.qodana.python.coverage
 
-import org.jetbrains.qodana.staticAnalysis.inspections.coverage.QodanaCoverageDiscoveryTest
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.junit.runners.Parameterized
+import com.intellij.testFramework.junit5.TestApplication
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.QodanaCoverageInspectionFixture.Case
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.QodanaCoverageInspectionFixture.ReportLocation
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.qodanaCoverageDiscoveryFixture
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedClass
+import org.junit.jupiter.params.provider.MethodSource
 
+@TestApplication
+@ParameterizedClass(name = "{0}")
+@MethodSource("data")
+class PyPytestCovSingleDiscoveryTest(case: Case) {
+  private val coverage by qodanaCoverageDiscoveryFixture("PyCoverageInspection", case)
 
-@RunWith(Parameterized::class)
-class PyPytestCovSingleDiscoveryTest(case: Case) : QodanaCoverageDiscoveryTest("PyCoverageInspection", case) {
   @Test
-  fun discoverCoverage() = runDiscovery()
+  fun discoverCoverage(): Unit = coverage.runDiscovery()
 
   companion object {
-    @Parameterized.Parameters(name = "{0}")
     @JvmStatic
     fun data(): Collection<Case> = listOf(
       Case("coverageXmlRoot", ReportLocation("report.xml", "coverage.xml")),

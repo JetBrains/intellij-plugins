@@ -11,14 +11,19 @@ import com.intellij.openapi.util.io.toCanonicalPath
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.rt.coverage.util.ProjectDataLoader
-import com.intellij.testFramework.UsefulTestCase
-import junit.framework.TestCase
+import com.intellij.testFramework.junit5.TestApplication
 import org.jetbrains.qodana.staticAnalysis.inspections.coverage.PRINTED_EXCEPTION_LIMIT
-import org.jetbrains.qodana.staticAnalysis.inspections.coverage.QodanaCoverageInspectionTest
 import org.jetbrains.qodana.staticAnalysis.inspections.coverage.QodanaCoverageLoadingListener
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.qodanaCoverageInspectionFixture
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.qodanaCoverageProjectFixture
 import org.jetbrains.qodana.staticAnalysis.inspections.coverage.remapCoverageFromCloud
 import org.jetbrains.qodana.staticAnalysis.inspections.coverageData.QodanaCoverageComputationState
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.fail
 import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
@@ -27,8 +32,9 @@ import java.nio.file.Path
 import java.nio.file.Paths
 import javax.swing.Icon
 
-
-class GoCoverageInspectionTest: QodanaCoverageInspectionTest("GoCoverageInspection") {
+@TestApplication
+class GoCoverageInspectionTest {
+  private val coverage by qodanaCoverageInspectionFixture(projectFixture, "GoCoverageInspection")
   private val dummyProvider: CoverageFileProvider = object : CoverageFileProvider {
     override fun getCoverageDataFilePath() = ""
 
@@ -37,63 +43,35 @@ class GoCoverageInspectionTest: QodanaCoverageInspectionTest("GoCoverageInspecti
     override fun isValid(): Boolean = true
   }
 
-  override fun setUpProject() {
-    super.setUpProject()
-    val basePath = project.basePath!!
-    GoSdkService.getInstance(project).setSdk(object : GoSdk {
-      override fun getIcon(): Icon? = null
-
-      override fun getVersion(): String?  = null
-
-      override fun getHomeUrl(): String = basePath
-
-      override fun getSrcDir(): VirtualFile? = VirtualFileManager.getInstance().refreshAndFindFileByNioPath(Path.of(basePath).parent)
-
-      override fun getExecutable(): VirtualFile? = null
-
-      override fun isValid(): Boolean = false
-
-      override fun getMajorVersion(): GoSdkVersion = GoSdkVersion.GO_1_1
-
-      override fun getVersionFilePath(): String? = null
-
-      override fun getSdkRoot(): VirtualFile? = null
-
-      override fun getRootsToAttach(): MutableCollection<VirtualFile> = mutableListOf()
-
-      override fun toString(): String = "Test Go SDK"
-    }, false)
-  }
-
   @Test
   fun go() {
-    runUnderCover()
-    assertSarifResults()
-    assertChangedLines(mapOf())
-    assertCoverageProjectDataMatchesGolden("GoCoverageEngine", "GoCoverageEngine.out")
+    coverage.runUnderCover()
+    coverage.assertSarifResults()
+    coverage.assertChangedLines(mapOf())
+    coverage.assertCoverageProjectDataMatchesGolden("GoCoverageEngine", "GoCoverageEngine.out")
     assertGoCoverageProjectDataMatchesGolden()
 
     val engine = CoverageEngine.EP_NAME.findExtensionOrFail(GoCoverageEngine::class.java)
-    val path = qodanaConfig.coverage.coveragePath.resolve("GoCoverageEngine")
+    val path = coverage.qodanaConfig.coverage.coveragePath.resolve("GoCoverageEngine")
     val coverageRunner = CoverageRunner.getInstanceById("GoCoverage")!!
     val data = ProjectDataLoader.load(path.toFile())
-    val projectDir = qodanaConfig.projectPath
+    val projectDir = coverage.qodanaConfig.projectPath
     // assert that prefix was removed before storing the data
     assertFalse(data.classes.any { Path.of(it.key).startsWith(projectDir) })
-    val suite = engine.createCoverageSuite("test", project, coverageRunner, dummyProvider, -1)!!
+    val suite = engine.createCoverageSuite("test", coverage.project, coverageRunner, dummyProvider, -1)!!
     val bundle = remapCoverageFromCloud(suite, data, emptyMap())
     val coverageData = bundle?.coverageData
-    TestCase.assertNotNull(coverageData)
-    UsefulTestCase.assertSize(2, coverageData!!.classes.entries)
+    assertNotNull(coverageData)
+    assertEquals(2, coverageData!!.classes.entries.size)
     // assert that prefix was restored and bundle was correctly built
     assertTrue(coverageData.classes.all { Path.of(it.key).startsWith(projectDir) })
   }
 
   private fun assertGoCoverageProjectDataMatchesGolden(goldenFileName: String = GO_PROJECT_DATA_FILE_NAME) {
-    val actualFile = qodanaConfig.coverage.coveragePath.resolve(GO_PROJECT_DATA_FILE_NAME)
-    assertTrue("Go project-data sidecar was not produced at $actualFile", Files.isRegularFile(actualFile))
+    val actualFile = coverage.qodanaConfig.coverage.coveragePath.resolve(GO_PROJECT_DATA_FILE_NAME)
+    assertTrue(Files.isRegularFile(actualFile), "Go project-data sidecar was not produced at $actualFile")
 
-    val goldenFile = getTestDataPath("artifacts/$goldenFileName")
+    val goldenFile = coverage.getTestDataPath("artifacts/$goldenFileName")
     if (!Files.isRegularFile(goldenFile)) {
       Files.createDirectories(goldenFile.parent)
       Files.copy(actualFile, goldenFile)
@@ -107,55 +85,55 @@ class GoCoverageInspectionTest: QodanaCoverageInspectionTest("GoCoverageInspecti
 
   @Test
   fun coverageInfoWithProblemReport() {
-    runUnderCover()
-    assertSarifResults()
-    assertCoverageProjectDataMatchesGolden("GoCoverageEngine", "GoCoverageEngine.out")
+    coverage.runUnderCover()
+    coverage.assertSarifResults()
+    coverage.assertCoverageProjectDataMatchesGolden("GoCoverageEngine", "GoCoverageEngine.out")
   }
 
   @Test
   fun coverageFromCustomLocation() {
-    runUnderCoverDataInSources()
-    assertSarifResults()
+    coverage.runUnderCoverDataInSources()
+    coverage.assertSarifResults()
   }
 
   @Test
   fun coverageInfoWithoutProblemReport() {
-    runUnderCover()
-    assertSarifResults()
-    assertCoverageProjectDataMatchesGolden("GoCoverageEngine", "GoCoverageEngine.out")
+    coverage.runUnderCover()
+    coverage.assertSarifResults()
+    coverage.assertCoverageProjectDataMatchesGolden("GoCoverageEngine", "GoCoverageEngine.out")
   }
 
   @Test
   fun warnMissingCoverage() {
-    runUnderCover("inspection-profile.xml")
-    assertSarifResults()
+    coverage.runUnderCover("inspection-profile.xml")
+    coverage.assertSarifResults()
   }
 
   @Test
   fun incrementalFirstStage() {
-    runIncrementalAnalysis(QodanaCoverageComputationState.SKIP_COMPUTE, SCOPE)
-    assertSarifResults()
+    coverage.runIncrementalAnalysis(QodanaCoverageComputationState.SKIP_COMPUTE, SCOPE)
+    coverage.assertSarifResults()
   }
 
   @Test
   fun incrementalSecondStage() {
-    runIncrementalAnalysis(QodanaCoverageComputationState.INCREMENTAL_REPORT, SCOPE)
-    assertChangedLines(mapOf("coverage.go" to (34..46).toSet()))
-    assertCoverageProjectDataMatchesGolden("GoCoverageEngine", "GoCoverageEngine.out")
+    coverage.runIncrementalAnalysis(QodanaCoverageComputationState.INCREMENTAL_REPORT, SCOPE)
+    coverage.assertChangedLines(mapOf("coverage.go" to (34..46).toSet()))
+    coverage.assertCoverageProjectDataMatchesGolden("GoCoverageEngine", "GoCoverageEngine.out")
     assertGoCoverageProjectDataMatchesGolden()
-    assertSarifResults()
+    coverage.assertSarifResults()
   }
 
   @Test
   fun incrementalSecondStageWithoutProblemReport() {
-    runIncrementalAnalysis(QodanaCoverageComputationState.INCREMENTAL_REPORT, SCOPE)
-    assertFalse(qodanaConfig.coverage.reportProblems)
-    assertNoCoverageProblems()
-    assertSarifResults()
+    coverage.runIncrementalAnalysis(QodanaCoverageComputationState.INCREMENTAL_REPORT, SCOPE)
+    assertFalse(coverage.qodanaConfig.coverage.reportProblems)
+    coverage.assertNoCoverageProblems()
+    coverage.assertSarifResults()
   }
 
   private val coverageFilePath
-    get() = Paths.get(project.basePath!!, "..", testDirectoryName, "coverage", "coverage.out").toCanonicalPath()
+    get() = Paths.get(coverage.project.basePath!!, "..", coverage.testName, "coverage", "coverage.out").toCanonicalPath()
 
   private val expectedError
     get() = """
@@ -168,7 +146,7 @@ class GoCoverageInspectionTest: QodanaCoverageInspectionTest("GoCoverageInspecti
   @Test
   fun invalidCoverageFileWithOneError() {
     val stdErr = runTestWithStderrCaptured {
-      runUnderCover()
+      coverage.runUnderCover()
     }
     // checks that both message and exception were collected
     assertTrue(stdErr.contains(expectedError))
@@ -182,7 +160,7 @@ class GoCoverageInspectionTest: QodanaCoverageInspectionTest("GoCoverageInspecti
   @Test
   fun invalidCoverageFileWithMultipleErrors() {
     val stdErr = runTestWithStderrCaptured {
-      runUnderCover()
+      coverage.runUnderCover()
     }
     // checks that exactly PRINTED_EXCEPTION_LIMIT errors were printed to stderr
     assertTrue(expectedErrorMessageRegex.findAll(stdErr).count() == PRINTED_EXCEPTION_LIMIT)
@@ -209,6 +187,33 @@ class GoCoverageInspectionTest: QodanaCoverageInspectionTest("GoCoverageInspecti
   }
 
   private companion object {
+    private val projectFixture = qodanaCoverageProjectFixture(setUpProject = { project ->
+      val basePath = project.basePath!!
+      GoSdkService.getInstance(project).setSdk(object : GoSdk {
+        override fun getIcon(): Icon? = null
+
+        override fun getVersion(): String?  = null
+
+        override fun getHomeUrl(): String = basePath
+
+        override fun getSrcDir(): VirtualFile? = VirtualFileManager.getInstance().refreshAndFindFileByNioPath(Path.of(basePath).parent)
+
+        override fun getExecutable(): VirtualFile? = null
+
+        override fun isValid(): Boolean = false
+
+        override fun getMajorVersion(): GoSdkVersion = GoSdkVersion.GO_1_1
+
+        override fun getVersionFilePath(): String? = null
+
+        override fun getSdkRoot(): VirtualFile? = null
+
+        override fun getRootsToAttach(): MutableCollection<VirtualFile> = mutableListOf()
+
+        override fun toString(): String = "Test Go SDK"
+      }, false)
+    })
+
     // Gaz() spans lines 34-46 and has both covered and uncovered statements.
     private const val SCOPE = """
       {

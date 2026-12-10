@@ -1,140 +1,133 @@
 package org.jetbrains.qodana.jvm.coverage
 
-import com.intellij.openapi.application.WriteAction
-import com.intellij.openapi.projectRoots.Sdk
-import com.intellij.openapi.roots.ex.ProjectRootManagerEx
 import com.intellij.testFramework.IdeaTestUtil
+import com.intellij.testFramework.junit5.TestApplication
 import com.intellij.util.lang.JavaVersion
-import org.jetbrains.qodana.staticAnalysis.inspections.coverage.QodanaCoverageInspectionTest
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.qodanaCoverageInspectionFixture
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.qodanaCoverageProjectFixture
 import org.jetbrains.qodana.staticAnalysis.inspections.coverageData.QodanaCoverageComputationState
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Test
 
-class JvmCoverageInspectionTest: QodanaCoverageInspectionTest("JvmCoverageInspection") {
-  override fun setUpProject() {
-    super.setUpProject()
-    WriteAction.runAndWait<RuntimeException> {
-      ProjectRootManagerEx.getInstanceEx(myProject).mergeRootsChangesDuring {
-        setUpJdk()
-      }
-    }
-  }
-  override fun getTestProjectJdk(): Sdk {
-    return IdeaTestUtil.getMockJdk(JavaVersion.compose(17))
-  }
+@TestApplication
+class JvmCoverageInspectionTest {
+  private val coverage by qodanaCoverageInspectionFixture(projectFixture, "JvmCoverageInspection")
 
   @Test
   fun execWithProblemReport() {
-    runUnderCover()
-    assertCoverageProjectDataMatchesGolden("JavaCoverageEngine", "JavaCoverageEngine.ic")
-    assertSarifResults()
+    coverage.runUnderCover()
+    coverage.assertCoverageProjectDataMatchesGolden("JavaCoverageEngine", "JavaCoverageEngine.ic")
+    coverage.assertSarifResults()
   }
 
   @Test
   fun coverageFromCustomLocation() {
-    runUnderCoverDataInSources()
-    assertSarifResults()
+    coverage.runUnderCoverDataInSources()
+    coverage.assertSarifResults()
   }
 
   @Test
   fun coverageFromCustomLocationXml() {
-    runUnderCoverDataInSources()
-    assertSarifResults()
+    coverage.runUnderCoverDataInSources()
+    coverage.assertSarifResults()
   }
 
   @Test
   fun icWithProblemReport() {
-    runUnderCover()
-    assertCoverageProjectDataMatchesGolden("JavaCoverageEngine", "JavaCoverageEngine.ic")
-    assertSarifResults()
+    coverage.runUnderCover()
+    coverage.assertCoverageProjectDataMatchesGolden("JavaCoverageEngine", "JavaCoverageEngine.ic")
+    coverage.assertSarifResults()
   }
 
   @Test
   fun xmlWithProblemReport() {
-    runUnderCover()
-    assertSarifResults()
+    coverage.runUnderCover()
+    coverage.assertSarifResults()
   }
 
   @Test
   fun xmlPartsWithProblemReport() {
-    runUnderCover()
-    assertSarifResults()
+    coverage.runUnderCover()
+    coverage.assertSarifResults()
   }
 
   @Test
   fun anonymousClassWithProblemReport() {
-    runUnderCover()
-    assertCoverageProjectDataMatchesGolden("JavaCoverageEngine", "JavaCoverageEngine.ic")
-    assertSarifResults()
+    coverage.runUnderCover()
+    coverage.assertCoverageProjectDataMatchesGolden("JavaCoverageEngine", "JavaCoverageEngine.ic")
+    coverage.assertSarifResults()
   }
 
   @Test
   fun execWithoutProblemReport() {
-    runUnderCover()
-    assertCoverageProjectDataMatchesGolden("JavaCoverageEngine", "JavaCoverageEngine.ic")
-    assertChangedLines(mapOf())
-    assertSarifResults()
+    coverage.runUnderCover()
+    coverage.assertCoverageProjectDataMatchesGolden("JavaCoverageEngine", "JavaCoverageEngine.ic")
+    coverage.assertChangedLines(mapOf())
+    coverage.assertSarifResults()
   }
 
   @Test
   fun icWithoutProblemReport() {
-    runUnderCover()
-    assertCoverageProjectDataMatchesGolden("JavaCoverageEngine", "JavaCoverageEngine.ic")
-    assertChangedLines(mapOf())
-    assertSarifResults()
+    coverage.runUnderCover()
+    coverage.assertCoverageProjectDataMatchesGolden("JavaCoverageEngine", "JavaCoverageEngine.ic")
+    coverage.assertChangedLines(mapOf())
+    coverage.assertSarifResults()
   }
 
   @Test
   fun xmlWithoutProblemReport() {
-    runUnderCover()
-    assertSarifResults()
+    coverage.runUnderCover()
+    coverage.assertSarifResults()
   }
 
   @Test
   fun xmlPartsWithoutProblemReport() {
-    runUnderCover()
-    assertSarifResults()
+    coverage.runUnderCover()
+    coverage.assertSarifResults()
   }
 
   @Test
   fun anonymousClassWithoutProblemReport() {
-    runUnderCover()
-    assertCoverageProjectDataMatchesGolden("JavaCoverageEngine", "JavaCoverageEngine.ic")
-    assertSarifResults()
+    coverage.runUnderCover()
+    coverage.assertCoverageProjectDataMatchesGolden("JavaCoverageEngine", "JavaCoverageEngine.ic")
+    coverage.assertSarifResults()
   }
 
   @Test
   fun warnMissingCoverage() {
-    runUnderCover("inspection-profile.xml")
-    assertSarifResults()
+    coverage.runUnderCover("inspection-profile.xml")
+    coverage.assertSarifResults()
   }
 
   @Test
   fun incrementalFirstStage() {
-    runIncrementalAnalysis(QodanaCoverageComputationState.SKIP_COMPUTE, SCOPE)
-    assertSarifResults()
+    coverage.runIncrementalAnalysis(QodanaCoverageComputationState.SKIP_COMPUTE, SCOPE)
+    coverage.assertSarifResults()
   }
 
   @Test
   fun incrementalSecondStage() {
-    runIncrementalAnalysis(QodanaCoverageComputationState.INCREMENTAL_REPORT, SCOPE)
-    assertChangedLines(mapOf(
+    coverage.runIncrementalAnalysis(QodanaCoverageComputationState.INCREMENTAL_REPORT, SCOPE)
+    coverage.assertChangedLines(mapOf(
       "src/foo/FooClass.java" to setOf(4, 5, 6),
       "src/foo/bar/BarClass.java" to setOf(8, 9, 10),
     ))
-    assertChangedLinesMatchesGolden()
-    assertCoverageProjectDataMatchesGolden("JavaCoverageEngine", "JavaCoverageEngine.ic")
-    assertSarifResults()
+    coverage.assertChangedLinesMatchesGolden()
+    coverage.assertCoverageProjectDataMatchesGolden("JavaCoverageEngine", "JavaCoverageEngine.ic")
+    coverage.assertSarifResults()
   }
 
   @Test
   fun incrementalSecondStageWithoutProblemReport() {
-    runIncrementalAnalysis(QodanaCoverageComputationState.INCREMENTAL_REPORT, SCOPE)
-    assertFalse(qodanaConfig.coverage.reportProblems)
-    assertNoCoverageProblems()
-    assertSarifResults()
+    coverage.runIncrementalAnalysis(QodanaCoverageComputationState.INCREMENTAL_REPORT, SCOPE)
+    assertFalse(coverage.qodanaConfig.coverage.reportProblems)
+    coverage.assertNoCoverageProblems()
+    coverage.assertSarifResults()
   }
 
   private companion object {
+    private val projectFixture = qodanaCoverageProjectFixture(jdk = { IdeaTestUtil.getMockJdk(JavaVersion.compose(17)) })
+
     // The scope includes covered method1 and uncovered method4 lines.
     private const val SCOPE = """
       {

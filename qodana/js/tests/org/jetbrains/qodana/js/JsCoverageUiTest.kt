@@ -3,43 +3,53 @@ package org.jetbrains.qodana.js
 import com.intellij.coverage.view.CoverageViewManager
 import com.intellij.javascript.testing.coverage.jest.JestCoverageEngine
 import com.intellij.rt.coverage.data.LineCoverage
-import kotlinx.coroutines.runBlocking
+import com.intellij.testFramework.common.timeoutRunBlocking
+import com.intellij.testFramework.junit5.TestApplication
 import org.jetbrains.qodana.coverage.CHANGED_LINES_ARTIFACT_ID
 import org.jetbrains.qodana.report.ReportMetadata
-import org.jetbrains.qodana.staticAnalysis.inspections.coverage.QodanaCoverageUiTestBase
-import org.junit.Test
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.QodanaCoverageInspectionFixture
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.qodanaCoverageProjectFixture
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.qodanaCoverageUiFixture
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import kotlin.time.Duration.Companion.minutes
 
-class JsCoverageUiTest : QodanaCoverageUiTestBase("JsCoverageInspectionTest") {
+@TestApplication
+class JsCoverageUiTest {
+  private val projectFixture = qodanaCoverageProjectFixture({ QodanaCoverageInspectionFixture.TEST_DATA.resolve("JsCoverageInspectionTest").resolve("sources") })
+  private val coverage by qodanaCoverageUiFixture(projectFixture, "JsCoverageInspectionTest")
 
   @Test
-  fun loadsRegularCoverageReport(): Unit = runBlocking {
+  fun loadsRegularCoverageReport(): Unit = timeoutRunBlocking(timeout = 2.minutes) {
     val metadata = mapOf<String, ReportMetadata>(
-      JEST_COVERAGE to coverageArtifact("jest", "JestCoverageEngine.info", JEST_COVERAGE),
+      JEST_COVERAGE to coverage.coverageArtifact("jest", "JestCoverageEngine.info", JEST_COVERAGE),
     )
-    highlightCoverageReport(metadata)
+    coverage.highlightCoverageReport(metadata)
 
-    val bundle = manager.currentSuitesBundle
-    assertNotNull("Coverage suite was not opened", bundle)
-    assertTrue("Unexpected engine: ${bundle!!.coverageEngine}", bundle.coverageEngine is JestCoverageEngine)
-    assertEquals(1, manager.activeSuites().size)
+    val bundle = coverage.manager.currentSuitesBundle
+    assertNotNull(bundle, "Coverage suite was not opened")
+    assertTrue(bundle!!.coverageEngine is JestCoverageEngine, "Unexpected engine: ${bundle.coverageEngine}")
+    assertEquals(1, coverage.manager.activeSuites().size)
 
     // The cloud artifact stores project-relative paths; they must be remapped to absolute paths under the project.
-    val projectDir = projectBasePath()
+    val projectDir = coverage.projectBasePath()
     val nonAbsoluteClass = bundle.coverageData!!.classes.keys.find { !it.startsWith(projectDir) }
-    assertTrue("Expected an absolute paths, got $nonAbsoluteClass", nonAbsoluteClass == null)
+    assertTrue(nonAbsoluteClass == null, "Expected an absolute paths, got $nonAbsoluteClass")
 
     // The tool window view is created and activated through QodanaCoverageToolWindowActivator.
-    assertNotNull("Coverage view was not created", CoverageViewManager.getInstance(project).getView(bundle))
+    assertNotNull(CoverageViewManager.getInstance(coverage.project).getView(bundle), "Coverage view was not created")
 
     // Full report: both covered files are shown in the tool window tree.
-    assertCoverageTree(bundle, """
+    coverage.assertCoverageTree(bundle, """
       -sources
        FooCls.ts
        javascript.js
     """.trimIndent())
 
     // Full report: every executable line of FooCls.ts is painted in the gutter.
-    openFileInEditor("FooCls.ts")
+    coverage.openFileInEditor("FooCls.ts")
     assertEquals(
       mapOf(
         7 to LineCoverage.FULL, 8 to LineCoverage.NONE, 10 to LineCoverage.FULL, 15 to LineCoverage.FULL,
@@ -49,49 +59,49 @@ class JsCoverageUiTest : QodanaCoverageUiTestBase("JsCoverageInspectionTest") {
         44 to LineCoverage.NONE, 45 to LineCoverage.NONE, 51 to LineCoverage.NONE, 55 to LineCoverage.FULL,
         64 to LineCoverage.NONE, 65 to LineCoverage.NONE, 67 to LineCoverage.NONE,
       ),
-      gutterCoverage("FooCls.ts"),
+      coverage.gutterCoverage("FooCls.ts"),
     )
 
-    openFileInEditor("javascript.js")
+    coverage.openFileInEditor("javascript.js")
     assertEquals(
       mapOf(1 to LineCoverage.FULL, 2 to LineCoverage.FULL, 3 to LineCoverage.NONE, 4 to LineCoverage.NONE, 5 to LineCoverage.NONE),
-      gutterCoverage("javascript.js"),
+      coverage.gutterCoverage("javascript.js"),
     )
 
-    openFileInEditor("FooCls.test.ts")
+    coverage.openFileInEditor("FooCls.test.ts")
     assertTrue(
-      "FooCls.test.ts should not be highlighted",
-      gutterCoverage("FooCls.test.ts").isNullOrEmpty()
+      coverage.gutterCoverage("FooCls.test.ts").isNullOrEmpty(),
+      "FooCls.test.ts should not be highlighted"
     )
 
-    openFileInEditor("javascript.test.js")
+    coverage.openFileInEditor("javascript.test.js")
     assertTrue(
-      "javascript.test.js should not be highlighted",
-      gutterCoverage("javascript.test.js").isNullOrEmpty()
+      coverage.gutterCoverage("javascript.test.js").isNullOrEmpty(),
+      "javascript.test.js should not be highlighted"
     )
   }
 
   @Test
-  fun loadsIncrementalCoverageReport(): Unit = runBlocking {
+  fun loadsIncrementalCoverageReport(): Unit = timeoutRunBlocking(timeout = 2.minutes) {
     val metadata = mapOf(
-      JEST_COVERAGE to coverageArtifact("incrementalSecondStage", "JestCoverageEngine.info", JEST_COVERAGE),
-      CHANGED_LINES_ARTIFACT_ID to changedLinesArtifact("incrementalSecondStage"),
+      JEST_COVERAGE to coverage.coverageArtifact("incrementalSecondStage", "JestCoverageEngine.info", JEST_COVERAGE),
+      CHANGED_LINES_ARTIFACT_ID to coverage.changedLinesArtifact("incrementalSecondStage"),
     )
-    highlightCoverageReport(metadata)
+    coverage.highlightCoverageReport(metadata)
 
-    val bundle = manager.currentSuitesBundle
-    assertNotNull("Coverage suite was not opened", bundle)
-    assertEquals(1, manager.activeSuites().size)
-    assertNotNull("Coverage view was not created", CoverageViewManager.getInstance(project).getView(bundle!!))
+    val bundle = coverage.manager.currentSuitesBundle
+    assertNotNull(bundle, "Coverage suite was not opened")
+    assertEquals(1, coverage.manager.activeSuites().size)
+    assertNotNull(CoverageViewManager.getInstance(coverage.project).getView(bundle!!), "Coverage view was not created")
 
     // Incremental report: data is filtered to the changed lines, so only FooCls.ts is shown in the tool window tree.
-    assertCoverageTree(bundle, """
+    coverage.assertCoverageTree(bundle, """
       -sources
        FooCls.ts
     """.trimIndent())
 
     // Incremental report: only the changed lines of FooCls.ts are painted in the gutter.
-    openFileInEditor("FooCls.ts")
+    coverage.openFileInEditor("FooCls.ts")
     assertEquals(
       mapOf(
         19 to LineCoverage.FULL, 20 to LineCoverage.FULL, 21 to LineCoverage.FULL,
@@ -99,25 +109,25 @@ class JsCoverageUiTest : QodanaCoverageUiTestBase("JsCoverageInspectionTest") {
         31 to LineCoverage.NONE, 32 to LineCoverage.NONE,
         64 to LineCoverage.NONE, 65 to LineCoverage.NONE,
       ),
-      gutterCoverage("FooCls.ts"),
+      coverage.gutterCoverage("FooCls.ts"),
     )
 
-    openFileInEditor("javascript.js")
+    coverage.openFileInEditor("javascript.js")
     assertTrue(
-      "javascript.js should not be highlighted in incremental report",
-      gutterCoverage("javascript.js").isNullOrEmpty()
+      coverage.gutterCoverage("javascript.js").isNullOrEmpty(),
+      "javascript.js should not be highlighted in incremental report"
     )
 
-    openFileInEditor("FooCls.test.ts")
+    coverage.openFileInEditor("FooCls.test.ts")
     assertTrue(
-      "FooCls.test.ts should not be highlighted",
-      gutterCoverage("FooCls.test.ts").isNullOrEmpty()
+      coverage.gutterCoverage("FooCls.test.ts").isNullOrEmpty(),
+      "FooCls.test.ts should not be highlighted"
     )
 
-    openFileInEditor("javascript.test.js")
+    coverage.openFileInEditor("javascript.test.js")
     assertTrue(
-      "javascript.test.js should not be highlighted",
-      gutterCoverage("javascript.test.js").isNullOrEmpty()
+      coverage.gutterCoverage("javascript.test.js").isNullOrEmpty(),
+      "javascript.test.js should not be highlighted"
     )
   }
 }

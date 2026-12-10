@@ -1,19 +1,25 @@
 package org.jetbrains.qodana.cpp
 
 import com.intellij.ide.starter.extended.allure.Subsystems
-import org.jetbrains.qodana.staticAnalysis.inspections.coverage.QodanaCoverageDiscoveryTest
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.junit.runners.Parameterized
+import com.intellij.testFramework.junit5.TestApplication
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.QodanaCoverageInspectionFixture.Case
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.QodanaCoverageInspectionFixture.ReportLocation
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.qodanaCoverageDiscoveryFixture
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedClass
+import org.junit.jupiter.params.provider.MethodSource
 import java.nio.file.Files
 import java.nio.file.Path
 
-@Suppress("Junit4RunWithInspection")
-@RunWith(Parameterized::class)
+@TestApplication
+@ParameterizedClass(name = "{0}")
+@MethodSource("data")
 @Subsystems.Qodana
-class CppCoverageDiscoveryTest(private val case: Case) : QodanaCoverageDiscoveryTest("CppCoverageInspection", case) {
-  override fun getProjectSourcesPath(): Path {
-    val projectRoot = super.getProjectSourcesPath()
+class CppCoverageDiscoveryTest(private val case: Case) {
+  private val coverage by qodanaCoverageDiscoveryFixture("CppCoverageInspection", case, prepareProject = ::prepareProject)
+
+  private fun prepareProject(projectRoot: Path, getTestDataPath: (String) -> Path) {
     val sourcePath = projectRoot.resolve("main.cpp").toAbsolutePath().normalize().toString().replace('\\', '/')
     for ((_, reportLocation) in case.placements) {
       val report = projectRoot.resolve(reportLocation)
@@ -23,11 +29,10 @@ class CppCoverageDiscoveryTest(private val case: Case) : QodanaCoverageDiscovery
       }
       Files.writeString(report, reportText)
     }
-    addNonCandidates(projectRoot)
-    return projectRoot
+    addNonCandidates(projectRoot, getTestDataPath)
   }
 
-  private fun addNonCandidates(projectRoot: Path) {
+  private fun addNonCandidates(projectRoot: Path, getTestDataPath: (String) -> Path) {
     val llvmReport = Files.readString(getTestDataPath("report.json"))
     val gcovReport = Files.readString(getTestDataPath("report.gcov"))
     Files.createDirectories(projectRoot.resolve(".coverage"))
@@ -41,10 +46,10 @@ class CppCoverageDiscoveryTest(private val case: Case) : QodanaCoverageDiscovery
 
   @Test
   fun discoverCoverage() {
-    val projectRoot = Path.of(project.basePath!!).toAbsolutePath().normalize()
+    val projectRoot = Path.of(coverage.project.basePath!!).toAbsolutePath().normalize()
     val expected = case.placements
       .mapTo(LinkedHashSet()) { projectRoot.resolve(it.projectReportLocation).normalize() }
-    assertEquals(expected, CppCoverageFileProvider.getCoverageFiles(project).keys)
+    assertEquals(expected, CppCoverageFileProvider.getCoverageFiles(coverage.project).keys)
   }
 
   companion object {
@@ -64,8 +69,6 @@ class CppCoverageDiscoveryTest(private val case: Case) : QodanaCoverageDiscovery
         append("\n}\n")
       }
     }
-
-    @Parameterized.Parameters(name = "{0}")
     @JvmStatic
     fun data(): Collection<Case> = listOf(
       Case("gcovProjectRoot", ReportLocation("report.gcov", "coverage.gcov")),

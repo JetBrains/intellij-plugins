@@ -5,38 +5,48 @@ import com.goide.execution.testing.coverage.GoCoverageProjectData
 import com.intellij.coverage.view.CoverageViewManager
 import com.intellij.openapi.project.guessProjectDir
 import com.intellij.rt.coverage.data.LineCoverage
-import kotlinx.coroutines.runBlocking
+import com.intellij.testFramework.common.timeoutRunBlocking
+import com.intellij.testFramework.junit5.TestApplication
 import org.jetbrains.qodana.coverage.CHANGED_LINES_ARTIFACT_ID
-import org.jetbrains.qodana.staticAnalysis.inspections.coverage.QodanaCoverageUiTestBase
-import org.junit.Test
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.QodanaCoverageInspectionFixture
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.qodanaCoverageProjectFixture
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.qodanaCoverageUiFixture
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import kotlin.io.path.absolute
 import kotlin.io.path.pathString
+import kotlin.time.Duration.Companion.minutes
 
 private const val SOURCE_CLASS = "GoCoverageInspectionTest"
 
-class GoCoverageUiTest : QodanaCoverageUiTestBase(SOURCE_CLASS) {
+@TestApplication
+class GoCoverageUiTest {
+  private val projectFixture = qodanaCoverageProjectFixture({ QodanaCoverageInspectionFixture.TEST_DATA.resolve(SOURCE_CLASS).resolve("sources") })
+  private val coverage by qodanaCoverageUiFixture(projectFixture, SOURCE_CLASS)
 
   @Test
-  fun loadsRegularCoverageReport(): Unit = runBlocking {
+  fun loadsRegularCoverageReport(): Unit = timeoutRunBlocking(timeout = 2.minutes) {
     val metadata = mapOf(
-      GO_COVERAGE to coverageArtifact("go", "GoCoverageEngine.out", GO_COVERAGE),
+      GO_COVERAGE to coverage.coverageArtifact("go", "GoCoverageEngine.out", GO_COVERAGE),
       GO_PROJECT_DATA to goProjectDataArtifact("go"),
     )
-    highlightCoverageReport(metadata)
+    coverage.highlightCoverageReport(metadata)
 
-    val bundle = manager.currentSuitesBundle
-    assertNotNull("Coverage suite was not opened", bundle)
-    assertTrue("Unexpected engine: ${bundle!!.coverageEngine}", bundle.coverageEngine is GoCoverageEngine)
-    assertEquals(1, manager.activeSuites().size)
-    assertNotNull("Coverage view was not created", CoverageViewManager.getInstance(project).getView(bundle))
+    val bundle = coverage.manager.currentSuitesBundle
+    assertNotNull(bundle, "Coverage suite was not opened")
+    assertTrue(bundle!!.coverageEngine is GoCoverageEngine, "Unexpected engine: ${bundle.coverageEngine}")
+    assertEquals(1, coverage.manager.activeSuites().size)
+    assertNotNull(CoverageViewManager.getInstance(coverage.project).getView(bundle), "Coverage view was not created")
 
-    assertCoverageTree(bundle, """
+    coverage.assertCoverageTree(bundle, """
       -sources
        coverage.go
        not_covered.go
     """.trimIndent())
 
-    openFileInEditor("coverage.go")
+    coverage.openFileInEditor("coverage.go")
     assertEquals(
       mapOf(
         3 to LineCoverage.FULL, 4 to LineCoverage.FULL, 5 to LineCoverage.FULL,
@@ -60,50 +70,50 @@ class GoCoverageUiTest : QodanaCoverageUiTestBase(SOURCE_CLASS) {
         74 to LineCoverage.NONE, 75 to LineCoverage.NONE, 76 to LineCoverage.NONE, 77 to LineCoverage.NONE,
         78 to LineCoverage.NONE, 79 to LineCoverage.NONE, 80 to LineCoverage.NONE, 81 to LineCoverage.NONE, 82 to LineCoverage.NONE, 83 to LineCoverage.NONE,
       ),
-      gutterCoverage("coverage.go"),
+      coverage.gutterCoverage("coverage.go"),
     )
-    openFileInEditor("not_covered.go")
+    coverage.openFileInEditor("not_covered.go")
     assertEquals(
       mapOf(
         3 to LineCoverage.FULL, 4 to LineCoverage.FULL, 5 to LineCoverage.FULL,
         7 to LineCoverage.NONE, 8 to LineCoverage.NONE, 9 to LineCoverage.NONE,
         11 to LineCoverage.NONE, 12 to LineCoverage.NONE, 13 to LineCoverage.NONE,
       ),
-      gutterCoverage("not_covered.go"),
+      coverage.gutterCoverage("not_covered.go"),
     )
 
-    openFileInEditor("coverage_test.go")
+    coverage.openFileInEditor("coverage_test.go")
     assertTrue(
-      "coverage_test.go should not be highlighted",
-      gutterCoverage("coverage_test.go").isNullOrEmpty()
+      coverage.gutterCoverage("coverage_test.go").isNullOrEmpty(),
+      "coverage_test.go should not be highlighted"
     )
 
-    openFileInEditor("not_reported.go")
+    coverage.openFileInEditor("not_reported.go")
     assertTrue(
-      "not_reported.go should not be highlighted",
-      gutterCoverage("not_reported.go").isNullOrEmpty()
+      coverage.gutterCoverage("not_reported.go").isNullOrEmpty(),
+      "not_reported.go should not be highlighted"
     )
   }
 
   @Test
-  fun loadsIncrementalCoverageReport(): Unit = runBlocking {
+  fun loadsIncrementalCoverageReport(): Unit = timeoutRunBlocking(timeout = 2.minutes) {
     val metadata = mapOf(
-      GO_COVERAGE to coverageArtifact("incrementalSecondStage", "GoCoverageEngine.out", GO_COVERAGE),
+      GO_COVERAGE to coverage.coverageArtifact("incrementalSecondStage", "GoCoverageEngine.out", GO_COVERAGE),
       GO_PROJECT_DATA to goProjectDataArtifact("incrementalSecondStage"),
-      CHANGED_LINES_ARTIFACT_ID to changedLinesArtifact("incrementalSecondStage"),
+      CHANGED_LINES_ARTIFACT_ID to coverage.changedLinesArtifact("incrementalSecondStage"),
     )
-    highlightCoverageReport(metadata)
+    coverage.highlightCoverageReport(metadata)
 
-    val bundle = manager.currentSuitesBundle
-    assertNotNull("Coverage suite was not opened", bundle)
-    assertNotNull("Coverage view was not created", CoverageViewManager.getInstance(project).getView(bundle!!))
+    val bundle = coverage.manager.currentSuitesBundle
+    assertNotNull(bundle, "Coverage suite was not opened")
+    assertNotNull(CoverageViewManager.getInstance(coverage.project).getView(bundle!!), "Coverage view was not created")
 
-    assertCoverageTree(bundle, """
+    coverage.assertCoverageTree(bundle, """
       -sources
        coverage.go
     """.trimIndent())
 
-    openFileInEditor("coverage.go")
+    coverage.openFileInEditor("coverage.go")
     assertEquals(
       mapOf(
         34 to LineCoverage.FULL,
@@ -114,25 +124,25 @@ class GoCoverageUiTest : QodanaCoverageUiTestBase(SOURCE_CLASS) {
         44 to LineCoverage.PARTIAL,
         45 to LineCoverage.NONE, 46 to LineCoverage.NONE,
       ),
-      gutterCoverage("coverage.go"),
+      coverage.gutterCoverage("coverage.go"),
     )
 
-    openFileInEditor("not_covered.go")
+    coverage.openFileInEditor("not_covered.go")
     assertTrue(
-      "not_covered.go should not be highlighted in incremental report",
-      gutterCoverage("not_covered.go").isNullOrEmpty()
+      coverage.gutterCoverage("not_covered.go").isNullOrEmpty(),
+      "not_covered.go should not be highlighted in incremental report"
     )
 
-    openFileInEditor("coverage_test.go")
+    coverage.openFileInEditor("coverage_test.go")
     assertTrue(
-      "coverage_test.go should not be highlighted",
-      gutterCoverage("coverage_test.go").isNullOrEmpty()
+      coverage.gutterCoverage("coverage_test.go").isNullOrEmpty(),
+      "coverage_test.go should not be highlighted"
     )
 
-    openFileInEditor("not_reported.go")
+    coverage.openFileInEditor("not_reported.go")
     assertTrue(
-      "not_reported.go should not be highlighted",
-      gutterCoverage("not_reported.go").isNullOrEmpty()
+      coverage.gutterCoverage("not_reported.go").isNullOrEmpty(),
+      "not_reported.go should not be highlighted"
     )
 
     (bundle.coverageData as? GoCoverageProjectData)?.apply {
@@ -144,15 +154,15 @@ class GoCoverageUiTest : QodanaCoverageUiTestBase(SOURCE_CLASS) {
         }
         true
       }
-      val coveredFile = project.guessProjectDir()?.findFileByRelativePath("coverage.go")?.toNioPath()?.absolute()?.pathString
+      val coveredFile = coverage.project.guessProjectDir()?.findFileByRelativePath("coverage.go")?.toNioPath()?.absolute()?.pathString
       assertNotNull(coveredFile)
-      assertTrue("Seven hits overall should remain in coverage.go after filtering", fileToHits[coveredFile!!] == 7L)
-      assertTrue("Only one file should contain hits", fileToHits.size == 1)
+      assertTrue(fileToHits[coveredFile!!] == 7L, "Seven hits overall should remain in coverage.go after filtering")
+      assertTrue(fileToHits.size == 1, "Only one file should contain hits")
     }
   }
 
   private fun goProjectDataArtifact(scenario: String): GoCoverageProjectDataArtifact {
-    val golden = testData
+    val golden = coverage.testData
       .resolve(SOURCE_CLASS)
       .resolve(scenario)
       .resolve("artifacts")

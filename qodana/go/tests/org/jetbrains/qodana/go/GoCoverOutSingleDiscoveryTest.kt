@@ -5,21 +5,23 @@ import com.goide.sdk.GoSdkService
 import com.goide.sdk.GoSdkVersion
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.VirtualFileManager
-import org.jetbrains.qodana.staticAnalysis.inspections.coverage.QodanaCoverageDiscoveryTest
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.junit.runners.Parameterized
+import com.intellij.testFramework.junit5.TestApplication
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.QodanaCoverageInspectionFixture.Case
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.QodanaCoverageInspectionFixture.ReportLocation
+import org.jetbrains.qodana.staticAnalysis.inspections.coverage.qodanaCoverageDiscoveryFixture
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedClass
+import org.junit.jupiter.params.provider.MethodSource
 import java.nio.file.Path
 import javax.swing.Icon
 
-@RunWith(Parameterized::class)
-class GoCoverOutSingleDiscoveryTest(case: Case) : QodanaCoverageDiscoveryTest("GoCoverageInspection", case) {
+@TestApplication
+@ParameterizedClass(name = "{0}")
+@MethodSource("data")
+class GoCoverOutSingleDiscoveryTest(case: Case) {
   // The cover profile keys files by the `go.mod` module path; the stubbed SDK resolves these GOPATH-style as
   // `srcDir/<import-path>`, so the project must live at `<root>/example.com/cover-single` with `srcDir = <root>`.
-  override val projectDirName: String = "example.com/cover-single"
-
-  override fun setUpProject() {
-    super.setUpProject()
+  private val coverage by qodanaCoverageDiscoveryFixture("GoCoverageInspection", case, projectDirName = "example.com/cover-single") { project ->
     val basePath = project.basePath!!
     GoSdkService.getInstance(project).setSdk(object : GoSdk {
       override fun getIcon(): Icon? = null
@@ -37,10 +39,9 @@ class GoCoverOutSingleDiscoveryTest(case: Case) : QodanaCoverageDiscoveryTest("G
     }, false)
   }
 
-  @Test fun discoverCoverage() = runDiscovery()
+  @Test fun discoverCoverage(): Unit = coverage.runDiscovery()
 
   companion object {
-    @Parameterized.Parameters(name = "{0}")
     @JvmStatic
     fun data(): Collection<Case> = listOf(
       // All filenames at root
