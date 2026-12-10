@@ -12,6 +12,8 @@ import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.testFramework.EditorTestUtil
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.fixture.projectFixture
 import com.intellij.util.Urls
 import com.intellij.util.application
 import com.intellij.util.io.DigestUtil
@@ -33,7 +35,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
 import org.assertj.core.api.Assertions.assertThat
 import org.intellij.lang.annotations.Language
-import org.jetbrains.qodana.QodanaPluginHeavyTestBase
+import org.jetbrains.qodana.QODANA_TEST_DATA_BASE_PATH
 import org.jetbrains.qodana.cloud.QodanaCloudDefaultUrls
 import org.jetbrains.qodana.cloud.QodanaCloudStateService
 import org.jetbrains.qodana.cloud.UserState
@@ -52,37 +54,43 @@ import org.jetbrains.qodana.highlight.HighlightedReportState
 import org.jetbrains.qodana.highlight.QodanaHighlightedReportService
 import org.jetbrains.qodana.highlight.highlightedReportDataIfSelected
 import org.jetbrains.qodana.problem.SarifProblem
+import org.jetbrains.qodana.qodanaPluginLightFixture
 import org.jetbrains.qodana.registerDialogInterceptor
 import org.jetbrains.qodana.reinstansiateService
 import org.jetbrains.qodana.staticAnalysis.sarif.QodanaSeverity
 import org.jetbrains.qodana.ui.ci.EditYamlAndSetupCIWizardDialog
 import org.jetbrains.qodana.ui.ci.SetupCIDialog
 import org.jetbrains.qodana.ui.protocol.OpenInIdeLogInDialog
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.nio.file.Path
 import kotlin.io.path.Path
 import kotlin.io.path.invariantSeparatorsPathString
-import kotlin.io.path.pathString
 import kotlin.time.Duration.Companion.seconds
 
 private const val GIT_ORIGIN = "ssh://user@example.com:example.git"
 private val GIT_ORIGIN_URL_ENCODED = URLEncoder.encode(GIT_ORIGIN, StandardCharsets.UTF_8)
 
-class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
-  override fun runInDispatchThread() = false
-
-  override fun getBasePath() = Path(super.getBasePath(), "navigationProtocols").pathString
-
-  override fun setUp() {
-    super.setUp()
-    copyProjectTestData("project")
-    reinstansiateService(project, QodanaHighlightedReportService(project, scope))
-    reinstansiateService<QodanaCloudOAuthService>(application, QodanaCloudOAuthServiceMock)
-    reinstansiateService(application, QodanaCloudStateService(scope))
-    reinstansiateService(project, QodanaCloudProjectLinkService(project, scope))
+@TestApplication
+class JBProtocolShowQodanaReportCommandTest {
+  companion object {
+    private val projectFixture = projectFixture(openAfterCreation = true)
   }
 
+  private val qodanaFixture by qodanaPluginLightFixture(projectFixture, "$QODANA_TEST_DATA_BASE_PATH/navigationProtocols")
+
+  @BeforeEach
+  fun setUp() {
+    qodanaFixture.copyProjectTestData("project")
+    qodanaFixture.reinstansiateService(qodanaFixture.project, QodanaHighlightedReportService(qodanaFixture.project, qodanaFixture.scope))
+    qodanaFixture.reinstansiateService<QodanaCloudOAuthService>(application, QodanaCloudOAuthServiceMock)
+    qodanaFixture.reinstansiateService(application, QodanaCloudStateService(qodanaFixture.scope))
+    qodanaFixture.reinstansiateService(qodanaFixture.project, QodanaCloudProjectLinkService(qodanaFixture.project, qodanaFixture.scope))
+  }
+
+  @Test
   fun `test showMarker at text with space indent by vcs origin`(): Unit = runBlocking {
     registerProjectOriginProvider()
     val fileOpened = subscribeToFileOpenedEvent()
@@ -113,6 +121,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
   }
 
+  @Test
   fun `test showMarker at text with space indent by project name`(): Unit = runBlocking {
     val fileOpened = subscribeToFileOpenedEvent()
 
@@ -121,7 +130,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
 
     executeProtocolCommand(
       "idea/qodana/showMarker?" +
-      "project=${project.name}&path=$path:$line:$column&length=$length&message=$message&marker_revision=$revision"
+      "project=${qodanaFixture.project.name}&path=$path:$line:$column&length=$length&message=$message&marker_revision=$revision"
     )
 
     withTimeout(15.seconds) {
@@ -142,6 +151,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
   }
 
+  @Test
   fun `test showMarker at text with tabulation indent by vcs origin`(): Unit = runBlocking {
     registerProjectOriginProvider()
     val fileOpened = subscribeToFileOpenedEvent()
@@ -172,6 +182,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
   }
 
+  @Test
   fun `test showMarker at text with tabulation indent by project name`(): Unit = runBlocking {
     val fileOpened = subscribeToFileOpenedEvent()
 
@@ -180,7 +191,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
 
     executeProtocolCommand(
       "idea/qodana/showMarker?" +
-      "project=${project.name}&path=$path:$line:$column&length=$length&message=$message&marker_revision=$revision"
+      "project=${qodanaFixture.project.name}&path=$path:$line:$column&length=$length&message=$message&marker_revision=$revision"
     )
 
     withTimeout(15.seconds) {
@@ -201,6 +212,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
   }
 
+  @Test
   fun `test showMarker with inspectionId`(): Unit = runBlocking {
     registerProjectOriginProvider()
     val fileOpened = subscribeToFileOpenedEvent()
@@ -236,6 +248,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
   }
 
+  @Test
   fun `test showMarker with inspectionId and inspectionName`(): Unit = runBlocking {
     registerProjectOriginProvider()
     val fileOpened = subscribeToFileOpenedEvent()
@@ -271,6 +284,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
   }
 
+  @Test
   fun `test showMarker with inspectionId and inspectionName and inspectionCategory`(): Unit = runBlocking {
     registerProjectOriginProvider()
     val fileOpened = subscribeToFileOpenedEvent()
@@ -306,6 +320,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
   }
 
+  @Test
   fun `test showMarker with info severity`(): Unit = runBlocking {
     registerProjectOriginProvider()
     val fileOpened = subscribeToFileOpenedEvent()
@@ -339,6 +354,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
   }
 
+  @Test
   fun `test showMarker with low severity`(): Unit = runBlocking {
     registerProjectOriginProvider()
     val fileOpened = subscribeToFileOpenedEvent()
@@ -372,6 +388,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
   }
 
+  @Test
   fun `test showMarker with moderate severity`(): Unit = runBlocking {
     registerProjectOriginProvider()
     val fileOpened = subscribeToFileOpenedEvent()
@@ -405,6 +422,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
   }
 
+  @Test
   fun `test showMarker with high severity`(): Unit = runBlocking {
     registerProjectOriginProvider()
     val fileOpened = subscribeToFileOpenedEvent()
@@ -438,6 +456,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
   }
 
+  @Test
   fun `test showMarker with critical severity`(): Unit = runBlocking {
     registerProjectOriginProvider()
     val fileOpened = subscribeToFileOpenedEvent()
@@ -471,6 +490,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
   }
 
+  @Test
   fun `test showMarker by region hash`(): Unit = runBlocking {
     val fileOpened = subscribeToFileOpenedEvent()
 
@@ -504,6 +524,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
   }
 
+  @Test
   fun `test showMarker by region only file`(): Unit = runBlocking {
     val fileOpened = subscribeToFileOpenedEvent()
 
@@ -536,6 +557,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
   }
 
+  @Test
   fun `test showMarker region hash wrong hash`(): Unit = runBlocking {
     val fileOpened = subscribeToFileOpenedEvent()
 
@@ -560,6 +582,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     fileOpened.cancel()
   }
 
+  @Test
   fun `test showMarker only cloudReportId`(): Unit = runBlocking {
     val reportId = "reportId"
     registerProjectOriginProvider()
@@ -583,12 +606,12 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
 
     val selected = withTimeout(15.seconds) {
-      QodanaHighlightedReportService.getInstance(project).highlightedReportState
+      QodanaHighlightedReportService.getInstance(qodanaFixture.project).highlightedReportState
         .filterIsInstance<HighlightedReportState.Selected>()
         .first()
     }
     val activateCoverageUiTab = withTimeout(15.seconds) {
-      QodanaHighlightedReportService.getInstance(project).uiTabsActivateRequest.map { it.activateCoverage }.first()
+      QodanaHighlightedReportService.getInstance(qodanaFixture.project).uiTabsActivateRequest.map { it.activateCoverage }.first()
     }
     assertThat(activateCoverageUiTab).isFalse()
     val reportDescriptor = selected.highlightedReportData.sourceReportDescriptor as? OpenInIdeCloudReportDescriptor
@@ -599,6 +622,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
   }
 
+  @Test
   fun `test showMarker cloudReportId and activateCoverage`(): Unit = runBlocking {
     val reportId = "reportId"
     registerProjectOriginProvider()
@@ -622,12 +646,12 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
 
     val selected = withTimeout(15.seconds) {
-      QodanaHighlightedReportService.getInstance(project).highlightedReportState
+      QodanaHighlightedReportService.getInstance(qodanaFixture.project).highlightedReportState
         .filterIsInstance<HighlightedReportState.Selected>()
         .first()
     }
     val activateCoverageUiTab = withTimeout(15.seconds) {
-      QodanaHighlightedReportService.getInstance(project).uiTabsActivateRequest.map { it.activateCoverage }.first()
+      QodanaHighlightedReportService.getInstance(qodanaFixture.project).uiTabsActivateRequest.map { it.activateCoverage }.first()
     }
     assertThat(activateCoverageUiTab).isTrue()
     val reportDescriptor = selected.highlightedReportData.sourceReportDescriptor as? OpenInIdeCloudReportDescriptor
@@ -638,6 +662,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
   }
 
+  @Test
   fun `test showMarker cloudReportId and cloudProjectId and cloudProjectName`(): Unit = runBlocking {
     val reportId = "reportId"
     val projectId = "projectId"
@@ -664,7 +689,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
 
     val selected = withTimeout(15.seconds) {
-      QodanaHighlightedReportService.getInstance(project).highlightedReportState
+      QodanaHighlightedReportService.getInstance(qodanaFixture.project).highlightedReportState
         .filterIsInstance<HighlightedReportState.Selected>()
         .first()
     }
@@ -677,6 +702,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
   }
 
+  @Test
   fun `test showMarker cloudReportId and cloudProjectId and cloudProjectName and cloudHost`(): Unit = runBlocking {
     val reportId = "reportId"
     val projectId = "projectId"
@@ -705,7 +731,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
 
     val selected = withTimeout(15.seconds) {
-      QodanaHighlightedReportService.getInstance(project).highlightedReportState
+      QodanaHighlightedReportService.getInstance(qodanaFixture.project).highlightedReportState
         .filterIsInstance<HighlightedReportState.Selected>()
         .first()
     }
@@ -718,6 +744,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
   }
 
+  @Test
   fun `test showMarker already authorized`(): Unit = runBlocking {
     val reportId = "reportId"
 
@@ -733,7 +760,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     )
 
     val selected = withTimeout(15.seconds) {
-      QodanaHighlightedReportService.getInstance(project).highlightedReportState
+      QodanaHighlightedReportService.getInstance(qodanaFixture.project).highlightedReportState
         .filterIsInstance<HighlightedReportState.Selected>()
         .first()
     }
@@ -745,6 +772,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
   }
 
+  @Test
   fun `test showMarker authorized cloud then on premise`(): Unit = runBlocking {
     val dialogDeferred = registerDialogInterceptor<OpenInIdeLogInDialog>()
     registerProjectOriginProvider()
@@ -754,7 +782,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
 
     mockQDCloudHttpClient.respondReportFiles(reportId) { files, _ ->
       @Suppress("JsonStandardCompliance")
-      val sarifPath = "file://${Path(testDataPath, "qodana.sarif.json").invariantSeparatorsPathString}"
+      val sarifPath = "file://${Path(qodanaFixture.fixture.testDataPath,"qodana.sarif.json").invariantSeparatorsPathString}"
       @Language("JSON")
       val emptyFilesResponse = """
         {
@@ -800,7 +828,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
 
     val selected = withTimeout(15.seconds) {
-      QodanaHighlightedReportService.getInstance(project).highlightedReportState
+      QodanaHighlightedReportService.getInstance(qodanaFixture.project).highlightedReportState
         .filterIsInstance<HighlightedReportState.Selected>()
         .first()
     }
@@ -812,6 +840,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
   }
 
+  @Test
   fun `test showMarker authorized on premise then cloud`(): Unit = runBlocking {
     val dialogDeferred = registerDialogInterceptor<OpenInIdeLogInDialog>()
     registerProjectOriginProvider()
@@ -820,7 +849,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
 
     mockQDCloudHttpClient.respondReportFiles(reportId) { files, _ ->
       @Suppress("JsonStandardCompliance")
-      val sarifPath = "file://${Path(testDataPath, "qodana.sarif.json").invariantSeparatorsPathString}"
+      val sarifPath = "file://${Path(qodanaFixture.fixture.testDataPath,"qodana.sarif.json").invariantSeparatorsPathString}"
       @Language("JSON")
       val emptyFilesResponse = """
         {
@@ -865,7 +894,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
 
     val selected = withTimeout(15.seconds) {
-      QodanaHighlightedReportService.getInstance(project).highlightedReportState
+      QodanaHighlightedReportService.getInstance(qodanaFixture.project).highlightedReportState
         .filterIsInstance<HighlightedReportState.Selected>()
         .first()
     }
@@ -877,6 +906,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
   }
 
+  @Test
   fun `test showMarker cloudReportId and problem parameters`(): Unit = runBlocking {
     val reportId = "reportId"
     val (path, message, revision) = listOf("Main.java", "qodana", "latest")
@@ -906,7 +936,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
 
     val selected = withTimeout(15.seconds) {
-      QodanaHighlightedReportService.getInstance(project).highlightedReportState
+      QodanaHighlightedReportService.getInstance(qodanaFixture.project).highlightedReportState
         .filterIsInstance<HighlightedReportState.Selected>()
         .first()
     }
@@ -922,6 +952,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     checkCaretAndSelection("MainCaretAtSpaceIndent.java")
   }
 
+  @Test
   fun `test showMarker first cloudReportId then cloudReportId with problem parameters`(): Unit = runBlocking {
     val reportId = "reportId"
     val actualProjectId = "actualProjectId"
@@ -946,7 +977,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
 
     val selected = withTimeout(15.seconds) {
-      QodanaHighlightedReportService.getInstance(project).highlightedReportState
+      QodanaHighlightedReportService.getInstance(qodanaFixture.project).highlightedReportState
         .filterIsInstance<HighlightedReportState.Selected>()
         .first()
     }
@@ -971,11 +1002,12 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     withTimeout(15.seconds) {
       fileOpened.join()
     }
-    val highlightedStateAfterSecondProtocolCall = QodanaHighlightedReportService.getInstance(project).highlightedReportState.value
+    val highlightedStateAfterSecondProtocolCall = QodanaHighlightedReportService.getInstance(qodanaFixture.project).highlightedReportState.value
     assertThat(highlightedStateAfterSecondProtocolCall).isSameAs(selected)
     checkCaretAndSelection("MainCaretAtSpaceIndent.java")
   }
 
+  @Test
   fun `test showMarker already authorized and linked`(): Unit = runBlocking {
     val reportId = "reportId"
     val actualProjectId = "actualProjectId"
@@ -984,7 +1016,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     registerProjectOriginProvider()
     mockReportDownloadPath(reportId)
     val authorized = doTransitionToAuthorized()
-    doTransitionToLinked(project, authorized, actualProjectId, actualOrganizationId)
+    doTransitionToLinked(qodanaFixture.project, authorized, actualProjectId, actualOrganizationId)
     mockCloudReportsTimeline(actualProjectId)
     mockCloudProjectData(actualProjectId, actualOrganizationId, reportId)
 
@@ -994,7 +1026,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     )
 
     val selected = withTimeout(15.seconds) {
-      QodanaHighlightedReportService.getInstance(project).highlightedReportState
+      QodanaHighlightedReportService.getInstance(qodanaFixture.project).highlightedReportState
         .filterIsInstance<HighlightedReportState.Selected>()
         .first()
     }
@@ -1007,6 +1039,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
   }
 
+  @Test
   fun `test showMarker already authorized and linked to different project`(): Unit = runBlocking {
     val actualProjectId = "actualProjectId"
     val reportId = "reportId"
@@ -1014,7 +1047,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     registerProjectOriginProvider()
     mockReportDownloadPath(reportId)
     val authorized = doTransitionToAuthorized()
-    doTransitionToLinked(project, authorized, "different_project_id", "different_organization_id")
+    doTransitionToLinked(qodanaFixture.project, authorized, "different_project_id", "different_organization_id")
     mockCloudReportsTimeline(actualProjectId)
     mockCloudProjectData(actualProjectId, "organization_id", reportId)
 
@@ -1024,7 +1057,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     )
 
     val selected = withTimeout(15.seconds) {
-      QodanaHighlightedReportService.getInstance(project).highlightedReportState
+      QodanaHighlightedReportService.getInstance(qodanaFixture.project).highlightedReportState
         .filterIsInstance<HighlightedReportState.Selected>()
         .first()
     }
@@ -1036,66 +1069,75 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
     }
   }
 
+  @Test
   fun `test setupCi by project name`(): Unit = runBlocking {
-    doSetupCiTest<EditYamlAndSetupCIWizardDialog>("idea/qodana/setupCi?project=${project.name}")
+    doSetupCiTest<EditYamlAndSetupCIWizardDialog>("idea/qodana/setupCi?project=${qodanaFixture.project.name}")
   }
 
+  @Test
   fun `test setupCi by vcs origin`(): Unit = runBlocking {
     registerProjectOriginProvider()
     doSetupCiTest<EditYamlAndSetupCIWizardDialog>("idea/qodana/setupCi?origin=$GIT_ORIGIN_URL_ENCODED")
   }
 
+  @Test
   fun `test setupCi by vcs origin and project name`(): Unit = runBlocking {
     registerProjectOriginProvider()
-    doSetupCiTest<EditYamlAndSetupCIWizardDialog>("idea/qodana/setupCi?project=${project.name}&origin=$GIT_ORIGIN_URL_ENCODED")
+    doSetupCiTest<EditYamlAndSetupCIWizardDialog>("idea/qodana/setupCi?project=${qodanaFixture.project.name}&origin=$GIT_ORIGIN_URL_ENCODED")
   }
 
+  @Test
   fun `test setupCi by project name with qodana yaml in project`(): Unit = runBlocking {
-    myFixture.copyFileToProject("qodana.yaml")
-    doSetupCiTest<SetupCIDialog>("idea/qodana/setupCi?project=${project.name}")
+    qodanaFixture.fixture.copyFileToProject("qodana.yaml")
+    doSetupCiTest<SetupCIDialog>("idea/qodana/setupCi?project=${qodanaFixture.project.name}")
   }
 
+  @Test
   fun `test setupCi by vcs origin with qodana yaml in project`(): Unit = runBlocking {
-    myFixture.copyFileToProject("qodana.yaml")
+    qodanaFixture.fixture.copyFileToProject("qodana.yaml")
     registerProjectOriginProvider()
     doSetupCiTest<SetupCIDialog>("idea/qodana/setupCi?origin=$GIT_ORIGIN_URL_ENCODED")
   }
 
+  @Test
   fun `test setupCi by vcs origin and project name with qodana yaml in project`(): Unit = runBlocking {
-    myFixture.copyFileToProject("qodana.yaml")
+    qodanaFixture.fixture.copyFileToProject("qodana.yaml")
     registerProjectOriginProvider()
-    doSetupCiTest<SetupCIDialog>("idea/qodana/setupCi?project=${project.name}&origin=$GIT_ORIGIN_URL_ENCODED")
+    doSetupCiTest<SetupCIDialog>("idea/qodana/setupCi?project=${qodanaFixture.project.name}&origin=$GIT_ORIGIN_URL_ENCODED")
   }
 
+  @Test
   fun `test setupCi by project name with qodana yml in project`(): Unit = runBlocking {
-    myFixture.copyFileToProject("qodana.yml")
-    doSetupCiTest<SetupCIDialog>("idea/qodana/setupCi?project=${project.name}")
+    qodanaFixture.fixture.copyFileToProject("qodana.yml")
+    doSetupCiTest<SetupCIDialog>("idea/qodana/setupCi?project=${qodanaFixture.project.name}")
   }
 
+  @Test
   fun `test setupCi by vcs origin with qodana yml in project`(): Unit = runBlocking {
-    myFixture.copyFileToProject("qodana.yml")
+    qodanaFixture.fixture.copyFileToProject("qodana.yml")
     registerProjectOriginProvider()
     doSetupCiTest<SetupCIDialog>("idea/qodana/setupCi?origin=$GIT_ORIGIN_URL_ENCODED")
   }
 
+  @Test
   fun `test setupCi by vcs origin and project name with qodana yml in project`(): Unit = runBlocking {
-    myFixture.copyFileToProject("qodana.yml")
+    qodanaFixture.fixture.copyFileToProject("qodana.yml")
     registerProjectOriginProvider()
-    doSetupCiTest<SetupCIDialog>("idea/qodana/setupCi?project=${project.name}&origin=$GIT_ORIGIN_URL_ENCODED")
+    doSetupCiTest<SetupCIDialog>("idea/qodana/setupCi?project=${qodanaFixture.project.name}&origin=$GIT_ORIGIN_URL_ENCODED")
   }
 
   private fun registerProjectOriginProvider() {
     val epName = ExtensionPointName.create<ProjectOriginInfoProvider>("com.intellij.projectOriginInfoProvider")
     epName.point.registerExtension(object : ProjectOriginInfoProvider {
       override fun getOriginUrl(projectDir: Path): String = GIT_ORIGIN
-    }, testRootDisposable)
+    }, qodanaFixture.testRootDisposable)
   }
 
   private fun CoroutineScope.subscribeToFileOpenedEvent(): Job {
     return launch {
       callbackFlow {
         val disposable = Disposer.newDisposable()
-        project.messageBus.connect(disposable).subscribe(FileEditorManagerListener.FILE_EDITOR_MANAGER, object : FileEditorManagerListener {
+        qodanaFixture.project.messageBus.connect(disposable).subscribe(FileEditorManagerListener.FILE_EDITOR_MANAGER, object : FileEditorManagerListener {
           override fun fileOpened(source: FileEditorManager, file: VirtualFile) {
             trySendBlocking(Unit)
           }
@@ -1109,32 +1151,34 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
 
   private suspend fun checkCaretAndSelection(pathToExpectedFileInTestData: String) {
     withContext(Dispatchers.EDT) {
-      val openedFile = FileEditorManager.getInstance(project).allEditors.asSequence()
+      val openedFile = FileEditorManager.getInstance(qodanaFixture.project).allEditors.asSequence()
                          .filterIsInstance<TextEditor>()
                          .map { it.file }
                          .firstOrNull() ?: return@withContext
       //readaction is not enough
       writeIntentReadAction {
-        myFixture.openFileInEditor(openedFile)
+        qodanaFixture.fixture.openFileInEditor(openedFile)
       }
       yield()
       //maybe readaction
       writeIntentReadAction {
-        val expectedDocument = loadAdditionalTestDataFile(pathToExpectedFileInTestData).getDocument()!!
-        EditorTestUtil.verifyCaretAndSelectionState(myFixture.editor, EditorTestUtil.extractCaretAndSelectionMarkers(expectedDocument))
+        val expectedDocument = qodanaFixture.loadAdditionalTestDataFile(pathToExpectedFileInTestData).getDocument()!!
+        EditorTestUtil.verifyCaretAndSelectionState(qodanaFixture.fixture.editor, EditorTestUtil.extractCaretAndSelectionMarkers(expectedDocument))
       }
     }
   }
 
   private suspend fun checkHighlightedReportData(checkAction: suspend (HighlightedReportData) -> Unit) {
-    val highlightedReportData = QodanaHighlightedReportService.getInstance(project)
+    val highlightedReportData = QodanaHighlightedReportService.getInstance(qodanaFixture.project)
       .highlightedReportState.value.highlightedReportDataIfSelected!!
 
     checkAction.invoke(highlightedReportData)
   }
 
   private fun assertSingleSarifProblem(highlightedReportData: HighlightedReportData, checkAction: (SarifProblem) -> Unit) {
-    val problem = assertOneElement(highlightedReportData.allProblems)
+    val problems = highlightedReportData.allProblems
+    assertThat(problems).hasSize(1)
+    val problem = problems.single()
     checkAction(problem)
   }
 
@@ -1150,7 +1194,7 @@ class JBProtocolShowQodanaReportCommandTest: QodanaPluginHeavyTestBase() {
         if (files.single() != "qodana.sarif.json") return@qodanaCloudResponse noFilesResponse
 
         @Suppress("JsonStandardCompliance")
-        val sarifPath = "file://${Path(testDataPath, "qodana.sarif.json").invariantSeparatorsPathString}"
+        val sarifPath = "file://${Path(qodanaFixture.fixture.testDataPath,"qodana.sarif.json").invariantSeparatorsPathString}"
         @Language("JSON")
         val sarifFileResponse = """
           {

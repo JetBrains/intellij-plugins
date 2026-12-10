@@ -7,60 +7,62 @@ import com.intellij.openapi.vfs.readText
 import com.intellij.testFramework.EditorTestUtil
 import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.fixture.projectFixture
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.assertj.core.api.Assertions
-import org.jetbrains.qodana.QodanaPluginHeavyTestBase
+import org.jetbrains.qodana.QODANA_TEST_DATA_BASE_PATH
 import org.jetbrains.qodana.assertSingleNotificationWithMessage
 import org.jetbrains.qodana.coroutines.QodanaDispatchers
 import org.jetbrains.qodana.dispatchAllTasksOnUi
 import org.jetbrains.qodana.extensions.ci.JenkinsConfigHandler
+import org.jetbrains.qodana.qodanaPluginLightFixture
 import org.jetbrains.qodana.report.BannerContentProvider
 import org.jetbrains.qodana.runDispatchingOnUi
 import org.jetbrains.qodana.ui.ProjectVcsDataProviderMock
 import org.jetbrains.qodana.ui.ci.providers.CIConfigFileState
 import org.jetbrains.qodana.ui.ci.providers.jenkins.SetupJenkinsViewModel
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import kotlin.io.path.Path
-import kotlin.io.path.pathString
 
-@TestDataPath("\$CONTENT_ROOT/test-data/SetupJenkinsViewModelTest")
-class SetupJenkinsViewModelTest : QodanaPluginHeavyTestBase() {
+@TestDataPath($$"$PROJECT_ROOT/contrib/qodana/core/test-data/SetupJenkinsViewModelTest")
+@TestApplication
+class SetupJenkinsViewModelTest {
+  companion object {
+    private val projectFixture = projectFixture(openAfterCreation = true)
+  }
+
+  private val qodanaFixture by qodanaPluginLightFixture(projectFixture, "$QODANA_TEST_DATA_BASE_PATH/SetupJenkinsViewModelTest")
+
   private val emptyProjectVcsDataProvider = ProjectVcsDataProviderMock()
 
-  override fun getBasePath(): String = Path(super.getBasePath(), "SetupJenkinsViewModelTest").pathString
-
-  override fun setUp() {
-    super.setUp()
+  @BeforeEach
+  fun setUp() {
     setUpProject()
   }
 
   private fun setUpProject() {
     invokeAndWaitIfNeeded {
-      copyProjectTestData(getTestName(true).trim())
+      qodanaFixture.copyProjectTestData(qodanaFixture.getTestName(true).trim())
     }
   }
 
-  override fun tearDown() {
-    try {
-      scope.cancel()
-      EditorTestUtil.releaseAllEditors()
-    }
-    catch (e: Throwable) {
-      addSuppressedException(e)
-    }
-    finally {
-      super.tearDown()
-    }
+  @AfterEach
+  fun tearDown() {
+    qodanaFixture.scope.cancel()
+    EditorTestUtil.releaseAllEditors()
   }
 
-  override fun runInDispatchThread(): Boolean = false
-
-  fun `test no config file in project`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupJenkinsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test no config file in project`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupJenkinsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     Assertions.assertThat(configState).isNotNull
@@ -68,9 +70,10 @@ class SetupJenkinsViewModelTest : QodanaPluginHeavyTestBase() {
     Assertions.assertThat(configState.ciConfigFileState).isInstanceOf(CIConfigFileState.InMemory::class.java)
   }
 
-  fun `test config file in project`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupJenkinsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test config file in project`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupJenkinsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     Assertions.assertThat(configState).isNotNull
@@ -79,9 +82,10 @@ class SetupJenkinsViewModelTest : QodanaPluginHeavyTestBase() {
     Assertions.assertThat(configState.ciConfigFileState.document.text).isEqualTo(expectedText)
   }
 
-  fun `test config file appeared in project`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupJenkinsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test config file appeared in project`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupJenkinsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     Assertions.assertThat(configState).isNotNull
@@ -98,9 +102,10 @@ class SetupJenkinsViewModelTest : QodanaPluginHeavyTestBase() {
     Assertions.assertThat(newConfigState.ciConfigFileState.document.text).isEqualTo(expectedText)
   }
 
-  fun `test config file disappeared in project`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupJenkinsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test config file disappeared in project`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupJenkinsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     Assertions.assertThat(configState).isNotNull
@@ -118,9 +123,10 @@ class SetupJenkinsViewModelTest : QodanaPluginHeavyTestBase() {
     Assertions.assertThat(newConfigState.ciConfigFileState).isInstanceOf(CIConfigFileState.InMemory::class.java)
   }
 
-  fun `test write inMemory`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupJenkinsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test write inMemory`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupJenkinsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     Assertions.assertThat(configState).isNotNull
@@ -138,9 +144,10 @@ class SetupJenkinsViewModelTest : QodanaPluginHeavyTestBase() {
     Assertions.assertThat(physicalConfigFile?.readText()).isEqualTo(expectedText)
   }
 
-  fun `test finishProviderFlow`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupJenkinsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test finishProviderFlow`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupJenkinsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     Assertions.assertThat(configState).isNotNull
@@ -154,7 +161,7 @@ class SetupJenkinsViewModelTest : QodanaPluginHeavyTestBase() {
     val action = viewModel.finishProviderFlow.first()
     Assertions.assertThat(action).isNotNull
 
-    assertSingleNotificationWithMessage("Qodana will monitor code quality when changes are pushed to the remote") {
+    qodanaFixture.assertSingleNotificationWithMessage("Qodana will monitor code quality when changes are pushed to the remote") {
       action!!()
     }
 
@@ -163,13 +170,14 @@ class SetupJenkinsViewModelTest : QodanaPluginHeavyTestBase() {
     Assertions.assertThat(physicalConfigFile?.readText()).isEqualTo(expectedText)
   }
 
-  fun `test setting git branches`() = runDispatchingOnUi {
+  @Test
+  fun `test setting git branches`(): Unit = runDispatchingOnUi {
     val projectVcsDataProviderWithBranches = ProjectVcsDataProviderMock(
       projectBranches = listOf("main", "dev", "another"),
       currentBranch = "test-branch"
     )
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupJenkinsViewModel(path, project, scope, projectVcsDataProviderWithBranches)
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupJenkinsViewModel(path, qodanaFixture.project, qodanaFixture.scope, projectVcsDataProviderWithBranches)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     Assertions.assertThat(configState).isNotNull
@@ -179,9 +187,10 @@ class SetupJenkinsViewModelTest : QodanaPluginHeavyTestBase() {
     Assertions.assertThat(configState.ciConfigFileState.document.text).isEqualTo(expectedText)
   }
 
-  fun `test sarif baseline in project`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupJenkinsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test sarif baseline in project`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupJenkinsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     Assertions.assertThat(configState).isNotNull
@@ -191,14 +200,15 @@ class SetupJenkinsViewModelTest : QodanaPluginHeavyTestBase() {
     Assertions.assertThat(configState.ciConfigFileState.document.text).isEqualTo(expectedText)
   }
 
-  fun `test banner visible`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupJenkinsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test banner visible`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupJenkinsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
     dispatchAllTasksOnUi()
 
     var banner: BannerContentProvider? = null
 
-    scope.launch(QodanaDispatchers.Default) {
+    qodanaFixture.scope.launch(QodanaDispatchers.Default) {
       viewModel.baseSetupCIViewModel.bannerContentProviderFlow.collect {
         banner = it
       }
@@ -208,10 +218,11 @@ class SetupJenkinsViewModelTest : QodanaPluginHeavyTestBase() {
     Assertions.assertThat(banner).isNotNull
   }
 
-  fun `test dummy insert`() = runDispatchingOnUi {
-    ExtensionTestUtil.maskExtensions(JenkinsConfigHandler.EP_NAME, listOf(), testRootDisposable)
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupJenkinsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test dummy insert`(): Unit = runDispatchingOnUi {
+    ExtensionTestUtil.maskExtensions(JenkinsConfigHandler.EP_NAME, listOf(), qodanaFixture.testRootDisposable)
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupJenkinsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     Assertions.assertThat(configState).isNotNull
@@ -220,10 +231,11 @@ class SetupJenkinsViewModelTest : QodanaPluginHeavyTestBase() {
     Assertions.assertThat(configState.ciConfigFileState.document.text).isEqualTo(expectedText)
   }
 
-  fun `test dummy insert no stages`() = runDispatchingOnUi {
-    ExtensionTestUtil.maskExtensions(JenkinsConfigHandler.EP_NAME, listOf(), testRootDisposable)
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupJenkinsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test dummy insert no stages`(): Unit = runDispatchingOnUi {
+    ExtensionTestUtil.maskExtensions(JenkinsConfigHandler.EP_NAME, listOf(), qodanaFixture.testRootDisposable)
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupJenkinsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     Assertions.assertThat(configState).isNotNull
@@ -232,10 +244,11 @@ class SetupJenkinsViewModelTest : QodanaPluginHeavyTestBase() {
     Assertions.assertThat(configState.ciConfigFileState.document.text).isEqualTo(expectedText)
   }
 
-  fun `test dummy insert no pipeline`() = runDispatchingOnUi {
-    ExtensionTestUtil.maskExtensions(JenkinsConfigHandler.EP_NAME, listOf(), testRootDisposable)
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupJenkinsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test dummy insert no pipeline`(): Unit = runDispatchingOnUi {
+    ExtensionTestUtil.maskExtensions(JenkinsConfigHandler.EP_NAME, listOf(), qodanaFixture.testRootDisposable)
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupJenkinsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     Assertions.assertThat(configState).isNotNull
@@ -244,10 +257,11 @@ class SetupJenkinsViewModelTest : QodanaPluginHeavyTestBase() {
     Assertions.assertThat(configState.ciConfigFileState.document.text).isEqualTo(expectedText)
   }
 
-  fun `test dummy insert different indents`() = runDispatchingOnUi {
-    ExtensionTestUtil.maskExtensions(JenkinsConfigHandler.EP_NAME, listOf(), testRootDisposable)
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupJenkinsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test dummy insert different indents`(): Unit = runDispatchingOnUi {
+    ExtensionTestUtil.maskExtensions(JenkinsConfigHandler.EP_NAME, listOf(), qodanaFixture.testRootDisposable)
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupJenkinsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     Assertions.assertThat(configState).isNotNull
@@ -257,21 +271,21 @@ class SetupJenkinsViewModelTest : QodanaPluginHeavyTestBase() {
   }
 
   private val expectedText: String
-    get() = myFixture.tempDirFixture.getFile("expected")?.readText() ?: ""
+    get() = qodanaFixture.fixture.tempDirFixture.getFile("expected")?.readText() ?: ""
 
   private fun physicalConfigFile(): VirtualFile? {
-    return myFixture.tempDirFixture.getFile("Jenkinsfile")
+    return qodanaFixture.fixture.tempDirFixture.getFile("Jenkinsfile")
   }
 
   private suspend fun createPhysicalConfigFile() {
     edtWriteAction {
-      myFixture.tempDirFixture.createFile("Jenkinsfile", expectedText)
+      qodanaFixture.fixture.tempDirFixture.createFile("Jenkinsfile", expectedText)
     }
   }
 
   private suspend fun deletePhysicalConfigFile() {
     edtWriteAction {
-      myFixture.tempDirFixture.getFile("Jenkinsfile")!!.delete(this)
+      qodanaFixture.fixture.tempDirFixture.getFile("Jenkinsfile")!!.delete(this)
     }
   }
 }

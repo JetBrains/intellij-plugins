@@ -9,43 +9,52 @@ import com.intellij.openapi.vfs.readText
 import com.intellij.profile.codeInspection.InspectionProfileLoadUtil
 import com.intellij.profile.codeInspection.ProjectInspectionProfileManager
 import com.intellij.psi.PsiDocumentManager
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.fixture.projectFixture
 import com.intellij.testFramework.utils.editor.getVirtualFile
 import com.intellij.testFramework.utils.editor.saveToDisk
 import org.assertj.core.api.Assertions.assertThat
 import org.intellij.lang.annotations.Language
-import org.jetbrains.qodana.QodanaPluginHeavyTestBase
+import org.jetbrains.qodana.QODANA_TEST_DATA_BASE_PATH
 import org.jetbrains.qodana.dispatchAllTasksOnUi
+import org.jetbrains.qodana.qodanaPluginLightFixture
 import org.jetbrains.qodana.runDispatchingOnUi
 import org.jetbrains.qodana.settings.ConfigExcludeItem
 import org.jetbrains.qodana.settings.QodanaConfigChangeService
-import kotlin.io.path.Path
-import kotlin.io.path.pathString
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
-class QodanaConfigChangeServiceTest : QodanaPluginHeavyTestBase() {
-  private val configChangeService get() = QodanaConfigChangeService.getInstance(project)
+@TestApplication
+class QodanaConfigChangeServiceTest {
+  companion object {
+    private val projectFixture = projectFixture(openAfterCreation = true)
+  }
 
-  override fun getBasePath(): String = Path(super.getBasePath(), "QodanaConfigChangeServiceTest").pathString
+  private val qodanaFixture by qodanaPluginLightFixture(projectFixture, "$QODANA_TEST_DATA_BASE_PATH/QodanaConfigChangeServiceTest")
 
-  override fun setUp() {
-    super.setUp()
+  private val configChangeService get() = QodanaConfigChangeService.getInstance(qodanaFixture.project)
+
+  @BeforeEach
+  fun setUp() {
     setUpProject()
   }
 
   private fun setUpProject() {
     invokeAndWaitIfNeeded {
-      copyProjectTestData(getTestName(true).trim())
+      qodanaFixture.copyProjectTestData(qodanaFixture.getTestName(true).trim())
     }
   }
 
   private fun doCheck() = runDispatchingOnUi {
     dispatchAllTasksOnUi()
-    val expectedQodanaYaml = myFixture.tempDirFixture.getFile("expected-qodana.yaml")!!
+    val expectedQodanaYaml = qodanaFixture.fixture.tempDirFixture.getFile("expected-qodana.yaml")!!
 
     val virtualFile = configChangeService.getConfigFile()
     assertNotNull(virtualFile)
-    val psiFile = myFixture.psiManager.findFile(virtualFile!!)
+    val psiFile = qodanaFixture.fixture.psiManager.findFile(virtualFile!!)
     assertNotNull(psiFile)
-    val document = PsiDocumentManager.getInstance(project).getDocument(psiFile!!)
+    val document = PsiDocumentManager.getInstance(qodanaFixture.project).getDocument(psiFile!!)
     assertNotNull(document)
     edtWriteAction {
       document!!.saveToDisk()
@@ -55,21 +64,25 @@ class QodanaConfigChangeServiceTest : QodanaPluginHeavyTestBase() {
   }
 
   @IJIgnore(issue = "QD-14084")
-  fun `test config don't exists`() = runDispatchingOnUi {
+  @Test
+  fun `test config don't exists`(): Unit = runDispatchingOnUi {
     doCheck()
   }
 
-  fun `test config exclude don't exists`() = runDispatchingOnUi {
+  @Test
+  fun `test config exclude don't exists`(): Unit = runDispatchingOnUi {
     doExclude(null, "")
     doCheck()
   }
 
-  fun `test exclude inspection`() = runDispatchingOnUi {
+  @Test
+  fun `test exclude inspection`(): Unit = runDispatchingOnUi {
     doExclude("ExcludedInspection", null)
     doCheck()
   }
 
-  fun `test exclude multiple inspections`() = runDispatchingOnUi {
+  @Test
+  fun `test exclude multiple inspections`(): Unit = runDispatchingOnUi {
     listOf(
       "ExcludedInspection1",
       "ExcludedInspection2",
@@ -80,7 +93,8 @@ class QodanaConfigChangeServiceTest : QodanaPluginHeavyTestBase() {
     doCheck()
   }
 
-  fun `test exclude paths`() = runDispatchingOnUi {
+  @Test
+  fun `test exclude paths`(): Unit = runDispatchingOnUi {
     listOf(
       "excluded/path1",
       "excluded/path2",
@@ -91,24 +105,28 @@ class QodanaConfigChangeServiceTest : QodanaPluginHeavyTestBase() {
     doCheck()
   }
 
-  fun `test exclude path for inspection`() = runDispatchingOnUi {
+  @Test
+  fun `test exclude path for inspection`(): Unit = runDispatchingOnUi {
     doExclude("ExcludedInspection", "excluded/path/for/inspection")
     doCheck()
   }
 
-  fun `test exclude inspection then path for inspection`() = runDispatchingOnUi {
+  @Test
+  fun `test exclude inspection then path for inspection`(): Unit = runDispatchingOnUi {
     doExclude("ExcludedInspection", null)
     doExclude("ExcludedInspection", "excluded/path/for/inspection")
     doCheck()
   }
 
-  fun `test exclude all paths then path`() = runDispatchingOnUi {
+  @Test
+  fun `test exclude all paths then path`(): Unit = runDispatchingOnUi {
     doExclude(null, "")
     doExclude(null, "excluded/path")
     doCheck()
   }
 
-  fun `test exclude all types`() = runDispatchingOnUi {
+  @Test
+  fun `test exclude all types`(): Unit = runDispatchingOnUi {
     doExclude(null, "excluded/path1")
     doExclude("ExcludedInspection1", null)
     doExclude("ExcludedInspection2", "excluded/path/for/inspection1")
@@ -118,21 +136,24 @@ class QodanaConfigChangeServiceTest : QodanaPluginHeavyTestBase() {
     doCheck()
   }
 
-  fun `test exclude path for inspection then inspection`() = runDispatchingOnUi {
+  @Test
+  fun `test exclude path for inspection then inspection`(): Unit = runDispatchingOnUi {
     doExclude("ExcludedInspection", "excluded/path/for/inspection1")
     doExclude("ExcludedInspection", "excluded/path/for/inspection2")
     doExclude("ExcludedInspection", null)
     doCheck()
   }
 
-  fun `test exclude path then path for inspection then all paths`() = runDispatchingOnUi {
+  @Test
+  fun `test exclude path then path for inspection then all paths`(): Unit = runDispatchingOnUi {
     doExclude(null, "excluded/path")
     doExclude("ExcludedInspection", "excluded/path/for/inspection")
     doExclude(null, "")
     doCheck()
   }
 
-  fun `test default generated qodana yaml`() = runDispatchingOnUi {
+  @Test
+  fun `test default generated qodana yaml`(): Unit = runDispatchingOnUi {
     @Language("YAML")
     val expected = """
       #-------------------------------------------------------------------------------#
@@ -191,7 +212,8 @@ class QodanaConfigChangeServiceTest : QodanaPluginHeavyTestBase() {
     assertThat(generated).isEqualTo(expected)
   }
 
-  fun `test default generated qodana yaml with custom project profile`() = runDispatchingOnUi {
+  @Test
+  fun `test default generated qodana yaml with custom project profile`(): Unit = runDispatchingOnUi {
     withProjectInspectionProfile("qodana.project.xml") {
       @Language("YAML")
       val expected = """
@@ -252,7 +274,8 @@ class QodanaConfigChangeServiceTest : QodanaPluginHeavyTestBase() {
     }
   }
 
-  fun `test default generated qodana yaml with not custom project profile`() = runDispatchingOnUi {
+  @Test
+  fun `test default generated qodana yaml with not custom project profile`(): Unit = runDispatchingOnUi {
     withProjectInspectionProfile("qodana.project_default.xml") {
       @Language("YAML")
       val expected = """
@@ -319,10 +342,10 @@ class QodanaConfigChangeServiceTest : QodanaPluginHeavyTestBase() {
   }
 
   private suspend fun withProjectInspectionProfile(filename: String, action: suspend () -> Unit) {
-    val profileManager = ProjectInspectionProfileManager.getInstance(project)
+    val profileManager = ProjectInspectionProfileManager.getInstance(qodanaFixture.project)
     val profile = InspectionProfileLoadUtil.load(
-      myFixture.tempDirFixture.getFile(".idea/inspectionProfiles/$filename")!!.toNioPath(),
-      ProjectInspectionToolRegistrar.getInstance(project),
+      qodanaFixture.fixture.tempDirFixture.getFile(".idea/inspectionProfiles/$filename")!!.toNioPath(),
+      ProjectInspectionToolRegistrar.getInstance(qodanaFixture.project),
       profileManager
     )
     profile.isProjectLevel = true

@@ -4,13 +4,16 @@ import com.intellij.openapi.application.edtWriteAction
 import com.intellij.openapi.application.invokeAndWaitIfNeeded
 import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.fixture.projectFixture
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import org.assertj.core.api.Assertions.assertThat
-import org.jetbrains.qodana.QodanaPluginHeavyTestBase
+import org.jetbrains.qodana.QODANA_TEST_DATA_BASE_PATH
 import org.jetbrains.qodana.dispatchAllTasksOnUi
 import org.jetbrains.qodana.extensions.ci.JenkinsConfigHandler
+import org.jetbrains.qodana.qodanaPluginLightFixture
 import org.jetbrains.qodana.reinstansiateService
 import org.jetbrains.qodana.runDispatchingOnUi
 import org.jetbrains.qodana.ui.ci.providers.azure.AzurePipelinesCIFileChecker
@@ -19,31 +22,33 @@ import org.jetbrains.qodana.ui.ci.providers.circleci.CircleCIFileChecker
 import org.jetbrains.qodana.ui.ci.providers.github.GitHubCIFileChecker
 import org.jetbrains.qodana.ui.ci.providers.gitlab.GitLabCIFileChecker
 import org.jetbrains.qodana.ui.ci.providers.jenkins.JenkinsCIFileChecker
-import kotlin.io.path.Path
-import kotlin.io.path.pathString
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
-@TestDataPath("\$CONTENT_ROOT/test-data/QodanaCIConfigServiceTest")
-class QodanaCIConfigServiceTest : QodanaPluginHeavyTestBase() {
-  override fun getBasePath(): String = Path(super.getBasePath(), "QodanaCIConfigServiceTest").pathString
+@TestDataPath($$"$PROJECT_ROOT/contrib/qodana/core/test-data/QodanaCIConfigServiceTest")
+@TestApplication
+class QodanaCIConfigServiceTest {
+  private val projectFixture = projectFixture(openAfterCreation = true)
 
-  override fun setUp() {
-    super.setUp()
+  private val qodanaFixture by qodanaPluginLightFixture(projectFixture, "$QODANA_TEST_DATA_BASE_PATH/QodanaCIConfigServiceTest")
+
+  @BeforeEach
+  fun setUp() {
     setUpProject()
-    reinstansiateService(project, QodanaCIConfigService(project, scope))
+    qodanaFixture.reinstansiateService(qodanaFixture.project, QodanaCIConfigService(qodanaFixture.project, qodanaFixture.scope))
   }
 
   private fun setUpProject() {
     invokeAndWaitIfNeeded {
-      copyProjectTestData(getTestName(true).trim())
+      qodanaFixture.copyProjectTestData(qodanaFixture.getTestName(true).trim())
     }
   }
 
-  override fun runInDispatchThread(): Boolean = false
+  @Test
+  fun `test config service`(): Unit = runDispatchingOnUi {
+    ExtensionTestUtil.maskExtensions(JenkinsConfigHandler.EP_NAME, listOf(), qodanaFixture.testRootDisposable)
 
-  fun `test config service`() = runDispatchingOnUi {
-    ExtensionTestUtil.maskExtensions(JenkinsConfigHandler.EP_NAME, listOf(), testRootDisposable)
-
-    val service = QodanaCIConfigService.getInstance(project)
+    val service = QodanaCIConfigService.getInstance(qodanaFixture.project)
     val presentFile = service.presentCIFile.filterNotNull().first()
 
     assertThat(presentFile.path).contains(".gitlab-ci.yml")
@@ -85,141 +90,159 @@ class QodanaCIConfigServiceTest : QodanaPluginHeavyTestBase() {
     assertThat(lastCiFile!!.path).contains("Jenkinsfile")
   }
 
-  fun `test gitlab file with qodana old`() = runDispatchingOnUi {
-    val checker = GitLabCIFileChecker(project, scope)
+  @Test
+  fun `test gitlab file with qodana old`(): Unit = runDispatchingOnUi {
+    val checker = GitLabCIFileChecker(qodanaFixture.project, qodanaFixture.scope)
     val presentFile = checker.ciFileFlow.filter { it !is CIFile.NotInitialized }.first()
 
     assertThat(presentFile).isInstanceOf(CIFile.ExistingWithQodana::class.java)
   }
 
-  fun `test gitlab file with qodana`() = runDispatchingOnUi {
-    val checker = GitLabCIFileChecker(project, scope)
+  @Test
+  fun `test gitlab file with qodana`(): Unit = runDispatchingOnUi {
+    val checker = GitLabCIFileChecker(qodanaFixture.project, qodanaFixture.scope)
     val presentFile = checker.ciFileFlow.filter { it !is CIFile.NotInitialized }.first()
 
     assertThat(presentFile).isInstanceOf(CIFile.ExistingWithQodana::class.java)
   }
 
-  fun `test gitlab file without qodana`() = runDispatchingOnUi {
-    val checker = GitLabCIFileChecker(project, scope)
+  @Test
+  fun `test gitlab file without qodana`(): Unit = runDispatchingOnUi {
+    val checker = GitLabCIFileChecker(qodanaFixture.project, qodanaFixture.scope)
     val presentFile = checker.ciFileFlow.filter { it !is CIFile.NotInitialized }.first()
 
     assertThat(presentFile).isInstanceOf(CIFile.ExistingSingleInstance::class.java)
   }
 
-  fun `test gitlab no file`() = runDispatchingOnUi {
-    val checker = GitLabCIFileChecker(project, scope)
+  @Test
+  fun `test gitlab no file`(): Unit = runDispatchingOnUi {
+    val checker = GitLabCIFileChecker(qodanaFixture.project, qodanaFixture.scope)
     val presentFile = checker.ciFileFlow.filter { it !is CIFile.NotInitialized }.first()
 
     assertThat(presentFile).isInstanceOf(CIFile.NotExisting::class.java)
   }
 
-  fun `test github file with qodana`() = runDispatchingOnUi {
-    val checker = GitHubCIFileChecker(project)
+  @Test
+  fun `test github file with qodana`(): Unit = runDispatchingOnUi {
+    val checker = GitHubCIFileChecker(qodanaFixture.project)
     val presentFile = checker.ciFileFlow.filter { it !is CIFile.NotInitialized }.first()
 
     assertThat(presentFile).isInstanceOf(CIFile.ExistingWithQodana::class.java)
   }
 
-  fun `test github file without qodana`() = runDispatchingOnUi {
-    val checker = GitHubCIFileChecker(project)
+  @Test
+  fun `test github file without qodana`(): Unit = runDispatchingOnUi {
+    val checker = GitHubCIFileChecker(qodanaFixture.project)
     val presentFile = checker.ciFileFlow.filter { it !is CIFile.NotInitialized }.first()
 
     assertThat(presentFile).isInstanceOf(CIFile.ExistingMultipleInstances::class.java)
   }
 
-  fun `test github no file`() = runDispatchingOnUi {
-    val checker = GitHubCIFileChecker(project)
+  @Test
+  fun `test github no file`(): Unit = runDispatchingOnUi {
+    val checker = GitHubCIFileChecker(qodanaFixture.project)
     val presentFile = checker.ciFileFlow.filter { it !is CIFile.NotInitialized }.first()
 
     assertThat(presentFile).isInstanceOf(CIFile.NotExisting::class.java)
   }
 
-  fun `test jenkins file without qodana dummy`() = runDispatchingOnUi {
-    ExtensionTestUtil.maskExtensions(JenkinsConfigHandler.EP_NAME, listOf(), testRootDisposable)
+  @Test
+  fun `test jenkins file without qodana dummy`(): Unit = runDispatchingOnUi {
+    ExtensionTestUtil.maskExtensions(JenkinsConfigHandler.EP_NAME, listOf(), qodanaFixture.testRootDisposable)
 
-    val checker = JenkinsCIFileChecker(project, scope)
+    val checker = JenkinsCIFileChecker(qodanaFixture.project, qodanaFixture.scope)
     val presentFile = checker.ciFileFlow.filter { it !is CIFile.NotInitialized }.first()
 
     assertThat(presentFile).isInstanceOf(CIFile.ExistingSingleInstance::class.java)
   }
 
-  fun `test jenkins no file`() = runDispatchingOnUi {
-    val checker = JenkinsCIFileChecker(project, scope)
+  @Test
+  fun `test jenkins no file`(): Unit = runDispatchingOnUi {
+    val checker = JenkinsCIFileChecker(qodanaFixture.project, qodanaFixture.scope)
     val presentFile = checker.ciFileFlow.filter { it !is CIFile.NotInitialized }.first()
 
     assertThat(presentFile).isInstanceOf(CIFile.NotExisting::class.java)
   }
 
-  fun `test azure file with qodana`() = runDispatchingOnUi {
-    val checker = AzurePipelinesCIFileChecker(project, scope)
+  @Test
+  fun `test azure file with qodana`(): Unit = runDispatchingOnUi {
+    val checker = AzurePipelinesCIFileChecker(qodanaFixture.project, qodanaFixture.scope)
     val presentFile = checker.ciFileFlow.filter { it !is CIFile.NotInitialized }.first()
 
     assertThat(presentFile).isInstanceOf(CIFile.ExistingWithQodana::class.java)
   }
 
-  fun `test azure file without qodana`() = runDispatchingOnUi {
-    val checker = AzurePipelinesCIFileChecker(project, scope)
+  @Test
+  fun `test azure file without qodana`(): Unit = runDispatchingOnUi {
+    val checker = AzurePipelinesCIFileChecker(qodanaFixture.project, qodanaFixture.scope)
     val presentFile = checker.ciFileFlow.filter { it !is CIFile.NotInitialized }.first()
 
     assertThat(presentFile).isInstanceOf(CIFile.ExistingSingleInstance::class.java)
   }
 
-  fun `test azure no file`() = runDispatchingOnUi {
-    val checker = AzurePipelinesCIFileChecker(project, scope)
+  @Test
+  fun `test azure no file`(): Unit = runDispatchingOnUi {
+    val checker = AzurePipelinesCIFileChecker(qodanaFixture.project, qodanaFixture.scope)
     val presentFile = checker.ciFileFlow.filter { it !is CIFile.NotInitialized }.first()
 
     assertThat(presentFile).isInstanceOf(CIFile.NotExisting::class.java)
   }
 
-  fun `test circleci file with qodana`() = runDispatchingOnUi {
-    val checker = CircleCIFileChecker(project, scope)
+  @Test
+  fun `test circleci file with qodana`(): Unit = runDispatchingOnUi {
+    val checker = CircleCIFileChecker(qodanaFixture.project, qodanaFixture.scope)
     val presentFile = checker.ciFileFlow.filter { it !is CIFile.NotInitialized }.first()
 
     assertThat(presentFile).isInstanceOf(CIFile.ExistingWithQodana::class.java)
   }
 
-  fun `test circleci file without qodana`() = runDispatchingOnUi {
-    val checker = CircleCIFileChecker(project, scope)
+  @Test
+  fun `test circleci file without qodana`(): Unit = runDispatchingOnUi {
+    val checker = CircleCIFileChecker(qodanaFixture.project, qodanaFixture.scope)
     val presentFile = checker.ciFileFlow.filter { it !is CIFile.NotInitialized }.first()
 
     assertThat(presentFile).isInstanceOf(CIFile.ExistingSingleInstance::class.java)
   }
 
-  fun `test circleci no file`() = runDispatchingOnUi {
-    val checker = CircleCIFileChecker(project, scope)
+  @Test
+  fun `test circleci no file`(): Unit = runDispatchingOnUi {
+    val checker = CircleCIFileChecker(qodanaFixture.project, qodanaFixture.scope)
     val presentFile = checker.ciFileFlow.filter { it !is CIFile.NotInitialized }.first()
 
     assertThat(presentFile).isInstanceOf(CIFile.NotExisting::class.java)
   }
 
-  fun `test bitbucket file with qodana`() = runDispatchingOnUi {
-    val checker = BitbucketCIFIleChecker(project, scope)
+  @Test
+  fun `test bitbucket file with qodana`(): Unit = runDispatchingOnUi {
+    val checker = BitbucketCIFIleChecker(qodanaFixture.project, qodanaFixture.scope)
     val presentFile = checker.ciFileFlow.filter { it !is CIFile.NotInitialized }.first()
 
     assertThat(presentFile).isInstanceOf(CIFile.ExistingWithQodana::class.java)
   }
 
-  fun `test bitbucket file without qodana`() = runDispatchingOnUi {
-    val checker = BitbucketCIFIleChecker(project, scope)
+  @Test
+  fun `test bitbucket file without qodana`(): Unit = runDispatchingOnUi {
+    val checker = BitbucketCIFIleChecker(qodanaFixture.project, qodanaFixture.scope)
     val presentFile = checker.ciFileFlow.filter { it !is CIFile.NotInitialized }.first()
 
     assertThat(presentFile).isInstanceOf(CIFile.ExistingSingleInstance::class.java)
   }
 
-  fun `test bitbucket no file`() = runDispatchingOnUi {
-    val checker = BitbucketCIFIleChecker(project, scope)
+  @Test
+  fun `test bitbucket no file`(): Unit = runDispatchingOnUi {
+    val checker = BitbucketCIFIleChecker(qodanaFixture.project, qodanaFixture.scope)
     val presentFile = checker.ciFileFlow.filter { it !is CIFile.NotInitialized }.first()
 
     assertThat(presentFile).isInstanceOf(CIFile.NotExisting::class.java)
   }
 
   private fun createPhysicalConfigYml(name: String, expectedText: String) {
-    myFixture.tempDirFixture.createFile(name, expectedText)
+    qodanaFixture.fixture.tempDirFixture.createFile(name, expectedText)
   }
 
   private suspend fun deletePhysicalConfigYml(name: String) {
     edtWriteAction {
-      myFixture.tempDirFixture.getFile(name)!!.delete(this)
+      qodanaFixture.fixture.tempDirFixture.getFile(name)!!.delete(this)
     }
   }
 }

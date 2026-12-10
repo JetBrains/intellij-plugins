@@ -5,53 +5,55 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.readText
 import com.intellij.testFramework.EditorTestUtil
 import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.fixture.projectFixture
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import org.assertj.core.api.Assertions
-import org.jetbrains.qodana.QodanaPluginHeavyTestBase
+import org.jetbrains.qodana.QODANA_TEST_DATA_BASE_PATH
+import org.jetbrains.qodana.qodanaPluginLightFixture
 import org.jetbrains.qodana.runDispatchingOnUi
 import org.jetbrains.qodana.ui.ProjectVcsDataProviderMock
 import org.jetbrains.qodana.ui.ci.providers.CIConfigFileState
 import org.jetbrains.qodana.ui.ci.providers.jenkins.SetupJenkinsViewModel
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import kotlin.io.path.Path
-import kotlin.io.path.pathString
 
-@TestDataPath("\$CONTENT_ROOT/../../../core/test-data/SetupJenkinsViewModelTest")
-class SetupJenkinsViewModelTest : QodanaPluginHeavyTestBase() {
+@TestDataPath($$"$PROJECT_ROOT/contrib/qodana/core/test-data/SetupJenkinsViewModelTest")
+@TestApplication
+class SetupJenkinsViewModelTest {
+  companion object {
+    private val projectFixture = projectFixture(openAfterCreation = true)
+  }
+
+  private val qodanaFixture by qodanaPluginLightFixture(projectFixture, "$QODANA_TEST_DATA_BASE_PATH/SetupJenkinsViewModelTest")
+
   private val emptyProjectVcsDataProvider = ProjectVcsDataProviderMock()
 
-  override fun getBasePath(): String = Path(super.getBasePath(), "SetupJenkinsViewModelTest").pathString
-
-  override fun setUp() {
-    super.setUp()
+  @BeforeEach
+  fun setUp() {
     setUpProject()
   }
 
   private fun setUpProject() {
     invokeAndWaitIfNeeded {
-      copyProjectTestData(getTestName(true).trim())
+      qodanaFixture.copyProjectTestData(qodanaFixture.getTestName(true).trim())
     }
   }
 
-  override fun tearDown() {
-    try {
-      scope.cancel()
-      EditorTestUtil.releaseAllEditors()
-    }
-    catch (e: Throwable) {
-      addSuppressedException(e)
-    }
-    finally {
-      super.tearDown()
-    }
+  @AfterEach
+  fun tearDown() {
+    qodanaFixture.scope.cancel()
+    EditorTestUtil.releaseAllEditors()
   }
 
-  override fun runInDispatchThread(): Boolean = false
-
-  fun `test config file in project without qodana section`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupJenkinsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test config file in project without qodana section`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupJenkinsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     Assertions.assertThat(configState).isNotNull
@@ -60,9 +62,10 @@ class SetupJenkinsViewModelTest : QodanaPluginHeavyTestBase() {
     Assertions.assertThat(configState.ciConfigFileState.document.text).isEqualTo(expectedText)
   }
 
-  fun `test update inMemoryPatch config`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupJenkinsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test update inMemoryPatch config`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupJenkinsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     Assertions.assertThat(configState).isNotNull
@@ -77,9 +80,9 @@ class SetupJenkinsViewModelTest : QodanaPluginHeavyTestBase() {
   }
 
   private val expectedText: String
-    get() = myFixture.tempDirFixture.getFile("expected")?.readText() ?: ""
+    get() = qodanaFixture.fixture.tempDirFixture.getFile("expected")?.readText() ?: ""
 
   private fun physicalConfigFile(): VirtualFile? {
-    return myFixture.tempDirFixture.getFile("Jenkinsfile")
+    return qodanaFixture.fixture.tempDirFixture.getFile("Jenkinsfile")
   }
 }

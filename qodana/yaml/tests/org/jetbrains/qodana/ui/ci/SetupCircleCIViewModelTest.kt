@@ -7,56 +7,58 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.readText
 import com.intellij.testFramework.EditorTestUtil
 import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.fixture.projectFixture
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.assertj.core.api.Assertions.assertThat
-import org.jetbrains.qodana.QodanaPluginHeavyTestBase
+import org.jetbrains.qodana.QODANA_TEST_DATA_BASE_PATH
 import org.jetbrains.qodana.assertSingleNotificationWithMessage
 import org.jetbrains.qodana.coroutines.QodanaDispatchers
 import org.jetbrains.qodana.dispatchAllTasksOnUi
+import org.jetbrains.qodana.qodanaPluginLightFixture
 import org.jetbrains.qodana.report.BannerContentProvider
 import org.jetbrains.qodana.runDispatchingOnUi
 import org.jetbrains.qodana.ui.ci.providers.CIConfigFileState
 import org.jetbrains.qodana.ui.ci.providers.circleci.SetupCircleCIViewModel
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import kotlin.io.path.Path
-import kotlin.io.path.pathString
 
-@TestDataPath("\$CONTENT_ROOT/test-data/SetupCircleCIViewModelTest")
-class SetupCircleCIViewModelTest : QodanaPluginHeavyTestBase() {
-  override fun getBasePath(): String = Path(super.getBasePath(), "SetupCircleCIViewModelTest").pathString
+@TestDataPath($$"$PROJECT_ROOT/contrib/qodana/core/test-data/SetupCircleCIViewModelTest")
+@TestApplication
+class SetupCircleCIViewModelTest {
+  companion object {
+    private val projectFixture = projectFixture(openAfterCreation = true)
+  }
 
-  override fun setUp() {
-    super.setUp()
+  private val qodanaFixture by qodanaPluginLightFixture(projectFixture, "$QODANA_TEST_DATA_BASE_PATH/SetupCircleCIViewModelTest")
+
+  @BeforeEach
+  fun setUp() {
     setUpProject()
   }
 
   private fun setUpProject() {
     invokeAndWaitIfNeeded {
-      copyProjectTestData(getTestName(true).trim())
+      qodanaFixture.copyProjectTestData(qodanaFixture.getTestName(true).trim())
     }
   }
 
-  override fun tearDown() {
-    try {
-      scope.cancel()
-      EditorTestUtil.releaseAllEditors()
-    }
-    catch (e: Throwable) {
-      addSuppressedException(e)
-    }
-    finally {
-      super.tearDown()
-    }
+  @AfterEach
+  fun tearDown() {
+    qodanaFixture.scope.cancel()
+    EditorTestUtil.releaseAllEditors()
   }
 
-  override fun runInDispatchThread(): Boolean = false
-
-  fun `test no yaml in project`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupCircleCIViewModel(path, project, scope)
+  @Test
+  fun `test no yaml in project`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupCircleCIViewModel(path, qodanaFixture.project, qodanaFixture.scope)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -64,9 +66,10 @@ class SetupCircleCIViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(configState.ciConfigFileState).isInstanceOf(CIConfigFileState.InMemory::class.java)
   }
 
-  fun `test yaml in project`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupCircleCIViewModel(path, project, scope)
+  @Test
+  fun `test yaml in project`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupCircleCIViewModel(path, qodanaFixture.project, qodanaFixture.scope)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -75,9 +78,10 @@ class SetupCircleCIViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(configState.ciConfigFileState.document.text.updateVersion()).isEqualTo(expectedText)
   }
 
-  fun `test yaml in project without qodana section`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupCircleCIViewModel(path, project, scope)
+  @Test
+  fun `test yaml in project without qodana section`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupCircleCIViewModel(path, qodanaFixture.project, qodanaFixture.scope)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -86,9 +90,10 @@ class SetupCircleCIViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(configState.ciConfigFileState.document.text).isEqualTo(expectedText)
   }
 
-  fun `test yaml in project with another orb`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupCircleCIViewModel(path, project, scope)
+  @Test
+  fun `test yaml in project with another orb`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupCircleCIViewModel(path, qodanaFixture.project, qodanaFixture.scope)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -97,9 +102,10 @@ class SetupCircleCIViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(configState.ciConfigFileState.document.text).isEqualTo(expectedText)
   }
 
-  fun `test yaml in project with another job`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupCircleCIViewModel(path, project, scope)
+  @Test
+  fun `test yaml in project with another job`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupCircleCIViewModel(path, qodanaFixture.project, qodanaFixture.scope)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -108,9 +114,10 @@ class SetupCircleCIViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(configState.ciConfigFileState.document.text).isEqualTo(expectedText)
   }
 
-  fun `test yaml in project with another workflow`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupCircleCIViewModel(path, project, scope)
+  @Test
+  fun `test yaml in project with another workflow`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupCircleCIViewModel(path, qodanaFixture.project, qodanaFixture.scope)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -119,9 +126,10 @@ class SetupCircleCIViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(configState.ciConfigFileState.document.text).isEqualTo(expectedText)
   }
 
-  fun `test yaml in project with another workflow job`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupCircleCIViewModel(path, project, scope)
+  @Test
+  fun `test yaml in project with another workflow job`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupCircleCIViewModel(path, qodanaFixture.project, qodanaFixture.scope)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -130,9 +138,10 @@ class SetupCircleCIViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(configState.ciConfigFileState.document.text).isEqualTo(expectedText)
   }
 
-  fun `test yaml appeared in project`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupCircleCIViewModel(path, project, scope)
+  @Test
+  fun `test yaml appeared in project`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupCircleCIViewModel(path, qodanaFixture.project, qodanaFixture.scope)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -149,9 +158,10 @@ class SetupCircleCIViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(newConfigState.ciConfigFileState.document.text).isEqualTo(expectedText)
   }
 
-  fun `test yaml disappeared in project`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupCircleCIViewModel(path, project, scope)
+  @Test
+  fun `test yaml disappeared in project`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupCircleCIViewModel(path, qodanaFixture.project, qodanaFixture.scope)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -169,9 +179,10 @@ class SetupCircleCIViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(newConfigState.ciConfigFileState).isInstanceOf(CIConfigFileState.InMemory::class.java)
   }
 
-  fun `test write inMemory`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupCircleCIViewModel(path, project, scope)
+  @Test
+  fun `test write inMemory`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupCircleCIViewModel(path, qodanaFixture.project, qodanaFixture.scope)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -189,9 +200,10 @@ class SetupCircleCIViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(physicalConfigFile?.readText()).isEqualTo(expectedText)
   }
 
-  fun `test update inMemoryPatch config`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupCircleCIViewModel(path, project, scope)
+  @Test
+  fun `test update inMemoryPatch config`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupCircleCIViewModel(path, qodanaFixture.project, qodanaFixture.scope)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -205,9 +217,10 @@ class SetupCircleCIViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(physicalConfigFile?.readText()).isEqualTo(expectedText)
   }
 
-  fun `test finishProviderFlow`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupCircleCIViewModel(path, project, scope)
+  @Test
+  fun `test finishProviderFlow`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupCircleCIViewModel(path, qodanaFixture.project, qodanaFixture.scope)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -221,7 +234,7 @@ class SetupCircleCIViewModelTest : QodanaPluginHeavyTestBase() {
     val action = viewModel.finishProviderFlow.first()
     assertThat(action).isNotNull
 
-    assertSingleNotificationWithMessage("Qodana will monitor code quality when changes are pushed to the remote") {
+    qodanaFixture.assertSingleNotificationWithMessage("Qodana will monitor code quality when changes are pushed to the remote") {
       action!!()
     }
 
@@ -230,9 +243,10 @@ class SetupCircleCIViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(physicalConfigFile?.readText()).isEqualTo(expectedText)
   }
 
-  fun `test sarif baseline in project`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupCircleCIViewModel(path, project, scope)
+  @Test
+  fun `test sarif baseline in project`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupCircleCIViewModel(path, qodanaFixture.project, qodanaFixture.scope)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -242,14 +256,15 @@ class SetupCircleCIViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(configState.ciConfigFileState.document.text).isEqualTo(expectedText)
   }
 
-  fun `test banner visible`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupCircleCIViewModel(path, project, scope)
+  @Test
+  fun `test banner visible`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupCircleCIViewModel(path, qodanaFixture.project, qodanaFixture.scope)
     dispatchAllTasksOnUi()
 
     var banner: BannerContentProvider? = null
 
-    scope.launch(QodanaDispatchers.Default) {
+    qodanaFixture.scope.launch(QodanaDispatchers.Default) {
       viewModel.baseSetupCIViewModel.bannerContentProviderFlow.collect {
         banner = it
       }
@@ -260,22 +275,22 @@ class SetupCircleCIViewModelTest : QodanaPluginHeavyTestBase() {
   }
 
   private val expectedText: String
-    get() = myFixture.tempDirFixture.getFile("expected.yml")?.readText()?.updateVersion() ?: ""
+    get() = qodanaFixture.fixture.tempDirFixture.getFile("expected.yml")?.readText()?.updateVersion() ?: ""
 
   private fun physicalConfigYml(): VirtualFile? {
-    return myFixture.tempDirFixture.getFile(".circleci/config.yml")
+    return qodanaFixture.fixture.tempDirFixture.getFile(".circleci/config.yml")
   }
 
   private suspend fun createPhysicalConfigYml() {
-    myFixture.tempDirFixture.findOrCreateDir(".circleci")
+    qodanaFixture.fixture.tempDirFixture.findOrCreateDir(".circleci")
     edtWriteAction {
-      myFixture.tempDirFixture.createFile(".circleci/config.yml", expectedText)
+      qodanaFixture.fixture.tempDirFixture.createFile(".circleci/config.yml", expectedText)
     }
   }
 
   private suspend fun deletePhysicalConfigYml() {
     edtWriteAction {
-      myFixture.tempDirFixture.getFile(".circleci/config.yml")!!.delete(this)
+      qodanaFixture.fixture.tempDirFixture.getFile(".circleci/config.yml")!!.delete(this)
     }
   }
 

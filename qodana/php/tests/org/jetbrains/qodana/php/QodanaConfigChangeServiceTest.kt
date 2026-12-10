@@ -1,18 +1,29 @@
 package org.jetbrains.qodana.php
 
 import com.intellij.openapi.application.ApplicationInfo
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.fixture.projectFixture
 import com.jetbrains.php.config.PhpLanguageLevel
 import com.jetbrains.php.config.PhpProjectConfigurationFacade
 import org.assertj.core.api.Assertions.assertThat
 import org.intellij.lang.annotations.Language
-import org.jetbrains.qodana.QodanaPluginHeavyTestBase
+import org.jetbrains.qodana.qodanaPluginLightFixture
 import org.jetbrains.qodana.runDispatchingOnUi
 import org.jetbrains.qodana.settings.QodanaConfigChangeService
+import org.junit.jupiter.api.Test
 
-class QodanaConfigChangeServiceTest: QodanaPluginHeavyTestBase() {
-  private val configChangeService get() = QodanaConfigChangeService.getInstance(project)
+@TestApplication
+class QodanaConfigChangeServiceTest {
+  companion object {
+    private val projectFixture = projectFixture(openAfterCreation = true)
+  }
 
-  fun `test default generated qodana yaml not default php version`() = runDispatchingOnUi {
+  private val qodanaFixture by qodanaPluginLightFixture(projectFixture)
+
+  private val configChangeService get() = QodanaConfigChangeService.getInstance(qodanaFixture.project)
+
+  @Test
+  fun `test default generated qodana yaml not default php version`(): Unit = runDispatchingOnUi {
     configurePhpLanguageLevel(PhpLanguageLevel.PHP700)
 
     @Language("YAML")
@@ -77,7 +88,7 @@ class QodanaConfigChangeServiceTest: QodanaPluginHeavyTestBase() {
   }
 
   private fun configurePhpLanguageLevel(newLanguageLevel: PhpLanguageLevel) {
-    PhpProjectConfigurationFacade.getInstance(project).languageLevel = newLanguageLevel
+    PhpProjectConfigurationFacade.getInstance(qodanaFixture.project).languageLevel = newLanguageLevel
   }
 
 

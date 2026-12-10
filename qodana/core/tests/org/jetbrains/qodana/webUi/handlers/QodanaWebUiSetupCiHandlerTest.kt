@@ -4,6 +4,8 @@ import com.intellij.ide.browsers.BrowserLauncher
 import com.intellij.openapi.application.EDT
 import com.intellij.openapi.application.invokeAndWaitIfNeeded
 import com.intellij.openapi.ui.DialogWrapper
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.fixture.projectFixture
 import com.intellij.util.application
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -11,7 +13,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.assertj.core.api.Assertions.assertThat
 import org.jetbrains.ide.BuiltInServerManager
-import org.jetbrains.qodana.QodanaPluginHeavyTestBase
+import org.jetbrains.qodana.QODANA_TEST_DATA_BASE_PATH
+import org.jetbrains.qodana.qodanaPluginLightFixture
 import org.jetbrains.qodana.registerDialogInterceptor
 import org.jetbrains.qodana.run.QodanaConverterInput
 import org.jetbrains.qodana.ui.ci.EditYamlAndSetupCIWizardDialog
@@ -20,35 +23,38 @@ import org.jetbrains.qodana.webUi.ActiveWebUi
 import org.jetbrains.qodana.webUi.QodanaWebUiService
 import org.jetbrains.qodana.webUi.TestBrowserLauncher
 import org.jetbrains.qodana.webUi.withUnlimitedRestApiRequests
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.io.InputStream
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.util.UUID
-import kotlin.io.path.Path
-import kotlin.io.path.pathString
 import kotlin.time.Duration.Companion.seconds
 
-class QodanaWebUiSetupCiHandlerTest : QodanaPluginHeavyTestBase() {
+@TestApplication
+class QodanaWebUiSetupCiHandlerTest {
+  companion object {
+    private val projectFixture = projectFixture(openAfterCreation = true)
+  }
+
+  private val qodanaFixture by qodanaPluginLightFixture(projectFixture, "$QODANA_TEST_DATA_BASE_PATH/QodanaWebUiSetupCiHandlerTest")
+
   private val activeWebUi: ActiveWebUi by lazy {
     runBlocking {
-      QodanaWebUiService.getInstance(project).requestOpenBrowserWebUi(
+      QodanaWebUiService.getInstance(qodanaFixture.project).requestOpenBrowserWebUi(
         id = "1",
-        converterInput = QodanaConverterInput.SarifFileOnly(sarifTestReports.validForConverter)
+        converterInput = QodanaConverterInput.SarifFileOnly(qodanaFixture.sarifTestReports.validForConverter)
       )!!
     }
   }
 
-  override fun getBasePath(): String = Path(super.getBasePath(), this::class.simpleName!!).pathString
-
-  override fun runInDispatchThread(): Boolean = false
-
-  override fun setUp() {
-    super.setUp()
+  @BeforeEach
+  fun setUp() {
     setUpProject()
     invokeAndWaitIfNeeded {
-      reinstansiateService(application, BrowserLauncher::class.java, TestBrowserLauncher())
+      qodanaFixture.reinstansiateService(application, BrowserLauncher::class.java, TestBrowserLauncher())
     }
     BuiltInServerManager.getInstance().waitForStart()
     activeWebUi
@@ -56,10 +62,11 @@ class QodanaWebUiSetupCiHandlerTest : QodanaPluginHeavyTestBase() {
 
   private fun setUpProject() {
     invokeAndWaitIfNeeded {
-      copyProjectTestData(getTestName(true).trim())
+      qodanaFixture.copyProjectTestData(qodanaFixture.getTestName(true).trim())
     }
   }
 
+  @Test
   fun `test 200 with token in url no yaml in project`(): Unit = runBlocking {
     doRequest200<EditYamlAndSetupCIWizardDialog>(
       "/api/qodana/setupCi?_qdt=${activeWebUi.token}",
@@ -69,6 +76,7 @@ class QodanaWebUiSetupCiHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 200 with token in referer no yaml in project`(): Unit = runBlocking {
     doRequest200<EditYamlAndSetupCIWizardDialog>(
       "/api/qodana/setupCi",
@@ -79,6 +87,7 @@ class QodanaWebUiSetupCiHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 200 with token in url with yaml in project`(): Unit = runBlocking {
     doRequest200<SetupCIDialog>(
       "/api/qodana/setupCi?_qdt=${activeWebUi.token}",
@@ -88,6 +97,7 @@ class QodanaWebUiSetupCiHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 200 with token in url with yml in project`(): Unit = runBlocking {
     doRequest200<SetupCIDialog>(
       "/api/qodana/setupCi?_qdt=${activeWebUi.token}",
@@ -97,6 +107,7 @@ class QodanaWebUiSetupCiHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 200 with token in referer with yaml in project`(): Unit = runBlocking {
     doRequest200<SetupCIDialog>(
       "/api/qodana/setupCi",
@@ -107,6 +118,7 @@ class QodanaWebUiSetupCiHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 200 with token in referer with yml in project`(): Unit = runBlocking {
     doRequest200<SetupCIDialog>(
       "/api/qodana/setupCi",
@@ -117,6 +129,7 @@ class QodanaWebUiSetupCiHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 without token`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/setupCi",
@@ -126,6 +139,7 @@ class QodanaWebUiSetupCiHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 with invalid token in url`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/setupCi?_qdt=${UUID.randomUUID()}",
@@ -135,6 +149,7 @@ class QodanaWebUiSetupCiHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 with invalid token in referer`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/setupCi",
@@ -145,6 +160,7 @@ class QodanaWebUiSetupCiHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 token in url not local origin`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/setupCi?_qdt=${activeWebUi.token}",
@@ -155,6 +171,7 @@ class QodanaWebUiSetupCiHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 token in referer not local origin`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/setupCi",
@@ -166,6 +183,7 @@ class QodanaWebUiSetupCiHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 token in url not local referer`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/setupCi?_qdt=${activeWebUi.token}",
@@ -176,6 +194,7 @@ class QodanaWebUiSetupCiHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 token in referer not local referer`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/setupCi",
@@ -186,6 +205,7 @@ class QodanaWebUiSetupCiHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 token in url no sec fetch site`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/setupCi?_qdt=${activeWebUi.token}",
@@ -193,6 +213,7 @@ class QodanaWebUiSetupCiHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 token in referer no sec fetch site`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/setupCi",
@@ -202,6 +223,7 @@ class QodanaWebUiSetupCiHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 token in url not same origin`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/setupCi?_qdt=${activeWebUi.token}",
@@ -211,6 +233,7 @@ class QodanaWebUiSetupCiHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 token in referer not same origin`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/setupCi",
@@ -221,6 +244,7 @@ class QodanaWebUiSetupCiHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 token in url closed web ui`(): Unit = runBlocking {
     activeWebUi.close()
     doRequest404(
@@ -231,6 +255,7 @@ class QodanaWebUiSetupCiHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 token in referer closed web ui`(): Unit = runBlocking {
     activeWebUi.close()
     doRequest404(

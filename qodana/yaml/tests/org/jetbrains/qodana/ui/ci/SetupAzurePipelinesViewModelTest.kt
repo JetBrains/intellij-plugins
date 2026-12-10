@@ -7,59 +7,61 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.readText
 import com.intellij.testFramework.EditorTestUtil
 import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.fixture.projectFixture
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.assertj.core.api.Assertions.assertThat
-import org.jetbrains.qodana.QodanaPluginHeavyTestBase
+import org.jetbrains.qodana.QODANA_TEST_DATA_BASE_PATH
 import org.jetbrains.qodana.assertSingleNotificationWithMessage
 import org.jetbrains.qodana.coroutines.QodanaDispatchers
 import org.jetbrains.qodana.dispatchAllTasksOnUi
+import org.jetbrains.qodana.qodanaPluginLightFixture
 import org.jetbrains.qodana.report.BannerContentProvider
 import org.jetbrains.qodana.runDispatchingOnUi
 import org.jetbrains.qodana.ui.ProjectVcsDataProviderMock
 import org.jetbrains.qodana.ui.ci.providers.CIConfigFileState
 import org.jetbrains.qodana.ui.ci.providers.azure.SetupAzurePipelinesViewModel
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import kotlin.io.path.Path
-import kotlin.io.path.pathString
 
-@TestDataPath("\$CONTENT_ROOT/test-data/SetupAzurePipelinesViewModelTest")
-class SetupAzurePipelinesViewModelTest : QodanaPluginHeavyTestBase() {
+@TestDataPath($$"$PROJECT_ROOT/contrib/qodana/core/test-data/SetupAzurePipelinesViewModelTest")
+@TestApplication
+class SetupAzurePipelinesViewModelTest {
+  companion object {
+    private val projectFixture = projectFixture(openAfterCreation = true)
+  }
+
+  private val qodanaFixture by qodanaPluginLightFixture(projectFixture, "$QODANA_TEST_DATA_BASE_PATH/SetupAzurePipelinesViewModelTest")
+
   private val emptyProjectVcsDataProvider = ProjectVcsDataProviderMock()
-  
-  override fun getBasePath(): String = Path(super.getBasePath(), "SetupAzurePipelinesViewModelTest").pathString
 
-  override fun setUp() {
-    super.setUp()
+  @BeforeEach
+  fun setUp() {
     setUpProject()
   }
 
   private fun setUpProject() {
     invokeAndWaitIfNeeded {
-      copyProjectTestData(getTestName(true).trim())
+      qodanaFixture.copyProjectTestData(qodanaFixture.getTestName(true).trim())
     }
   }
 
-  override fun tearDown() {
-    try {
-      scope.cancel()
-      EditorTestUtil.releaseAllEditors()
-    }
-    catch (e: Throwable) {
-      addSuppressedException(e)
-    }
-    finally {
-      super.tearDown()
-    }
+  @AfterEach
+  fun tearDown() {
+    qodanaFixture.scope.cancel()
+    EditorTestUtil.releaseAllEditors()
   }
 
-  override fun runInDispatchThread(): Boolean = false
-
-  fun `test no yaml in project`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupAzurePipelinesViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test no yaml in project`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupAzurePipelinesViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -67,9 +69,10 @@ class SetupAzurePipelinesViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(configState.ciConfigFileState).isInstanceOf(CIConfigFileState.InMemory::class.java)
   }
 
-  fun `test yaml in project`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupAzurePipelinesViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test yaml in project`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupAzurePipelinesViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -78,9 +81,10 @@ class SetupAzurePipelinesViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(configState.ciConfigFileState.document.text.updateVersion()).isEqualTo(expectedText) //update to pass check
   }
 
-  fun `test yaml in project without qodana section`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupAzurePipelinesViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test yaml in project without qodana section`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupAzurePipelinesViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -89,9 +93,10 @@ class SetupAzurePipelinesViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(configState.ciConfigFileState.document.text).startsWith(expectedText)
   }
 
-  fun `test yaml appeared in project`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupAzurePipelinesViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test yaml appeared in project`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupAzurePipelinesViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -108,9 +113,10 @@ class SetupAzurePipelinesViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(newConfigState.ciConfigFileState.document.text).isEqualTo(expectedText)
   }
 
-  fun `test yaml disappeared in project`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupAzurePipelinesViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test yaml disappeared in project`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupAzurePipelinesViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -128,9 +134,10 @@ class SetupAzurePipelinesViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(newConfigState.ciConfigFileState).isInstanceOf(CIConfigFileState.InMemory::class.java)
   }
 
-  fun `test write inMemory`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupAzurePipelinesViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test write inMemory`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupAzurePipelinesViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -148,9 +155,10 @@ class SetupAzurePipelinesViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(physicalConfigFile?.readText()).isEqualTo(expectedText)
   }
 
-  fun `test update inMemoryPatch config`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupAzurePipelinesViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test update inMemoryPatch config`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupAzurePipelinesViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -164,9 +172,10 @@ class SetupAzurePipelinesViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(physicalConfigFile?.readText()).isEqualTo(expectedText)
   }
 
-  fun `test finishProviderFlow`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupAzurePipelinesViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test finishProviderFlow`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupAzurePipelinesViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -180,7 +189,7 @@ class SetupAzurePipelinesViewModelTest : QodanaPluginHeavyTestBase() {
     val action = viewModel.finishProviderFlow.first()
     assertThat(action).isNotNull
 
-    assertSingleNotificationWithMessage("Qodana will monitor code quality when changes are pushed to the remote") {
+    qodanaFixture.assertSingleNotificationWithMessage("Qodana will monitor code quality when changes are pushed to the remote") {
       action!!()
     }
 
@@ -189,13 +198,14 @@ class SetupAzurePipelinesViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(physicalConfigFile?.readText()).isEqualTo(expectedText)
   }
 
-  fun `test setting git branches`() = runDispatchingOnUi {
+  @Test
+  fun `test setting git branches`(): Unit = runDispatchingOnUi {
     val projectVcsDataProviderWithBranches = ProjectVcsDataProviderMock(
       projectBranches = listOf("main", "dev", "another"),
       currentBranch = "test-branch"
     )
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupAzurePipelinesViewModel(path, project, scope, projectVcsDataProviderWithBranches)
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupAzurePipelinesViewModel(path, qodanaFixture.project, qodanaFixture.scope, projectVcsDataProviderWithBranches)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -205,9 +215,10 @@ class SetupAzurePipelinesViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(configState.ciConfigFileState.document.text).isEqualTo(expectedText)
   }
 
-  fun `test sarif baseline in project`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupAzurePipelinesViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test sarif baseline in project`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupAzurePipelinesViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.baseSetupCIViewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -217,14 +228,15 @@ class SetupAzurePipelinesViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(configState.ciConfigFileState.document.text).isEqualTo(expectedText)
   }
 
-  fun `test banner visible`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupAzurePipelinesViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test banner visible`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupAzurePipelinesViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
     dispatchAllTasksOnUi()
 
     var banner: BannerContentProvider? = null
 
-    scope.launch(QodanaDispatchers.Default) {
+    qodanaFixture.scope.launch(QodanaDispatchers.Default) {
       viewModel.baseSetupCIViewModel.bannerContentProviderFlow.collect {
         banner = it
       }
@@ -235,21 +247,21 @@ class SetupAzurePipelinesViewModelTest : QodanaPluginHeavyTestBase() {
   }
 
   private val expectedText: String
-    get() = myFixture.tempDirFixture.getFile("expected.yml")?.readText()?.updateVersion() ?: ""
+    get() = qodanaFixture.fixture.tempDirFixture.getFile("expected.yml")?.readText()?.updateVersion() ?: ""
 
   private fun physicalConfigYml(): VirtualFile? {
-    return myFixture.tempDirFixture.getFile("azure-pipelines.yml")
+    return qodanaFixture.fixture.tempDirFixture.getFile("azure-pipelines.yml")
   }
 
   private suspend fun createPhysicalConfigYml() {
     edtWriteAction {
-      myFixture.tempDirFixture.createFile("azure-pipelines.yml", expectedText)
+      qodanaFixture.fixture.tempDirFixture.createFile("azure-pipelines.yml", expectedText)
     }
   }
 
   private suspend fun deletePhysicalConfigYml() {
     edtWriteAction {
-      myFixture.tempDirFixture.getFile("azure-pipelines.yml")!!.delete(this)
+      qodanaFixture.fixture.tempDirFixture.getFile("azure-pipelines.yml")!!.delete(this)
     }
   }
 

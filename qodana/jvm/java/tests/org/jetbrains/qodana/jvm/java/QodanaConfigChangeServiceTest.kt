@@ -7,16 +7,27 @@ import com.intellij.openapi.projectRoots.JavaSdk
 import com.intellij.openapi.projectRoots.ProjectJdkTable
 import com.intellij.openapi.roots.ProjectRootManager
 import com.intellij.testFramework.IdeaTestUtil
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.fixture.projectFixture
 import org.assertj.core.api.Assertions.assertThat
 import org.intellij.lang.annotations.Language
-import org.jetbrains.qodana.QodanaPluginHeavyTestBase
+import org.jetbrains.qodana.qodanaPluginLightFixture
 import org.jetbrains.qodana.runDispatchingOnUi
 import org.jetbrains.qodana.settings.QodanaConfigChangeService
+import org.junit.jupiter.api.Test
 
-class QodanaConfigChangeServiceTest: QodanaPluginHeavyTestBase() {
-  private val configChangeService get() = QodanaConfigChangeService.getInstance(project)
+@TestApplication
+class QodanaConfigChangeServiceTest {
+  companion object {
+    private val projectFixture = projectFixture(openAfterCreation = true)
+  }
 
-  fun `test default generated qodana yaml with jdk`() = runDispatchingOnUi {
+  private val qodanaFixture by qodanaPluginLightFixture(projectFixture)
+
+  private val configChangeService get() = QodanaConfigChangeService.getInstance(qodanaFixture.project)
+
+  @Test
+  fun `test default generated qodana yaml with jdk`(): Unit = runDispatchingOnUi {
     withJavaJdk("17") {
       @Language("YAML")
       val expected = """
@@ -81,7 +92,7 @@ class QodanaConfigChangeServiceTest: QodanaPluginHeavyTestBase() {
 
   private suspend fun withJavaJdk(version: String?, action: suspend () -> Unit) {
     val projectJDKTable = ProjectJdkTable.getInstance()
-    val projectRootManager = ProjectRootManager.getInstance(project)
+    val projectRootManager = ProjectRootManager.getInstance(qodanaFixture.project)
     val newJdk = JavaSdk.getInstance().createJdk("mock-jdk", IdeaTestUtil.requireRealJdkHome(), false).apply {
       val sdkModificator = sdkModificator
       sdkModificator.versionString = version
@@ -91,7 +102,7 @@ class QodanaConfigChangeServiceTest: QodanaPluginHeavyTestBase() {
     }
     try {
       edtWriteAction {
-        projectJDKTable.addJdk(newJdk, testRootDisposable)
+        projectJDKTable.addJdk(newJdk, qodanaFixture.testRootDisposable)
         projectRootManager.projectSdk = newJdk
       }
       action.invoke()

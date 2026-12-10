@@ -3,16 +3,21 @@ package org.jetbrains.qodana.webUi.handlers
 import com.intellij.ide.browsers.BrowserLauncher
 import com.intellij.openapi.application.invokeAndWaitIfNeeded
 import com.intellij.openapi.project.guessProjectDir
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.fixture.projectFixture
 import com.intellij.util.application
 import kotlinx.coroutines.runBlocking
 import org.assertj.core.api.Assertions.assertThat
 import org.jetbrains.ide.BuiltInServerManager
-import org.jetbrains.qodana.QodanaPluginHeavyTestBase
+import org.jetbrains.qodana.QODANA_TEST_DATA_BASE_PATH
+import org.jetbrains.qodana.qodanaPluginLightFixture
 import org.jetbrains.qodana.run.QodanaConverterInput
 import org.jetbrains.qodana.webUi.ActiveWebUi
 import org.jetbrains.qodana.webUi.QodanaWebUiService
 import org.jetbrains.qodana.webUi.TestBrowserLauncher
 import org.jetbrains.qodana.webUi.withUnlimitedRestApiRequests
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.io.InputStream
 import java.net.URI
 import java.net.http.HttpClient
@@ -22,28 +27,30 @@ import java.net.http.HttpResponse
 import java.nio.file.Path
 import java.util.UUID
 import kotlin.io.path.Path
-import kotlin.io.path.pathString
 import kotlin.io.path.readBytes
 
-class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
+@TestApplication
+class QodanaWebUiFileHandlerTest {
+  companion object {
+    private val projectFixture = projectFixture(openAfterCreation = true)
+  }
+
+  private val qodanaFixture by qodanaPluginLightFixture(projectFixture, "$QODANA_TEST_DATA_BASE_PATH/QodanaWebUiFileHandlerTest")
+
   private val activeWebUi: ActiveWebUi by lazy {
     runBlocking {
-      QodanaWebUiService.getInstance(project).requestOpenBrowserWebUi(
+      QodanaWebUiService.getInstance(qodanaFixture.project).requestOpenBrowserWebUi(
         id = "1",
-        converterInput = QodanaConverterInput.SarifFileOnly(sarifTestReports.validForConverter)
+        converterInput = QodanaConverterInput.SarifFileOnly(qodanaFixture.sarifTestReports.validForConverter)
       )!!
     }
   }
 
-  override fun getBasePath(): String = Path(super.getBasePath(), this::class.simpleName!!).pathString
-
-  override fun runInDispatchThread(): Boolean = false
-
-  override fun setUp() {
-    super.setUp()
+  @BeforeEach
+  fun setUp() {
     setUpProject()
     invokeAndWaitIfNeeded {
-      reinstansiateService(application, BrowserLauncher::class.java, TestBrowserLauncher())
+      qodanaFixture.reinstansiateService(application, BrowserLauncher::class.java, TestBrowserLauncher())
     }
     BuiltInServerManager.getInstance().waitForStart()
     activeWebUi
@@ -51,10 +58,11 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
 
   private fun setUpProject() {
     invokeAndWaitIfNeeded {
-      copyProjectTestData(getTestName(true).trim())
+      qodanaFixture.copyProjectTestData(qodanaFixture.getTestName(true).trim())
     }
   }
 
+  @Test
   fun `test 200 yaml request token in url new yaml`(): Unit = runBlocking {
     doRequest200(
       "/api/qodana/file?path=qodana.yaml&_qdt=${activeWebUi.token}",
@@ -67,6 +75,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 200 yaml request token in url rewrite existing yaml`(): Unit = runBlocking {
     doRequest200(
       "/api/qodana/file?path=qodana.yaml&_qdt=${activeWebUi.token}",
@@ -78,6 +87,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 200 yaml request token in url rewrite existing yml`(): Unit = runBlocking {
     doRequest200(
       "/api/qodana/file?path=qodana.yaml&_qdt=${activeWebUi.token}",
@@ -89,6 +99,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 200 yaml request token in referer new yaml`(): Unit = runBlocking {
     doRequest200(
       "/api/qodana/file?path=qodana.yaml",
@@ -101,6 +112,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 200 yaml request token in referer rewrite existing yaml`(): Unit = runBlocking {
     doRequest200(
       "/api/qodana/file?path=qodana.yaml",
@@ -113,6 +125,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 200 yaml request token in referer rewrite existing yml`(): Unit = runBlocking {
     doRequest200(
       "/api/qodana/file?path=qodana.yaml",
@@ -125,6 +138,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 200 qodana sarif request token in url new sarif`(): Unit = runBlocking {
     doRequest200(
       "/api/qodana/file?path=qodana.sarif.json&_qdt=${activeWebUi.token}",
@@ -136,6 +150,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 200 qodana sarif request token in url overwrite sarif`(): Unit = runBlocking {
     doRequest200(
       "/api/qodana/file?path=qodana.sarif.json&_qdt=${activeWebUi.token}",
@@ -147,6 +162,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 200 qodana sarif request token in referer new sarif`(): Unit = runBlocking {
     doRequest200(
       "/api/qodana/file?path=qodana.sarif.json",
@@ -159,6 +175,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 200 qodana sarif request token in referer overwrite sarif`(): Unit = runBlocking {
     doRequest200(
       "/api/qodana/file?path=qodana.sarif.json",
@@ -171,6 +188,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 yaml not in root token in url`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=root%2Fqodana.yaml&_qdt=${activeWebUi.token}",
@@ -181,6 +199,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 yaml not in root token in referer`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=root%2Fqodana.yaml",
@@ -192,6 +211,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 qodana sarif not in root token in url`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=root%2Fqodana.sarif.json&_qdt=${activeWebUi.token}",
@@ -202,6 +222,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 qodana sarif not in root token in referer`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=root%2Fqodana.sarif.json",
@@ -213,6 +234,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 not qodana sarif and not yaml token in url`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=different-file.txt&_qdt=${activeWebUi.token}",
@@ -223,6 +245,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 not qodana sarif and not yaml token in referer`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=different-file.txt",
@@ -234,6 +257,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 yaml no token`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=qodana.yaml",
@@ -244,6 +268,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 yaml invalid token in url`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=qodana.yaml&_qdt=${UUID.randomUUID()}",
@@ -254,6 +279,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 yaml invalid token in referer`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=qodana.yaml",
@@ -265,6 +291,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 yaml token in url not local origin`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=qodana.yaml&_qdt=${activeWebUi.token}",
@@ -276,6 +303,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 yaml token in referer not local origin`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=qodana.yaml",
@@ -288,6 +316,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 yaml token in url not local referer`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=qodana.yaml&_qdt=${activeWebUi.token}",
@@ -299,6 +328,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 yaml token in referer not local referer`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=qodana.yaml",
@@ -310,6 +340,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 yaml token in url no sec fetch site`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=qodana.yaml&_qdt=${activeWebUi.token}",
@@ -318,6 +349,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 yaml token in referer no sec fetch site`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=qodana.yaml",
@@ -328,6 +360,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 yaml token in url not same origin`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=qodana.yaml&_qdt=${activeWebUi.token}",
@@ -338,6 +371,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 yaml token in referer not same origin`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=qodana.yaml",
@@ -349,6 +383,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 yaml token in url closed web ui`(): Unit = runBlocking {
     activeWebUi.close()
     doRequest404(
@@ -360,6 +395,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 yaml token in referer closed web ui`(): Unit = runBlocking {
     activeWebUi.close()
     doRequest404(
@@ -372,6 +408,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 qodana sarif no token`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=qodana.sarif.json",
@@ -382,6 +419,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 qodana sarif invalid token in url`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=qodana.sarif.json&_qdt=${UUID.randomUUID()}",
@@ -391,6 +429,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
       "request-qodana.sarif.json",
     )
   }
+  @Test
   fun `test 404 qodana sarif invalid token in referer`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=qodana.sarif.json",
@@ -402,6 +441,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 qodana sarif token in url not local origin`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=qodana.sarif.json&_qdt=${activeWebUi.token}",
@@ -413,6 +453,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 qodana sarif token in referer not local origin`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=qodana.sarif.json",
@@ -425,6 +466,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 qodana sarif token in url not local referer`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=qodana.sarif.json&_qdt=${activeWebUi.token}",
@@ -436,6 +478,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 qodana sarif token in referer not local referer`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=qodana.sarif.json",
@@ -447,6 +490,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 qodana sarif token in url no sec fetch site`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=qodana.sarif.json&_qdt=${activeWebUi.token}",
@@ -455,6 +499,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 qodana sarif token in referer no sec fetch site`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=qodana.sarif.json",
@@ -465,6 +510,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 qodana sarif token in url not same origin`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=qodana.sarif.json&_qdt=${activeWebUi.token}",
@@ -475,6 +521,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 qodana sarif token in referer not same origin`(): Unit = runBlocking {
     doRequest404(
       "/api/qodana/file?path=qodana.sarif.json",
@@ -486,6 +533,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 qodana sarif token in url closed web ui`(): Unit = runBlocking {
     activeWebUi.close()
     doRequest404(
@@ -497,6 +545,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     )
   }
 
+  @Test
   fun `test 404 qodana sarif token in referer closed web ui`(): Unit = runBlocking {
     activeWebUi.close()
     doRequest404(
@@ -515,7 +564,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     requestFile: String,
     expectedNewFile: String
   ) {
-    val projectNioPath = myFixture.project.guessProjectDir()!!.toNioPath()
+    val projectNioPath = qodanaFixture.fixture.project.guessProjectDir()!!.toNioPath()
     val filesBeforeRequest = projectNioPath.toFile().walkTopDown().toSet()
     val requestNioFile = projectNioPath.resolve(requestFile)
 
@@ -534,7 +583,7 @@ class QodanaWebUiFileHandlerTest : QodanaPluginHeavyTestBase() {
     headers: Map<String, String>,
     filename: String,
   ) {
-    val projectNioPath = myFixture.project.guessProjectDir()!!.toNioPath()
+    val projectNioPath = qodanaFixture.fixture.project.guessProjectDir()!!.toNioPath()
     val filesBeforeRequest = projectNioPath.toFile().walkTopDown().toSet()
     val requestFile = projectNioPath.resolve(filename)
 

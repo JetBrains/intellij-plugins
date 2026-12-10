@@ -8,6 +8,8 @@ import com.intellij.openapi.vfs.readText
 import com.intellij.openapi.vfs.writeText
 import com.intellij.testFramework.EditorTestUtil
 import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.fixture.projectFixture
 import com.intellij.testFramework.utils.vfs.createFile
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.filter
@@ -16,23 +18,34 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.assertj.core.api.Assertions.assertThat
 import org.intellij.lang.annotations.Language
-import org.jetbrains.qodana.QodanaPluginHeavyTestBase
+import org.jetbrains.qodana.QODANA_TEST_DATA_BASE_PATH
 import org.jetbrains.qodana.assertSingleNotificationWithMessage
 import org.jetbrains.qodana.coroutines.QodanaDispatchers
 import org.jetbrains.qodana.dispatchAllTasksOnUi
+import org.jetbrains.qodana.qodanaPluginLightFixture
 import org.jetbrains.qodana.report.BannerContentProvider
 import org.jetbrains.qodana.runDispatchingOnUi
 import org.jetbrains.qodana.ui.ProjectVcsDataProviderMock
 import org.jetbrains.qodana.ui.ci.providers.CIConfigFileState
 import org.jetbrains.qodana.ui.ci.providers.github.SetupGitHubActionsViewModel
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import kotlin.io.path.Path
 import kotlin.io.path.pathString
 
 private const val TOKEN_TEXT = "{{ secrets.QODANA_TOKEN }}"
 private const val REF_TEXT = "{{ github.event.pull_request.head.sha }}"
 
-@TestDataPath("\$CONTENT_ROOT/test-data/SetupGitHubActionsViewModelTest")
-class SetupGitHubActionsViewModelTest : QodanaPluginHeavyTestBase() {
+@TestDataPath($$"$PROJECT_ROOT/contrib/qodana/core/test-data/SetupGitHubActionsViewModelTest")
+@TestApplication
+class SetupGitHubActionsViewModelTest {
+  companion object {
+    private val projectFixture = projectFixture(openAfterCreation = true)
+  }
+
+  private val qodanaFixture by qodanaPluginLightFixture(projectFixture, "$QODANA_TEST_DATA_BASE_PATH/SetupGitHubActionsViewModelTest")
+
   private val emptyProjectVcsDataProvider = ProjectVcsDataProviderMock()
 
   private val DEFAULT_PROJECT_STORED_EXPECTED_YML by lazy {
@@ -112,37 +125,27 @@ class SetupGitHubActionsViewModelTest : QodanaPluginHeavyTestBase() {
     expected
   }
 
-  override fun getBasePath(): String = Path(super.getBasePath(), "SetupGitHubActionsViewModelTest").pathString
-
-  override fun setUp() {
-    super.setUp()
+  @BeforeEach
+  fun setUp() {
     setUpProject()
   }
 
   private fun setUpProject() {
     invokeAndWaitIfNeeded {
-      copyProjectTestData(getTestName(true).trim())
+      qodanaFixture.copyProjectTestData(qodanaFixture.getTestName(true).trim())
     }
   }
 
-  override fun tearDown() {
-    try {
-      scope.cancel()
-      EditorTestUtil.releaseAllEditors()
-    }
-    catch (e: Throwable) {
-      addSuppressedException(e)
-    }
-    finally {
-      super.tearDown()
-    }
+  @AfterEach
+  fun tearDown() {
+    qodanaFixture.scope.cancel()
+    EditorTestUtil.releaseAllEditors()
   }
 
-  override fun runInDispatchThread(): Boolean = false
-
-  fun `test no yaml in project`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupGitHubActionsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test no yaml in project`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupGitHubActionsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -150,9 +153,10 @@ class SetupGitHubActionsViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(configState.ciConfigFileState).isInstanceOf(CIConfigFileState.InMemory::class.java)
   }
 
-  fun `test yaml in project`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupGitHubActionsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test yaml in project`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupGitHubActionsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -161,7 +165,8 @@ class SetupGitHubActionsViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(configState.ciConfigFileState.document.text).isEqualTo(DEFAULT_PROJECT_STORED_EXPECTED_YML)
   }
 
-  fun `test yaml in project without qodana section`() = runDispatchingOnUi {
+  @Test
+  fun `test yaml in project without qodana section`(): Unit = runDispatchingOnUi {
     @Language("YAML")
     val expected = """
       name: Another
@@ -208,8 +213,8 @@ class SetupGitHubActionsViewModelTest : QodanaPluginHeavyTestBase() {
                 # quick-fixes available in Ultimate and Ultimate Plus plans
                 push-fixes: 'none'
     """.trimIndent()
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupGitHubActionsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupGitHubActionsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -218,9 +223,10 @@ class SetupGitHubActionsViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(configState.ciConfigFileState.document.text).isEqualTo(expected)
   }
 
-  fun `test yaml appeared in project`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupGitHubActionsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test yaml appeared in project`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupGitHubActionsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -238,9 +244,10 @@ class SetupGitHubActionsViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(newConfigState.ciConfigFileState.document.text).isEqualTo(DEFAULT_EXPECTED_YML)
   }
 
-  fun `test yaml disappeared in project`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupGitHubActionsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test yaml disappeared in project`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupGitHubActionsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -259,9 +266,10 @@ class SetupGitHubActionsViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(newConfigState.ciConfigFileState.document.text).isEqualTo(DEFAULT_EXPECTED_YML)
   }
 
-  fun `test write inMemory`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupGitHubActionsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test write inMemory`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupGitHubActionsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -279,9 +287,10 @@ class SetupGitHubActionsViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(physicalConfigFile?.readText()).isEqualTo(DEFAULT_EXPECTED_YML)
   }
 
-  fun `test finishProviderFlow`()  = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupGitHubActionsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test finishProviderFlow`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupGitHubActionsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -295,7 +304,7 @@ class SetupGitHubActionsViewModelTest : QodanaPluginHeavyTestBase() {
 
     val action = viewModel.finishProviderFlow.first()
     assertThat(action).isNotNull
-    assertSingleNotificationWithMessage("Qodana will monitor code quality when changes are pushed to the remote") {
+    qodanaFixture.assertSingleNotificationWithMessage("Qodana will monitor code quality when changes are pushed to the remote") {
       action!!()
     }
 
@@ -304,9 +313,10 @@ class SetupGitHubActionsViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(physicalConfigFile?.readText()).isEqualTo(DEFAULT_EXPECTED_YML)
   }
 
-  fun `test write new path inMemory`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupGitHubActionsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test write new path inMemory`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupGitHubActionsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     viewModel.configStringPathStateFlow.first { it.endsWith("qodana_code_quality.yml") }
 
@@ -328,9 +338,10 @@ class SetupGitHubActionsViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(physicalConfigFile?.readText()).isEqualTo(DEFAULT_EXPECTED_YML)
   }
 
-  fun `test set invalid path`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupGitHubActionsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test set invalid path`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupGitHubActionsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     viewModel.configStringPathErrorMessageFlow.first { it == null }
 
@@ -359,7 +370,8 @@ class SetupGitHubActionsViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(errorNotYaml).isEqualTo("Workflow must be a YAML file")
   }
 
-  fun `test update inMemoryPatch config`() = runDispatchingOnUi {
+  @Test
+  fun `test update inMemoryPatch config`(): Unit = runDispatchingOnUi {
     @Language("YAML")
     val expected = """
       name: Another
@@ -406,8 +418,8 @@ class SetupGitHubActionsViewModelTest : QodanaPluginHeavyTestBase() {
                 # quick-fixes available in Ultimate and Ultimate Plus plans
                 push-fixes: 'none'
     """.trimIndent()
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupGitHubActionsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupGitHubActionsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -424,9 +436,10 @@ class SetupGitHubActionsViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(physicalConfigFile?.readText()).isEqualTo(expected)
   }
 
-  fun `test yaml with another name in project`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupGitHubActionsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test yaml with another name in project`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupGitHubActionsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -436,7 +449,8 @@ class SetupGitHubActionsViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(configState.ciConfigFileState.document.text).isEqualTo(DEFAULT_PROJECT_STORED_EXPECTED_YML)
   }
 
-  fun `test setting git branches`() = runDispatchingOnUi {
+  @Test
+  fun `test setting git branches`(): Unit = runDispatchingOnUi {
     @Language("YAML")
     val expected = """
       #-------------------------------------------------------------------------------#
@@ -486,8 +500,8 @@ class SetupGitHubActionsViewModelTest : QodanaPluginHeavyTestBase() {
       projectBranches = listOf("main", "dev", "another"),
       currentBranch = "test-branch"
     )
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupGitHubActionsViewModel(path, project, scope, projectVcsDataProviderWithBranches)
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupGitHubActionsViewModel(path, qodanaFixture.project, qodanaFixture.scope, projectVcsDataProviderWithBranches)
 
     val configState = viewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -497,7 +511,8 @@ class SetupGitHubActionsViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(configState.ciConfigFileState.document.text).isEqualTo(expected)
   }
 
-  fun `test sarif baseline in project`() = runDispatchingOnUi {
+  @Test
+  fun `test sarif baseline in project`(): Unit = runDispatchingOnUi {
     @Language("YAML")
     val expected = """
       #-------------------------------------------------------------------------------#
@@ -542,8 +557,8 @@ class SetupGitHubActionsViewModelTest : QodanaPluginHeavyTestBase() {
                 push-fixes: 'none'
     """.trimIndent()
 
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupGitHubActionsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupGitHubActionsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
 
     val configState = viewModel.configEditorStateFlow.filterNotNull().first()
     assertThat(configState).isNotNull
@@ -553,14 +568,15 @@ class SetupGitHubActionsViewModelTest : QodanaPluginHeavyTestBase() {
     assertThat(configState.ciConfigFileState.document.text).isEqualTo(expected)
   }
 
-  fun `test banner visible`() = runDispatchingOnUi {
-    val path = Path(myFixture.tempDirFixture.tempDirPath)
-    val viewModel = SetupGitHubActionsViewModel(path, project, scope, emptyProjectVcsDataProvider)
+  @Test
+  fun `test banner visible`(): Unit = runDispatchingOnUi {
+    val path = Path(qodanaFixture.fixture.tempDirFixture.tempDirPath)
+    val viewModel = SetupGitHubActionsViewModel(path, qodanaFixture.project, qodanaFixture.scope, emptyProjectVcsDataProvider)
     dispatchAllTasksOnUi()
 
     var banner: BannerContentProvider? = null
 
-    scope.launch(QodanaDispatchers.Default) {
+    qodanaFixture.scope.launch(QodanaDispatchers.Default) {
       viewModel.bannerContentProviderFlow.collect {
         banner = it
       }
@@ -571,19 +587,19 @@ class SetupGitHubActionsViewModelTest : QodanaPluginHeavyTestBase() {
   }
 
   private fun physicalConfigYml(filename: String = "qodana_code_quality.yml"): VirtualFile? {
-    return myFixture.tempDirFixture.getFile(".github/workflows/$filename")
+    return qodanaFixture.fixture.tempDirFixture.getFile(".github/workflows/$filename")
   }
 
   private suspend fun createPhysicalConfigYml(filename: String = "qodana_code_quality.yml") {
     edtWriteAction {
-      val createdFile = myFixture.tempDirFixture.findOrCreateDir(".github/workflows").createFile(filename)
+      val createdFile = qodanaFixture.fixture.tempDirFixture.findOrCreateDir(".github/workflows").createFile(filename)
       createdFile.writeText(DEFAULT_EXPECTED_YML)
     }
   }
 
   private suspend fun deletePhysicalConfigYml() {
     edtWriteAction {
-      myFixture.tempDirFixture.getFile(".github/workflows/qodana_code_quality.yml")!!.delete(this)
+      qodanaFixture.fixture.tempDirFixture.getFile(".github/workflows/qodana_code_quality.yml")!!.delete(this)
     }
   }
 }

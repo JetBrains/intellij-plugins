@@ -8,6 +8,8 @@ import com.intellij.openapi.vfs.readText
 import com.intellij.platform.util.coroutines.childScope
 import com.intellij.testFramework.EditorTestUtil
 import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.fixture.projectFixture
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.filter
@@ -19,11 +21,13 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
 import org.intellij.lang.annotations.Language
-import org.jetbrains.qodana.QodanaPluginHeavyTestBase
+import org.jetbrains.qodana.QODANA_TEST_DATA_BASE_PATH
+import org.jetbrains.qodana.qodanaPluginLightFixture
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaProfileYamlConfig
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaYamlConfig
-import kotlin.io.path.Path
-import kotlin.io.path.pathString
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 @Language("YAML")
 private val EXPECTED_VALID_PHYSICAL_YAML_CONTENT = """
@@ -33,52 +37,50 @@ private val EXPECTED_VALID_PHYSICAL_YAML_CONTENT = """
 """.trimIndent()
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@TestDataPath("\$CONTENT_ROOT/test-data/QodanaYamlViewModelImplTest")
-class QodanaYamlViewModelImplTest : QodanaPluginHeavyTestBase() {
+@TestDataPath($$"$PROJECT_ROOT/contrib/qodana/core/test-data/QodanaYamlViewModelImplTest")
+@TestApplication
+class QodanaYamlViewModelImplTest {
+  companion object {
+    private val projectFixture = projectFixture(openAfterCreation = true)
+  }
+
+  private val qodanaFixture by qodanaPluginLightFixture(projectFixture, "$QODANA_TEST_DATA_BASE_PATH/QodanaYamlViewModelImplTest")
+
   private val expectedValidYamlConfig = QodanaYamlConfig(
     version = "1.0",
     profile = QodanaProfileYamlConfig(name = "qodana.starter"),
   )
 
-  override fun getBasePath(): String = Path(super.getBasePath(), "QodanaYamlViewModelImplTest").pathString
-
-  override fun setUp() {
-    super.setUp()
+  @BeforeEach
+  fun setUp() {
     setUpProject()
   }
 
   private fun setUpProject() {
     invokeAndWaitIfNeeded {
-      copyProjectTestData(getTestName(true).trim())
+      qodanaFixture.copyProjectTestData(qodanaFixture.getTestName(true).trim())
     }
   }
 
-  override fun tearDown() {
-    try {
-      // releasing of editors in non-cancellable section of coroutine doesn't correspond to .cancelAndJoin on coroutine job,
-      // so we release editors explicitly here
-      EditorTestUtil.releaseAllEditors()
-    }
-    catch (e: Throwable) {
-      addSuppressedException(e)
-    }
-    finally {
-      super.tearDown()
-    }
+  @AfterEach
+  fun tearDown() {
+    // releasing of editors in non-cancellable section of coroutine doesn't correspond to .cancelAndJoin on coroutine job,
+    // so we release editors explicitly here
+    EditorTestUtil.releaseAllEditors()
   }
 
-  override fun runInDispatchThread(): Boolean = false
-
-  fun `test no yaml in project`() = runTest {
-    val viewModel = QodanaYamlViewModelImpl(project, backgroundScope)
+  @Test
+  fun `test no yaml in project`(): Unit = runTest {
+    val viewModel = QodanaYamlViewModelImpl(qodanaFixture.project, backgroundScope)
 
     val yamlState = viewModel.yamlStateFlow.filterNotNull().first()
     assertThat(yamlState).isNotNull
     assertThat(yamlState.isPhysical).isFalse
   }
 
-  fun `test yaml in project`() = runTest {
-    val viewModel = QodanaYamlViewModelImpl(project, backgroundScope)
+  @Test
+  fun `test yaml in project`(): Unit = runTest {
+    val viewModel = QodanaYamlViewModelImpl(qodanaFixture.project, backgroundScope)
 
     val yamlState = viewModel.yamlStateFlow.filterNotNull().first()
     assertThat(yamlState).isNotNull
@@ -86,8 +88,9 @@ class QodanaYamlViewModelImplTest : QodanaPluginHeavyTestBase() {
     assertThat(yamlState.document.text).isEqualTo(EXPECTED_VALID_PHYSICAL_YAML_CONTENT)
   }
 
-  fun `test yml in project`() = runTest {
-    val viewModel = QodanaYamlViewModelImpl(project, backgroundScope)
+  @Test
+  fun `test yml in project`(): Unit = runTest {
+    val viewModel = QodanaYamlViewModelImpl(qodanaFixture.project, backgroundScope)
 
     val yamlState = viewModel.yamlStateFlow.filterNotNull().first()
     assertThat(yamlState).isNotNull
@@ -95,8 +98,9 @@ class QodanaYamlViewModelImplTest : QodanaPluginHeavyTestBase() {
     assertThat(yamlState.document.text).isEqualTo(EXPECTED_VALID_PHYSICAL_YAML_CONTENT)
   }
 
-  fun `test yaml appeared in project`() = runTest {
-    val viewModel = QodanaYamlViewModelImpl(project, backgroundScope)
+  @Test
+  fun `test yaml appeared in project`(): Unit = runTest {
+    val viewModel = QodanaYamlViewModelImpl(qodanaFixture.project, backgroundScope)
 
     val yamlState = viewModel.yamlStateFlow.filterNotNull().first()
     assertThat(yamlState).isNotNull
@@ -110,8 +114,9 @@ class QodanaYamlViewModelImplTest : QodanaPluginHeavyTestBase() {
     assertThat(newYamlState.document.text).isEqualTo(EXPECTED_VALID_PHYSICAL_YAML_CONTENT)
   }
 
-  fun `test yaml disappeared in project`() = runTest {
-    val viewModel = QodanaYamlViewModelImpl(project, backgroundScope)
+  @Test
+  fun `test yaml disappeared in project`(): Unit = runTest {
+    val viewModel = QodanaYamlViewModelImpl(qodanaFixture.project, backgroundScope)
 
     val yamlState = viewModel.yamlStateFlow.filterNotNull().first()
     assertThat(yamlState).isNotNull
@@ -125,8 +130,9 @@ class QodanaYamlViewModelImplTest : QodanaPluginHeavyTestBase() {
     assertThat(newYamlState!!.isPhysical).isFalse
   }
 
-  fun `test yml appeared in project`() = runTest {
-    val viewModel = QodanaYamlViewModelImpl(project, backgroundScope)
+  @Test
+  fun `test yml appeared in project`(): Unit = runTest {
+    val viewModel = QodanaYamlViewModelImpl(qodanaFixture.project, backgroundScope)
 
     val yamlState = viewModel.yamlStateFlow.filterNotNull().first()
     assertThat(yamlState).isNotNull
@@ -140,8 +146,9 @@ class QodanaYamlViewModelImplTest : QodanaPluginHeavyTestBase() {
     assertThat(newYamlState.document.text).isEqualTo(EXPECTED_VALID_PHYSICAL_YAML_CONTENT)
   }
 
-  fun `test yml disappeared in project`() = runTest {
-    val viewModel = QodanaYamlViewModelImpl(project, backgroundScope)
+  @Test
+  fun `test yml disappeared in project`(): Unit = runTest {
+    val viewModel = QodanaYamlViewModelImpl(qodanaFixture.project, backgroundScope)
 
     val yamlState = viewModel.yamlStateFlow.filterNotNull().first()
     assertThat(yamlState).isNotNull
@@ -155,8 +162,9 @@ class QodanaYamlViewModelImplTest : QodanaPluginHeavyTestBase() {
     assertThat(newYamlState!!.isPhysical).isFalse
   }
 
-  fun `test parse valid in memory yaml`() = runTest {
-    val viewModel = QodanaYamlViewModelImpl(project, backgroundScope)
+  @Test
+  fun `test parse valid in memory yaml`(): Unit = runTest {
+    val viewModel = QodanaYamlViewModelImpl(qodanaFixture.project, backgroundScope)
 
     val yamlState = viewModel.yamlStateFlow.filterNotNull().first()
     assertThat(yamlState).isNotNull
@@ -175,8 +183,9 @@ class QodanaYamlViewModelImplTest : QodanaPluginHeavyTestBase() {
     assertThat(error).isNull()
   }
 
-  fun `test parse invalid in memory yaml`() = runTest {
-    val viewModel = QodanaYamlViewModelImpl(project, backgroundScope)
+  @Test
+  fun `test parse invalid in memory yaml`(): Unit = runTest {
+    val viewModel = QodanaYamlViewModelImpl(qodanaFixture.project, backgroundScope)
 
     val yamlState = viewModel.yamlStateFlow.filterNotNull().first()
     assertThat(yamlState).isNotNull
@@ -189,7 +198,7 @@ class QodanaYamlViewModelImplTest : QodanaPluginHeavyTestBase() {
       }
     }
 
-    WriteCommandAction.runWriteCommandAction(project) {
+    WriteCommandAction.runWriteCommandAction(qodanaFixture.project) {
       yamlState.document.insertString(0, "\n invalid yaml text")
     }
 
@@ -198,8 +207,9 @@ class QodanaYamlViewModelImplTest : QodanaPluginHeavyTestBase() {
     assertThat(errorFromValidation).isEqualTo(errorFromErrorFlow)
   }
 
-  fun `test parse valid physical yaml`() = runTest {
-    val viewModel = QodanaYamlViewModelImpl(project, backgroundScope)
+  @Test
+  fun `test parse valid physical yaml`(): Unit = runTest {
+    val viewModel = QodanaYamlViewModelImpl(qodanaFixture.project, backgroundScope)
 
     val yamlState = viewModel.yamlStateFlow.filterNotNull().first()
     assertThat(yamlState).isNotNull
@@ -218,8 +228,9 @@ class QodanaYamlViewModelImplTest : QodanaPluginHeavyTestBase() {
     assertThat(error).isNull()
   }
 
-  fun `test parse invalid physical yaml`() = runTest {
-    val viewModel = QodanaYamlViewModelImpl(project, backgroundScope)
+  @Test
+  fun `test parse invalid physical yaml`(): Unit = runTest {
+    val viewModel = QodanaYamlViewModelImpl(qodanaFixture.project, backgroundScope)
 
     val yamlState = viewModel.yamlStateFlow.filterNotNull().first()
     assertThat(yamlState).isNotNull
@@ -237,8 +248,9 @@ class QodanaYamlViewModelImplTest : QodanaPluginHeavyTestBase() {
     assertThat(errorFromValidation).isEqualTo(errorFromErrorFlow)
   }
 
-  fun `test parse valid physical yaml with imports`() = runTest {
-    val viewModel = QodanaYamlViewModelImpl(project, backgroundScope)
+  @Test
+  fun `test parse valid physical yaml with imports`(): Unit = runTest {
+    val viewModel = QodanaYamlViewModelImpl(qodanaFixture.project, backgroundScope)
 
     val yamlState = viewModel.yamlStateFlow.filterNotNull().first()
     assertThat(yamlState).isNotNull
@@ -265,8 +277,9 @@ class QodanaYamlViewModelImplTest : QodanaPluginHeavyTestBase() {
     assertThat(error).isNull()
   }
 
-  fun `test parse invalid physical yaml not existing imports`() = runTest {
-    val viewModel = QodanaYamlViewModelImpl(project, backgroundScope)
+  @Test
+  fun `test parse invalid physical yaml not existing imports`(): Unit = runTest {
+    val viewModel = QodanaYamlViewModelImpl(qodanaFixture.project, backgroundScope)
 
     val yamlState = viewModel.yamlStateFlow.filterNotNull().first()
     assertThat(yamlState).isNotNull
@@ -284,9 +297,10 @@ class QodanaYamlViewModelImplTest : QodanaPluginHeavyTestBase() {
     assertThat(errorFromValidation).isEqualTo(errorFromErrorFlow)
   }
 
-  fun `test parse happens on viewModel scope`() = runTest {
+  @Test
+  fun `test parse happens on viewModel scope`(): Unit = runTest {
     val viewModelScope = backgroundScope.childScope()
-    val viewModel = QodanaYamlViewModelImpl(project, viewModelScope)
+    val viewModel = QodanaYamlViewModelImpl(qodanaFixture.project, viewModelScope)
 
     val yamlState = viewModel.yamlStateFlow.filterNotNull().first()
     assertThat(yamlState).isNotNull
@@ -298,8 +312,9 @@ class QodanaYamlViewModelImplTest : QodanaPluginHeavyTestBase() {
     assertThat(parseJob.isCancelled).isTrue
   }
 
-  fun `test write in memory yaml`() = runTest {
-    val viewModel = QodanaYamlViewModelImpl(project, backgroundScope)
+  @Test
+  fun `test write in memory yaml`(): Unit = runTest {
+    val viewModel = QodanaYamlViewModelImpl(qodanaFixture.project, backgroundScope)
 
     val yamlState = viewModel.yamlStateFlow.filterNotNull().first()
     assertThat(yamlState).isNotNull
@@ -313,9 +328,10 @@ class QodanaYamlViewModelImplTest : QodanaPluginHeavyTestBase() {
     assertThat(physicalQodanaYamlVirtualFile.readText()).isEqualTo(yamlState.document.text)
   }
 
-  fun `test write yaml happens not on viewModel scope`() = runTest {
+  @Test
+  fun `test write yaml happens not on viewModel scope`(): Unit = runTest {
     val viewModelScope = backgroundScope.childScope()
-    val viewModel = QodanaYamlViewModelImpl(project, viewModelScope)
+    val viewModel = QodanaYamlViewModelImpl(qodanaFixture.project, viewModelScope)
 
     val yamlState = viewModel.yamlStateFlow.filterNotNull().first()
     assertThat(yamlState).isNotNull
@@ -331,26 +347,26 @@ class QodanaYamlViewModelImplTest : QodanaPluginHeavyTestBase() {
   }
 
   private fun physicalQodanaYaml(): VirtualFile? {
-    return myFixture.tempDirFixture.getFile("qodana.yaml")
+    return qodanaFixture.fixture.tempDirFixture.getFile("qodana.yaml")
   }
 
   private fun createPhysicalQodanaYaml() {
-    myFixture.tempDirFixture.createFile("qodana.yaml", EXPECTED_VALID_PHYSICAL_YAML_CONTENT)
+    qodanaFixture.fixture.tempDirFixture.createFile("qodana.yaml", EXPECTED_VALID_PHYSICAL_YAML_CONTENT)
   }
 
   private fun createPhysicalQodanaYml() {
-    myFixture.tempDirFixture.createFile("qodana.yml", EXPECTED_VALID_PHYSICAL_YAML_CONTENT)
+    qodanaFixture.fixture.tempDirFixture.createFile("qodana.yml", EXPECTED_VALID_PHYSICAL_YAML_CONTENT)
   }
 
   private suspend fun deletePhysicalQodanaYaml() {
     edtWriteAction {
-      myFixture.tempDirFixture.getFile("qodana.yaml")!!.delete(this)
+      qodanaFixture.fixture.tempDirFixture.getFile("qodana.yaml")!!.delete(this)
     }
   }
 
   private suspend fun deletePhysicalQodanaYml() {
     edtWriteAction {
-      myFixture.tempDirFixture.getFile("qodana.yml")!!.delete(this)
+      qodanaFixture.fixture.tempDirFixture.getFile("qodana.yml")!!.delete(this)
     }
   }
 }
