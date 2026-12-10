@@ -2,25 +2,39 @@ package org.jetbrains.plugins.cucumber.completion;
 
 import com.intellij.codeInsight.lookup.Lookup;
 import com.intellij.codeInsight.lookup.LookupElement;
-import com.intellij.testFramework.fixtures.BasePlatformTestCase;
-import org.jetbrains.plugins.cucumber.CucumberTestUtil;
+import com.intellij.openapi.project.Project;
+import com.intellij.testFramework.EdtTestUtil;
+import com.intellij.testFramework.TestDataPath;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
+import org.junit.jupiter.api.Test;
 
-public class CompletionTest extends BasePlatformTestCase {
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
+import static com.intellij.testFramework.junit5.fixture.FixturesKt.testNameFixture;
+
+@TestApplication
+@TestDataPath("$PROJECT_ROOT/contrib/cucumber/testData/completion/insert")
+public class CompletionTest {
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
+
+  private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+  private final TestFixture<String> testNameFixture = testNameFixture();
+
+  @Test
   public void testOutline() {
     doTest();
   }
 
+  @Test
   public void testOutlineWithoutColon() {
     doTest();
   }
 
-  @Override
-  protected String getTestDataPath() {
-    return CucumberTestUtil.getTestDataPath() + "/completion/insert";
-  }
-
   private void doTest() {
-    final String testName = getTestName(true);
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
+    final String testName = testNameFixture.get();
     myFixture.configureByFile(testName + ".feature");
     LookupElement[] result = myFixture.completeBasic();
 
@@ -33,7 +47,7 @@ public class CompletionTest extends BasePlatformTestCase {
     }
     assert scenarioOutlineLookupElement != null;
     myFixture.getLookup().setCurrentItem(scenarioOutlineLookupElement);
-    myFixture.finishLookup(Lookup.REPLACE_SELECT_CHAR);
+    EdtTestUtil.runInEdtAndWait(() -> myFixture.finishLookup(Lookup.REPLACE_SELECT_CHAR));
 
     myFixture.checkResultByFile(testName + "_after.feature");
   }

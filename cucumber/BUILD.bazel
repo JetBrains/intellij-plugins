@@ -143,9 +143,7 @@ jvm_library(
         "@community//xml/langInjection",
         "@community//platform/util:util-ui",
         "//contrib/cucumber:gherkin",
-        "@community//libraries/junit4",
         "@community//libraries/junit6",
-        "//contrib/cucumber/testFramework",
     ],
 )
 ### auto-generated section `build intellij.gherkin.tests` end

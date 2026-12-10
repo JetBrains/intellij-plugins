@@ -1,14 +1,26 @@
 package org.jetbrains.plugins.cucumber;
 
+import com.intellij.openapi.project.Project;
 import com.intellij.testFramework.PlatformTestUtil;
 import com.intellij.testFramework.StructureViewComponentTestUtil;
-import com.intellij.testFramework.fixtures.CodeInsightFixtureTestCase;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import org.jetbrains.annotations.NotNull;
+import org.junit.jupiter.api.Test;
 
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
 import static com.intellij.testFramework.PlatformTestUtil.assertTreeEqual;
 import static com.intellij.testFramework.PlatformTestUtil.expandAll;
 
-public class CucumberStructureViewCucumberTest extends CodeInsightFixtureTestCase {
+@TestApplication
+public class CucumberStructureViewCucumberTest {
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
+
+  private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+
+  @Test
   public void testGherkin4() {
     doTest(
       """
@@ -65,6 +77,7 @@ public class CucumberStructureViewCucumberTest extends CodeInsightFixtureTestCas
     );
   }
 
+  @Test
   public void testGherkin6() {
     doTest(
       """
@@ -102,6 +115,7 @@ public class CucumberStructureViewCucumberTest extends CodeInsightFixtureTestCas
   }
 
   protected void doTest(@NotNull String fileContent, @NotNull String expectedResult) {
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
     myFixture.configureByText("test.feature", fileContent);
     StructureViewComponentTestUtil.testStructureView(myFixture, component -> {
       expandAll(component.getTree());

@@ -13,50 +13,71 @@
 // limitations under the License.
 package org.jetbrains.plugins.cucumber;
 
-import com.intellij.testFramework.fixtures.BasePlatformTestCase;
+import com.intellij.openapi.project.Project;
+import com.intellij.testFramework.TestDataPath;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import org.jetbrains.annotations.NotNull;
+import org.junit.jupiter.api.Test;
 
-public class GherkinTypingTest extends BasePlatformTestCase {
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
+import static com.intellij.testFramework.junit5.fixture.FixturesKt.testNameFixture;
+
+@TestApplication
+@TestDataPath("$PROJECT_ROOT/contrib/cucumber/testData/typing")
+public class GherkinTypingTest {
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
+
+  private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+  private final TestFixture<String> testNameFixture = testNameFixture();
+
+  @Test
   public void testEnterAfterComment() {
     doTest("\n");
   }
 
+  @Test
   public void testAutoIndentTableCellSingleColumn() {
     doTest("|");
   }
 
+  @Test
   public void testAutoIndentTableCellMultipleColumns() {
     doTest("|");
   }
 
+  @Test
   public void testEnterKeepsClosedPyStringUnchanged() {
     doTest("\n");
   }
 
+  @Test
   public void testEnterAddsClosingQuotesForUnclosedPyString() {
     doTest("\n");
   }
 
+  @Test
   public void testEnterCreatesIndentInsideFeature() {
     doTest("\n");
   }
 
+  @Test
   public void testEnterCreatesIndentAfterFeatureLine() {
     doTest("\n");
   }
 
+  @Test
   public void testEnterInsertsClosingTripleQuotesAfterStep() {
     doTest("\n");
   }
 
-  @Override
-  protected @NotNull String getTestDataPath() {
-    return CucumberTestUtil.getTestDataPath() + "/typing";
-  }
-
   private void doTest(final @NotNull String toType) {
-    myFixture.configureByFile(getTestName(true) + ".feature");
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
+    String testName = testNameFixture.get();
+    myFixture.configureByFile(testName + ".feature");
     myFixture.type(toType);
-    myFixture.checkResultByFile(getTestName(true) + "_after.feature");
+    myFixture.checkResultByFile(testName + "_after.feature");
   }
 }

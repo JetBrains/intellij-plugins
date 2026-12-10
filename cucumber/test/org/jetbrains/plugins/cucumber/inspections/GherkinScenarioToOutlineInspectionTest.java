@@ -2,14 +2,28 @@
 package org.jetbrains.plugins.cucumber.inspections;
 
 import com.intellij.codeInsight.intention.IntentionAction;
-import com.intellij.testFramework.fixtures.BasePlatformTestCase;
+import com.intellij.openapi.project.Project;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
 import com.intellij.testFramework.fixtures.CodeInsightTestUtil;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import org.jetbrains.plugins.cucumber.psi.GherkinFileType;
+import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-public class GherkinScenarioToOutlineInspectionTest extends BasePlatformTestCase {
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
+
+@TestApplication
+public class GherkinScenarioToOutlineInspectionTest {
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
+
+  private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+
+  @Test
   public void testScenarioWithExamples() {
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
     myFixture.enableInspections(GherkinScenarioToScenarioOutlineInspection.class);
 
     myFixture.configureByText(

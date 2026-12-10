@@ -1,21 +1,21 @@
 package org.jetbrains.plugins.cucumber.psi;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
-import static org.hamcrest.CoreMatchers.is;
-import static org.junit.Assert.assertThat;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class GherkinKeywordTableTest {
   private final GherkinKeywordTable keywordTable = new GherkinKeywordTable();
 
   @Test
   public void initiallyTheTableDoesNotContainAKeyword() {
-    assertThat(keywordTable.tableContainsKeyword(GherkinTokenTypes.FEATURE_KEYWORD, "keyword"), is(false));
+    assertFalse(keywordTable.tableContainsKeyword(GherkinTokenTypes.FEATURE_KEYWORD, "keyword"));
   }
 
   @Test
   public void giveInformationAboutContainedKeys() {
     keywordTable.put(GherkinTokenTypes.FEATURE_KEYWORD, "keyword");
-    assertThat(keywordTable.tableContainsKeyword(GherkinTokenTypes.FEATURE_KEYWORD, "keyword"), is(true));
+    assertTrue(keywordTable.tableContainsKeyword(GherkinTokenTypes.FEATURE_KEYWORD, "keyword"));
   }
 }

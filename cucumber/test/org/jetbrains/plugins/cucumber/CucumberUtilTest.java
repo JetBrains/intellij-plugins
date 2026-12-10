@@ -2,7 +2,7 @@ package org.jetbrains.plugins.cucumber;
 
 import com.intellij.openapi.util.TextRange;
 import org.jetbrains.plugins.cucumber.psi.refactoring.rename.GherkinStepRenameProcessor;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
 import java.util.List;
@@ -18,9 +18,9 @@ import static org.jetbrains.plugins.cucumber.CucumberUtil.replaceAlternativeText
 import static org.jetbrains.plugins.cucumber.CucumberUtil.replaceOptionalTextWithRegex;
 import static org.jetbrains.plugins.cucumber.CucumberUtil.substituteTableReferences;
 import static org.jetbrains.plugins.cucumber.CucumberUtil.textRangesOutsideToSubstrings;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class CucumberUtilTest {
   @Test

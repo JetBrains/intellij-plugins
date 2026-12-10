@@ -1,35 +1,45 @@
 package org.jetbrains.plugins.cucumber.completion;
 
-import com.intellij.testFramework.fixtures.BasePlatformTestCase;
+import com.intellij.openapi.project.Project;
+import com.intellij.testFramework.TestDataPath;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
 import com.intellij.testFramework.fixtures.CompletionTester;
-import org.jetbrains.plugins.cucumber.CucumberTestUtil;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import org.jetbrains.plugins.cucumber.psi.GherkinFileType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
-import java.io.File;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
+import static com.intellij.testFramework.junit5.fixture.FixturesKt.testNameFixture;
 
-public class CucumberCompletionVariantsTest extends BasePlatformTestCase {
+@TestApplication
+@TestDataPath("$PROJECT_ROOT/contrib/cucumber/testData/completion/variants")
+public class CucumberCompletionVariantsTest {
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
+
+  private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+  private final TestFixture<String> testNameFixture = testNameFixture();
+
   private CompletionTester myCompletionTester;
 
+  @Test
   public void testScenarioPriority() throws Throwable {
     doTestVariants();
   }
 
+  @Test
   public void testInRule() throws Throwable {
     doTestVariants();
   }
 
   private void doTestVariants() throws Throwable {
-    myCompletionTester.doTestVariantsInner(getTestName(true) + ".feature", GherkinFileType.INSTANCE);
+    myCompletionTester.doTestVariantsInner(testNameFixture.get() + ".feature", GherkinFileType.INSTANCE);
   }
 
-  @Override
-  protected String getTestDataPath() {
-    return CucumberTestUtil.getTestDataPath() + File.separator + "completion/variants" + File.separator;
-  }
-
-  @Override
-  protected void setUp() throws Exception {
-    super.setUp();
-    myCompletionTester = new CompletionTester(myFixture);
+  @BeforeEach
+  void setUp() {
+    myCompletionTester = new CompletionTester(codeInsightFixture.get());
   }
 }

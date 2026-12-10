@@ -2,66 +2,95 @@
 package org.jetbrains.plugins.cucumber.inspections;
 
 import com.intellij.codeInsight.intention.IntentionAction;
-import com.intellij.testFramework.fixtures.BasePlatformTestCase;
+import com.intellij.openapi.project.Project;
+import com.intellij.testFramework.TestDataPath;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
 import com.intellij.testFramework.fixtures.CodeInsightTestUtil;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.plugins.cucumber.CucumberTestUtil;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-public class CucumberMissedExamplesInspectionTest extends BasePlatformTestCase {
-  @Override
-  protected void setUp() throws Exception {
-    super.setUp();
-    myFixture.enableInspections(CucumberMissedExamplesInspection.class);
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
+import static com.intellij.testFramework.junit5.fixture.FixturesKt.testNameFixture;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+@TestApplication
+@TestDataPath("$PROJECT_ROOT/contrib/cucumber/testData/inspections/missedExamples")
+public class CucumberMissedExamplesInspectionTest {
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
+
+  private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+  private final TestFixture<String> testNameFixture = testNameFixture();
+
+  @BeforeEach
+  void setUp() {
+    codeInsightFixture.get().enableInspections(CucumberMissedExamplesInspection.class);
   }
 
+  @Test
   public void testScenarioOutlineWithMissedExamples() {
-    myFixture.testHighlighting(false, false, false, getTestName(true) + ".feature");
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
+    myFixture.testHighlighting(false, false, false, testNameFixture.get() + ".feature");
   }
 
+  @Test
   public void testCorrectScenarioOutline() {
-    myFixture.testHighlighting(false, false, false, getTestName(true) + ".feature");
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
+    myFixture.testHighlighting(false, false, false, testNameFixture.get() + ".feature");
   }
 
+  @Test
   public void testQuickFixIfSeveralStepsWithParams() {
     doQuickFixTest();
   }
 
+  @Test
   public void testQuickFixIfStepHasSeveralSubstitutions() {
     doQuickFixTest();
   }
 
+  @Test
   public void testQuickFixIfSubstitutionWasMentionedSeveralTimes() {
     doQuickFixTest();
   }
 
+  @Test
   public void testQuickFixForSubstitutionWithoutName() {
     doQuickFixTest();
   }
 
+  @Test
   public void testQuickFixForOutlineWithoutSubstitutions() {
     doQuickFixTest();
   }
 
+  @Test
   public void testQuickFixForSubstitutionWithSymbolCharacters() {
     doQuickFixTest();
   }
 
+  @Test
   public void testQuickFixForSubstitutionInMultilineArgument() {
     doQuickFixTest();
   }
 
+  @Test
   public void testQuickFixForNotSubstitutionInMultilineArgument() {
     doQuickFixTest();
   }
 
+  @Test
   public void testQuickFixForInternationalizedFeature() {
     doQuickFixTest();
   }
 
   private void doQuickFixTest() {
-    String name = getTestName(true);
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
+    String name = testNameFixture.get();
     myFixture.configureByFile(name + ".feature");
 
     List<IntentionAction> fixes = myFixture.getAllQuickFixes();
@@ -70,10 +99,5 @@ public class CucumberMissedExamplesInspectionTest extends BasePlatformTestCase {
     myFixture.launchAction(quickFix);
 
     myFixture.checkResultByFile(name + ".after.feature");
-  }
-
-  @Override
-  protected @NotNull String getTestDataPath() {
-    return CucumberTestUtil.getTestDataPath() + "/inspections/missedExamples";
   }
 }

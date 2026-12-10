@@ -3,21 +3,35 @@ package org.jetbrains.plugins.cucumber.inspections;
 
 import com.intellij.codeInsight.intention.IntentionAction;
 import com.intellij.codeInspection.NonAsciiCharactersInspection;
-import com.intellij.testFramework.fixtures.BasePlatformTestCase;
+import com.intellij.openapi.project.Project;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
 import com.intellij.testFramework.fixtures.CodeInsightTestUtil;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import org.jetbrains.plugins.cucumber.psi.GherkinFileType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-public class CucumberTableInspectionTest extends BasePlatformTestCase {
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-  @Override
-  protected void setUp() throws Exception {
-    super.setUp();
-    myFixture.enableInspections(CucumberTableInspection.class);
+@TestApplication
+public class CucumberTableInspectionTest {
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
+
+  private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+
+  @BeforeEach
+  void setUp() {
+    codeInsightFixture.get().enableInspections(CucumberTableInspection.class);
   }
 
+  @Test
   public void testColumnUnused() {
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
     myFixture.configureByText(GherkinFileType.INSTANCE, """
       Feature: Sample feature
       
@@ -38,7 +52,9 @@ public class CucumberTableInspectionTest extends BasePlatformTestCase {
     myFixture.checkHighlighting();
   }
 
+  @Test
   public void testColumnUsed() {
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
     myFixture.configureByText(GherkinFileType.INSTANCE, """
       Feature: Sample feature
       
@@ -60,7 +76,9 @@ public class CucumberTableInspectionTest extends BasePlatformTestCase {
   }
 
   // Test for IDEA-261249
+  @Test
   public void testColumnOnlyUsedInScenarioOutline() {
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
     myFixture.configureByText(GherkinFileType.INSTANCE, """
       Feature: Sample feature
       
@@ -82,7 +100,9 @@ public class CucumberTableInspectionTest extends BasePlatformTestCase {
   }
 
   // Test for IDEA-245889
+  @Test
   public void testParameterWrappedInDoubleCaret() {
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
     myFixture.configureByText(GherkinFileType.INSTANCE, """
       Feature: Sample feature
       
@@ -97,7 +117,9 @@ public class CucumberTableInspectionTest extends BasePlatformTestCase {
     myFixture.checkHighlighting();
   }
 
+  @Test
   public void testOnlyHeaderRowCellsHaveNameIdentifiers() {
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
     // Only header row cells in Examples hold identifiers, other cells and all cells in data tables do not hold identifiers.
     // Enable NonAsciiCharacterInspection to detect which cells are treated as identifiers.
     myFixture.enableInspections(NonAsciiCharactersInspection.class);
@@ -119,7 +141,9 @@ public class CucumberTableInspectionTest extends BasePlatformTestCase {
     myFixture.checkHighlighting();
   }
 
+  @Test
   public void testRemoveUnusedColumn() {
+    CodeInsightTestFixture myFixture = codeInsightFixture.get();
     myFixture.configureByText(GherkinFileType.INSTANCE, """
       Feature: Foo
         Scenario Outline: Bar

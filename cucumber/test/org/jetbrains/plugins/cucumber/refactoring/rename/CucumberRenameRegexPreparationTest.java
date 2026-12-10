@@ -2,8 +2,8 @@ package org.jetbrains.plugins.cucumber.refactoring.rename;
 
 import com.intellij.util.ArrayUtil;
 import org.jetbrains.plugins.cucumber.psi.refactoring.rename.GherkinStepRenameProcessor;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
@@ -43,11 +43,11 @@ public class CucumberRenameRegexPreparationTest {
 
   private static void doTest(String source, String expected, String... sentences) {
     List<String> result = GherkinStepRenameProcessor.prepareRegexAndGetStaticTexts(source);
-    Assert.assertEquals(sentences.length, result.size() - 1);
+    Assertions.assertEquals(sentences.length, result.size() - 1);
 
     String preparedRegex = result.remove(0);
-    Assert.assertEquals(expected, preparedRegex);
+    Assertions.assertEquals(expected, preparedRegex);
 
-    Assert.assertArrayEquals(sentences, ArrayUtil.toStringArray(result));
+    Assertions.assertArrayEquals(sentences, ArrayUtil.toStringArray(result));
   }
 }

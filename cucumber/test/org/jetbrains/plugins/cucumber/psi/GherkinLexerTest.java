@@ -3,119 +3,149 @@ package org.jetbrains.plugins.cucumber.psi;
 
 import com.intellij.lexer.Lexer;
 import com.intellij.psi.tree.IElementType;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
 
-public class GherkinLexerTest extends TestCase {
+
+public class GherkinLexerTest {
+  @Test
   public void testComment() {
     doTest("# foo", "COMMENT:0-5");
   }
 
+  @Test
   public void testWhitespaceComment() {
     doTest("   # foo", "WHITE_SPACE:0-3", "COMMENT:3-8");
   }
 
+  @Test
   public void testKeyword() {
     doTest("Feature", "FEATURE_KEYWORD:0-7");
   }
 
+  @Test
   public void testTextAfterKeyword() {
     doTest("Feature: Feature", "FEATURE_KEYWORD:0-7", "COLON:7-8", "WHITE_SPACE:8-9", "TEXT:9-16");
   }
 
+  @Test
   public void testNoSpaceAfterKeyword() {
     doTest("Featureee", "TEXT:0-9");
   }
 
+  @Test
   public void testSpaceAfterKeyword() {
     doTest("Given foo", "STEP_KEYWORD:0-5", "WHITE_SPACE:5-6", "TEXT:6-9");
   }
 
+  @Test
   public void testSpaceAtEndOfLine() {
     doTest("Given foo   \n", "STEP_KEYWORD:0-5", "WHITE_SPACE:5-6", "TEXT:6-9", "WHITE_SPACE:9-13");
   }
 
+  @Test
   public void testTag() {
     doTest("@foo", "TAG:0-4");
   }
 
+  @Test
   public void testPyString() {
     doTest("\"\"\"\n bar \"\"\"", "PYSTRING_QUOTES:0-3", "PYSTRING_TEXT:3-9", "PYSTRING_QUOTES:9-12");
   }
 
+  @Test
   public void testTable() {
     doTest("|a|", "PIPE:0-1", "TABLE_CELL:1-2", "PIPE:2-3");
   }
 
+  @Test
   public void testTable_EscapedBackslash() {
     doTest("|a\\|a|", "PIPE:0-1", "TABLE_CELL:1-5", "PIPE:5-6");
   }
 
+  @Test
   public void testTable_EscapedBar() {
     doTest("|a\\\\|", "PIPE:0-1", "TABLE_CELL:1-4", "PIPE:4-5");
   }
 
+  @Test
   public void testTableWhitespace() {
     doTest("|a  |", "PIPE:0-1", "TABLE_CELL:1-2", "WHITE_SPACE:2-4", "PIPE:4-5");
   }
 
+  @Test
   public void testLongKeywordsFirst() {
     doTest("Scenario Outline:", "SCENARIO_OUTLINE_KEYWORD:0-16", "COLON:16-17");
   }
 
+  @Test
   public void testLanguage() {
     doTest("# language: en-lol\nOH HAI: STUFFING", "COMMENT:0-18", "WHITE_SPACE:18-19", "FEATURE_KEYWORD:19-25", "COLON:25-26", "WHITE_SPACE:26-27", "TEXT:27-35");
   }
 
+  @Test
   public void testKeywordAtEndOfLine() {
     doTest("Feature:\n  Background:\n    When foo",
            "FEATURE_KEYWORD:0-7", "COLON:7-8", "WHITE_SPACE:8-11", "BACKGROUND_KEYWORD:11-21", "COLON:21-22", "WHITE_SPACE:22-27", "STEP_KEYWORD:27-31", "WHITE_SPACE:31-32", "TEXT:32-35");
   }
 
+  @Test
   public void testAsteriskKeyword() {
     doTest("Feature:\n  Background:\n    * step text", "FEATURE_KEYWORD:0-7", "COLON:7-8", "WHITE_SPACE:8-11", "BACKGROUND_KEYWORD:11-21", "COLON:21-22", "WHITE_SPACE:22-27", "STEP_KEYWORD:27-28", "WHITE_SPACE:28-29", "TEXT:29-38");
   }
 
+  @Test
   public void testNewStyleSpaceAfterKeyword() {
     doTest("Lorsqu'foo", "STEP_KEYWORD:0-7", "TEXT:7-10");
   }
 
+  @Test
   public void testStepParameter() {
     doTest("Given test step <param01>", "STEP_KEYWORD:0-5", "WHITE_SPACE:5-6", "TEXT:6-15", "WHITE_SPACE:15-16", "STEP_PARAMETER_BRACE:16-17", "STEP_PARAMETER_TEXT:17-24", "STEP_PARAMETER_BRACE:24-25");
   }
 
+  @Test
   public void testStepParameterList() {
     doTest("Given test step <param01> word <param02>", "STEP_KEYWORD:0-5", "WHITE_SPACE:5-6", "TEXT:6-15", "WHITE_SPACE:15-16", "STEP_PARAMETER_BRACE:16-17", "STEP_PARAMETER_TEXT:17-24", "STEP_PARAMETER_BRACE:24-25", "WHITE_SPACE:25-26", "TEXT:26-30", "WHITE_SPACE:30-31", "STEP_PARAMETER_BRACE:31-32", "STEP_PARAMETER_TEXT:32-39", "STEP_PARAMETER_BRACE:39-40");
   }
 
+  @Test
   public void testStepParameterDoubleCaret() {
     doTest("Given test step <<param01>> yo", "STEP_KEYWORD:0-5", "WHITE_SPACE:5-6", "TEXT:6-15", "WHITE_SPACE:15-16", "TEXT:16-17", "STEP_PARAMETER_BRACE:17-18", "STEP_PARAMETER_TEXT:18-25", "STEP_PARAMETER_BRACE:25-26", "TEXT:26-30");
   }
 
+  @Test
   public void testStepParameterDoubleCaretWithSpace() {
     doTest("Given test step < <param01>> yo", "STEP_KEYWORD:0-5", "WHITE_SPACE:5-6", "TEXT:6-15", "WHITE_SPACE:15-16", "TEXT:16-17", "WHITE_SPACE:17-18", "STEP_PARAMETER_BRACE:18-19", "STEP_PARAMETER_TEXT:19-26", "STEP_PARAMETER_BRACE:26-27", "TEXT:27-31");
   }
 
+  @Test
   public void testStepParameterBeforeText() {
     doTest("Given <param01> test <param02>", "STEP_KEYWORD:0-5", "WHITE_SPACE:5-6", "STEP_PARAMETER_BRACE:6-7", "STEP_PARAMETER_TEXT:7-14", "STEP_PARAMETER_BRACE:14-15", "WHITE_SPACE:15-16", "TEXT:16-20", "WHITE_SPACE:20-21", "STEP_PARAMETER_BRACE:21-22", "STEP_PARAMETER_TEXT:22-29", "STEP_PARAMETER_BRACE:29-30");
   }
 
+  @Test
   public void testStepParameters() {
     doTest("Given test step   <par01>  <par01> test", "STEP_KEYWORD:0-5", "WHITE_SPACE:5-6", "TEXT:6-15", "WHITE_SPACE:15-18", "STEP_PARAMETER_BRACE:18-19", "STEP_PARAMETER_TEXT:19-24", "STEP_PARAMETER_BRACE:24-25", "WHITE_SPACE:25-27", "STEP_PARAMETER_BRACE:27-28", "STEP_PARAMETER_TEXT:28-33", "STEP_PARAMETER_BRACE:33-34", "WHITE_SPACE:34-35", "TEXT:35-39");
   }
 
+  @Test
   public void testPyStringParameters() {
     doTest("\"\"\"text <param> text\"\"\"", "PYSTRING_QUOTES:0-3", "PYSTRING_TEXT:3-8", "STEP_PARAMETER_BRACE:8-9", "STEP_PARAMETER_TEXT:9-14", "STEP_PARAMETER_BRACE:14-15", "PYSTRING_TEXT:15-20", "PYSTRING_QUOTES:20-23");
   }
 
+  @Test
   public void testPyStringParametersAndExample() {
     doTest("\"\"\"text\"\"\" Examples", "PYSTRING_QUOTES:0-3", "PYSTRING_TEXT:3-7", "PYSTRING_QUOTES:7-10", "WHITE_SPACE:10-11", "EXAMPLES_KEYWORD:11-19");
   }
 
+  @Test
   public void testPyStringWithoutParameters() {
     doTest("""
              ""\"
@@ -124,10 +154,12 @@ public class GherkinLexerTest extends TestCase {
              And step""", "PYSTRING_QUOTES:0-3", "PYSTRING_TEXT:3-6", "PYSTRING_QUOTES:6-9", "WHITE_SPACE:9-10", "STEP_KEYWORD:10-13", "WHITE_SPACE:13-14", "TEXT:14-18");
   }
 
+  @Test
   public void testPyStringWithParameter() {
     doTest("\"\"\"<>|\"\"\"", "PYSTRING_QUOTES:0-3", "STEP_PARAMETER_BRACE:3-4", "STEP_PARAMETER_BRACE:4-5", "PYSTRING_TEXT:5-6", "PYSTRING_QUOTES:6-9");
   }
 
+  @Test
   public void testScenarioWithParameter() {
     doTest(
       "Feature: test\n" +
@@ -138,10 +170,12 @@ public class GherkinLexerTest extends TestCase {
     );
   }
 
+  @Test
   public void testUnicodeWhitespace() {
     doTest("|\u3000\n", "PIPE:0-1", "WHITE_SPACE:1-3");
   }
 
+  @Test
   public void testRules() {
     doTest(
       """
@@ -169,6 +203,7 @@ public class GherkinLexerTest extends TestCase {
     );
   }
 
+  @Test
   public void testColonInStepName() {
     doTest(
       """
@@ -180,6 +215,7 @@ public class GherkinLexerTest extends TestCase {
     );
   }
 
+  @Test
   public void testAtSignInStepName() {
     doTest(
       """
@@ -198,9 +234,9 @@ public class GherkinLexerTest extends TestCase {
     int tokenPos = 0;
     while (lexer.getTokenType() != null) {
       if (idx > expectedTokens.length) fail("Too many tokens");
-      assertEquals("Token offset mismatch at position " + idx, tokenPos, lexer.getTokenStart());
+      assertEquals(tokenPos, lexer.getTokenStart(), "Token offset mismatch at position " + idx);
       String tokenName = lexer.getTokenType().toString() + ":" + lexer.getTokenStart() + "-" + lexer.getTokenEnd();
-      assertEquals("Token mismatch at position " + idx, expectedTokens[idx], tokenName);
+      assertEquals(expectedTokens[idx], tokenName, "Token mismatch at position " + idx);
       idx++;
       tokenPos = lexer.getTokenEnd();
       lexer.advance();
