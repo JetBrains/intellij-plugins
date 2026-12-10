@@ -19,7 +19,6 @@
     <orderEntry type="module" module-name="intellij.platform.ide.util.io" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.platform.util.jdom" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.platform.polySymbols" />
-    <orderEntry type="module" module-name="intellij.platform.polySymbols.backend" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.platform.polySymbols.web" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.libraries.fastutil" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.platform.images" scope="RUNTIME" />
@@ -28,6 +27,5 @@
     <orderEntry type="module" module-name="intellij.platform.workspace.storage" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.platform.trialPromotion.common" />
     <orderEntry type="module" module-name="intellij.platform.core.impl" />
-    <orderEntry type="module" module-name="intellij.html.tools" scope="RUNTIME" />
   </component>
 </module>

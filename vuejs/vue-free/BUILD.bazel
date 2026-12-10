@@ -28,7 +28,6 @@ jvm_library(
         "@community//platform/core-ui",
         "@community//platform/platform-util-io:ide-util-io",
         "@community//platform/util/jdom",
-        "@community//platform/polySymbols/backend",
         "@community//platform/polySymbols/web",
         "@community//libraries/fastutil",
         "@community//images",

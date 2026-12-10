@@ -1,7 +1,6 @@
 <idea-plugin>
   <!-- region Generated dependencies - run `Generate Product Layouts` to regenerate -->
   <dependencies>
-    <plugin id="HtmlTools"/>
     <plugin id="com.intellij.platform.images"/>
     <module name="intellij.libraries.fastutil"/>
     <module name="intellij.libraries.opentelemetry"/>
@@ -15,7 +14,6 @@
     <module name="intellij.platform.ide.impl"/>
     <module name="intellij.platform.lang.core"/>
     <module name="intellij.platform.polySymbols"/>
-    <module name="intellij.platform.polySymbols.backend"/>
     <module name="intellij.platform.polySymbols.web"/>
     <module name="intellij.platform.projectModel"/>
     <module name="intellij.platform.trialPromotion.common"/>

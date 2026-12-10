@@ -32,6 +32,7 @@
   <dependencies>
     <plugin id="com.intellij.modules.jetbrains"/>
     <plugin id="JavaScript"/>
+    <plugin id="HtmlTools"/>
   </dependencies>
 
   <content namespace="jetbrains">

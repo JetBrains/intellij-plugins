@@ -27,6 +27,7 @@ ij_plugin_module(
         "//contrib/Angular/angular-free",
         "//contrib/Angular/angular-tslint",
         "//plugins/JavaScriptLanguage/plugin",
+        "@community//plugins/htmltools:html-tools",
     ],
 )
 ### auto-generated section `build intellij.angular.plugin` end
