@@ -2,37 +2,45 @@
 package org.jetbrains.plugins.cucumber.java;
 
 import com.intellij.codeInsight.daemon.impl.HighlightInfo;
+import com.intellij.openapi.command.WriteCommandAction;
+import com.intellij.openapi.util.ThrowableComputable;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiManager;
-import com.intellij.testFramework.LightProjectDescriptor;
+import com.intellij.testFramework.EdtTestUtil;
+import com.intellij.testFramework.IndexingTestUtil;
 import com.intellij.testFramework.PerformanceUnitTest;
-import com.intellij.testFramework.fixtures.BasePlatformTestCase;
+import com.intellij.testFramework.fixtures.LightJavaCodeInsightTestFixture;
+import com.intellij.testFramework.fixtures.LightJavaProject;
+import com.intellij.testFramework.junit5.StressTestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import com.intellij.tools.ide.metrics.benchmark.Benchmark;
 import org.jetbrains.annotations.NotNullByDefault;
 import org.jetbrains.plugins.cucumber.inspections.CucumberStepInspection;
+import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+import static com.intellij.testFramework.fixtures.LightJavaFixturesKt.lightJavaProjectFixture;
+import static org.jetbrains.plugins.cucumber.java.CucumberJavaFixtures.cucumberJavaCodeInsightFixture;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
 @NotNullByDefault
 @PerformanceUnitTest
-public class CucumberJavaResolvePerformanceTest extends BasePlatformTestCase {
+@StressTestApplication
+public class CucumberJavaResolvePerformanceTest {
+  private static final TestFixture<LightJavaProject> projectFixture =
+    lightJavaProjectFixture(CucumberJavaTestUtil.createCucumber7ProjectDescriptor());
+  private final TestFixture<LightJavaCodeInsightTestFixture> codeInsight =
+    cucumberJavaCodeInsightFixture(projectFixture, CucumberJavaTestUtil.RELATED_TEST_DATA_PATH + "performance");
 
-  @Override
-  protected String getBasePath() {
-    return CucumberJavaTestUtil.RELATED_TEST_DATA_PATH + "performance";
-  }
-
-  @Override
-  protected LightProjectDescriptor getProjectDescriptor() {
-    return CucumberJavaTestUtil.createCucumber7ProjectDescriptor();
-  }
-
+  @Test
   public void testVeryLargeNumberOfStepDefinitionsAnnotationStyle() throws IOException {
     doTest();
   }
 
+  @Test
   public void testVeryLargeNumberOfStepDefinitionsLambdaStyle() throws IOException {
     doTest();
   }
@@ -53,24 +61,30 @@ public class CucumberJavaResolvePerformanceTest extends BasePlatformTestCase {
   ///
   /// 3. The user sees that the step they edited is now unresolved (because it is highlighted).
   private void doTest() throws IOException {
+    LightJavaCodeInsightTestFixture myFixture = codeInsight.get();
     myFixture.enableInspections(new CucumberStepInspection());
-    myFixture.copyDirectoryToProject(getTestName(true), "");
+    myFixture.copyDirectoryToProject(myFixture.getTestName(true), "");
     myFixture.configureByFile("test.feature");
 
     VirtualFile templateFile = myFixture.findFileInTempDir("StepsTemplate.java");
     String stepDefinitionTemplate = new String(templateFile.contentsToByteArray(), StandardCharsets.UTF_8);
 
-    for (int i = 0; i < 10_000; i++) {
-      myFixture.addFileToProject(String.format("steps/Steps%d.java", i), stepDefinitionTemplate.replace("NUM", String.valueOf(i)));
-    }
+    // One write action and one index wait for all files. On disk, addFileToProject waits for the indexes after each file.
+    WriteCommandAction.runWriteCommandAction(myFixture.getProject(), (ThrowableComputable<Void, IOException>)() -> {
+      for (int i = 0; i < 10_000; i++) {
+        myFixture.getTempDirFixture().createFile(String.format("steps/Steps%d.java", i), stepDefinitionTemplate.replace("NUM", String.valueOf(i)));
+      }
+      return null;
+    });
+    IndexingTestUtil.waitUntilIndexesAreReady(myFixture.getProject());
 
-    Benchmark.newBenchmark(getTestName(false), () -> {
+    Benchmark.newBenchmark(myFixture.getTestName(false), () -> EdtTestUtil.runInEdtAndWait(() -> {
         myFixture.doHighlighting();
         myFixture.type(" --- oops now this step will be unresolved ---");
         List<HighlightInfo> highlightInfos = myFixture.doHighlighting();
-        assertNotEmpty(highlightInfos);
-      })
-      .setup(() -> PsiManager.getInstance(getProject()).dropPsiCaches())
+        assertFalse(highlightInfos.isEmpty());
+      }))
+      .setup(() -> EdtTestUtil.runInEdtAndWait(() -> PsiManager.getInstance(myFixture.getProject()).dropPsiCaches()))
       .start();
   }
 }

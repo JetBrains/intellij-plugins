@@ -2,42 +2,48 @@
 package org.jetbrains.plugins.cucumber.java.injection;
 
 import com.intellij.lang.injection.InjectedLanguageManager;
+import com.intellij.openapi.application.ReadAction;
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.ParsingTestFixture;
 import com.intellij.psi.PsiFile;
 import com.intellij.psi.impl.DebugUtil;
 import com.intellij.testFramework.IdeaTestUtil;
-import com.intellij.testFramework.LightProjectDescriptor;
-import com.intellij.testFramework.ParsingTestCase;
-import com.intellij.testFramework.fixtures.BasePlatformTestCase;
 import com.intellij.testFramework.fixtures.DefaultLightProjectDescriptor;
+import com.intellij.testFramework.fixtures.LightJavaCodeInsightTestFixture;
+import com.intellij.testFramework.fixtures.LightJavaProject;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.plugins.cucumber.java.CucumberJavaTestUtil;
+import org.junit.jupiter.api.Test;
+
+import static com.intellij.testFramework.fixtures.LightJavaFixturesKt.lightJavaProjectFixture;
+import static org.jetbrains.plugins.cucumber.java.CucumberJavaFixtures.cucumberJavaCodeInsightFixture;
 
 // When no version of cucumber-jvm can be determined, ensure that injections are performed as if on the latest cucumber-jvm version. 
-public class CucumberJavaDefaultVersionInjectionTest extends BasePlatformTestCase {
-  @Override
-  protected String getBasePath() {
-    return CucumberJavaTestUtil.RELATED_TEST_DATA_PATH + "injection/injection_7";
-  }
-
-  @Override
-  protected LightProjectDescriptor getProjectDescriptor() {
-    return new DefaultLightProjectDescriptor(IdeaTestUtil::getMockJdk11);
-  }
+@TestApplication
+public class CucumberJavaDefaultVersionInjectionTest {
+  private static final TestFixture<LightJavaProject> projectFixture =
+    lightJavaProjectFixture(new DefaultLightProjectDescriptor(IdeaTestUtil::getMockJdk11));
+  private final TestFixture<LightJavaCodeInsightTestFixture> codeInsight =
+    cucumberJavaCodeInsightFixture(projectFixture, CucumberJavaTestUtil.RELATED_TEST_DATA_PATH + "injection/injection_7");
 
   private void doTest() {
-    myFixture.copyDirectoryToProject(getTestName(true), "");
+    LightJavaCodeInsightTestFixture myFixture = codeInsight.get();
+    myFixture.copyDirectoryToProject(myFixture.getTestName(true), "");
     myFixture.configureByFile("Steps.java");
-    ParsingTestCase.doCheckResult(getTestDataPath(), getTestName(true) + "/Steps.txt", toParseTreeText(myFixture.getFile()));
+    ParsingTestFixture.doCheckResult(myFixture.getTestDataPath(), myFixture.getTestName(true) + "/Steps.txt",
+                                     ReadAction.computeBlocking(() -> toParseTreeText(myFixture.getFile())));
   }
 
   private @NotNull String toParseTreeText(PsiFile file) {
     return DebugUtil.psiToString(file, true, false, (psiElement, consumer) -> {
-      InjectedLanguageManager.getInstance(getProject()).enumerate(psiElement, (injectedPsi, places) -> {
+      InjectedLanguageManager.getInstance(codeInsight.get().getProject()).enumerate(psiElement, (injectedPsi, places) -> {
         consumer.consume(injectedPsi);
       });
     });
   }
 
+  @Test
   public void testRegexInjection() {
     doTest();
   }

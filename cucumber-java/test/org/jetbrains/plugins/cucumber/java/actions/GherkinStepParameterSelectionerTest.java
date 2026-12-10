@@ -1,39 +1,44 @@
 package org.jetbrains.plugins.cucumber.java.actions;
 
-import com.intellij.testFramework.LightProjectDescriptor;
+import com.intellij.testFramework.EdtTestUtil;
 import com.intellij.testFramework.TestDataPath;
-import com.intellij.testFramework.fixtures.BasePlatformTestCase;
 import com.intellij.testFramework.fixtures.CodeInsightTestUtil;
+import com.intellij.testFramework.fixtures.LightJavaCodeInsightTestFixture;
+import com.intellij.testFramework.fixtures.LightJavaProject;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import org.jetbrains.plugins.cucumber.java.CucumberJavaTestUtil;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static com.intellij.testFramework.fixtures.LightJavaFixturesKt.lightJavaProjectFixture;
+import static org.jetbrains.plugins.cucumber.java.CucumberJavaFixtures.cucumberJavaCodeInsightFixture;
 
 @TestDataPath("$CONTENT_ROOT/../testData/selectWord")
-public class GherkinStepParameterSelectionerTest extends BasePlatformTestCase {
+@TestApplication
+public class GherkinStepParameterSelectionerTest {
+  private static final TestFixture<LightJavaProject> projectFixture =
+    lightJavaProjectFixture(CucumberJavaTestUtil.createCucumber2ProjectDescriptor());
+  private final TestFixture<LightJavaCodeInsightTestFixture> codeInsight =
+    cucumberJavaCodeInsightFixture(projectFixture, CucumberJavaTestUtil.RELATED_TEST_DATA_PATH + "selectWord");
 
-  @Override
-  public void setUp() throws Exception {
-    super.setUp();
-    myFixture.configureByFile("MyStepdefs.java");
+  @BeforeEach
+  public void setUp() {
+    codeInsight.get().configureByFile("MyStepdefs.java");
   }
 
+  @Test
   public void testStepWithQuotedString() {
     doTest();
   }
 
+  @Test
   public void testScenarioStepWithTag() {
     doTest();
   }
 
   private void doTest() {
-    CodeInsightTestUtil.doWordSelectionTestOnDirectory(myFixture, getTestName(true), "feature");
-  }
-
-  @Override
-  protected String getBasePath() {
-    return CucumberJavaTestUtil.RELATED_TEST_DATA_PATH + "selectWord";
-  }
-
-  @Override
-  protected LightProjectDescriptor getProjectDescriptor() {
-    return CucumberJavaTestUtil.createCucumber2ProjectDescriptor();
+    LightJavaCodeInsightTestFixture myFixture = codeInsight.get();
+    EdtTestUtil.runInEdtAndWait(() -> CodeInsightTestUtil.doWordSelectionTestOnDirectory(myFixture, myFixture.getTestName(true), "feature"));
   }
 }

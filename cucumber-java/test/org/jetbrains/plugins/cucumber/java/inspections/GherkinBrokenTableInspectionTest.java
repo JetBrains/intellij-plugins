@@ -1,29 +1,33 @@
 package org.jetbrains.plugins.cucumber.java.inspections;
 
-import com.intellij.testFramework.LightProjectDescriptor;
-import com.intellij.testFramework.fixtures.BasePlatformTestCase;
+import com.intellij.testFramework.fixtures.LightJavaCodeInsightTestFixture;
+import com.intellij.testFramework.fixtures.LightJavaProject;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import org.jetbrains.plugins.cucumber.inspections.GherkinBrokenTableInspection;
 import org.jetbrains.plugins.cucumber.java.CucumberJavaTestUtil;
+import org.junit.jupiter.api.Test;
 
-public class GherkinBrokenTableInspectionTest extends BasePlatformTestCase {
+import static com.intellij.testFramework.fixtures.LightJavaFixturesKt.lightJavaProjectFixture;
+import static org.jetbrains.plugins.cucumber.java.CucumberJavaFixtures.cucumberJavaCodeInsightFixture;
+
+@TestApplication
+public class GherkinBrokenTableInspectionTest {
+  private static final TestFixture<LightJavaProject> projectFixture =
+    lightJavaProjectFixture(CucumberJavaTestUtil.createCucumber2ProjectDescriptor());
+  private final TestFixture<LightJavaCodeInsightTestFixture> codeInsight =
+    cucumberJavaCodeInsightFixture(projectFixture, CucumberJavaInspectionTestUtil.BASE_PATH);
+
+  @Test
   public void testBrokenTable() {
     doTest();
   }
 
   protected void doTest() {
+    LightJavaCodeInsightTestFixture myFixture = codeInsight.get();
     myFixture.enableInspections(new GherkinBrokenTableInspection());
-    myFixture.copyDirectoryToProject(getTestName(true), "");
-    myFixture.configureByFile(getTestName(true) + "/test.feature");
+    myFixture.copyDirectoryToProject(myFixture.getTestName(true), "");
+    myFixture.configureByFile(myFixture.getTestName(true) + "/test.feature");
     myFixture.testHighlighting(true, true, true);
-  }
-
-  @Override
-  protected String getBasePath() {
-    return CucumberJavaTestUtil.RELATED_TEST_DATA_PATH + "inspections";
-  }
-
-  @Override
-  protected LightProjectDescriptor getProjectDescriptor() {
-    return CucumberJavaTestUtil.createCucumber2ProjectDescriptor();
   }
 }
