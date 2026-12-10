@@ -13,6 +13,7 @@ import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.PsiMethod
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.TestApplication
 import com.intellij.testFramework.replaceService
 import com.intellij.util.application
 import com.jetbrains.qodana.sarif.model.PropertyBag
@@ -59,11 +60,16 @@ import org.jetbrains.qodana.staticAnalysis.script.scoped.STAGE_ARG
 import org.jetbrains.qodana.staticAnalysis.script.scoped.Stage
 import org.jetbrains.qodana.staticAnalysis.stat.InspectionDurationsAggregatorService
 import org.jetbrains.qodana.staticAnalysis.stat.InspectionProblemsFoundAggregatorService
-import org.jetbrains.qodana.staticAnalysis.testFramework.QodanaRunnerTestCase
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerFixture
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerProjectFixture
 import org.jetbrains.qodana.staticAnalysis.withSystemProperty
 import org.jetbrains.qodana.util.QodanaMessageReporter
-import org.junit.Ignore
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Disabled
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Assertions.assertLinesMatch
 import org.junit.jupiter.api.assertDoesNotThrow
@@ -82,70 +88,75 @@ import org.jetbrains.qodana.staticAnalysis.sarif.resultSummary
  * To regenerate the baseline tests, see `regenerate-baseline-tests.sh`.
  */
 @TestDataPath($$"$CONTENT_ROOT/core/test-data/QodanaRunnerTest")
-class QodanaRunnerTest : QodanaRunnerTestCase() {
+@TestApplication
+class QodanaRunnerTest {
+  // A project per test: the aggregator services and the runtime notifications of the project keep the results of the earlier runs.
+  private val projectFixture = qodanaRunnerProjectFixture()
+  private val qodana by qodanaRunnerFixture(projectFixture)
 
-  override fun setUp() {
-    super.setUp()
-    application.replaceService(IjQDCloudClientProvider::class.java, IjQDCloudClientProviderTestImpl(), testRootDisposable)
-    manager.registerEmbeddedProfilesTestProvider()
+
+  @BeforeEach
+  fun setUp() {
+    application.replaceService(IjQDCloudClientProvider::class.java, IjQDCloudClientProviderTestImpl(), qodana.testRootDisposable)
+    qodana.manager.registerEmbeddedProfilesTestProvider()
   }
 
   @Test
   fun `testInspection IgnoreResultOfCall`(): Unit = runBlocking {
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
-    assertSarifEnabledRules("IgnoreResultOfCall")
-    assertSarifExitCode(0)
+    qodana.assertSarifResults()
+    qodana.assertSarifEnabledRules("IgnoreResultOfCall")
+    qodana.assertSarifExitCode(0)
   }
 
   @Test
   fun `testEmpty profile`(): Unit = runBlocking {
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
-    assertSarifEnabledRules(/* none */)
-    assertSarifExitCode(0)
+    qodana.assertSarifResults()
+    qodana.assertSarifEnabledRules(/* none */)
+    qodana.assertSarifExitCode(0)
   }
 
   @Test
   fun testStopThreshold(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         stopThreshold = 1,
       )
     }
 
     assertThrows<ProcessCanceledException> {
-      runAnalysis()
+      qodana.runAnalysis()
     }
 
-    assertNoSarifResults()
-    assertSarifExitCode(1)
+    qodana.assertNoSarifResults()
+    qodana.assertSarifExitCode(1)
   }
 
   @Test
   fun `testFailThreshold surpassed`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(failureConditions = FailureConditions(FailureConditions.SeverityThresholds(any = 1)))
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
-    assertSarifEnabledRules("ConstantValue", "IgnoreResultOfCall")
-    assertSarifExitCode(255)
+    qodana.assertSarifResults()
+    qodana.assertSarifEnabledRules("ConstantValue", "IgnoreResultOfCall")
+    qodana.assertSarifExitCode(255)
   }
 
   @Test
   fun `testBaseline, results unchanged`(): Unit = runBlocking {
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
-    assertSarifEnabledRules("IgnoreResultOfCall")
-    assertSarifExitCode(0)
+    qodana.assertSarifResults()
+    qodana.assertSarifEnabledRules("IgnoreResultOfCall")
+    qodana.assertSarifExitCode(0)
   }
 
   /**
@@ -156,58 +167,58 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
    */
   @Test
   fun `testBaseline, all results absent`(): Unit = runBlocking {
-    assertEquals(false, qodanaConfig.includeAbsent)
+    assertEquals(false, qodana.qodanaConfig.includeAbsent)
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
-    assertSarifEnabledRules("IgnoreResultOfCall")
-    assertSarifExitCode(0)
+    qodana.assertSarifResults()
+    qodana.assertSarifEnabledRules("IgnoreResultOfCall")
+    qodana.assertSarifExitCode(0)
   }
 
   @Test
   fun `testBaseline, new results`(): Unit = runBlocking {
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
-    assertSarifEnabledRules("IgnoreResultOfCall", "ConstantValue")
-    assertSarifExitCode(0)
+    qodana.assertSarifResults()
+    qodana.assertSarifEnabledRules("IgnoreResultOfCall", "ConstantValue")
+    qodana.assertSarifExitCode(0)
   }
 
   @Test
   fun `testBaseline, SARIF only`(): Unit = runBlocking {
     // Since 2022-07-06, the default output format is "SARIF + project structure",
     // which makes setting the system property redundant.
-    assertEquals(OutputFormat.SARIF_AND_PROJECT_STRUCTURE, qodanaConfig.outputFormat)
+    assertEquals(OutputFormat.SARIF_AND_PROJECT_STRUCTURE, qodana.qodanaConfig.outputFormat)
 
     withSystemProperty(QODANA_FORMAT, "SARIF_AND_PROJECT_STRUCTURE") {
-      assertEquals(OutputFormat.SARIF_AND_PROJECT_STRUCTURE, qodanaConfig.outputFormat)
+      assertEquals(OutputFormat.SARIF_AND_PROJECT_STRUCTURE, qodana.qodanaConfig.outputFormat)
 
-      runAnalysis()
+      qodana.runAnalysis()
 
-      assertSarifResults()
-      assertSarifEnabledRules("IgnoreResultOfCall", "ConstantValue")
-      assertFalse(qodanaConfig.resultsStorage.exists())
-      assertInspectionFilesInOutPath(/* none */)
+      qodana.assertSarifResults()
+      qodana.assertSarifEnabledRules("IgnoreResultOfCall", "ConstantValue")
+      assertFalse(qodana.qodanaConfig.resultsStorage.exists())
+      qodana.assertInspectionFilesInOutPath(/* none */)
     }
   }
 
   /** Compared to the baseline, 1 problem has been fixed in the code. */
   @Test
   fun `testBaseline, one result removed`(): Unit = runBlocking {
-    assertEquals(false, qodanaConfig.includeAbsent)
+    assertEquals(false, qodana.qodanaConfig.includeAbsent)
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
-    assertSarifEnabledRules("IgnoreResultOfCall")
-    assertSarifExitCode(0)
+    qodana.assertSarifResults()
+    qodana.assertSarifEnabledRules("IgnoreResultOfCall")
+    qodana.assertSarifExitCode(0)
   }
 
   @Test
   fun `inspection names from baseline`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         includeAbsent = true,
       )
@@ -227,7 +238,7 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
   
       """.trimIndent()
     val commandLinePrinter = CommandLineResultsPrinter(
-      inspectionIdToName = QodanaRunner.getInspectionIdToNameMap(mapOf(), qodanaConfig),
+      inspectionIdToName = QodanaRunner.getInspectionIdToNameMap(mapOf(), qodana.qodanaConfig),
       cliPrinter = { assertLinesMatch(it.lines(), expected.lines())  }
     )
 
@@ -246,40 +257,40 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
 
   @Test
   fun `testBaseline, includeAbsent`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         includeAbsent = true,
       )
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
-    assertSarifEnabledRules("IgnoreResultOfCall")
-    assertSarifExitCode(0)
+    qodana.assertSarifResults()
+    qodana.assertSarifEnabledRules("IgnoreResultOfCall")
+    qodana.assertSarifExitCode(0)
   }
 
   @Test
   fun `testOld baseline, includeAbsent`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         includeAbsent = true,
       )
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
-    assertSarifEnabledRules("IgnoreResultOfCall")
-    assertSarifExitCode(0)
+    qodana.assertSarifResults()
+    qodana.assertSarifEnabledRules("IgnoreResultOfCall")
+    qodana.assertSarifExitCode(0)
   }
 
   /** Ensure that the duration of inspections is aggregated by inspection. */
   @Test
   fun testAggregation(): Unit = runBlocking {
-    val service = project.getService(InspectionProblemsFoundAggregatorService::class.java)
+    val service = qodana.project.getService(InspectionProblemsFoundAggregatorService::class.java)
 
-    runAnalysis()
+    qodana.runAnalysis()
 
     val (canBeFinalFiles, canBeFinalProblems) = service.getSummaryFor("CanBeFinal")
     assertEquals(1, canBeFinalFiles)
@@ -296,9 +307,9 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
 
   @Test
   fun `testAggregation with durations`(): Unit = runBlocking {
-    val service = project.getService(InspectionDurationsAggregatorService::class.java)
+    val service = qodana.project.getService(InspectionDurationsAggregatorService::class.java)
 
-    runAnalysis()
+    qodana.runAnalysis()
 
     val (canBeFinalFiles, canBeFinalProblems) = service.getSummaryFor("CanBeFinal")
     assertEquals(1, canBeFinalFiles)
@@ -315,9 +326,9 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
 
   @Test
   fun `testScoped-script`() {
-    val scope = qodanaConfig.projectPath.resolve("scope")
+    val scope = qodana.qodanaConfig.projectPath.resolve("scope")
 
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         script = QodanaScriptConfig(SCOPED_SCRIPT_NAME, mapOf("scope-file" to scope.toString())),
         profile = QodanaProfileConfig.named("qodana.single:ConstantValue"),
@@ -341,8 +352,8 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
 
     try {
       System.setProperty(COVERAGE_SKIP_COMPUTATION_PROPERTY, "true")
-      runAnalysis()
-      assertSarifResults()
+      qodana.runAnalysis()
+      qodana.assertSarifResults()
     } finally {
       System.clearProperty(COVERAGE_SKIP_COMPUTATION_PROPERTY)
     }
@@ -350,9 +361,9 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
 
   @Test
   fun `testScoped-script-with-baseline`() {
-    val scope = qodanaConfig.projectPath.resolve("scope")
+    val scope = qodana.qodanaConfig.projectPath.resolve("scope")
 
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         script = QodanaScriptConfig(SCOPED_SCRIPT_NAME, mapOf("scope-file" to scope.toString())),
         profile = QodanaProfileConfig.named("qodana.single:ConstantValue"),
@@ -378,8 +389,8 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
 
     try {
       System.setProperty(COVERAGE_SKIP_COMPUTATION_PROPERTY, "true")
-      runAnalysis()
-      assertSarifResults()
+      qodana.runAnalysis()
+      qodana.assertSarifResults()
     } finally {
       System.clearProperty(COVERAGE_SKIP_COMPUTATION_PROPERTY)
     }
@@ -387,9 +398,9 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
 
   @Test
   fun `testScoped-script-second-stage`() {
-    val scope = qodanaConfig.projectPath.resolve("scope")
+    val scope = qodana.qodanaConfig.projectPath.resolve("scope")
 
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         script = QodanaScriptConfig(SCOPED_SCRIPT_NAME, mapOf("scope-file" to scope.toString())),
         profile = QodanaProfileConfig.named("qodana.single:ConstantValue"),
@@ -415,8 +426,8 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
     try {
       System.setProperty(SCOPED_BASELINE_PROPERTY, "test-module/baseline.sarif.json")
       System.setProperty(COVERAGE_SKIP_COMPUTATION_PROPERTY, "true")
-      runAnalysis()
-      assertSarifResults()
+      qodana.runAnalysis()
+      qodana.assertSarifResults()
     } finally {
       System.clearProperty(SCOPED_BASELINE_PROPERTY)
       System.clearProperty(COVERAGE_SKIP_COMPUTATION_PROPERTY)
@@ -426,14 +437,14 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
   private fun Run.isResultOutputSkipped() = this.invocations?.first()?.properties?.get(RESULT_PRINTING_SKIPPED) == true
 
   private fun runReverseScopedNewStageAnalysis() {
-    runAnalysis()
+    qodana.runAnalysis()
   }
 
   @Test
   fun `testReverseScoped-script-new-stage`(): Unit = runBlocking {
-    val scope = qodanaConfig.projectPath.resolve("scope")
+    val scope = qodana.qodanaConfig.projectPath.resolve("scope")
 
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         script = QodanaScriptConfig(REVERSE_SCOPED_SCRIPT_NAME, mapOf(
           SCOPE_ARG to scope.toString(),
@@ -460,14 +471,14 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
     """.trimIndent())
 
     try {
-      val scopePath = qodanaConfig.outPath.resolve("scope")
+      val scopePath = qodana.qodanaConfig.outPath.resolve("scope")
       System.setProperty(REDUCED_SCOPE_PATH, scopePath.toString())
       runReverseScopedNewStageAnalysis()
-      assertSarifResults()
+      qodana.assertSarifResults()
       // resulting report non empty - decision - continue
-      assertEquals(true, manager.sarifRun.isResultOutputSkipped())
-      val expectedScope = getTestDataPath("scope.json").absolutePathString()
-      assertSameLinesWithFile(expectedScope, scopePath.readText())
+      assertEquals(true, qodana.manager.sarifRun.isResultOutputSkipped())
+      val expectedScope = qodana.getTestDataPath("scope.json").absolutePathString()
+      PlatformTestUtil.assertSameLinesWithFile(expectedScope, scopePath.readText())
     } finally {
       System.clearProperty(REDUCED_SCOPE_PATH)
     }
@@ -475,10 +486,10 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
 
   @Test
   fun `testReverseScoped-script-new-stage-removed-files`(): Unit = runBlocking {
-    Registry.get(REDUCED_SCOPE_INCLUDE_REMOVED_FILES_ENABLE_KEY).setValue(true, testRootDisposable)
-    val scope = qodanaConfig.projectPath.resolve("scope")
+    Registry.get(REDUCED_SCOPE_INCLUDE_REMOVED_FILES_ENABLE_KEY).setValue(true, qodana.testRootDisposable)
+    val scope = qodana.qodanaConfig.projectPath.resolve("scope")
 
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         script = QodanaScriptConfig(REVERSE_SCOPED_SCRIPT_NAME, mapOf(
           SCOPE_ARG to scope.toString(),
@@ -513,10 +524,10 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
     """.trimIndent())
 
     try {
-      val scopePath = qodanaConfig.outPath.resolve("scope")
+      val scopePath = qodana.qodanaConfig.outPath.resolve("scope")
       System.setProperty(REDUCED_SCOPE_PATH, scopePath.toString())
-      runAnalysis()
-      assertSarifResults()
+      qodana.runAnalysis()
+      qodana.assertSarifResults()
       assertEquals(
         """{"files":[{"path":"test-module/A.java","added":[],"deleted":[]},{"path":"test-module/C.java","added":[],"deleted":[{"firstLine":1,"count":1}]},{"path":"test-module/Removed.java","added":[],"deleted":[]}]}""",
         scopePath.readText(),
@@ -528,9 +539,9 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
 
   @Test
   fun `testReverseScoped-script-new-stage-baseline`(): Unit = runBlocking {
-    val scope = qodanaConfig.projectPath.resolve("scope")
+    val scope = qodana.qodanaConfig.projectPath.resolve("scope")
 
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         script = QodanaScriptConfig(REVERSE_SCOPED_SCRIPT_NAME, mapOf(
           SCOPE_ARG to scope.toString(),
@@ -559,14 +570,14 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
     """.trimIndent())
 
     try {
-      val scopePath = qodanaConfig.outPath.resolve("scope")
+      val scopePath = qodana.qodanaConfig.outPath.resolve("scope")
       System.setProperty(REDUCED_SCOPE_PATH, scopePath.toString())
       runReverseScopedNewStageAnalysis()
-      assertSarifResults()
+      qodana.assertSarifResults()
       // resulting report non empty - decision - continue
-      assertEquals(true, manager.sarifRun.isResultOutputSkipped())
-      val expectedScope = getTestDataPath("scope.json").absolutePathString()
-      assertSameLinesWithFile(expectedScope, scopePath.readText())
+      assertEquals(true, qodana.manager.sarifRun.isResultOutputSkipped())
+      val expectedScope = qodana.getTestDataPath("scope.json").absolutePathString()
+      PlatformTestUtil.assertSameLinesWithFile(expectedScope, scopePath.readText())
     } finally {
       System.clearProperty(REDUCED_SCOPE_PATH)
     }
@@ -574,9 +585,9 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
 
   @Test
   fun `testReverseScoped-script-new-stage-baseline-matches`(): Unit = runBlocking {
-    val scope = qodanaConfig.projectPath.resolve("scope")
+    val scope = qodana.qodanaConfig.projectPath.resolve("scope")
 
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         script = QodanaScriptConfig(REVERSE_SCOPED_SCRIPT_NAME, mapOf(
           SCOPE_ARG to scope.toString(),
@@ -605,12 +616,12 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
     """.trimIndent())
 
     try {
-      val scopePath = qodanaConfig.outPath.resolve("scope")
+      val scopePath = qodana.qodanaConfig.outPath.resolve("scope")
       System.setProperty(REDUCED_SCOPE_PATH, scopePath.toString())
       runReverseScopedNewStageAnalysis()
-      assertSarifResults()
+      qodana.assertSarifResults()
       // resulting report empty from new results - decision - report
-      assertEquals(false, manager.sarifRun.isResultOutputSkipped())
+      assertEquals(false, qodana.manager.sarifRun.isResultOutputSkipped())
       // analysis stopped, file doesn't get created
       assertFalse(scopePath.exists())
     } finally {
@@ -621,9 +632,9 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
   // new stage had issue in A, old - in A and B, decision - stop
   @Test
   fun `testReverseScoped-script-old-stage`(): Unit = runBlocking {
-    val scope = qodanaConfig.projectPath.resolve("scope")
+    val scope = qodana.qodanaConfig.projectPath.resolve("scope")
 
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         script = QodanaScriptConfig(REVERSE_SCOPED_SCRIPT_NAME, mapOf(
           SCOPE_ARG to scope.toString(),
@@ -651,9 +662,9 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
 
     try {
       System.setProperty(SCOPED_BASELINE_PROPERTY, "test-module/baseline.sarif.json")
-      runAnalysis()
-      assertEmptySarifResults()
-      assertEquals(false, manager.sarifRun.isResultOutputSkipped())
+      qodana.runAnalysis()
+      qodana.assertEmptySarifResults()
+      assertEquals(false, qodana.manager.sarifRun.isResultOutputSkipped())
     } finally {
       System.clearProperty(SCOPED_BASELINE_PROPERTY)
     }
@@ -661,10 +672,10 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
 
   @Test
   fun `testReverseScoped-script-old-stage-unchanged-results`(): Unit = runBlocking {
-    Registry.get(REVERSE_SCOPED_INCLUDE_UNCHANGED_ENABLE_KEY).setValue(true, testRootDisposable)
-    val scope = qodanaConfig.projectPath.resolve("scope")
+    Registry.get(REVERSE_SCOPED_INCLUDE_UNCHANGED_ENABLE_KEY).setValue(true, qodana.testRootDisposable)
+    val scope = qodana.qodanaConfig.projectPath.resolve("scope")
 
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         script = QodanaScriptConfig(REVERSE_SCOPED_SCRIPT_NAME, mapOf(
           SCOPE_ARG to scope.toString(),
@@ -692,9 +703,9 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
 
     try {
       System.setProperty(SCOPED_BASELINE_PROPERTY, "test-module/baseline.sarif.json")
-      runAnalysis()
-      assertSarifResults()
-      assertEquals(mapOf(ResultSummaryContributor.TOTAL_KEY to 0), manager.sarifRun.resultSummary)
+      qodana.runAnalysis()
+      qodana.assertSarifResults()
+      assertEquals(mapOf(ResultSummaryContributor.TOTAL_KEY to 0), qodana.manager.sarifRun.resultSummary)
     } finally {
       System.clearProperty(SCOPED_BASELINE_PROPERTY)
     }
@@ -704,9 +715,9 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
   // new stage had only sanity issue in A, decision - stop
   @Test
   fun `testReverseScoped-script-only-sanity-results-new-stage`(): Unit = runBlocking {
-    val scope = qodanaConfig.projectPath.resolve("scope")
+    val scope = qodana.qodanaConfig.projectPath.resolve("scope")
     val skipResultStrategy = SkipResultStrategy.ANY
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         script = QodanaScriptConfig(REVERSE_SCOPED_SCRIPT_NAME, mapOf(
           SCOPE_ARG to scope.toString(),
@@ -733,11 +744,11 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
     """.trimIndent())
 
     try {
-      val scopePath = qodanaConfig.outPath.resolve("scope")
+      val scopePath = qodana.qodanaConfig.outPath.resolve("scope")
       System.setProperty(REDUCED_SCOPE_PATH, scopePath.toString())
       runReverseScopedNewStageAnalysis()
-      assertSarifResults()
-      assertEquals(false, manager.sarifRun.isResultOutputSkipped())
+      qodana.assertSarifResults()
+      assertEquals(false, qodana.manager.sarifRun.isResultOutputSkipped())
       // analysis stopped, file doesn't get created
       assertFalse(scopePath.exists())
     } finally {
@@ -748,9 +759,9 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
   // new stage had sanity issue in A and B, issue in B, decision - run in B
   @Test
   fun `testReverseScoped-script-with-sanity-results-new-stage`(): Unit = runBlocking {
-    val scope = qodanaConfig.projectPath.resolve("scope")
+    val scope = qodana.qodanaConfig.projectPath.resolve("scope")
 
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         script = QodanaScriptConfig(REVERSE_SCOPED_SCRIPT_NAME, mapOf(
           SCOPE_ARG to scope.toString(),
@@ -777,13 +788,13 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
     """.trimIndent())
 
     try {
-      val scopePath = qodanaConfig.outPath.resolve("scope")
+      val scopePath = qodana.qodanaConfig.outPath.resolve("scope")
       System.setProperty(REDUCED_SCOPE_PATH, scopePath.toString())
       runReverseScopedNewStageAnalysis()
-      assertSarifResults()
-      assertEquals(true, manager.sarifRun.isResultOutputSkipped())
-      val expectedScope = getTestDataPath("scope.json").absolutePathString()
-      assertSameLinesWithFile(expectedScope, scopePath.readText())
+      qodana.assertSarifResults()
+      assertEquals(true, qodana.manager.sarifRun.isResultOutputSkipped())
+      val expectedScope = qodana.getTestDataPath("scope.json").absolutePathString()
+      PlatformTestUtil.assertSameLinesWithFile(expectedScope, scopePath.readText())
     } finally {
       System.clearProperty(REDUCED_SCOPE_PATH)
     }
@@ -792,9 +803,9 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
   // old stage has difference in sanity results, it should be ignored
   @Test
   fun `testReverseScoped-script-with-sanity-results-old-stage`(): Unit = runBlocking {
-    val scope = qodanaConfig.projectPath.resolve("scope")
+    val scope = qodana.qodanaConfig.projectPath.resolve("scope")
 
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         script = QodanaScriptConfig(REVERSE_SCOPED_SCRIPT_NAME, mapOf(
           SCOPE_ARG to scope.toString(),
@@ -817,8 +828,8 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
 
     try {
       System.setProperty(SCOPED_BASELINE_PROPERTY, "test-module/baseline.sarif.json")
-      runAnalysis()
-      assertSarifResults()
+      qodana.runAnalysis()
+      qodana.assertSarifResults()
     } finally {
       System.clearProperty(SCOPED_BASELINE_PROPERTY)
     }
@@ -827,9 +838,9 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
   // new stage had issue in A, old - in B, decision - continue
   @Test
   fun `testReverseScoped-script-old-stage-less-results`(): Unit = runBlocking {
-    val scope = qodanaConfig.projectPath.resolve("scope")
+    val scope = qodana.qodanaConfig.projectPath.resolve("scope")
 
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         script = QodanaScriptConfig(REVERSE_SCOPED_SCRIPT_NAME, mapOf(
           SCOPE_ARG to scope.toString(),
@@ -852,9 +863,9 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
 
     try {
       System.setProperty(SCOPED_BASELINE_PROPERTY, "test-module/baseline.sarif.json")
-      runAnalysis()
-      assertSarifResults()
-      assertEquals(true, manager.sarifRun.isResultOutputSkipped())
+      qodana.runAnalysis()
+      qodana.assertSarifResults()
+      assertEquals(true, qodana.manager.sarifRun.isResultOutputSkipped())
     } finally {
       System.clearProperty(SCOPED_BASELINE_PROPERTY)
     }
@@ -863,9 +874,9 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
   // new stage had issue in A, old - in B, but A in baseline - decision - stop
   @Test
   fun `testReverseScoped-script-old-stage-less-results-baseline`(): Unit = runBlocking {
-    val scope = qodanaConfig.projectPath.resolve("scope")
+    val scope = qodana.qodanaConfig.projectPath.resolve("scope")
 
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         script = QodanaScriptConfig(REVERSE_SCOPED_SCRIPT_NAME, mapOf(
           SCOPE_ARG to scope.toString(),
@@ -889,9 +900,9 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
 
     try {
       System.setProperty(SCOPED_BASELINE_PROPERTY, "test-module/baseline.sarif.json")
-      runAnalysis()
-      assertSarifResults()
-      assertEquals(false, manager.sarifRun.isResultOutputSkipped())
+      qodana.runAnalysis()
+      qodana.assertSarifResults()
+      assertEquals(false, qodana.manager.sarifRun.isResultOutputSkipped())
     } finally {
       System.clearProperty(SCOPED_BASELINE_PROPERTY)
     }
@@ -899,9 +910,9 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
 
   @Test
   fun `testReverseScoped-script-fixes-stage`(): Unit = runBlocking {
-    val scope = qodanaConfig.projectPath.resolve("scope")
+    val scope = qodana.qodanaConfig.projectPath.resolve("scope")
 
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         script = QodanaScriptConfig(REVERSE_SCOPED_SCRIPT_NAME, mapOf(
           SCOPE_ARG to scope.toString(),
@@ -930,9 +941,9 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
 
     try {
       System.setProperty(SCOPED_BASELINE_PROPERTY, "test-module/baseline.sarif.json")
-      runAnalysis()
-      assertSarifResults()
-      assertEquals(false, manager.sarifRun.isResultOutputSkipped())
+      qodana.runAnalysis()
+      qodana.assertSarifResults()
+      assertEquals(false, qodana.manager.sarifRun.isResultOutputSkipped())
     } finally {
       System.clearProperty(SCOPED_BASELINE_PROPERTY)
     }
@@ -940,9 +951,9 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
 
   @Test
   fun `testReverseScoped-script-old-stage-read-properties`(): Unit = runBlocking {
-    val scope = qodanaConfig.projectPath.resolve("scope")
+    val scope = qodana.qodanaConfig.projectPath.resolve("scope")
 
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         script = QodanaScriptConfig(REVERSE_SCOPED_SCRIPT_NAME, mapOf(
           SCOPE_ARG to scope.toString(),
@@ -970,8 +981,8 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
 
     try {
       System.setProperty(SCOPED_BASELINE_PROPERTY, "test-module/baseline.sarif.json")
-      assertDoesNotThrow { runAnalysis() }
-      assertSarifResults()
+      assertDoesNotThrow { qodana.runAnalysis() }
+      qodana.assertSarifResults()
     } finally {
       System.clearProperty(SCOPED_BASELINE_PROPERTY)
     }
@@ -979,25 +990,25 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
 
   @Test
   fun `testTeamcity-changes`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         script = QodanaScriptConfig(TEAMCITY_CHANGES_SCRIPT_NAME),
         profile = QodanaProfileConfig.named("qodana.single:ConstantValue"),
       )
     }
 
-    qodanaConfig.projectPath.resolve("teamcity-changes.txt").writeText("""
+    qodana.qodanaConfig.projectPath.resolve("teamcity-changes.txt").writeText("""
       test-module/A.java:CHANGED:hash
       test-module/C.java:REMOVED:hash
     """.trimIndent())
 
-    runAnalysis()
-    assertSarifResults()
+    qodana.runAnalysis()
+    qodana.assertSarifResults()
   }
 
   @Test
   fun `testTeamcity-changes-with-baseline`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         script = QodanaScriptConfig(TEAMCITY_CHANGES_SCRIPT_NAME),
         profile = QodanaProfileConfig.named("qodana.single:ConstantValue"),
@@ -1006,18 +1017,18 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
       )
     }
 
-    qodanaConfig.projectPath.resolve("teamcity-changes.txt").writeText("""
+    qodana.qodanaConfig.projectPath.resolve("teamcity-changes.txt").writeText("""
       test-module/A.java:CHANGED:hash
       test-module/C.java:REMOVED:hash
     """.trimIndent())
 
-    runAnalysis()
-    assertSarifResults()
+    qodana.runAnalysis()
+    qodana.assertSarifResults()
   }
 
   @Test
   fun `testTeamcity-changes-with-baseline-2`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         script = QodanaScriptConfig(TEAMCITY_CHANGES_SCRIPT_NAME),
         profile = QodanaProfileConfig.named("qodana.single:ConstantValue"),
@@ -1026,131 +1037,131 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
       )
     }
 
-    qodanaConfig.projectPath.resolve("teamcity-changes.txt").writeText("""
+    qodana.qodanaConfig.projectPath.resolve("teamcity-changes.txt").writeText("""
       test-module/A.java:CHANGED:hash
       test-module/C.java:REMOVED:hash
       test-module/D.java:CHANGED:hash
     """.trimIndent())
 
-    runAnalysis()
-    assertSarifResults()
+    qodana.runAnalysis()
+    qodana.assertSarifResults()
   }
 
   @Test
   fun `testTeamcity-changes, custom location`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         script = QodanaScriptConfig(TEAMCITY_CHANGES_SCRIPT_NAME, mapOf("path" to "test-module/teamcity-changes.txt")),
         profile = QodanaProfileConfig.named("qodana.single:ConstantValue"),
       )
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
+    qodana.assertSarifResults()
   }
 
   @Test
   fun `testBaseline, failThreshold reached`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       assertEquals(false, it.includeAbsent)
       it.copy(failureConditions = FailureConditions(FailureConditions.SeverityThresholds(any = 1)))
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
-    assertSarifEnabledRules("IgnoreResultOfCall")
-    assertSarifExitCode(0) // 1 new problem, the threshold is 1
+    qodana.assertSarifResults()
+    qodana.assertSarifEnabledRules("IgnoreResultOfCall")
+    qodana.assertSarifExitCode(0) // 1 new problem, the threshold is 1
   }
 
   @Test
   fun `testBaseline, failThreshold surpassed`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       assertEquals(false, it.includeAbsent)
       it.copy(failureConditions = FailureConditions(FailureConditions.SeverityThresholds(any = 1)))
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
-    assertSarifEnabledRules("IgnoreResultOfCall")
-    assertSarifExitCode(255) // 2 new problems, the threshold is 1
+    qodana.assertSarifResults()
+    qodana.assertSarifEnabledRules("IgnoreResultOfCall")
+    qodana.assertSarifExitCode(255) // 2 new problems, the threshold is 1
   }
 
   @Test
   fun `testBaseline, includeAbsent, failThreshold reached`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         failureConditions = FailureConditions(FailureConditions.SeverityThresholds(any = 1)),
         includeAbsent = true,
       )
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
-    assertSarifEnabledRules("IgnoreResultOfCall")
-    assertSarifExitCode(0) // 1 absent and 2 new problems, the threshold is thus reached
+    qodana.assertSarifResults()
+    qodana.assertSarifEnabledRules("IgnoreResultOfCall")
+    qodana.assertSarifExitCode(0) // 1 absent and 2 new problems, the threshold is thus reached
   }
 
   @Test
   fun `testBaseline, includeAbsent, failThreshold surpassed`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         failureConditions = FailureConditions(FailureConditions.SeverityThresholds(any = 1)),
         includeAbsent = true,
       )
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
-    assertSarifEnabledRules("IgnoreResultOfCall")
-    assertSarifExitCode(255) // 1 absent and 2 new problems, the threshold is thus surpassed
+    qodana.assertSarifResults()
+    qodana.assertSarifEnabledRules("IgnoreResultOfCall")
+    qodana.assertSarifExitCode(255) // 1 absent and 2 new problems, the threshold is thus surpassed
   }
 
   @Test
   fun `testInclude inspection everywhere`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         include = listOf(InspectScope("ConstantValue")),
       )
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
-    assertSarifEnabledRules("ConstantValue", "IgnoreResultOfCall")
-    assertSarifExitCode(0)
+    qodana.assertSarifResults()
+    qodana.assertSarifEnabledRules("ConstantValue", "IgnoreResultOfCall")
+    qodana.assertSarifExitCode(0)
   }
 
   @Test
   fun `testExclude inspection everywhere`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         exclude = listOf(InspectScope("ConstantValue")),
       )
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
-    assertSarifEnabledRules("IgnoreResultOfCall")
+    qodana.assertSarifResults()
+    qodana.assertSarifEnabledRules("IgnoreResultOfCall")
   }
 
   @Test
   fun `testInclude inspection for single file`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         include = listOf(InspectScope("ConstantValue", paths = listOf("test-module/B.java"))),
       )
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
-    assertSarifSummary(
+    qodana.assertSarifResults()
+    qodana.assertSarifSummary(
       // The ConstantCondition is only reported for B.java, not for A.java.
       "test-module/A.java:7:5: Result of 'A.unusedResult()' is ignored",
       "test-module/A.java:8:5: Result of 'A.unusedResult()' is ignored",
@@ -1158,68 +1169,68 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
       "test-module/B.java:7:5: Result of 'B.unusedResult()' is ignored",
       "test-module/B.java:8:5: Result of 'B.unusedResult()' is ignored",
     )
-    assertSarifEnabledRules("ConstantValue", "IgnoreResultOfCall")
-    assertSarifExitCode(0)
+    qodana.assertSarifEnabledRules("ConstantValue", "IgnoreResultOfCall")
+    qodana.assertSarifExitCode(0)
   }
 
   @Test
   fun `testExclude inspection for single file`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(exclude = listOf(InspectScope("IgnoreResultOfCall", paths = listOf("test-module/B.java"))))
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
-    assertSarifSummary(
+    qodana.assertSarifResults()
+    qodana.assertSarifSummary(
       "test-module/A.java:4:9: Condition '1 == 1' is always 'true'",
       "test-module/A.java:7:5: Result of 'A.unusedResult()' is ignored",
       "test-module/A.java:8:5: Result of 'A.unusedResult()' is ignored",
       "test-module/B.java:4:9: Condition '1 == 1' is always 'true'",
       // No IgnoreResultOfCall for B.java.
     )
-    assertSarifEnabledRules("ConstantValue", "IgnoreResultOfCall")
-    assertSarifExitCode(0)
+    qodana.assertSarifEnabledRules("ConstantValue", "IgnoreResultOfCall")
+    qodana.assertSarifExitCode(0)
   }
 
   @Test
   fun `testInspect_sh output format`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         exclude = listOf(InspectScope("ConstantValue")),
-        resultsStorage = outputBasePath,
+        resultsStorage = qodana.outputBasePath,
         outputFormat = OutputFormat.INSPECT_SH_FORMAT
       )
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
-    assertSarifEnabledRules("IgnoreResultOfCall")
+    qodana.assertSarifResults()
+    qodana.assertSarifEnabledRules("IgnoreResultOfCall")
   }
 
   @Test
   fun `testDefault output format`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       assertEquals(OutputFormat.SARIF_AND_PROJECT_STRUCTURE, it.outputFormat)
       it.copy(
         exclude = listOf(InspectScope("ConstantValue")),
       )
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
-    assertSarifEnabledRules("IgnoreResultOfCall")
-    assertInspectionFilesInOutPath(/* none */)
+    qodana.assertSarifResults()
+    qodana.assertSarifEnabledRules("IgnoreResultOfCall")
+    qodana.assertInspectionFilesInOutPath(/* none */)
   }
 
   @Test
-  @Ignore("Memory leak due to keeping ref from Registrar to SSbasedInspection")
+  @Disabled("Memory leak due to keeping ref from Registrar to SSbasedInspection")
   fun `testSingle SSbasedInspection`(): Unit = runBlocking {
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
+    qodana.assertSarifResults()
   }
 
   @Test
@@ -1234,7 +1245,7 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
     )
     for ((profileName, expectedName) in testData) {
       val profile = LoadedProfile(
-        QodanaInspectionProfile.newWithEnabledByDefaultTools(profileName, QodanaInspectionProfileManager.getInstance(project)),
+        QodanaInspectionProfile.newWithEnabledByDefaultTools(profileName, QodanaInspectionProfileManager.getInstance(qodana.project)),
         profileName,
         "")
       assertEquals(
@@ -1251,7 +1262,7 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
       Pair("/foo/bar", "path"),
     )
     for ((profilePath, expectedName) in testData) {
-      val inspectionProfile = QodanaInspectionProfile.newWithEnabledByDefaultTools("", QodanaInspectionProfileManager.getInstance(project))
+      val inspectionProfile = QodanaInspectionProfile.newWithEnabledByDefaultTools("", QodanaInspectionProfileManager.getInstance(qodana.project))
       val profile = LoadedProfile(inspectionProfile, "", profilePath)
       assertEquals(
         expectedName,
@@ -1262,33 +1273,33 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
 
   @Test
   fun `testSanity same inspections in main and sanity profile`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         disableSanityInspections = false
       )
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
+    qodana.assertSarifResults()
   }
 
   @Test
   fun `testSanity one inspection is present only in sanity profile`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         disableSanityInspections = false
       )
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
+    qodana.assertSarifResults()
   }
 
   @Test
   fun `testSanity should not trigger failOnError`() {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         disableSanityInspections = false,
         failOnErrorNotification = true,
@@ -1296,9 +1307,9 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
       )
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    val run = manager.sarifRun
+    val run = qodana.manager.sarifRun
     assertEquals(ExitStatus(0, null, true), run.firstExitStatus)
     val notifications = run.invocations.orEmpty()
       .flatMap { it.toolExecutionNotifications.orEmpty() }
@@ -1307,31 +1318,31 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
 
   @Test
   fun `testSanity no notification if sanity threshold not reached`() {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         disableSanityInspections = false,
         failOnErrorNotification = true
       )
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    val notifications = manager.sarifRun.invocations.orEmpty()
+    val notifications = qodana.manager.sarifRun.invocations.orEmpty()
       .flatMap { it.toolExecutionNotifications.orEmpty() }
     assertEquals(0, notifications.size)
   }
 
   @Test
   fun `testPromo same inspections in main and promo profile`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         runPromoInspections = true,
       )
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
+    qodana.assertSarifResults()
   }
 
   @Test
@@ -1347,84 +1358,84 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
         else -> Unit
       }
     }
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         runPromoInspections = true,
       )
     }
 
     PlatformTestUtil.withSystemProperty<Nothing>(QODANA_PROMO_ANALYZE_EACH_N_FILE_KEY, "1") {
-      manager.runAnalysis(project, messageReporter)
+      qodana.manager.runAnalysis(qodana.project, messageReporter)
     }
 
-    assertSarifResults()
+    qodana.assertSarifResults()
     Assertions.assertTrue(messageReporter.nameFound, "Inspection Name should have been printed")
     Assertions.assertFalse(messageReporter.idFound, "Inspection ID should NOT have been printed")
   }
 
   @Test
   fun `testExclude folders in project model`(): Unit = runBlocking {
-    val rootManager = ModuleRootManager.getInstance(module).modifiableModel
+    val rootManager = ModuleRootManager.getInstance(qodana.module).modifiableModel
     val contentRoot = rootManager.contentEntries[0]
     contentRoot.addExcludeFolder(contentRoot.url + "/dir")
     edtWriteAction { rootManager.commit() }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
+    qodana.assertSarifResults()
   }
 
   @Test
   fun testIncludeExcludeWithNonEmptyProfile(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         exclude = listOf(InspectScope("All")),
         include = listOf(InspectScope("ConstantValue", paths = listOf("test-module/A.java")))
       )
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
+    qodana.assertSarifResults()
   }
 
   @Test
   fun `testSeverityThreshold reached`() {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
 
       it.copy(failureConditions = FailureConditions(FailureConditions.SeverityThresholds(high = 3)))
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
-    assertSarifExitCode(0)
+    qodana.assertSarifResults()
+    qodana.assertSarifExitCode(0)
   }
 
   @Test
   fun `testSeverityThreshold surpassed`() {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(failureConditions = FailureConditions(FailureConditions.SeverityThresholds(high = 2)))
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
-    assertSarifExitCode(255)
+    qodana.assertSarifResults()
+    qodana.assertSarifExitCode(255)
   }
 
   @Test
   fun `testDo not analyze generated code`(): Unit = runBlocking {
-    markGenFolderAsGeneratedSources(module)
+    markGenFolderAsGeneratedSources(qodana.module)
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
+    qodana.assertSarifResults()
   }
 
   @Test
   fun `testOpenInIde json generated after publishing`(): Unit = runBlocking {
-    addQodanaEnvMock(testRootDisposable, object : QodanaEnvEmpty() {
+    addQodanaEnvMock(qodana.testRootDisposable, object : QodanaEnvEmpty() {
       override val QODANA_ENDPOINT by value("https://host-url")
       override val QODANA_TOKEN by value("token")
 
@@ -1457,17 +1468,17 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
     val projectApi = obtainQodanaCloudProjectApi()?.asSuccess()
     assertNotNull(projectApi)
 
-    manager.setQodanaCloudProjectApi(projectApi)
+    qodana.manager.setQodanaCloudProjectApi(projectApi)
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
-    assertOpenInIdeJson()
+    qodana.assertSarifResults()
+    qodana.assertOpenInIdeJson()
   }
 
   @Test
   fun `testOpenInIde json generated after publishing no endpoint`(): Unit = runBlocking {
-    addQodanaEnvMock(testRootDisposable, object : QodanaEnvEmpty() {
+    addQodanaEnvMock(qodana.testRootDisposable, object : QodanaEnvEmpty() {
       override val QODANA_TOKEN by value("token")
 
       override val QODANA_BRANCH by value("branch")
@@ -1499,28 +1510,28 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
     val projectApi = obtainQodanaCloudProjectApi()?.asSuccess()
     assertNotNull(projectApi)
 
-    manager.setQodanaCloudProjectApi(projectApi)
+    qodana.manager.setQodanaCloudProjectApi(projectApi)
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
-    assertOpenInIdeJson()
+    qodana.assertSarifResults()
+    qodana.assertOpenInIdeJson()
   }
 
   // Why? - in case of empty range the editor artificially sets the range to 1, so we should do it too, see QD-8624
   @Test
   fun `testInspection with zero range not at file start has length in sarif`(): Unit = runBlocking {
     val tool = EmptyRangeNotAtStartTool()
-    registerTool(tool)
-    updateQodanaConfig {
+    qodana.registerTool(tool)
+    qodana.updateQodanaConfig {
       it.copy(
         profile = QodanaProfileConfig.named("qodana.single:${tool.shortName}"),
       )
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
+    qodana.assertSarifResults()
   }
 
   // Why? - to register "whole file" problem one can either register problem with range == text.length or with a zero range at the start
@@ -1528,24 +1539,24 @@ class QodanaRunnerTest : QodanaRunnerTestCase() {
   @Test
   fun `testInspection with zero range at file start no region in sarif`(): Unit = runBlocking {
     val tool = EmptyRangeAtStartTool()
-    registerTool(tool)
-    updateQodanaConfig {
+    qodana.registerTool(tool)
+    qodana.updateQodanaConfig {
       it.copy(
         profile = QodanaProfileConfig.named("qodana.single:${tool.shortName}"),
       )
     }
 
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifResults()
+    qodana.assertSarifResults()
   }
 
   @Test
   fun `testProfile yaml syntax in qodana yaml`(): Unit = runBlocking {
-    runAnalysis()
+    qodana.runAnalysis()
 
-    assertSarifEnabledRules("ConstantValue", "IgnoreResultOfCall")
-    assertSarifResults()
+    qodana.assertSarifEnabledRules("ConstantValue", "IgnoreResultOfCall")
+    qodana.assertSarifResults()
   }
 
 }

@@ -51,6 +51,7 @@ import kotlin.io.path.readText
  * | `qodana.recommended.full.xml`   | the (optional) recommended inspection profile       |
  * | `qodana.starter.full.xml`       | the (optional) starter inspection profile           |
  */
+@Deprecated("Use the JUnit 6 fixtures qodanaRunnerProjectFixture() and qodanaRunnerFixture(projectFixture) of QodanaRunnerFixture.kt")
 @RunWith(JUnit4::class)
 abstract class QodanaRunnerTestCase : JavaPsiTestCase() {
   protected val manager: QodanaTestManager = QodanaTestManager()

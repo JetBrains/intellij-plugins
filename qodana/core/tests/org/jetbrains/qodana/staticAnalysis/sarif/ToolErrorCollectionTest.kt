@@ -25,6 +25,7 @@ import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiMethod
 import com.intellij.testFramework.LoggedErrorProcessor
 import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.TestApplication
 import com.intellij.testFramework.registerOrReplaceServiceInstance
 import com.jetbrains.qodana.sarif.SarifUtil
 import com.jetbrains.qodana.sarif.model.Notification
@@ -43,62 +44,70 @@ import org.jetbrains.qodana.staticAnalysis.profile.SanityInspectionGroup
 import org.jetbrains.qodana.staticAnalysis.sarif.notifications.QodanaConfigureNotificationCollector
 import org.jetbrains.qodana.staticAnalysis.sarif.notifications.RuntimeNotificationCollector
 import org.jetbrains.qodana.staticAnalysis.sarif.notifications.ToolErrorInspectListener
-import org.jetbrains.qodana.staticAnalysis.testFramework.QodanaRunnerTestCase
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerFixture
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerProjectFixture
 import org.jetbrains.qodana.staticAnalysis.testFramework.reinstantiateInspectionRelatedServices
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import java.nio.file.Paths
 import kotlin.io.path.bufferedReader
 import kotlin.io.path.div
 import kotlin.io.path.pathString
 
 @TestDataPath($$"$CONTENT_ROOT/testData/QodanaRunnerTest")
-class ToolErrorCollectionTest : QodanaRunnerTestCase() {
+@TestApplication
+class ToolErrorCollectionTest {
+  companion object {
+    private val projectFixture = qodanaRunnerProjectFixture()
+  }
+
+  private val qodana by qodanaRunnerFixture(projectFixture)
+
   @Test
   fun localInspection() {
     val tool = LocalTool()
-    registerTool(tool)
+    qodana.registerTool(tool)
     runTest(tool)
   }
 
   @Test
   fun simpleGlobalInspection() {
     val tool = SimpleGlobalTool()
-    registerGlobalTool(tool)
+    qodana.registerGlobalTool(tool)
     runTest(tool)
   }
 
   @Test
   fun globalInspection() {
     val tool = GlobalTool()
-    registerGlobalTool(tool)
+    qodana.registerGlobalTool(tool)
     runTest(tool)
   }
 
   @Test
   fun maxErrorCount() {
-    updateQodanaConfig { it.copy(maxRuntimeNotifications = 0) }
+    qodana.updateQodanaConfig { it.copy(maxRuntimeNotifications = 0) }
     val tool = LocalTool()
-    registerTool(tool)
+    qodana.registerTool(tool)
     runTest(tool)
   }
 
   @Test
   fun maxErrorCountNoSanityNotification() {
-    updateQodanaConfig { it.copy(maxRuntimeNotifications = 0, disableSanityInspections = false) }
+    qodana.updateQodanaConfig { it.copy(maxRuntimeNotifications = 0, disableSanityInspections = false) }
     val tool = LocalTool()
-    registerTool(tool)
+    qodana.registerTool(tool)
     runTest(tool)
   }
 
   @Test
   fun sanityReachedNotification() {
-    manager.registerEmbeddedProfilesTestProvider()
-    updateQodanaConfig { it.copy(maxRuntimeNotifications = 0, disableSanityInspections = false, moduleSuspendThreshold = 2) }
+    qodana.manager.registerEmbeddedProfilesTestProvider()
+    qodana.updateQodanaConfig { it.copy(maxRuntimeNotifications = 0, disableSanityInspections = false, moduleSuspendThreshold = 2) }
     val sanityTool = LocalSanityTool()
-    registerTool(sanityTool)
+    qodana.registerTool(sanityTool)
 
     val emptyTool = LocalEmptyTool()
-    registerTool(emptyTool)
+    qodana.registerTool(emptyTool)
     runTest(emptyTool)
   }
 
@@ -108,7 +117,7 @@ class ToolErrorCollectionTest : QodanaRunnerTestCase() {
   @Test
   fun identicalFailuresAreReportedOnce() {
     val tool = ReplayingLocalTool()
-    registerTool(tool)
+    qodana.registerTool(tool)
     runAnalysisWith(tool)
 
     val notification = collectedNotifications().single()
@@ -122,7 +131,7 @@ class ToolErrorCollectionTest : QodanaRunnerTestCase() {
   @Test
   fun distinctFailuresAreKeptApart() {
     val tool = LocalTool()
-    registerTool(tool)
+    qodana.registerTool(tool)
     runAnalysisWith(tool)
 
     val notifications = collectedNotifications()
@@ -142,7 +151,7 @@ class ToolErrorCollectionTest : QodanaRunnerTestCase() {
     val diogen = mutableListOf<IdeaLoggingEvent>()
     val failure = IllegalStateException("failed")
     withDiogenReporter(true, diogen) {
-      ToolErrorInspectListener().inspectionFailed("ReplayingLocal", failure, null, project)
+      ToolErrorInspectListener().inspectionFailed("ReplayingLocal", failure, null, qodana.project)
     }
 
     val event = diogen.single()
@@ -154,19 +163,19 @@ class ToolErrorCollectionTest : QodanaRunnerTestCase() {
   @Test
   fun `attributes a Diogen report to the plugin that threw`() {
     val diogen = mutableListOf<IdeaLoggingEvent>()
-    val qodana = PluginId.getId("org.intellij.qodana")
+    val qodanaPluginId = PluginId.getId("org.intellij.qodana")
     withDiogenReporter(true, diogen) {
-      ToolErrorInspectListener().inspectionFailed("SampleInspection", PluginException("failed", qodana), null, project)
+      ToolErrorInspectListener().inspectionFailed("SampleInspection", PluginException("failed", qodanaPluginId), null, qodana.project)
     }
 
-    assertThat(diogen.single().problematicPluginInfo?.pluginId).isEqualTo(qodana)
+    assertThat(diogen.single().problematicPluginInfo?.pluginId).isEqualTo(qodanaPluginId)
   }
 
   @Test
   fun `does not report inspection failures when Diogen is not enabled`() {
     val diogen = mutableListOf<IdeaLoggingEvent>()
     withDiogenReporter(false, diogen) {
-      ToolErrorInspectListener().inspectionFailed("SampleInspection", IllegalStateException("failed"), null, project)
+      ToolErrorInspectListener().inspectionFailed("SampleInspection", IllegalStateException("failed"), null, qodana.project)
     }
     assertThat(diogen).isEmpty()
   }
@@ -176,9 +185,9 @@ class ToolErrorCollectionTest : QodanaRunnerTestCase() {
     val diogen = mutableListOf<IdeaLoggingEvent>()
     withDiogenReporter(true, diogen) {
       val listener = ToolErrorInspectListener()
-      listener.inspectionFailed("SampleInspection", CancellationException(), null, project)
-      listener.inspectionFailed("SampleInspection", ProcessCanceledException(), null, project)
-      listener.inspectionFailed("SampleInspection", IndexNotReadyException.create(), null, project)
+      listener.inspectionFailed("SampleInspection", CancellationException(), null, qodana.project)
+      listener.inspectionFailed("SampleInspection", ProcessCanceledException(), null, qodana.project)
+      listener.inspectionFailed("SampleInspection", IndexNotReadyException.create(), null, qodana.project)
     }
     assertThat(diogen).isEmpty()
   }
@@ -188,8 +197,8 @@ class ToolErrorCollectionTest : QodanaRunnerTestCase() {
     val diogen = mutableListOf<IdeaLoggingEvent>()
     withDiogenReporter(true, diogen) {
       val listener = ToolErrorInspectListener()
-      listener.inspectionFailed("SampleInspection", QodanaConfigurationException("invalid configuration"), null, project)
-      listener.inspectionFailed("SampleInspection", RuntimeException(OutOfMemoryError("Java heap space")), null, project)
+      listener.inspectionFailed("SampleInspection", QodanaConfigurationException("invalid configuration"), null, qodana.project)
+      listener.inspectionFailed("SampleInspection", RuntimeException(OutOfMemoryError("Java heap space")), null, qodana.project)
     }
     assertThat(diogen).isEmpty()
   }
@@ -199,7 +208,7 @@ class ToolErrorCollectionTest : QodanaRunnerTestCase() {
     val diogen = mutableListOf<IdeaLoggingEvent>()
     val failure = QodanaException("internal Qodana failure")
     withDiogenReporter(true, diogen) {
-      ToolErrorInspectListener().inspectionFailed("SampleInspection", failure, null, project)
+      ToolErrorInspectListener().inspectionFailed("SampleInspection", failure, null, qodana.project)
     }
 
     assertThat(diogen.single().throwable).isSameAs(failure)
@@ -210,7 +219,7 @@ class ToolErrorCollectionTest : QodanaRunnerTestCase() {
 
     val actual = collectedNotifications()
 
-    val expected = getTestDataPath("expected_notifications.json")
+    val expected = qodana.getTestDataPath("expected_notifications.json")
       .bufferedReader()
       .use { reader ->
         val gson = SarifUtil.createGson()
@@ -239,19 +248,19 @@ class ToolErrorCollectionTest : QodanaRunnerTestCase() {
   }
 
   private fun runAnalysisWith(tool: InspectionProfileEntry) {
-    reinstantiateInspectionRelatedServices(project, testRootDisposable)
-    updateQodanaConfig {
+    reinstantiateInspectionRelatedServices(qodana.project, qodana.testRootDisposable)
+    qodana.updateQodanaConfig {
       it.copy(
         profile = QodanaProfileConfig.named("qodana.single:${tool.shortName}"),
       )
     }
 
-    runBeforeAnalysis{ config, project -> QodanaConfigureNotificationCollector().configureForQodana(config, project) }
-    LoggedErrorProcessor.executeWith<Nothing>(TestAwareErrorProcessor, ::runAnalysis)
+    qodana.runBeforeAnalysis{ config, project -> QodanaConfigureNotificationCollector().configureForQodana(config, project) }
+    LoggedErrorProcessor.executeWith<Nothing>(TestAwareErrorProcessor, qodana::runAnalysis)
   }
 
   private fun collectedNotifications(): List<Notification> =
-    SarifUtil.readReport(qodanaConfig.outPath / FULL_SARIF_REPORT_NAME)
+    SarifUtil.readReport(qodana.qodanaConfig.outPath / FULL_SARIF_REPORT_NAME)
       .runs.orEmpty()
       .flatMap { run -> run.invocations.orEmpty() }
       .flatMap { it.toolExecutionNotifications.orEmpty() }

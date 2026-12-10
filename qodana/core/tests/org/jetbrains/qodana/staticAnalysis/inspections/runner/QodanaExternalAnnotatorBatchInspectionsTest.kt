@@ -11,22 +11,31 @@ import com.intellij.openapi.progress.runBlockingCancellable
 import com.intellij.psi.JavaRecursiveElementVisitor
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiMethod
+import com.intellij.testFramework.junit5.TestApplication
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaProfileConfig
-import org.jetbrains.qodana.staticAnalysis.testFramework.QodanaRunnerTestCase
-import org.junit.Test
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerFixture
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerProjectFixture
+import org.junit.jupiter.api.Test
 
-class QodanaExternalAnnotatorBatchInspectionsTest : QodanaRunnerTestCase() {
+@TestApplication
+class QodanaExternalAnnotatorBatchInspectionsTest {
+  companion object {
+    private val projectFixture = qodanaRunnerProjectFixture()
+  }
+
+  private val qodana by qodanaRunnerFixture(projectFixture)
+
   @Test
   fun testSeveralProblemsLocalInspection() {
-    registerTool(LocalTestTool)
-    updateQodanaConfig {
+    qodana.registerTool(LocalTestTool)
+    qodana.updateQodanaConfig {
       it.copy(
         profile = QodanaProfileConfig.named("qodana.single:${LocalTestTool.shortName}"),
       )
     }
 
-    runAnalysis()
-    assertSarifResults()
+    qodana.runAnalysis()
+    qodana.assertSarifResults()
   }
 }
 

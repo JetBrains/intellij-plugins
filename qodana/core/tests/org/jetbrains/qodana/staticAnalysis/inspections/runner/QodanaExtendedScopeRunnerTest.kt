@@ -5,7 +5,9 @@ import com.intellij.openapi.project.guessProjectDir
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.registry.Registry
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.TestApplication
 import org.jetbrains.qodana.registry.QodanaRegistry.INSPECTION_VETO_ENABLE_KEY
 import org.jetbrains.qodana.registry.QodanaRegistry.SCOPE_EXTENDING_ENABLE_KEY
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaProfileConfig
@@ -18,29 +20,38 @@ import org.jetbrains.qodana.staticAnalysis.script.scoped.SCOPED_BASELINE_PROPERT
 import org.jetbrains.qodana.staticAnalysis.script.scoped.SCOPE_ARG
 import org.jetbrains.qodana.staticAnalysis.script.scoped.STAGE_ARG
 import org.jetbrains.qodana.staticAnalysis.script.scoped.Stage
-import org.jetbrains.qodana.staticAnalysis.testFramework.QodanaRunnerTestCase
-import org.junit.Test
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerFixture
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerProjectFixture
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import kotlin.io.path.absolutePathString
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 @TestDataPath($$"$CONTENT_ROOT/testData/QodanaExtendedScopeRunnerTest")
-class QodanaExtendedScopeRunnerTest : QodanaRunnerTestCase() {
-  override fun setUp() {
-    super.setUp()
+@TestApplication
+class QodanaExtendedScopeRunnerTest {
+  companion object {
+    private val projectFixture = qodanaRunnerProjectFixture()
+  }
+
+  private val qodana by qodanaRunnerFixture(projectFixture)
+
+  @BeforeEach
+  fun setUp() {
     val registryValue = Registry.get(SCOPE_EXTENDING_ENABLE_KEY)
     registryValue.setValue(true)
-    Disposer.register(testRootDisposable) {
+    Disposer.register(qodana.testRootDisposable) {
       registryValue.resetToDefault()
     }
-    InspectionToolScopeExtender.EP_NAME.point.registerExtension(InspectionToolScopeExtenderMock, testRootDisposable)
-    QodanaScopeExtenderProvider.EP_NAME.point.registerExtension(QodanaScopeExtenderProviderMock, testRootDisposable)
+    InspectionToolScopeExtender.EP_NAME.point.registerExtension(InspectionToolScopeExtenderMock, qodana.testRootDisposable)
+    QodanaScopeExtenderProvider.EP_NAME.point.registerExtension(QodanaScopeExtenderProviderMock, qodana.testRootDisposable)
   }
 
   @Test
   fun `testScoped-script-with-extended-scope`() {
-    val scope = qodanaConfig.projectPath.resolve("scope")
+    val scope = qodana.qodanaConfig.projectPath.resolve("scope")
     scope.writeText("""
       {
         "files" : [{
@@ -55,7 +66,7 @@ class QodanaExtendedScopeRunnerTest : QodanaRunnerTestCase() {
 
   @Test
   fun `testScoped-script-old-stage-empty-extended-scope`() {
-    val scope = qodanaConfig.projectPath.resolve("scope")
+    val scope = qodana.qodanaConfig.projectPath.resolve("scope")
     scope.writeText("""
       {
         "files" : [{
@@ -76,7 +87,7 @@ class QodanaExtendedScopeRunnerTest : QodanaRunnerTestCase() {
 
   @Test
   fun `testScoped-script-old-stage-with-extended-scope`() {
-    val scope = qodanaConfig.projectPath.resolve("scope")
+    val scope = qodana.qodanaConfig.projectPath.resolve("scope")
     scope.writeText("""
       {
         "files" : [{
@@ -101,7 +112,7 @@ class QodanaExtendedScopeRunnerTest : QodanaRunnerTestCase() {
 
   @Test
   fun `testScoped-script-with-vetoed-inspection-disabled-by-default`() {
-    val scope = qodanaConfig.projectPath.resolve("scope")
+    val scope = qodana.qodanaConfig.projectPath.resolve("scope")
     writeScopeWithVetoTrigger(scope)
     runReverseScopedScript(scope, Stage.NEW)
   }
@@ -109,7 +120,7 @@ class QodanaExtendedScopeRunnerTest : QodanaRunnerTestCase() {
   @Test
   fun `testScoped-script-with-vetoed-inspection`() {
     enableInspectionVeto()
-    val scope = qodanaConfig.projectPath.resolve("scope")
+    val scope = qodana.qodanaConfig.projectPath.resolve("scope")
     writeScopeWithVetoTrigger(scope)
     runReverseScopedScript(scope, Stage.NEW)
   }
@@ -117,7 +128,7 @@ class QodanaExtendedScopeRunnerTest : QodanaRunnerTestCase() {
   private fun enableInspectionVeto() {
     val registryValue = Registry.get(INSPECTION_VETO_ENABLE_KEY)
     registryValue.setValue(true)
-    Disposer.register(testRootDisposable) {
+    Disposer.register(qodana.testRootDisposable) {
       registryValue.resetToDefault()
     }
   }
@@ -139,7 +150,7 @@ class QodanaExtendedScopeRunnerTest : QodanaRunnerTestCase() {
   }
 
   private fun runReverseScopedScript(scope: Path, stage: Stage) {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         script = QodanaScriptConfig(REVERSE_SCOPED_SCRIPT_NAME, mapOf(
           SCOPE_ARG to scope.toString(),
@@ -149,11 +160,11 @@ class QodanaExtendedScopeRunnerTest : QodanaRunnerTestCase() {
         skipResultStrategy = SkipResultStrategy.ANY,
       )
     }
-    runAnalysis()
-    assertSarifResults()
+    qodana.runAnalysis()
+    qodana.assertSarifResults()
 
-    val expectedScope = getTestDataPath("scope.json").absolutePathString()
-    assertSameLinesWithFile(expectedScope, scope.readText().trimIndent())
+    val expectedScope = qodana.getTestDataPath("scope.json").absolutePathString()
+    PlatformTestUtil.assertSameLinesWithFile(expectedScope, scope.readText().trimIndent())
   }
 }
 

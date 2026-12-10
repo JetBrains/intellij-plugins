@@ -1,52 +1,66 @@
 package org.jetbrains.qodana.staticAnalysis.inspections.runner
 
+import com.intellij.testFramework.junit5.TestApplication
 import org.jetbrains.qodana.license.QodanaLicense
 import org.jetbrains.qodana.license.QodanaLicenseType
 import org.jetbrains.qodana.staticAnalysis.inspections.config.FixesStrategy
-import org.junit.Test
+import org.jetbrains.qodana.staticAnalysis.testFramework.QodanaRunnerFixture
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerProjectFixture
+import org.junit.jupiter.api.Test
 
 
 /**
  * Common tests of cleanup/apply fixes functionality.
+ * Each subclass runs them with its own [FixesStrategy], and gets its own project.
  */
-abstract class QodanaQuickFixesCommonTests(strategy: FixesStrategy) : QodanaQuickFixesTestBase(strategy) {
+@TestApplication
+abstract class QodanaQuickFixesCommonTests(strategy: FixesStrategy) {
+  companion object {
+    @JvmStatic
+    protected val projectFixture = qodanaRunnerProjectFixture()
+  }
+
+  protected val quickFixes by qodanaQuickFixesFixture(projectFixture, strategy)
+
+  protected val qodana: QodanaRunnerFixture get() = quickFixes.qodana
+
   @Test
   fun testConstantValue() {
-    runTest("qodana.single:ConstantValue")
+    quickFixes.runTest("qodana.single:ConstantValue")
   }
 
   @Test
   fun testDoesntWorkForCommunity() {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         license = QodanaLicense(QodanaLicenseType.COMMUNITY, false, null)
       )
     }
-    runTest("qodana.single:ConstantValue")
+    quickFixes.runTest("qodana.single:ConstantValue")
   }
 
   @Test
   fun testFormattingProblems() {
-    runTest("qodana.recommended")
+    quickFixes.runTest("qodana.recommended")
   }
 
   @Test
   fun testTwoProblemsOnOneRegion() {
-    runTest("qodana.recommended")
+    quickFixes.runTest("qodana.recommended")
   }
 
   @Test
   fun testNestedProblems() {
-    runTest("qodana.recommended")
+    quickFixes.runTest("qodana.recommended")
   }
 
   @Test
   fun testInterferingProblems() {
-    runTest("qodana.recommended")
+    quickFixes.runTest("qodana.recommended")
   }
 
   @Test
   fun testProtectedMemberInFinalClassInspection() {
-    runTest("qodana.single:ProtectedMemberInFinalClass")
+    quickFixes.runTest("qodana.single:ProtectedMemberInFinalClass")
   }
 }

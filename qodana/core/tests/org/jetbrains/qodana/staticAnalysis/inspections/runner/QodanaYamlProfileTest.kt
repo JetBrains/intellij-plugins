@@ -6,21 +6,31 @@ import com.intellij.openapi.roots.ModuleRootManager
 import com.intellij.openapi.roots.SourceFolder
 import com.intellij.openapi.roots.TestSourcesFilter
 import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.TestApplication
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.qodana.staticAnalysis.inspections.config.InspectScope
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaProfileConfig
 import org.jetbrains.qodana.staticAnalysis.profile.providers.QodanaEmbeddedProfile
-import org.jetbrains.qodana.staticAnalysis.testFramework.QodanaRunnerTestCase
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerFixture
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerProjectFixture
 import org.jetbrains.qodana.staticAnalysis.testFramework.reinstantiateInspectionRelatedServices
 import org.junit.Assert
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import kotlin.io.path.absolutePathString
 
 /**
  * Tests of yaml profile functionality.
  */
 @TestDataPath($$"$CONTENT_ROOT/testData/QodanaYamlProfileTest")
-class QodanaYamlProfileTest : QodanaRunnerTestCase() {
+@TestApplication
+class QodanaYamlProfileTest {
+  companion object {
+    private val projectFixture = qodanaRunnerProjectFixture()
+  }
+
+  private val qodana by qodanaRunnerFixture(projectFixture)
+
   @Test
   fun `testYaml profile`(): Unit = runBlocking {
     runYamlTest()
@@ -79,20 +89,20 @@ class QodanaYamlProfileTest : QodanaRunnerTestCase() {
   @Test
   fun `testYaml profile with escape symbols in category`(): Unit = runBlocking {
     val tool = EscapeCategoryTool()
-    registerTool(tool)
-    reinstantiateInspectionRelatedServices(project, testRootDisposable)
+    qodana.registerTool(tool)
+    reinstantiateInspectionRelatedServices(qodana.project, qodana.testRootDisposable)
     runYamlTest()
-    val rule = manager.sarifRun.tool.extensions.flatMap { it.rules }.find { it.id == tool.shortName }
+    val rule = qodana.manager.sarifRun.tool.extensions.flatMap { it.rules }.find { it.id == tool.shortName }
     Assert.assertEquals("""Language/A_B/C\/test""", rule?.relationships?.first()?.target?.id)
   }
 
   @Test
   fun `testYaml profile enable category with escape symbols`(): Unit = runBlocking {
     val tool = EscapeCategoryTool()
-    registerTool(tool)
-    reinstantiateInspectionRelatedServices(project, testRootDisposable)
+    qodana.registerTool(tool)
+    reinstantiateInspectionRelatedServices(qodana.project, qodana.testRootDisposable)
     runYamlTest()
-    val rule = manager.sarifRun.tool.extensions.flatMap { it.rules }.find { it.id == tool.shortName }
+    val rule = qodana.manager.sarifRun.tool.extensions.flatMap { it.rules }.find { it.id == tool.shortName }
     Assert.assertEquals("""Language/A_B/C\/test""", rule?.relationships?.first()?.target?.id)
     Assert.assertTrue(rule?.defaultConfiguration?.enabled!!)
   }
@@ -100,31 +110,31 @@ class QodanaYamlProfileTest : QodanaRunnerTestCase() {
 
   @Test
   fun `testInclude global inspection in qodana-yaml`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         profile = QodanaProfileConfig.named("qodana.starter"),
         include = listOf(InspectScope("unused"))
       )
     }
 
-    runAnalysis()
-    assertSarifResults()
+    qodana.runAnalysis()
+    qodana.assertSarifResults()
   }
 
   @Test
   fun `testInclude disabled global inspection preserves yaml ignore`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(include = listOf(InspectScope("unused")))
     }
 
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
-        profile = QodanaProfileConfig.fromPath(getTestDataPath("inspection-profile.yaml").absolutePathString()),
+        profile = QodanaProfileConfig.fromPath(qodana.getTestDataPath("inspection-profile.yaml").absolutePathString()),
       )
     }
-    runAnalysis()
+    qodana.runAnalysis()
 
-    val resultPaths = manager.sarifRun.results.map { it.locations.single().physicalLocation.artifactLocation.uri }
+    val resultPaths = qodana.manager.sarifRun.results.map { it.locations.single().physicalLocation.artifactLocation.uri }
     Assert.assertTrue(resultPaths.any { it.endsWith("A.java") })
     Assert.assertTrue(resultPaths.any { it.endsWith("B.java") })
     Assert.assertTrue(resultPaths.none { it.endsWith("C.java") })
@@ -132,22 +142,22 @@ class QodanaYamlProfileTest : QodanaRunnerTestCase() {
 
   @Test
   fun `testInclude inspection in qodana-yaml with path`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         profile = QodanaProfileConfig.named("qodana.starter"),
         include = listOf(InspectScope("UNUSED_IMPORT", paths = listOf("test-module/A.java")))
       )
     }
 
-    runAnalysis()
-    assertSarifResults()
+    qodana.runAnalysis()
+    qodana.assertSarifResults()
   }
 
   @Test
   fun `testYaml profile ignore test`(): Unit = runBlocking {
     val testFolder = markTestsFolderAsTestSource()
     val testSource = testFolder.file?.findChild("B.java") ?: throw AssertionError()
-    assertTrue(TestSourcesFilter.isTestSources(testSource, project))
+    assertTrue(TestSourcesFilter.isTestSources(testSource, qodana.project))
 
     runYamlTest()
   }
@@ -156,7 +166,7 @@ class QodanaYamlProfileTest : QodanaRunnerTestCase() {
   fun `testYaml profile ignore test 2`(): Unit = runBlocking {
     val testFolder = markTestsFolderAsTestSource()
     val testSource = testFolder.file?.findChild("B.java") ?: throw AssertionError()
-    assertTrue(TestSourcesFilter.isTestSources(testSource, project))
+    assertTrue(TestSourcesFilter.isTestSources(testSource, qodana.project))
 
     runYamlTest()
   }
@@ -165,7 +175,7 @@ class QodanaYamlProfileTest : QodanaRunnerTestCase() {
   fun `testYaml profile with inherited ignoring test`(): Unit = runBlocking {
     val testFolder = markTestsFolderAsTestSource()
     val testSource = testFolder.file?.findChild("B.java") ?: throw AssertionError()
-    assertTrue(TestSourcesFilter.isTestSources(testSource, project))
+    assertTrue(TestSourcesFilter.isTestSources(testSource, qodana.project))
 
     runYamlTest()
   }
@@ -174,7 +184,7 @@ class QodanaYamlProfileTest : QodanaRunnerTestCase() {
   fun `testYaml profile with inherited ignoring test global inspection`(): Unit = runBlocking {
     val testFolder = markTestsFolderAsTestSource()
     val testSource = testFolder.file?.findChild("B.java") ?: throw AssertionError()
-    assertTrue(TestSourcesFilter.isTestSources(testSource, project))
+    assertTrue(TestSourcesFilter.isTestSources(testSource, qodana.project))
 
     runYamlTest()
   }
@@ -183,34 +193,34 @@ class QodanaYamlProfileTest : QodanaRunnerTestCase() {
   fun `testQodana starter default exclusion`(): Unit = runBlocking {
     markTestsFolderAsTestSource()
 
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         profile = QodanaProfileConfig.named("qodana.starter"),
       )
     }
 
-    runAnalysis()
-    assertSarifResults()
+    qodana.runAnalysis()
+    qodana.assertSarifResults()
   }
 
   @Test
   fun `testQodana recommended default exclusion`(): Unit = runBlocking {
     markTestsFolderAsTestSource()
 
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         profile = QodanaProfileConfig.named("qodana.recommended"),
       )
     }
 
-    runAnalysis()
-    assertSarifResults()
+    qodana.runAnalysis()
+    qodana.assertSarifResults()
   }
 
 
   @Test
   fun `testYaml profile with old ignores`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         exclude = listOf(InspectScope("ConstantValue")),
       )
@@ -221,7 +231,7 @@ class QodanaYamlProfileTest : QodanaRunnerTestCase() {
 
   @Test
   fun `testYaml profile with old include`(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         include = listOf(InspectScope("ConstantValue"))
       )
@@ -234,19 +244,19 @@ class QodanaYamlProfileTest : QodanaRunnerTestCase() {
   fun `testOverride yaml scope with old style`(): Unit = runBlocking {
     markTestsFolderAsTestSource()
 
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         profile = QodanaProfileConfig.named(QodanaEmbeddedProfile.QODANA_RECOMMENDED.profileName),
         include = listOf(InspectScope("ConstantValue", paths = listOf("test-module/tests"))),
       )
     }
 
-    runAnalysis()
-    assertSarifResults()
+    qodana.runAnalysis()
+    qodana.assertSarifResults()
   }
 
   private suspend fun markTestsFolderAsTestSource(): SourceFolder {
-    val rootManager = ModuleRootManager.getInstance(module).modifiableModel
+    val rootManager = ModuleRootManager.getInstance(qodana.module).modifiableModel
     val contentRoot = rootManager.contentEntries[0]
     val testFolder = contentRoot.addSourceFolder(contentRoot.url + "/tests", true)
     edtWriteAction { rootManager.commit() }
@@ -254,14 +264,14 @@ class QodanaYamlProfileTest : QodanaRunnerTestCase() {
   }
 
   private fun runYamlTest(): Unit = runBlocking {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
-        profile = QodanaProfileConfig.fromPath(getTestDataPath("inspection-profile.yaml").absolutePathString()),
+        profile = QodanaProfileConfig.fromPath(qodana.getTestDataPath("inspection-profile.yaml").absolutePathString()),
       )
     }
 
-    runAnalysis()
-    assertSarifResults()
+    qodana.runAnalysis()
+    qodana.assertSarifResults()
   }
 }
 

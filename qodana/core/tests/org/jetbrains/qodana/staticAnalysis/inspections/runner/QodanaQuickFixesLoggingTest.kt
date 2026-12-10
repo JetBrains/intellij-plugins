@@ -16,19 +16,29 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiFile
 import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.TestApplication
 import com.intellij.util.concurrency.ThreadingAssertions
 import org.jetbrains.qodana.staticAnalysis.inspections.config.FixesStrategy
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaProfileConfig
 import org.jetbrains.qodana.staticAnalysis.sarif.ALLOW_NON_BATCH_FIXES
 import org.jetbrains.qodana.staticAnalysis.sarif.FixesLogger
-import org.jetbrains.qodana.staticAnalysis.testFramework.QodanaRunnerTestCase
+import org.jetbrains.qodana.staticAnalysis.testFramework.QodanaRunnerFixture.Companion.assertSameLines
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerFixture
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerProjectFixture
 import org.jetbrains.qodana.staticAnalysis.testFramework.reinstantiateInspectionRelatedServices
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import kotlin.io.path.absolutePathString
 
 @TestDataPath($$"$CONTENT_ROOT/testData/QodanaQuickFixesLoggingTest")
-class QodanaQuickFixesLoggingTest : QodanaRunnerTestCase() {
+@TestApplication
+class QodanaQuickFixesLoggingTest {
+  companion object {
+    private val projectFixture = qodanaRunnerProjectFixture()
+  }
+
+  private val qodana by qodanaRunnerFixture(projectFixture)
+
 
   @Test
   fun cleanupGeneral() {
@@ -86,19 +96,19 @@ class QodanaQuickFixesLoggingTest : QodanaRunnerTestCase() {
   }
 
   private fun registerInspectionTool(tool: MakeInnerClassStaticInspection) {
-    registerGlobalTool(tool)
-    reinstantiateInspectionRelatedServices(project, testRootDisposable)
+    qodana.registerGlobalTool(tool)
+    reinstantiateInspectionRelatedServices(qodana.project, qodana.testRootDisposable)
   }
 
   private fun run(strategy: FixesStrategy) {
-    updateQodanaConfig {
+    qodana.updateQodanaConfig {
       it.copy(
         fixesStrategy = strategy,
         disableSanityInspections = true,
-        profile = QodanaProfileConfig.fromPath(getTestDataPath("inspection-profile.yaml").absolutePathString())
+        profile = QodanaProfileConfig.fromPath(qodana.getTestDataPath("inspection-profile.yaml").absolutePathString())
       )
     }
-    runAnalysis()
+    qodana.runAnalysis()
   }
 
   private fun runWithDiffEnabled(runnable: () -> Unit) {
@@ -135,13 +145,13 @@ class QodanaQuickFixesLoggingTest : QodanaRunnerTestCase() {
 
   private fun assertDefaultLogData() {
     val logFile = Path.of(PathManager.getLogPath(), "qodana", "fixes.json").toFile().readText()
-    val expectedLogFile = getTestDataPath("expected-fixes.json").toFile().readText()
+    val expectedLogFile = qodana.getTestDataPath("expected-fixes.json").toFile().readText()
     assertSameLines(expectedLogFile, logFile)
   }
 
   private fun assertDiffLogData() {
     val logFile = Path.of(PathManager.getLogPath(), "qodana", "files-modifications.json").toFile().readText()
-    val expectedLogFile = getTestDataPath("expected-diffs.json").toFile().readText()
+    val expectedLogFile = qodana.getTestDataPath("expected-diffs.json").toFile().readText()
     assertSameLines(expectedLogFile, logFile)
   }
 }

@@ -54,6 +54,7 @@ import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.LoggedErrorProcessor
 import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.TestApplication
 import com.intellij.util.concurrency.ThreadingAssertions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -66,7 +67,9 @@ import org.jetbrains.qodana.staticAnalysis.sarif.ALLOW_NON_BATCH_FIXES
 import org.jetbrains.qodana.staticAnalysis.sarif.MAX_ACTIONS_ON_SAVE_WAIT_ROUNDS
 import org.jetbrains.qodana.staticAnalysis.testFramework.logRecordsFrom
 import org.jetbrains.qodana.staticAnalysis.testFramework.reinstantiateInspectionRelatedServices
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicBoolean
@@ -76,17 +79,18 @@ import kotlin.io.path.readText
 import kotlin.time.Duration.Companion.seconds
 
 @TestDataPath("\$CONTENT_ROOT/testData/QodanaQuickFixesApplyTest")
+@TestApplication
 class QodanaQuickFixesApplyTest: QodanaQuickFixesCommonTests(FixesStrategy.APPLY) {
 
   @Test
   fun testUnnecessaryCompare() {
-    runTest("qodana.recommended")
+    quickFixes.runTest("qodana.recommended")
   }
 
   @Test
   fun testIncorrectFormattingSimple() {
     withNewIncorrectFormattingOutput {
-      runTestWithProfilePath(getTestDataPath("profile.yaml").absolutePathString())
+      quickFixes.runTestWithProfilePath(qodana.getTestDataPath("profile.yaml").absolutePathString())
       assertIncorrectFormattingRegionInvariant()
     }
   }
@@ -94,7 +98,7 @@ class QodanaQuickFixesApplyTest: QodanaQuickFixesCommonTests(FixesStrategy.APPLY
   @Test
   fun testIncorrectFormatting() {
     withNewIncorrectFormattingOutput {
-      runTestWithProfilePath(getTestDataPath("profile.yaml").absolutePathString())
+      quickFixes.runTestWithProfilePath(qodana.getTestDataPath("profile.yaml").absolutePathString())
       assertIncorrectFormattingRegionInvariant()
     }
   }
@@ -102,22 +106,22 @@ class QodanaQuickFixesApplyTest: QodanaQuickFixesCommonTests(FixesStrategy.APPLY
   @Test
   fun testIncorrectFormattingWithAnotherInspections() {
     withNewIncorrectFormattingOutput {
-      runTestWithProfilePath(getTestDataPath("profile.yaml").absolutePathString())
+      quickFixes.runTestWithProfilePath(qodana.getTestDataPath("profile.yaml").absolutePathString())
       assertIncorrectFormattingRegionInvariant()
     }
   }
 
   @Test
   fun testUnusedImports() {
-    runTest("qodana.single:UNUSED_IMPORT")
+    quickFixes.runTest("qodana.single:UNUSED_IMPORT")
   }
 
   @Test
   fun testSeveralGlobalSimpleInspections() {
     val tool = TestGlobalSimpleInspectionTool()
-    registerGlobalTool(tool)
-    reinstantiateInspectionRelatedServices(project, testRootDisposable)
-    runTestWithProfilePath(getTestDataPath("profile.yaml").absolutePathString())
+    qodana.registerGlobalTool(tool)
+    reinstantiateInspectionRelatedServices(qodana.project, qodana.testRootDisposable)
+    quickFixes.runTestWithProfilePath(qodana.getTestDataPath("profile.yaml").absolutePathString())
   }
 
   @Test
@@ -149,27 +153,27 @@ class QodanaQuickFixesApplyTest: QodanaQuickFixesCommonTests(FixesStrategy.APPLY
 
   @Test
   fun testBinaryFileProblem() {
-    registerGlobalTool(BinaryFileGlobalInspectionTool())
-    reinstantiateInspectionRelatedServices(project, testRootDisposable)
-    updateQodanaConfig {
-      it.copy(profile = QodanaProfileConfig.fromPath(getTestDataPath("profile.yaml").absolutePathString()))
+    qodana.registerGlobalTool(BinaryFileGlobalInspectionTool())
+    reinstantiateInspectionRelatedServices(qodana.project, qodana.testRootDisposable)
+    qodana.updateQodanaConfig {
+      it.copy(profile = QodanaProfileConfig.fromPath(qodana.getTestDataPath("profile.yaml").absolutePathString()))
     }
     val records = logRecordsFrom(QodanaRunner::class.java.name) {
-      runAnalysis()
+      qodana.runAnalysis()
     }
-    val uris = manager.sarifRun.results.map { it.locations[0].physicalLocation.artifactLocation.uri }
+    val uris = qodana.manager.sarifRun.results.map { it.locations[0].physicalLocation.artifactLocation.uri }
     assertEquals(listOf("test-module/icon.png"), uris)
-    assertEmpty(records)
+    assertEquals(emptyList<Any>(), records)
   }
 
   private fun runTestWithGlobalSimpleTool(tool: TestGlobalSimpleInspectionTool) {
-    registerGlobalTool(tool)
-    reinstantiateInspectionRelatedServices(project, testRootDisposable)
-    runTestWithProfilePath(getTestDataPath("profile.yaml").absolutePathString())
+    qodana.registerGlobalTool(tool)
+    reinstantiateInspectionRelatedServices(qodana.project, qodana.testRootDisposable)
+    quickFixes.runTestWithProfilePath(qodana.getTestDataPath("profile.yaml").absolutePathString())
   }
 
   private fun assertIncorrectFormattingRegionInvariant() {
-    val results = manager.sarifRun.results
+    val results = qodana.manager.sarifRun.results
     results.filter { it.properties?.get("problemType") == ProblemType.INCORRECT_FORMATTING.toString() }.forEach { result ->
       for (location in result.locations) {
         assertEquals(location.physicalLocation?.region?.startLine, 0)
@@ -186,7 +190,7 @@ class QodanaQuickFixesApplyTest: QodanaQuickFixesCommonTests(FixesStrategy.APPLY
   @Test
   fun testSlowAsyncFormatterOutputReachesDisk() {
     val formatter = SlowAppendingFormatter()
-    ExtensionTestUtil.maskExtensions(FormattingService.EP_NAME, listOf(formatter) + FormattingService.EP_NAME.extensionList, testRootDisposable)
+    ExtensionTestUtil.maskExtensions(FormattingService.EP_NAME, listOf(formatter) + FormattingService.EP_NAME.extensionList, qodana.testRootDisposable)
     withFormatAndOptimizeImportsOnSave {
       runTestWithGlobalSimpleTool(DeleteMethodGlobalSimpleInspectionTool())
     }
@@ -200,8 +204,8 @@ class QodanaQuickFixesApplyTest: QodanaQuickFixesCommonTests(FixesStrategy.APPLY
   @Test
   fun testFixFormattingIsNotLostToOptimizeImportsOnSave() {
     val formatter = SlowAppendingFormatter(supportsSynchronousFormatting = false)
-    ExtensionTestUtil.maskExtensions(FormattingService.EP_NAME, listOf(formatter) + FormattingService.EP_NAME.extensionList, testRootDisposable)
-    val optimizeImportsOnSaveOptions = OptimizeImportsOnSaveOptions.getInstance(project)
+    ExtensionTestUtil.maskExtensions(FormattingService.EP_NAME, listOf(formatter) + FormattingService.EP_NAME.extensionList, qodana.testRootDisposable)
+    val optimizeImportsOnSaveOptions = OptimizeImportsOnSaveOptions.getInstance(qodana.project)
     val wasOptimizeImportsOnSaveEnabled = optimizeImportsOnSaveOptions.isRunOnSaveEnabled
     optimizeImportsOnSaveOptions.isRunOnSaveEnabled = true
     val previousAllowNonBatchFixes = System.setProperty(ALLOW_NON_BATCH_FIXES, "true")
@@ -234,8 +238,8 @@ class QodanaQuickFixesApplyTest: QodanaQuickFixesCommonTests(FixesStrategy.APPLY
   @Test
   fun testSaveWaitsForActionsOnSaveStartedByOtherCode() {
     val actionOnSave = SaveAllDocumentsActionOnSave()
-    ExtensionTestUtil.maskExtensions(ACTION_ON_SAVE_EP, listOf(actionOnSave) + ACTION_ON_SAVE_EP.extensionList, testRootDisposable)
-    runTest("qodana.recommended")
+    ExtensionTestUtil.maskExtensions(ACTION_ON_SAVE_EP, listOf(actionOnSave) + ACTION_ON_SAVE_EP.extensionList, qodana.testRootDisposable)
+    quickFixes.runTest("qodana.recommended")
     assertEquals(2, actionOnSave.calls.get())
     assertTrue(actionOnSave.managerActionFinished)
   }
@@ -243,8 +247,8 @@ class QodanaQuickFixesApplyTest: QodanaQuickFixesCommonTests(FixesStrategy.APPLY
   /** An action on save that keeps restarting the actions on save must not block the save of the fixes. */
   @Test
   fun testRestartingActionOnSaveDoesNotBlockSave() {
-    val actionOnSave = RestartingActionOnSave(qodanaConfig.projectPath.resolve("test-module/Other.java"))
-    ExtensionTestUtil.maskExtensions(ACTION_ON_SAVE_EP, listOf(actionOnSave) + ACTION_ON_SAVE_EP.extensionList, testRootDisposable)
+    val actionOnSave = RestartingActionOnSave(qodana.qodanaConfig.projectPath.resolve("test-module/Other.java"))
+    ExtensionTestUtil.maskExtensions(ACTION_ON_SAVE_EP, listOf(actionOnSave) + ACTION_ON_SAVE_EP.extensionList, qodana.testRootDisposable)
     val warnings = Collections.synchronizedList(ArrayList<String>())
     try {
       LoggedErrorProcessor.executeWith<Throwable>(object : LoggedErrorProcessor() {
@@ -253,7 +257,7 @@ class QodanaQuickFixesApplyTest: QodanaQuickFixesCommonTests(FixesStrategy.APPLY
           return super.processWarn(category, message, t)
         }
       }) {
-        runTest("qodana.recommended")
+        quickFixes.runTest("qodana.recommended")
       }
     }
     finally {
@@ -266,7 +270,7 @@ class QodanaQuickFixesApplyTest: QodanaQuickFixesCommonTests(FixesStrategy.APPLY
 
   @Suppress("RAW_RUN_BLOCKING")
   private fun waitForAllActionsOnSave() {
-    val actionsOnSaveManager = ActionsOnSaveManager.getInstance(project)
+    val actionsOnSaveManager = ActionsOnSaveManager.getInstance(qodana.project)
     runBlocking {
       while (actionsOnSaveManager.hasPendingActions()) {
         actionsOnSaveManager.awaitPendingActions()
@@ -276,13 +280,13 @@ class QodanaQuickFixesApplyTest: QodanaQuickFixesCommonTests(FixesStrategy.APPLY
 
   private fun installSameTextFormatter(): SameTextFormatter {
     val formatter = SameTextFormatter()
-    ExtensionTestUtil.maskExtensions(FormattingService.EP_NAME, listOf(formatter) + FormattingService.EP_NAME.extensionList, testRootDisposable)
+    ExtensionTestUtil.maskExtensions(FormattingService.EP_NAME, listOf(formatter) + FormattingService.EP_NAME.extensionList, qodana.testRootDisposable)
     return formatter
   }
 
   private fun <T> withFormatAndOptimizeImportsOnSave(action: () -> T): T {
-    val formatOnSaveOptions = FormatOnSaveOptions.getInstance(project)
-    val optimizeImportsOnSaveOptions = OptimizeImportsOnSaveOptions.getInstance(project)
+    val formatOnSaveOptions = FormatOnSaveOptions.getInstance(qodana.project)
+    val optimizeImportsOnSaveOptions = OptimizeImportsOnSaveOptions.getInstance(qodana.project)
     assertTrue(formatOnSaveOptions.isFileTypeSelected(JavaFileType.INSTANCE))
     assertTrue(optimizeImportsOnSaveOptions.isFileTypeSelected(JavaFileType.INSTANCE))
     val wasFormatOnSaveEnabled = formatOnSaveOptions.isRunOnSaveEnabled
@@ -307,11 +311,11 @@ class QodanaQuickFixesApplyTest: QodanaQuickFixesCommonTests(FixesStrategy.APPLY
    */
   @Suppress("RAW_RUN_BLOCKING")
   private fun deleteMethodAndSaveAllDocumentsSynchronously(): String {
-    val path = qodanaConfig.projectPath.resolve("test-module/Main.java")
+    val path = qodana.qodanaConfig.projectPath.resolve("test-module/Main.java")
     val document = invokeAndWaitIfNeeded {
       val file = VfsUtil.findFile(path, true)!!
-      val psiFile = PsiManager.getInstance(project).findFile(file)!!
-      WriteCommandAction.runWriteCommandAction(project) {
+      val psiFile = PsiManager.getInstance(qodana.project).findFile(file)!!
+      WriteCommandAction.runWriteCommandAction(qodana.project) {
         PsiTreeUtil.findChildrenOfType(psiFile, PsiMethod::class.java).single { it.name == "unusedMethod" }.delete()
       }
       FileDocumentManager.getInstance().getDocument(file)!!
@@ -319,11 +323,11 @@ class QodanaQuickFixesApplyTest: QodanaQuickFixesCommonTests(FixesStrategy.APPLY
     try {
       invokeAndWaitIfNeeded {
         document.putUserData(AsyncDocumentFormattingService.FORMAT_DOCUMENT_SYNCHRONOUSLY, true)
-        PsiDocumentManager.getInstance(project).commitAllDocuments()
+        PsiDocumentManager.getInstance(qodana.project).commitAllDocuments()
         FileDocumentManager.getInstance().saveAllDocuments()
       }
       runBlocking {
-        ActionsOnSaveManager.getInstance(project).awaitPendingActions()
+        ActionsOnSaveManager.getInstance(qodana.project).awaitPendingActions()
       }
     }
     finally {

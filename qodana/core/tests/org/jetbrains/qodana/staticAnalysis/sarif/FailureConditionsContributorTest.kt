@@ -1,20 +1,29 @@
 package org.jetbrains.qodana.staticAnalysis.sarif
 
 import com.google.gson.JsonObject
+import com.intellij.testFramework.junit5.TestApplication
 import com.jetbrains.qodana.sarif.SarifUtil
 import com.jetbrains.qodana.sarif.model.SarifReport
 import org.assertj.core.api.Assertions.assertThat
 import org.intellij.lang.annotations.Language
 import org.jetbrains.qodana.staticAnalysis.inspections.config.FailureConditions
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaProfileConfig
-import org.jetbrains.qodana.staticAnalysis.testFramework.QodanaRunnerTestCase
-import org.junit.Test
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerFixture
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerProjectFixture
+import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.readText
 
-class FailureConditionsContributorTest : QodanaRunnerTestCase() {
-  private fun configure(failureConditions: FailureConditions) = updateQodanaConfig {
+@TestApplication
+class FailureConditionsContributorTest {
+  companion object {
+    private val projectFixture = qodanaRunnerProjectFixture()
+  }
+
+  private val qodana by qodanaRunnerFixture(projectFixture)
+
+  private fun configure(failureConditions: FailureConditions) = qodana.updateQodanaConfig {
     it.copy(failureConditions = failureConditions, profile = QodanaProfileConfig())
   }
 
@@ -23,7 +32,7 @@ class FailureConditionsContributorTest : QodanaRunnerTestCase() {
   private fun getSerializedValue(): JsonObject? {
     val path = Files.createTempFile(null, ".sarif")
     return try {
-      SarifUtil.writeReport(path, SarifReport().withRuns(listOf(manager.sarifRun)))
+      SarifUtil.writeReport(path, SarifReport().withRuns(listOf(qodana.manager.sarifRun)))
       gson.fromJson(path.readText(), JsonObject::class.java)
         .getAsJsonArray("runs")
         ?.first()
@@ -55,7 +64,7 @@ class FailureConditionsContributorTest : QodanaRunnerTestCase() {
   @Test
   fun `should not contribute default failure conditions`() {
     configure(FailureConditions.DEFAULT)
-    runAnalysis()
+    qodana.runAnalysis()
 
     assertThat(getSerializedValue()).isNull()
   }
@@ -79,7 +88,7 @@ class FailureConditionsContributorTest : QodanaRunnerTestCase() {
       }
     """.trimIndent())
     configure(fullConditions)
-    runAnalysis()
+    qodana.runAnalysis()
 
     assertThat(getSerializedValue()).isEqualTo(expected)
   }
@@ -94,7 +103,7 @@ class FailureConditionsContributorTest : QodanaRunnerTestCase() {
       }
     """.trimIndent())
     configure(FailureConditions(FailureConditions.SeverityThresholds(any = 1337)))
-    runAnalysis()
+    qodana.runAnalysis()
     assertThat(getSerializedValue()).isEqualTo(expected)
   }
 
@@ -114,7 +123,7 @@ class FailureConditionsContributorTest : QodanaRunnerTestCase() {
       FailureConditions.SeverityThresholds(any = 1),
       dependencyLicenses = FailureConditions.DependencyLicenses(failOnProhibited = true)
     ))
-    runAnalysis()
+    qodana.runAnalysis()
     assertThat(getSerializedValue()).isEqualTo(expected)
   }
 

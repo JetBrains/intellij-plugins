@@ -6,29 +6,40 @@ import com.intellij.openapi.roots.ModuleRootManager
 import com.intellij.testFramework.IndexingTestUtil
 import com.intellij.testFramework.TestDataPath
 import com.intellij.testFramework.fixtures.MavenDependencyUtil
+import com.intellij.testFramework.junit5.TestApplication
 import de.plushnikov.intellij.plugin.LombokTestUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.qodana.staticAnalysis.inspections.config.FixesStrategy
-import org.junit.Test
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerProjectFixture
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 @TestDataPath("\$CONTENT_ROOT/testData/QodanaLombokApplyTest")
-class QodanaLombokApplyTest: QodanaQuickFixesTestBase(FixesStrategy.APPLY) {
-  override fun setUp() {
-    super.setUp()
+@TestApplication
+class QodanaLombokApplyTest {
+  companion object {
+    private val projectFixture = qodanaRunnerProjectFixture()
+  }
+
+  private val quickFixes by qodanaQuickFixesFixture(projectFixture, FixesStrategy.APPLY)
+  private val qodana get() = quickFixes.qodana
+
+  @BeforeEach
+  fun setUp() {
     runBlocking(Dispatchers.EDT) {
       edtWriteAction {
-        ModuleRootManager.getInstance(module).modifiableModel.apply {
+        ModuleRootManager.getInstance(qodana.module).modifiableModel.apply {
           MavenDependencyUtil.addFromMaven(this, LombokTestUtil.LOMBOK_MAVEN_COORDINATES, false)
           commit()
         }
       }
     }
-    IndexingTestUtil.waitUntilIndexesAreReady(project)
+    IndexingTestUtil.waitUntilIndexesAreReady(qodana.project)
   }
 
   @Test
   fun testFieldsWithGetter() {
-    runTest("qodana.single:LombokGetterMayBeUsed")
+    quickFixes.runTest("qodana.single:LombokGetterMayBeUsed")
   }
 }

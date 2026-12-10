@@ -5,6 +5,7 @@ import com.intellij.openapi.components.service
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.testFramework.VfsTestUtil
+import com.intellij.testFramework.junit5.TestApplication
 import com.jetbrains.qodana.sarif.model.Level
 import com.jetbrains.qodana.sarif.model.Result
 import kotlinx.coroutines.cancelChildren
@@ -19,10 +20,14 @@ import org.jetbrains.qodana.staticAnalysis.profile.QodanaProfile
 import org.jetbrains.qodana.staticAnalysis.sarif.notifications.QodanaConfigureNotificationCollector
 import org.jetbrains.qodana.staticAnalysis.sarif.notifications.RuntimeNotificationCollector
 import org.jetbrains.qodana.staticAnalysis.scopes.QodanaAnalysisScope
-import org.jetbrains.qodana.staticAnalysis.testFramework.QodanaRunnerTestCase
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerFixture
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerProjectFixture
 import org.jetbrains.qodana.staticAnalysis.testFramework.reinstantiateInspectionRelatedServices
 import org.jetbrains.qodana.util.QodanaMessageReporter
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.nio.file.Files
 
 private const val INSPECTION = "DuplicatedCode"
@@ -41,11 +46,18 @@ private val CONTENT = """
  * The test writes `DuplicatedCode.xml` and `DuplicatedCode_aggregate.xml` itself, so it controls
  * which fragment of the aggregate report has a row in the tool result database.
  */
-class DuplicateCodeConsumerTest : QodanaRunnerTestCase() {
-  override fun setUp() {
-    super.setUp()
+@TestApplication
+class DuplicateCodeConsumerTest {
+  companion object {
+    private val projectFixture = qodanaRunnerProjectFixture()
+  }
+
+  private val qodana by qodanaRunnerFixture(projectFixture)
+
+  @BeforeEach
+  fun setUp() {
     // The real inspection is registered in the test IDE, but the cached registrar does not hold it yet.
-    reinstantiateInspectionRelatedServices(project, testRootDisposable)
+    reinstantiateInspectionRelatedServices(qodana.project, qodana.testRootDisposable)
   }
 
   @Test
@@ -66,7 +78,7 @@ class DuplicateCodeConsumerTest : QodanaRunnerTestCase() {
     )
 
     assertEquals(listOf("test-module/A.java:3", "test-module/A.java:4"), result.locationLines())
-    assertEmpty(notifications())
+    assertEquals(emptyList<String>(), notifications())
   }
 
   @Test
@@ -109,7 +121,7 @@ class DuplicateCodeConsumerTest : QodanaRunnerTestCase() {
     )
 
     assertNull(result)
-    assertEmpty(notifications())
+    assertEquals(emptyList<String>(), notifications())
   }
 
   @Test
@@ -128,7 +140,7 @@ class DuplicateCodeConsumerTest : QodanaRunnerTestCase() {
     )
 
     assertNull(result)
-    assertEmpty(notifications())
+    assertEquals(emptyList<String>(), notifications())
   }
 
   @Test
@@ -224,7 +236,7 @@ class DuplicateCodeConsumerTest : QodanaRunnerTestCase() {
   }
 
   private fun createSourceFile(name: String): VirtualFile {
-    val basePath = requireNotNull(project.basePath) { "No project base path" }
+    val basePath = requireNotNull(qodana.project.basePath) { "No project base path" }
     val baseDir = requireNotNull(LocalFileSystem.getInstance().refreshAndFindFileByPath(basePath)) {
       "No directory in the virtual file system at $basePath"
     }
@@ -265,7 +277,7 @@ class DuplicateCodeConsumerTest : QodanaRunnerTestCase() {
     locations.orEmpty().map { it.logicalLocations?.firstOrNull()?.fullyQualifiedName }
 
   private fun notifications(): List<String> =
-    project.service<RuntimeNotificationCollector>().notifications.map {
+    qodana.project.service<RuntimeNotificationCollector>().notifications.map {
       val occurrences = (it.properties?.get(RuntimeNotificationCollector.OCCURRENCES_PROPERTY) as? Number)?.toInt() ?: 1
       "${it.level}: ${it.message?.text} x$occurrences"
     }
@@ -280,24 +292,24 @@ class DuplicateCodeConsumerTest : QodanaRunnerTestCase() {
   private fun consumeClusters(problems: List<String>, clusters: List<List<String>>): List<Result?> = runBlocking {
     val outputPath = Files.createTempDirectory("DuplicateCodeConsumerTest")
     val profile = newProfileWithInspections(INSPECTION)
-    val scope = QodanaAnalysisScope.fromConfigOrDefault(qodanaConfig, project) { error("No scope at $it") }
+    val scope = QodanaAnalysisScope.fromConfigOrDefault(qodana.qodanaConfig, qodana.project) { error("No scope at $it") }
     val qodanaProfile = QodanaProfile(
-      MainInspectionGroup(profile).applyConfig(qodanaConfig, project, false),
+      MainInspectionGroup(profile).applyConfig(qodana.qodanaConfig, qodana.project, false),
       emptyList(),
-      project,
+      qodana.project,
       QodanaLicenseType.ULTIMATE_PLUS,
     )
     val runContext = QodanaRunContext(
-      project,
+      qodana.project,
       LoadedProfile(profile, "", ""),
       scope,
       qodanaProfile,
-      qodanaConfig,
+      qodana.qodanaConfig,
       this,
       QodanaMessageReporter.DEFAULT,
     )
     val context = runContext.createGlobalInspectionContext(outputPath, qodanaProfile)
-    QodanaConfigureNotificationCollector().configureForQodana(qodanaConfig, project)
+    QodanaConfigureNotificationCollector().configureForQodana(qodana.qodanaConfig, qodana.project)
 
     val problemsFile = outputPath.resolve("DuplicatedCode.xml")
     Files.writeString(problemsFile, "<problems>${problems.joinToString("\n")}</problems>")
@@ -313,11 +325,11 @@ class DuplicateCodeConsumerTest : QodanaRunnerTestCase() {
         context.profileState,
         listOf(problemsFile, aggregateFile),
         context.database,
-        project,
+        qodana.project,
       ) { list, _ -> collected += list }
 
-      val macroManager = PathMacroManager.getInstance(project)
-      assertEquals("One problem per cluster", clusters.size, collected.size)
+      val macroManager = PathMacroManager.getInstance(qodana.project)
+      assertEquals(clusters.size, collected.size, "One problem per cluster")
       collected.map { it.getSarif(macroManager, context.database) }
     }
     finally {

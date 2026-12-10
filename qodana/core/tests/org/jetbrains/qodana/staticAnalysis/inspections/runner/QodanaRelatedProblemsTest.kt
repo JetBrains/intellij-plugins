@@ -13,28 +13,37 @@ import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.PsiIdentifier
 import com.intellij.psi.PsiMethod
 import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.TestApplication
 import org.jetbrains.qodana.staticAnalysis.inspections.config.QodanaProfileConfig
-import org.jetbrains.qodana.staticAnalysis.testFramework.QodanaRunnerTestCase
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerFixture
+import org.jetbrains.qodana.staticAnalysis.testFramework.qodanaRunnerProjectFixture
 import org.jetbrains.qodana.staticAnalysis.testFramework.reinstantiateInspectionRelatedServices
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 @TestDataPath($$"$CONTENT_ROOT/testData/QodanaRunnerTest")
-class QodanaRelatedProblemsTest : QodanaRunnerTestCase(){
+@TestApplication
+class QodanaRelatedProblemsTest {
+  companion object {
+    private val projectFixture = qodanaRunnerProjectFixture()
+  }
+
+  private val qodana by qodanaRunnerFixture(projectFixture)
+
   @Test
   fun testRelatedProblems() {
 
     val tool = RelatedProblemsTool()
-    registerTool(tool)
-    reinstantiateInspectionRelatedServices(project, testRootDisposable)
-    updateQodanaConfig {
+    qodana.registerTool(tool)
+    reinstantiateInspectionRelatedServices(qodana.project, qodana.testRootDisposable)
+    qodana.updateQodanaConfig {
       it.copy(
         profile = QodanaProfileConfig.named("qodana.single:${tool.shortName}"),
       )
     }
 
-    runAnalysis()
-    assertSarifResults()
+    qodana.runAnalysis()
+    qodana.assertSarifResults()
   }
 }
 
