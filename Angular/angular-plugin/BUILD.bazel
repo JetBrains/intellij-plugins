@@ -23,6 +23,7 @@ ij_plugin_module(
     runtime_deps = [
         # do not sort,
         "//contrib/Angular/angular-backend",
+        "//contrib/Angular/angular-common",
         "//contrib/Angular/angular-free",
         "//contrib/Angular/angular-tslint",
         "//plugins/JavaScriptLanguage/plugin",
@@ -36,6 +37,7 @@ ij_plugin(
     descriptor_module = ":angular-plugin_plugin_module",
     content_modules = [
         # do not sort,
+        "//contrib/Angular/angular-common",
         "//contrib/Angular/angular-backend",
         "//contrib/Angular/angular-free",
         "//contrib/Angular/angular-tslint",

@@ -3,6 +3,7 @@
   <dependencies>
     <plugin id="tslint"/>
     <module name="intellij.angular.backend"/>
+    <module name="intellij.angular.common"/>
     <module name="intellij.javascript.psi.impl"/>
     <module name="intellij.platform.core"/>
   </dependencies>

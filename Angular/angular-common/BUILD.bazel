@@ -1,0 +1,70 @@
+load("@community//build:jps_module.bzl", "jps_module")
+load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+### auto-generated section `build intellij.angular.common` start
+jvm_library(
+    name = "angular-common",
+    srcs = glob(
+        [
+            "src/**/*.kt",
+            "src/**/*.java",
+            "src/**/*.form",
+            "gen/**/*.kt",
+            "gen/**/*.java",
+        ],
+        allow_empty = True,
+    ),
+    module_name = "intellij.angular.common",
+    resource_strip_prefix = "resources",
+    resources = glob(
+        ["resources/**/*"],
+    ),
+    visibility = ["//visibility:public"],
+    deps = [
+        # do not sort,
+        "@lib//:kotlin-stdlib",
+        "@community//platform/analysis-api:analysis",
+        "@community//platform/code-style-api:codeStyle",
+        "@community//platform/code-style-impl:codeStyle-impl",
+        "@community//platform/core-api:core",
+        "@community//platform/core-impl",
+        "@community//platform/core-ui",
+        "@community//platform/editor-ui-api:editor-ui",
+        "@community//platform/platform-api:ide",
+        "@community//platform/ide-core",
+        "@community//platform/platform-impl:ide-impl",
+        "@community//platform/lang-api:lang",
+        "@community//platform/lang-impl",
+        "@community//platform/util",
+        "@community//platform/util/base",
+        "@community//platform/util-rt",
+        "@community//platform/util/multiplatform",
+        "@community//platform/polySymbols/shared:polySymbols",
+        "@community//platform/polySymbols/web",
+        "@community//xml/xml-parser:parser",
+        "@community//xml/xml-psi-api:psi",
+        "@community//xml/xml-psi-impl:psi-impl",
+        "@community//xml/xml-ui-common:ui-common",
+        "//plugins/JavaScriptLanguage/javascript-parser",
+        "//plugins/JavaScriptLanguage/javascript-psi-impl",
+        "//plugins/JavaScriptLanguage/javascript-common",
+        "//plugins/JavaScriptLanguage/web-common:javascript-web-common",
+        "//contrib/Angular/angular-free",
+    ],
+)
+### auto-generated section `build intellij.angular.common` end
+
+### auto-generated section `iml intellij.angular.common` start
+jps_module(
+    name = "intellij.angular.common",
+    descriptors = ["resources/intellij.angular.common.xml"],
+    target = "angular-common",
+    exports = [
+        "resources/colorSchemes/Angular2Darcula.xml",
+        "resources/colorSchemes/Angular2Dark.xml",
+        "resources/colorSchemes/Angular2HighContrast.xml",
+        "resources/colorSchemes/Angular2IntelliJLight.xml",
+        "resources/colorSchemes/Angular2Light.xml",
+    ],
+)
+### auto-generated section `iml intellij.angular.common` end

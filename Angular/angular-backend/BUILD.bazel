@@ -103,6 +103,7 @@ jvm_library(
         "@community//platform/workspace/storage",
         "@community//xml/xml-analysis-api:analysis",
         "//contrib/Angular/angular-free",
+        "//contrib/Angular/angular-common",
         "@community//json",
         "//plugins/JavaScriptLanguage/css/backend:javascript-backend-css",
     ],
@@ -114,13 +115,6 @@ jps_module(
     name = "intellij.angular.backend",
     descriptors = ["resources/intellij.angular.backend.xml"],
     target = "angular-backend",
-    exports = [
-        "resources/colorSchemes/Angular2Darcula.xml",
-        "resources/colorSchemes/Angular2Dark.xml",
-        "resources/colorSchemes/Angular2HighContrast.xml",
-        "resources/colorSchemes/Angular2IntelliJLight.xml",
-        "resources/colorSchemes/Angular2Light.xml",
-        "resources/liveTemplates/Angular2.xml",
-    ],
+    exports = ["resources/liveTemplates/Angular2.xml"],
 )
 ### auto-generated section `iml intellij.angular.backend` end

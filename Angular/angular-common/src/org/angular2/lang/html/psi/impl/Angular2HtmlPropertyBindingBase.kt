@@ -9,8 +9,10 @@ import org.angular2.lang.expr.psi.Angular2Interpolation
 import org.angular2.lang.html.parser.Angular2AttributeNameParser.PropertyBindingInfo
 import org.angular2.lang.html.psi.PropertyBindingType
 import org.angular2.lang.html.stub.impl.Angular2HtmlBoundAttributeStubImpl
+import org.jetbrains.annotations.ApiStatus
 
-internal abstract class Angular2HtmlPropertyBindingBase : Angular2HtmlBoundAttributeImpl {
+@ApiStatus.Internal
+abstract class Angular2HtmlPropertyBindingBase : Angular2HtmlBoundAttributeImpl {
 
   constructor(stub: Angular2HtmlBoundAttributeStubImpl, nodeType: IElementType)
     : super(stub, nodeType)

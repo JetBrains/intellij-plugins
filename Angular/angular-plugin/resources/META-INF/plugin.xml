@@ -35,6 +35,7 @@
   </dependencies>
 
   <content namespace="jetbrains">
+    <module name="intellij.angular.common"/>
     <module name="intellij.angular.backend"/>
     <module name="intellij.angular.free" loading="required"/>
 

@@ -26,6 +26,7 @@ jvm_library(
         "//contrib/tslint",
         "@community//platform/core-api:core",
         "//contrib/Angular/angular-backend",
+        "//contrib/Angular/angular-common",
     ],
 )
 ### auto-generated section `build intellij.angular.tslint` end

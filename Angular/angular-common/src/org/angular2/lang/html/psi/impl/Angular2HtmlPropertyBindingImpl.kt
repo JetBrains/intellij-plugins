@@ -12,8 +12,10 @@ import org.angular2.lang.html.psi.Angular2HtmlElementVisitor
 import org.angular2.lang.html.psi.Angular2HtmlPropertyBinding
 import org.angular2.lang.html.psi.PropertyBindingType
 import org.angular2.lang.html.stub.impl.Angular2HtmlBoundAttributeStubImpl
+import org.jetbrains.annotations.ApiStatus
 
-internal class Angular2HtmlPropertyBindingImpl : Angular2HtmlPropertyBindingBase, Angular2HtmlPropertyBinding {
+@ApiStatus.Internal
+class Angular2HtmlPropertyBindingImpl : Angular2HtmlPropertyBindingBase, Angular2HtmlPropertyBinding {
 
 
   constructor(stub: Angular2HtmlBoundAttributeStubImpl, nodeType: IElementType)

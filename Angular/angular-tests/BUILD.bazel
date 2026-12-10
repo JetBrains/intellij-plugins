@@ -129,6 +129,7 @@ jvm_library(
         "@community//platform/lsp/testFramework",
         "//contrib/Angular/angular-plugin",
         "//contrib/Angular/angular-backend",
+        "//contrib/Angular/angular-common",
         "//contrib/Angular/angular-tslint",
         "//plugins/css/backend",
         "//plugins/css/codeinsight/analysis",

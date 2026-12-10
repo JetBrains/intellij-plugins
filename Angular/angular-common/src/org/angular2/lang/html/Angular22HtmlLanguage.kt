@@ -4,9 +4,11 @@ package org.angular2.lang.html
 import org.angular2.lang.Angular2Bundle
 import org.angular2.lang.html.highlighting.Angular2HtmlSyntaxHighlighterFactoryBase
 import org.angular2.lang.html.parser.Angular2TemplateParserDefinitionBase
+import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.annotations.Nls
 
-internal object Angular22HtmlLanguage : Angular2TemplateLanguageBase(Angular20HtmlLanguage, "Angular22Html") {
+@ApiStatus.Internal
+object Angular22HtmlLanguage : Angular2TemplateLanguageBase(Angular20HtmlLanguage, "Angular22Html") {
   override fun getDisplayName(): @Nls String =
     Angular2Bundle.message("angular.html.template.22")
 

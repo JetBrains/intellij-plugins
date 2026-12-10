@@ -14,5 +14,6 @@
     <orderEntry type="module" module-name="intellij.tslint" />
     <orderEntry type="module" module-name="intellij.platform.core" />
     <orderEntry type="module" module-name="intellij.angular.backend" />
+    <orderEntry type="module" module-name="intellij.angular.common" />
   </component>
 </module>

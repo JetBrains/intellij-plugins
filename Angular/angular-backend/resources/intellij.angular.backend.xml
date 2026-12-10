@@ -3,6 +3,7 @@
   <dependencies>
     <plugin id="com.intellij.modules.ultimate"/>
     <plugin id="HtmlTools"/>
+    <module name="intellij.angular.common"/>
     <module name="intellij.angular.free"/>
     <module name="intellij.css.backend"/>
     <module name="intellij.javascript.backend"/>
@@ -84,16 +85,11 @@
 
   <extensions defaultExtensionNs="com.intellij">
     <applicationService serviceInterface="org.angular2.lang.Angular2PsiResolveSupport"
-                        serviceImplementation="org.angular2.lang.Angular2BackendPsiResolveSupport"/>
+                        serviceImplementation="org.angular2.lang.Angular2BackendPsiResolveSupport"
+                        overrides="true"/>
 
-    <additionalTextAttributes scheme="IntelliJ Light" file="colorSchemes/Angular2IntelliJLight.xml"/>
-    <additionalTextAttributes scheme="Darcula" file="colorSchemes/Angular2Darcula.xml"/>
-    <additionalTextAttributes scheme="High contrast" file="colorSchemes/Angular2HighContrast.xml"/>
-    <additionalTextAttributes scheme="Light" file="colorSchemes/Angular2Light.xml"/>
-    <additionalTextAttributes scheme="Dark" file="colorSchemes/Angular2Dark.xml"/>
 
     <!-- Angular 2 contributions -->
-    <metaLanguageProvider implementation="org.angular2.lang.Angular2MetaLanguage$Provider"/>
     <polySymbols.framework id="angular" implementation="org.angular2.Angular2Framework"/>
 
     <projectService serviceInterface="org.angular2.cli.AngularCliSchematicsRegistryService"
@@ -219,12 +215,6 @@
     <polySymbols.declarationProvider implementation="org.angular2.web.declarations.Angular2DirectivePropertyDeclarationProvider"/>
     <polySymbols.declarationProvider implementation="org.angular2.web.declarations.Angular2DirectiveAttributeDeclarationProvider"/>
     <polySymbols.declarationProvider implementation="org.angular2.web.declarations.Angular2CustomCssPropertyDeclarationProvider"/>
-    <polySymbols.webTypes.symbolFactory namespace="html" kindName="ng-blocks"
-                                        implementation="org.angular2.codeInsight.blocks.Angular2HtmlBlockSymbol$Factory"/>
-    <polySymbols.webTypes.symbolFactory namespace="html" kindName="ng-block-parameters"
-                                        implementation="org.angular2.codeInsight.blocks.Angular2BlockParameterSymbol$Factory"/>
-    <polySymbols.webTypes.symbolFactory namespace="html" kindName="ng-block-parameter-prefixes"
-                                        implementation="org.angular2.codeInsight.blocks.Angular2BlockParameterPrefixSymbol$Factory"/>
     <polySymbols.psiLinkedSymbolProvider implementation="org.angular2.web.findUsages.Angular2PsiLinkedPolySymbolProvider"/>
     <polySymbols.documentationCustomizer implementation="org.angular2.web.Angular2SymbolDocumentationCustomizer"/>
     <polySymbols.highlightingCustomizer id="angular2"
@@ -270,48 +260,12 @@
                                implementationClass="org.angular2.codeInsight.blocks.Angular2BlockParameterInfoHandler"/>
 
     <!-- Angular 2 HTML template contributions -->
-    <fileType name="Angular2Html" implementationClass="org.angular2.lang.html.Angular2HtmlFileType" fieldName="INSTANCE"
-              language="Angular2Html"/>
-    <fileType name="Angular17Html" implementationClass="org.angular2.lang.html.Angular17HtmlFileType" fieldName="INSTANCE"
-              language="Angular17Html"/>
-    <fileType name="Angular181Html" implementationClass="org.angular2.lang.html.Angular181HtmlFileType" fieldName="INSTANCE"
-              language="Angular181Html"/>
-    <fileType name="Angular20Html" implementationClass="org.angular2.lang.html.Angular20HtmlFileType" fieldName="INSTANCE"
-              language="Angular20Html"/>
-    <fileType name="Angular22Html" implementationClass="org.angular2.lang.html.Angular22HtmlFileType" fieldName="INSTANCE"
-              language="Angular22Html"/>
-    <langCodeStyleSettingsProvider implementation="org.angular2.options.Angular2HtmlCodeStyleSettingsProvider"/>
-    <fileIndentOptionsProvider implementation="org.angular2.lang.html.psi.formatter.Angular2HtmlFileIndentOptionsProvider"
-                               id="angular2html" order="before html"/>
     <extendWordSelectionHandler implementation="org.angular2.editor.AngularBlockExtendWordSelectionHandler"/>
-    <quoteHandler className="com.intellij.codeInsight.editorActions.HtmlQuoteHandler" fileType="Angular2Html"/>
-    <lang.rearranger language="Angular2Html" implementationClass="org.angular2.lang.html.psi.arrangement.Angular2HtmlRearranger"/>
     <multiHostInjector implementation="org.angular2.editor.Angular2Injector" order="after JSCommentInjector, before JSConfigurationInjector"
                        id="angular2"/>
     <xml.xmlExtension implementation="org.angular2.codeInsight.Angular2HtmlExtension" order="before html, before poly-symbols-react"
                       id="angular2"/>
-    <lang.parserDefinition language="Angular2Html" implementationClass="org.angular2.lang.html.Angular2HtmlParserDefinition"/>
     <languageStubDefinition language="Angular2Html" implementationClass="org.angular2.lang.stubs.Angular2HtmlLanguageStubDefinition"/>
-    <lang.parserDefinition language="Angular17Html" implementationClass="org.angular2.lang.html.Angular17HtmlParserDefinition"/>
-    <lang.parserDefinition language="Angular181Html" implementationClass="org.angular2.lang.html.Angular181HtmlParserDefinition"/>
-    <lang.parserDefinition language="Angular20Html" implementationClass="org.angular2.lang.html.Angular20HtmlParserDefinition"/>
-    <lang.parserDefinition language="Angular22Html" implementationClass="org.angular2.lang.html.Angular22HtmlParserDefinition"/>
-    <braceMatcher filetype="Angular17Html" implementationClass="org.angular2.lang.html.Angular17HtmlBraceMatcher"/>
-    <braceMatcher filetype="Angular181Html" implementationClass="org.angular2.lang.html.Angular17HtmlBraceMatcher"/>
-    <braceMatcher filetype="Angular20Html" implementationClass="org.angular2.lang.html.Angular17HtmlBraceMatcher"/>
-    <braceMatcher filetype="Angular22Html" implementationClass="org.angular2.lang.html.Angular17HtmlBraceMatcher"/>
-    <tree.CustomLanguageASTComparator language="Angular2Html"
-                                      implementationClass="org.angular2.lang.expr.parser.Angular2HtmlASTComparator"/>
-    <lang.syntaxHighlighterFactory language="Angular2Html"
-                                   implementationClass="org.angular2.lang.html.Angular2HtmlSyntaxHighlighterFactory"/>
-    <lang.syntaxHighlighterFactory language="Angular17Html"
-                                   implementationClass="org.angular2.lang.html.Angular17HtmlSyntaxHighlighterFactory"/>
-    <lang.syntaxHighlighterFactory language="Angular181Html"
-                                   implementationClass="org.angular2.lang.html.Angular181HtmlSyntaxHighlighterFactory"/>
-    <lang.syntaxHighlighterFactory language="Angular20Html"
-                                   implementationClass="org.angular2.lang.html.Angular20HtmlSyntaxHighlighterFactory"/>
-    <lang.syntaxHighlighterFactory language="Angular22Html"
-                                   implementationClass="org.angular2.lang.html.Angular22HtmlSyntaxHighlighterFactory"/>
     <completion.contributor language="Angular2Html" implementationClass="org.angular2.codeInsight.Angular2HtmlCompletionContributor"
                             id="Angular2HtmlCompletionContributor"/>
     <lookup.charFilter implementation="org.angular2.editor.Angular2LookupCharFilter" order="before xml"/>
@@ -385,7 +339,6 @@
     <todoIndexer filetype="Angular20Html" implementationClass="org.angular2.lang.html.Angular20HtmlTodoIndexer"/>
     <idIndexer filetype="Angular22Html" implementationClass="org.angular2.lang.html.Angular22HtmlIdIndexer"/>
     <todoIndexer filetype="Angular22Html" implementationClass="org.angular2.lang.html.Angular22HtmlTodoIndexer"/>
-    <lang.formatter language="Angular2Html" implementationClass="org.angular2.lang.html.psi.formatter.Angular2HtmlFormattingModelBuilder"/>
     <lang.foldingBuilder language="Angular2Html" implementationClass="org.angular2.editor.Angular2HtmlFoldingBuilder"/>
     <gotoDeclarationHandler implementation="org.angular2.editor.Angular2GotoDeclarationHandler" order="first"/>
     <typeDeclarationProvider implementation="org.angular2.editor.Angular2TypeDeclarationProvider" order="first"/>
@@ -394,7 +347,6 @@
     <colorSettings implementation="org.angular2.lang.html.highlighting.Angular2ColorsAndFontsPage"
                    bundle="messages.Angular2Bundle" key="angular.configurable.name.angular.template"/>
     <xml.xmlSuppressionProvider implementation="org.angular2.inspections.Angular2HtmlSuppressionProvider" order="first"/>
-    <html.embeddedContentSupport implementation="org.angular2.lang.html.lexer.Angular2HtmlEmbeddedContentSupport"/>
     <copyPastePostProcessor implementation="org.angular2.codeInsight.imports.Angular2DeclarationsCopyPasteProcessor"/>
     <copyPastePostProcessor implementation="org.angular2.codeInsight.imports.Angular2ExpressionsCopyPasteProcessor"/>
     <platform.backend.documentation.linkHandler implementation="org.angular2.codeInsight.documentation.Angular2DocumentationLinkHandler"/>
@@ -429,42 +381,14 @@
     <completion.confidence language="Angular2Html" implementationClass="org.angular2.editor.Angular2PreventCompletionAutoPopupOnImport"/>
 
     <!-- Angular 2 SVG contributions -->
-    <lang.parserDefinition language="Angular2Svg" implementationClass="org.angular2.lang.svg.Angular2SvgParserDefinition"/>
-    <lang.parserDefinition language="Angular17Svg" implementationClass="org.angular2.lang.svg.Angular17SvgParserDefinition"/>
-    <lang.parserDefinition language="Angular181Svg" implementationClass="org.angular2.lang.svg.Angular181SvgParserDefinition"/>
-    <lang.parserDefinition language="Angular20Svg" implementationClass="org.angular2.lang.svg.Angular20SvgParserDefinition"/>
-    <lang.parserDefinition language="Angular22Svg" implementationClass="org.angular2.lang.svg.Angular22SvgParserDefinition"/>
-    <fileType name="Angular2Svg" implementationClass="org.angular2.lang.svg.Angular2SvgFileType" fieldName="INSTANCE"
-              language="Angular2Svg"/>
-    <fileType name="Angular17Svg" implementationClass="org.angular2.lang.svg.Angular17SvgFileType" fieldName="INSTANCE"
-              language="Angular17Svg"/>
-    <fileType name="Angular181Svg" implementationClass="org.angular2.lang.svg.Angular181SvgFileType" fieldName="INSTANCE"
-              language="Angular181Svg"/>
-    <fileType name="Angular20Svg" implementationClass="org.angular2.lang.svg.Angular20SvgFileType" fieldName="INSTANCE"
-              language="Angular20Svg"/>
-    <fileType name="Angular22Svg" implementationClass="org.angular2.lang.svg.Angular22SvgFileType" fieldName="INSTANCE"
-              language="Angular22Svg"/>
-    <braceMatcher filetype="Angular17Svg" implementationClass="org.angular2.lang.html.Angular17HtmlBraceMatcher"/>
-    <braceMatcher filetype="Angular181Svg" implementationClass="org.angular2.lang.html.Angular17HtmlBraceMatcher"/>
-    <braceMatcher filetype="Angular20Svg" implementationClass="org.angular2.lang.html.Angular17HtmlBraceMatcher"/>
-    <braceMatcher filetype="Angular22Svg" implementationClass="org.angular2.lang.html.Angular17HtmlBraceMatcher"/>
-    <quoteHandler className="com.intellij.codeInsight.editorActions.HtmlQuoteHandler" fileType="Angular2Svg"/>
 
     <!-- Angular 2 Expression Language contributions -->
-    <lang.syntaxHighlighter language="Angular2"
-                            implementationClass="org.angular2.lang.expr.Angular2SyntaxHighlighter"/>
-    <lang.syntaxHighlighter language="Angular20"
-                            implementationClass="org.angular2.lang.expr.Angular20SyntaxHighlighter"/>
-    <lang.formatter language="Angular2" implementationClass="org.angular2.lang.expr.formatter.Angular2FormattingModelBuilder"/>
     <codeInsight.template.postfixTemplateProvider language="Angular2"
                                                   implementationClass="com.intellij.codeInsight.template.postfix.templates.EmptyPostfixTemplateProvider"/>
-    <lang.parserDefinition language="Angular2" implementationClass="org.angular2.lang.expr.Angular2ParserDefinition"/>
-    <lang.parserDefinition language="Angular20" implementationClass="org.angular2.lang.expr.Angular20ParserDefinition"/>
     <stubElementRegistryExtension implementation="org.angular2.lang.Angular2StubRegistryExtension"/>
     <completion.contributor language="any" implementationClass="org.angular2.codeInsight.Angular2CompletionContributor"
                             id="Angular2CompletionContributor"
                             order="before JSPatternBasedCompletionContributor, before JSCompletionContributor, before xmlNonFirst, before cssClassOrIdReferenceCompletionContributor, before TypeScriptServiceCompletionContributor"/>
-    <lang.braceMatcher language="Angular2" implementationClass="com.intellij.lang.javascript.highlighting.JSBraceMatcher"/>
 
     <implicitUsageProvider implementation="org.angular2.codeInsight.refs.Angular2ImplicitUsageProvider"/>
     <renamePsiElementProcessor implementation="org.angular2.refactoring.Angular2PipeRenameProcessor" order="first"/>
@@ -502,8 +426,6 @@
     <filetype.stubBuilder filetype="Angular Metadata JSON" implementationClass="org.angular2.lang.metadata.MetadataJsonStubBuilder"/>
     <fileType.fileViewProviderFactory filetype="Angular Metadata JSON"
                                       implementationClass="org.angular2.lang.metadata.MetadataJsonFileViewProviderFactory"/>
-    <lang.elementManipulator forClass="org.angular2.lang.html.psi.Angular2HtmlNgContentSelector"
-                             implementationClass="org.angular2.lang.html.psi.impl.Angular2HtmlNgContentSelectorManipulator"/>
     <notificationGroup id="Angular CLI" displayType="BALLOON" isLogByDefault="false"
                        bundle="messages.Angular2Bundle" key="angular.description.angular-cli"/>
 
@@ -568,7 +490,6 @@
     <languageServiceProvider implementation="org.angular2.lang.expr.service.Angular2LanguageServiceProvider"
                              order="after typescriptGoLsp, before typescript"/>
     <languageServiceQuickFixProvider implementation="org.angular2.lang.expr.service.Angular2LanguageServiceQuickFixProvider"/>
-    <commonHandlersFactory language="Angular2" implementationClass="org.angular2.lang.expr.formatter.Angular2CommonHandlersFactory"/>
   </extensions>
 
   <extensions defaultExtensionNs="org.angular2">

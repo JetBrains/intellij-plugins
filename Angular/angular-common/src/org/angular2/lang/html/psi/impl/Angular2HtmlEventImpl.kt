@@ -12,8 +12,10 @@ import org.angular2.lang.html.psi.Angular2HtmlElementVisitor
 import org.angular2.lang.html.psi.Angular2HtmlEvent
 import org.angular2.lang.html.psi.Angular2HtmlEvent.AnimationPhase
 import org.angular2.lang.html.stub.impl.Angular2HtmlBoundAttributeStubImpl
+import org.jetbrains.annotations.ApiStatus
 
-internal class Angular2HtmlEventImpl : Angular2HtmlBoundAttributeImpl, Angular2HtmlEvent {
+@ApiStatus.Internal
+class Angular2HtmlEventImpl : Angular2HtmlBoundAttributeImpl, Angular2HtmlEvent {
 
   constructor(stub: Angular2HtmlBoundAttributeStubImpl, nodeType: IElementType)
     : super(stub, nodeType)

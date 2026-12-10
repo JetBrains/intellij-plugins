@@ -8,6 +8,7 @@
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />
     <orderEntry type="module" module-name="intellij.angular.backend" scope="RUNTIME" />
+    <orderEntry type="module" module-name="intellij.angular.common" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.angular.free" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.angular.tslint" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.javascript.plugin" scope="RUNTIME" />
