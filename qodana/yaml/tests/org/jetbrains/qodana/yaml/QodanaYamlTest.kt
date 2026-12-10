@@ -2,14 +2,34 @@ package org.jetbrains.qodana.yaml
 
 import com.intellij.codeInsight.lookup.Lookup
 import com.intellij.codeInspection.ex.InspectionProfileImpl
+import com.intellij.openapi.Disposable
+import com.intellij.openapi.application.EDT
 import com.intellij.openapi.observable.util.whenDisposed
-import com.intellij.openapi.util.registry.Registry
-import com.intellij.testFramework.fixtures.LightPlatformCodeInsightFixture4TestCase
-import org.junit.Test
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.common.timeoutRunBlocking
+import com.intellij.testFramework.junit5.RegistryKey
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.TestDisposable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
-class QodanaYamlTest : LightPlatformCodeInsightFixture4TestCase() {
-  override fun setUp() {
-    super.setUp()
+@TestApplication
+class QodanaYamlTest {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
+
+  private val myFixture by sharedCodeInsightFixture(projectFixture)
+
+  @TestDisposable
+  lateinit var testRootDisposable: Disposable
+
+  @BeforeEach
+  fun setUp() {
     val initInspections = InspectionProfileImpl.INIT_INSPECTIONS
 
     InspectionProfileImpl.INIT_INSPECTIONS = true
@@ -19,13 +39,15 @@ class QodanaYamlTest : LightPlatformCodeInsightFixture4TestCase() {
   }
 
   @Test
-  fun `test inspection completion offers All option`() {
+  fun `test inspection completion offers All option`(): Unit = timeoutRunBlocking {
     setupYamlSample("""
       include:
         - name: Al<caret>
     """.trimIndent())
     myFixture.completeBasic()
-    myFixture.type(Lookup.REPLACE_SELECT_CHAR)
+    withContext(Dispatchers.EDT) {
+      myFixture.type(Lookup.REPLACE_SELECT_CHAR)
+    }
 
     myFixture.checkResult(
       """
@@ -36,8 +58,8 @@ class QodanaYamlTest : LightPlatformCodeInsightFixture4TestCase() {
   }
 
   @Test
+  @RegistryKey(key = "ide.completion.variant.limit", value = "10000")
   fun `test inspection completion lots of options for include`() {
-    Registry.get("ide.completion.variant.limit").setValue("10000", testRootDisposable)
     setupYamlSample("""
       include:
         - name: <caret>
@@ -225,7 +247,7 @@ class QodanaYamlTest : LightPlatformCodeInsightFixture4TestCase() {
     myFixture.configureByText("qodana.yaml", code)
     myFixture.allowTreeAccessForAllFiles()
     if (withMockProfiles) {
-      setupMockProfiles(project, testRootDisposable)
+      setupMockProfiles(myFixture.project, testRootDisposable)
     }
   }
 
