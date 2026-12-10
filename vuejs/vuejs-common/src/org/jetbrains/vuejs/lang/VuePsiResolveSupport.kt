@@ -1,13 +1,17 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.jetbrains.vuejs.lang
 
+import com.intellij.lang.javascript.JSInjectionBracesUtil
 import com.intellij.lang.javascript.psi.JSType
 import com.intellij.lang.javascript.psi.stubs.JSImplicitElement
 import com.intellij.lang.javascript.psi.types.JSTypeSubstitutor
 import com.intellij.openapi.components.service
+import com.intellij.openapi.util.Pair
 import com.intellij.psi.PsiElement
 import com.intellij.psi.xml.XmlTag
+import com.intellij.util.NullableFunction
 import org.jetbrains.annotations.ApiStatus
+import org.jetbrains.vuejs.lang.expr.VueJSLanguage
 import org.jetbrains.vuejs.lang.html.psi.VueRefAttribute
 
 /**
@@ -38,6 +42,12 @@ interface VuePsiResolveSupport {
   /** Finds the type of the slot props of the slot directive around [context]. */
   fun getSlotTypeFromContext(context: PsiElement): JSType?
 
+  /**
+   * Gives the start and the end delimiters of an interpolation at [context], or `null` if Vue does not interpolate there.
+   * The default gives the standard delimiters. The full Vue plugin also finds the custom delimiters of the Vue configuration.
+   */
+  fun getInterpolationDelimiters(context: PsiElement): Pair<String, String>?
+
   companion object {
     @JvmStatic
     fun getInstance(): VuePsiResolveSupport = service()
@@ -56,4 +66,10 @@ internal class VueDefaultPsiResolveSupport : VuePsiResolveSupport {
   override fun getTypeSubstitutorForGenerics(tag: XmlTag): JSTypeSubstitutor? = null
 
   override fun getSlotTypeFromContext(context: PsiElement): JSType? = null
+
+  override fun getInterpolationDelimiters(context: PsiElement): Pair<String, String>? =
+    DEFAULT_DELIMITERS_FACTORY.`fun`(context)
 }
+
+private val DEFAULT_DELIMITERS_FACTORY: NullableFunction<PsiElement, Pair<String, String>> =
+  JSInjectionBracesUtil.delimitersFactory(VueJSLanguage.id) { _, _ -> null }

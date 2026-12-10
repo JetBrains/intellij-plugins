@@ -37,6 +37,7 @@ import com.intellij.psi.xml.XmlTag
 import com.intellij.util.asSafely
 import org.jetbrains.vuejs.codeInsight.findJSExpression
 import org.jetbrains.vuejs.codeInsight.resolveLocalComponent
+import org.jetbrains.vuejs.editor.VueInjector
 import org.jetbrains.vuejs.index.processScriptSetupTopLevelDeclarations
 import org.jetbrains.vuejs.lang.html.psi.VueRefAttribute
 import org.jetbrains.vuejs.model.VueComponent
@@ -91,6 +92,9 @@ internal class VueBackendPsiResolveSupport : VuePsiResolveSupport {
 
   override fun getSlotTypeFromContext(context: PsiElement): JSType? =
     org.jetbrains.vuejs.model.getSlotTypeFromContext(context)
+
+  override fun getInterpolationDelimiters(context: PsiElement): com.intellij.openapi.util.Pair<String, String>? =
+    VueInjector.Holder.BRACES_FACTORY.`fun`(context)
 }
 
 fun getVueTypeSubstitutorForGenerics(tag: XmlTag): JSTypeSubstitutor {

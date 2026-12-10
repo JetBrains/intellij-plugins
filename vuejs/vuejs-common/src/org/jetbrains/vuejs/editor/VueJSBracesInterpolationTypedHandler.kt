@@ -15,17 +15,18 @@ import com.intellij.psi.xml.XmlTag
 import com.intellij.util.NullableFunction
 import com.intellij.xml.util.HtmlUtil.SCRIPT_TAG_NAME
 import com.intellij.xml.util.HtmlUtil.STYLE_TAG_NAME
-import org.jetbrains.vuejs.context.isVueContext
+import org.jetbrains.vuejs.lang.VuePsiResolveSupport
 import org.jetbrains.vuejs.lang.html.VueFileType
+import org.jetbrains.vuejs.lang.html.VueLanguage
 
 private val myBracesCompleter: JSInjectionBracesUtil.InterpolationBracesCompleter =
-  VueInterpolationBracesCompleter(VueInjector.Holder.BRACES_FACTORY)
+  VueInterpolationBracesCompleter { VuePsiResolveSupport.getInstance().getInterpolationDelimiters(it) }
 
 class VueJSBracesInterpolationTypedHandler : TypedHandlerDelegate() {
   override fun beforeCharTyped(c: Char, project: Project, editor: Editor, file: PsiFile, fileType: FileType): Result {
     if (fileType != VueFileType
         && fileType != HtmlFileType.INSTANCE
-        || !isVueContext(file)) return Result.CONTINUE
+        || !VueLanguage.framework.isInContext(file)) return Result.CONTINUE
     return myBracesCompleter.beforeCharTyped(c, project, editor, file)
   }
 }
