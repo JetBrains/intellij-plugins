@@ -204,6 +204,10 @@ class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
                                                                  strictTemplates = true)
 
   @Test
+  fun testOneTimeBindingOfStringLiteralUnion() = checkHighlighting(ANGULAR_CORE_22_2_2, dir = true,
+                                                                   configureFileName = "app.component.html")
+
+  @Test
   fun testNgCspNonceNg15() = checkHighlighting(ANGULAR_CORE_15_1_5)
 
   @Test

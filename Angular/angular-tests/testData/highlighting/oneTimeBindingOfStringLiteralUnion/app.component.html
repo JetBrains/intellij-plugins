@@ -1,0 +1,12 @@
+<app-foo someProperty="a"
+         localProperty="a"
+         requiredProperty="b"
+         mixedProperty="a"
+         <error descr="TS2322: Type 'string' is not assignable to type '{ foo: MyUnion; }'."><warning descr="Attribute objectProperty is not allowed here">objectProperty</warning></error>="a"
+         decoratorProperty="a"/>
+<app-foo [someProperty]="'a'"
+         [localProperty]="'a'"
+         [requiredProperty]="'b'"
+         [mixedProperty]="12"
+         [objectProperty]="{foo: 'a'}"
+         [decoratorProperty]="'a'"/>
