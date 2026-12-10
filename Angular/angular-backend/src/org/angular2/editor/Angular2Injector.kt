@@ -14,7 +14,6 @@ import com.intellij.lang.javascript.psi.JSLiteralExpression
 import com.intellij.lang.javascript.psi.JSObjectLiteralExpression
 import com.intellij.lang.javascript.psi.JSProperty
 import com.intellij.lang.javascript.psi.ecma6.ES6Decorator
-import com.intellij.openapi.util.Pair
 import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.CachedValueProvider.Result.create
@@ -22,7 +21,6 @@ import com.intellij.psi.util.CachedValuesManager
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.xml.XmlAttribute
 import com.intellij.psi.xml.XmlText
-import com.intellij.util.NullableFunction
 import com.intellij.util.asSafely
 import org.angular2.Angular2DecoratorUtil.COMPONENT_DEC
 import org.angular2.Angular2DecoratorUtil.DIRECTIVE_DEC
@@ -40,16 +38,10 @@ import org.angular2.lang.expr.parser.Angular2PsiParser.Companion.INTERPOLATION
 import org.angular2.lang.expr.parser.Angular2PsiParser.Companion.SIMPLE_BINDING
 import org.angular2.lang.expr.parser.Angular2PsiParser.Companion.TEMPLATE_BINDINGS
 import org.angular2.lang.html.Angular2HtmlDialect
-import org.angular2.lang.html.Angular2HtmlLanguage
 import org.angular2.lang.html.parser.Angular2AttributeNameParser
 import java.util.function.Consumer
 
 class Angular2Injector : JSReformattableHostInjector {
-  internal object Holder {
-    val BRACES_FACTORY: NullableFunction<PsiElement, Pair<String, String>> = JSInjectionBracesUtil
-      .delimitersFactory(Angular2HtmlLanguage.displayName) { _, _ -> null }/* no support for custom delimiters*/
-  }
-
   override fun elementsToInjectIn(): List<Class<out PsiElement>> {
     return listOf(JSLiteralExpression::class.java, XmlText::class.java)
   }
@@ -161,7 +153,7 @@ class Angular2Injector : JSReformattableHostInjector {
   }
 
   private fun injectInterpolations(registrar: MultiHostRegistrar, context: PsiElement) {
-    val braces = Holder.BRACES_FACTORY.`fun`(context) ?: return
+    val braces = Angular2InterpolationBraces.BRACES_FACTORY.`fun`(context) ?: return
     JSInjectionBracesUtil.injectInXmlTextByDelimiters(registrar, context, Angular2ExprDialect.forContext(context),
                                                       braces.first, braces.second, INTERPOLATION)
   }

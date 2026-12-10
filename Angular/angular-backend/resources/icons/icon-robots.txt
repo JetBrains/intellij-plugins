@@ -1,0 +1,1 @@
+skip: angular2.svg

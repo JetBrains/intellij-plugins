@@ -38,6 +38,8 @@
     <additionalTextAttributes scheme="High contrast" file="colorSchemes/Angular2HighContrast.xml"/>
     <additionalTextAttributes scheme="Light" file="colorSchemes/Angular2Light.xml"/>
     <additionalTextAttributes scheme="Dark" file="colorSchemes/Angular2Dark.xml"/>
+    <colorSettings implementation="org.angular2.lang.html.highlighting.Angular2ColorsAndFontsPage"
+                   bundle="messages.Angular2Bundle" key="angular.configurable.name.angular.template"/>
     <metaLanguageProvider implementation="org.angular2.lang.Angular2MetaLanguage$Provider"/>
     <polySymbols.webTypes.symbolFactory namespace="html" kindName="ng-blocks"
                                         implementation="org.angular2.codeInsight.blocks.Angular2HtmlBlockSymbol$Factory"/>
@@ -118,6 +120,8 @@
     <typedHandler implementation="org.angular2.editor.Angular2InElementCommentTypedHandler" order="before xmlSlash"/>
     <multiLangCommenter implementation="org.angular2.editor.Angular2InElementCommentProvider"/>
     <extendWordSelectionHandler implementation="org.angular2.editor.AngularBlockExtendWordSelectionHandler"/>
+    <typedHandler implementation="org.angular2.editor.Angular2BracesInterpolationTypedHandler"/>
+    <lang.foldingBuilder language="Angular2Html" implementationClass="org.angular2.editor.Angular2HtmlFoldingBuilder"/>
   </extensions>
 
   <extensions defaultExtensionNs="JavaScript">

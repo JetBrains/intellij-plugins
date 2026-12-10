@@ -25,7 +25,7 @@ internal class Angular2BracesInterpolationTypedHandler : TypedHandlerDelegate() 
   }
 }
 
-private object Angular2BracesCompleter : InterpolationBracesCompleter(Angular2Injector.Holder.BRACES_FACTORY) {
+private object Angular2BracesCompleter : InterpolationBracesCompleter(Angular2InterpolationBraces.BRACES_FACTORY) {
   override fun checkTypingContext(editor: Editor, file: PsiFile): Boolean {
     val atCaret = getContextElement(editor, file)
     return (atCaret == null

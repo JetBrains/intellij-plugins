@@ -36,6 +36,7 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
   - [x] HtmlTools. `dc757cb1ae6c1` moves the HtmlTools code and registrations to `intellij.html.tools.backend`. The required module `intellij.angular.free` depends on the HtmlTools plugin. Evidence: 226 HtmlTools tests, the packaging test.
   - [x] M4. `81ae2b51736ab` adds the Angular and HtmlTools plugins to the frontend product. Evidence: the packaging test, `ProductModulesXmlConsistencyTest`.
   - [x] M5. The blocks typed handler, the in-element comment typed handler and commenter, and the block word selection handler move to `intellij.angular.common`, as JS registers its typing handlers in `intellij.javascript.common`. Evidence: the full Angular test suite.
+  - [x] M5b. The interpolation braces typed handler, the template folding builder and the color settings page move to `intellij.angular.common`. `JSInjectionBracesUtil` moves to `intellij.javascript.common`. `XmlCodeFoldingBuilder`, `XmlFoldingBuilder` and `XmlEntityRefUtil` move to `intellij.xml.psi.impl`. The XML and HTML folding registrations stay in `intellij.xml.analysis.impl`. Evidence: Bazel build, the editor, typing and folding tests, the packaging test.
 
 ## Current In-Progress Task
 
@@ -57,7 +58,7 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
 - `Angular2HtmlNgContentSelector.selector` became a backend extension property, because `Angular2DirectiveSelector` needs the model. The PSI gives `selectorText`. The developer decided not to cache the selector or move the selector types.
 - The template file element type reads its stub version from the `languageStubDefinition` of `Angular2Html`, which only the backend registers.
 - `intellij.angular.common` has `visibility="internal"`, because the Rider JavaScript appender uses it.
-- The color settings page stays in the backend. Its icon is `AngularIcons`, and the web-types files and the backend descriptor load the same icon file by path from the backend module.
+- `AngularIcons` and `icons/angular2.svg` are in the common module. The backend keeps a copy of the SVG, because the web-types files and the backend actions load the icon by path from the backend module. The `icon-robots.txt` of the backend skips the copy, so the icon class generator makes no second class.
 
 ## Module And Descriptor Inventory
 
@@ -90,24 +91,18 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
   - State: partial (not checked in a running split-mode IDE)
   - Next worker: none
   - Evidence: the Angular tests and the packaging test
-- Feature: typing behavior
-  - Entry points: `typedHandler` (`Angular2HtmlBlocksTypedHandler`, `Angular2InElementCommentTypedHandler`), `multiLangCommenter`, `extendWordSelectionHandler`
+- Feature: typing behavior and folding
+  - Entry points: `typedHandler` (`Angular2HtmlBlocksTypedHandler`, `Angular2InElementCommentTypedHandler`, `Angular2BracesInterpolationTypedHandler`), `multiLangCommenter`, `extendWordSelectionHandler`, `lang.foldingBuilder` (`Angular2HtmlFoldingBuilder`)
   - Current owner: `intellij.angular.common`
   - State: partial (not checked in a running split-mode IDE)
   - Next worker: none
   - Evidence: the Angular tests
-- Feature: interpolation braces typing and folding
-  - Entry points: `typedHandler` (`Angular2BracesInterpolationTypedHandler`), `lang.foldingBuilder` (`Angular2HtmlFoldingBuilder`)
-  - Current owner: `intellij.angular.backend`
-  - State: blocked
-  - Next worker: language-plugin
-  - Evidence: the braces handler extends `JSInjectionBracesUtil.InterpolationBracesCompleter` from `intellij.javascript.backend`. The folding builder extends `XmlFoldingBuilder` from `intellij.xml.analysis.impl`, a backend module.
 - Feature: color settings page
   - Entry points: `colorSettings` (`Angular2ColorsAndFontsPage`)
-  - Current owner: `intellij.angular.backend`
-  - State: blocked
-  - Next worker: code-placement
-  - Evidence: see the icon decision above
+  - Current owner: `intellij.angular.common`
+  - State: partial (not checked in a running split-mode IDE)
+  - Next worker: none
+  - Evidence: Bazel build; see the icon decision above
 - Feature: resolve, indexes, inspections, completion, TypeScript service
   - Entry points: the rest of `intellij.angular.backend.xml`
   - Current owner: `intellij.angular.backend`
@@ -118,19 +113,10 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
 ## Remaining Work
 
 - [ ] M6: a manual split-mode check with the testing checklist.
-- [ ] Move `JSInjectionBracesUtil.InterpolationBracesCompleter` to a shared JavaScript module, then move `Angular2BracesInterpolationTypedHandler`. The Vue handler has the same blocker.
-- [ ] Decide where the Angular icon lives, then move the color settings page.
 
 ## Blockers
 
-- File and call site: `org.angular2.editor.Angular2BracesInterpolationTypedHandler`
-  - Blocking API, dependency, product wiring, or decision: `JSInjectionBracesUtil` is in `intellij.javascript.backend`
-  - Source of truth: build
-  - Next worker or required developer decision: language-plugin
-- File and call site: `org.angular2.lang.html.highlighting.Angular2ColorsAndFontsPage`
-  - Blocking API, dependency, product wiring, or decision: `icons/angular2.svg` is loaded by path from the backend module
-  - Source of truth: local inference because the web-types files name the path
-  - Next worker or required developer decision: developer decision
+- None, except the manual check of M6.
 
 ## Validation
 
@@ -138,9 +124,10 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
 - Build or tests: Bazel build of all dependent modules; the Angular test suite; 226 HtmlTools tests; the packaging test; `ProductModulesXmlConsistencyTest`.
 - Split-mode proof: not run.
 - Refactoring outcome: real implementation moved
-- Residual risk: the template file types depend on the language substitution of the backend. If the frontend gets no substitution for a file, it shows the file as HTML. On the frontend the PSI gets no model, so a frontend feature that reads `Angular2HtmlBlock.definition` gets the block config only from the PolySymbols queries that the frontend can run.
+- Residual risk: the template file types depend on the language substitution of the backend. If the frontend gets no substitution for a file, it shows the file as HTML. On the frontend the PSI gets no model, so a frontend feature that reads `Angular2HtmlBlock.definition` gets the block config only from the PolySymbols queries that the frontend can run. The frontend folds Angular templates locally, but plain HTML files keep the folding of the backend.
 
 ## Change Log
 
 - 2026-12-10: inventory and plan.
 - 2026-12-10: M1 to M5 done; the HtmlTools split added; M6 blocked on a manual check.
+- 2026-12-10: M5b done; the braces, folding and color page blockers resolved.
