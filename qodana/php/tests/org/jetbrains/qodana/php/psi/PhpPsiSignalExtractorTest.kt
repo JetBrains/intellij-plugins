@@ -1,13 +1,19 @@
 package org.jetbrains.qodana.php.psi
 
-import com.intellij.psi.PsiElement
+import com.intellij.openapi.application.runReadActionBlocking
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
 import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.testFramework.junit5.TestApplication
 import com.jetbrains.php.lang.psi.elements.ConstantReference
 import com.jetbrains.php.lang.psi.elements.Function
 import com.jetbrains.php.lang.psi.elements.FunctionReference
 import com.jetbrains.php.lang.psi.elements.If
 import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.psi.PsiSignalExtractor
-import org.jetbrains.qodana.staticAnalysis.sarif.psi.PsiSignalExtractorTestBase
+import org.jetbrains.qodana.staticAnalysis.sarif.psi.psiSignalExtractorFixture
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
 /** `$` in a raw string, because Kotlin reads it as the start of a template. */
 private const val DOLLAR = "$"
@@ -18,11 +24,18 @@ private const val DOLLAR = "$"
  * PHP names a closure and an anonymous class with the empty string, never null, so the extractor must pass
  * such a name and look for a label. A Pest test gives its title, an assignment the name of its target.
  */
-class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
+@TestApplication
+class PhpPsiSignalExtractorTest {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
+
+  private val extractor by psiSignalExtractorFixture(sharedCodeInsightFixture(projectFixture), "sample.php", If::class.java)
 
   // region a named scope
 
-  fun testFunctionReportsItsName() = assertScope(
+  @Test
+  fun testFunctionReportsItsName(): Unit = extractor.assertScope(
     """
     <?php
     function handler(${DOLLAR}a, ${DOLLAR}b) {
@@ -34,7 +47,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "handler:FUNCTION",
   )
 
-  fun testMethodReportsItsName() = assertScope(
+  @Test
+  fun testMethodReportsItsName(): Unit = extractor.assertScope(
     """
     <?php
     class Holder {
@@ -48,7 +62,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "handle:CLASS_METHOD",
   )
 
-  fun testTraitMethodReportsItsName() = assertScope(
+  @Test
+  fun testTraitMethodReportsItsName(): Unit = extractor.assertScope(
     """
     <?php
     trait Holder {
@@ -62,7 +77,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "handle:CLASS_METHOD",
   )
 
-  fun testEnumMethodReportsItsName() = assertScope(
+  @Test
+  fun testEnumMethodReportsItsName(): Unit = extractor.assertScope(
     """
     <?php
     enum Suit {
@@ -78,7 +94,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** The nearest scope wins, so an inner function hides the outer one. */
-  fun testNestedFunctionReportsTheInnerFunction() = assertScope(
+  @Test
+  fun testNestedFunctionReportsTheInnerFunction(): Unit = extractor.assertScope(
     """
     <?php
     function outer() {
@@ -94,7 +111,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A problem outside any function reports the class, so a class-like declaration is a scope too. */
-  fun testClassConstantReportsTheClass() = assertScopeAt<ConstantReference>(
+  @Test
+  fun testClassConstantReportsTheClass(): Unit = extractor.assertScopeAt<ConstantReference>(
     """
     <?php
     class Holder {
@@ -105,7 +123,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "Holder:CLASS",
   )
 
-  fun testInterfaceConstantReportsTheInterface() = assertScopeAt<ConstantReference>(
+  @Test
+  fun testInterfaceConstantReportsTheInterface(): Unit = extractor.assertScopeAt<ConstantReference>(
     """
     <?php
     interface Holder {
@@ -117,7 +136,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A problem reported on the function itself, not inside it. The walk starts at the element. */
-  fun testProblemOnTheFunctionReportsThatFunction() = assertScopeAt<Function>(
+  @Test
+  fun testProblemOnTheFunctionReportsThatFunction(): Unit = extractor.assertScopeAt<Function>(
     """
     <?php
     function handler() {
@@ -128,7 +148,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "handler:FUNCTION",
   )
 
-  fun testTopLevelProblemReportsNoScope() = assertNoScope(
+  @Test
+  fun testTopLevelProblemReportsNoScope(): Unit = extractor.assertNoScope(
     """
     <?php
     if (${DOLLAR}a !== ${DOLLAR}b) {
@@ -142,7 +163,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   // region the binding of a closure
 
   /** The reported gap: a closure that an assignment holds must report the target. */
-  fun testClosureBoundToVariableReportsVariable() = assertScope(
+  @Test
+  fun testClosureBoundToVariableReportsVariable(): Unit = extractor.assertScope(
     """
     <?php
     ${DOLLAR}handler = function (${DOLLAR}a, ${DOLLAR}b) {
@@ -154,7 +176,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "handler:FUNCTION",
   )
 
-  fun testArrowFunctionBoundToVariableReportsVariable() = assertScopeAt<FunctionReference>(
+  @Test
+  fun testArrowFunctionBoundToVariableReportsVariable(): Unit = extractor.assertScopeAt<FunctionReference>(
     """
     <?php
     ${DOLLAR}pick = fn(${DOLLAR}a) => report(${DOLLAR}a);
@@ -164,7 +187,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A field on `this` keeps its name. A common field name still collides. */
-  fun testClosureBoundToFieldReportsField() = assertScope(
+  @Test
+  fun testClosureBoundToFieldReportsField(): Unit = extractor.assertScope(
     """
     <?php
     class Holder {
@@ -181,7 +205,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A closure that a call receives has no binding, so the enclosing function names it. */
-  fun testClosureArgumentReportsEnclosingFunction() = assertScope(
+  @Test
+  fun testClosureArgumentReportsEnclosingFunction(): Unit = extractor.assertScope(
     """
     <?php
     function handler(${DOLLAR}items) {
@@ -195,7 +220,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "handler:FUNCTION",
   )
 
-  fun testClosureArgumentInMethodReportsEnclosingMethod() = assertScope(
+  @Test
+  fun testClosureArgumentInMethodReportsEnclosingMethod(): Unit = extractor.assertScope(
     """
     <?php
     class Holder {
@@ -212,7 +238,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A closure with no binding and no enclosing scope reports nothing. */
-  fun testTopLevelClosureArgumentReportsNoScope() = assertNoScope(
+  @Test
+  fun testTopLevelClosureArgumentReportsNoScope(): Unit = extractor.assertNoScope(
     """
     <?php
     array_map(function (${DOLLAR}a) {
@@ -224,7 +251,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A nested closure takes the binding of the closure around it, not a name from further out. */
-  fun testNestedClosureReportsTheOuterBinding() = assertScope(
+  @Test
+  fun testNestedClosureReportsTheOuterBinding(): Unit = extractor.assertScope(
     """
     <?php
     ${DOLLAR}outer = function (${DOLLAR}items) {
@@ -239,7 +267,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** The walk stops at the next scope, so no name comes from outside the function. */
-  fun testBindingWalkStopsAtTheEnclosingFunction() = assertScope(
+  @Test
+  fun testBindingWalkStopsAtTheEnclosingFunction(): Unit = extractor.assertScope(
     """
     <?php
     ${DOLLAR}outer = function () {
@@ -257,7 +286,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** An anonymous class has the empty name too, so the walk passes it and reports the method. */
-  fun testAnonymousClassMethodReportsItsMethod() = assertScope(
+  @Test
+  fun testAnonymousClassMethodReportsItsMethod(): Unit = extractor.assertScope(
     """
     <?php
     function make() {
@@ -274,7 +304,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** The method is nearer than the anonymous class, so it wins. */
-  fun testClosureInsideAnonymousClassMethodReportsThatMethod() = assertScope(
+  @Test
+  fun testClosureInsideAnonymousClassMethodReportsThatMethod(): Unit = extractor.assertScope(
     """
     <?php
     function make() {
@@ -296,7 +327,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
 
   // region the Pest title
 
-  fun testPestItReportsTitle() = assertScope(
+  @Test
+  fun testPestItReportsTitle(): Unit = extractor.assertScope(
     """
     <?php
     it('rejects a bad port', function () {
@@ -308,7 +340,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "rejects a bad port:FUNCTION",
   )
 
-  fun testPestTestReportsTitle() = assertScope(
+  @Test
+  fun testPestTestReportsTitle(): Unit = extractor.assertScope(
     """
     <?php
     test('accepts a good port', function () {
@@ -320,7 +353,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "accepts a good port:FUNCTION",
   )
 
-  fun testPestDescribeAndItReportTheFullPath() = assertScope(
+  @Test
+  fun testPestDescribeAndItReportTheFullPath(): Unit = extractor.assertScope(
     """
     <?php
     describe('the server', function () {
@@ -334,7 +368,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "the server > rejects a bad port:FUNCTION",
   )
 
-  fun testPestTwoNestedDescribesReportEveryLevel() = assertScope(
+  @Test
+  fun testPestTwoNestedDescribesReportEveryLevel(): Unit = extractor.assertScope(
     """
     <?php
     describe('the server', function () {
@@ -351,7 +386,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A problem in the suite body, outside any test, reports the suite title. */
-  fun testPestDescribeBodyReportsSuiteTitle() = assertScope(
+  @Test
+  fun testPestDescribeBodyReportsSuiteTitle(): Unit = extractor.assertScope(
     """
     <?php
     describe('the server', function () {
@@ -364,7 +400,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A chained modifier wraps the call, so the closure keeps its own call as the parent. */
-  fun testPestChainedModifierReportsTitle() = assertScope(
+  @Test
+  fun testPestChainedModifierReportsTitle(): Unit = extractor.assertScope(
     """
     <?php
     it('rejects a bad port', function () {
@@ -377,7 +414,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A closure nested inside the test body reports the title through the walk, not through the title rule. */
-  fun testPestNestedClosureReportsTitle() = assertScope(
+  @Test
+  fun testPestNestedClosureReportsTitle(): Unit = extractor.assertScope(
     """
     <?php
     it('rejects a bad port', function () {
@@ -392,7 +430,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A closer binding beats the title, the same way it does for JS. */
-  fun testPestCloserBindingBeatsTitle() = assertScope(
+  @Test
+  fun testPestCloserBindingBeatsTitle(): Unit = extractor.assertScope(
     """
     <?php
     it('rejects a bad port', function () {
@@ -408,7 +447,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A named function inside a test beats the title, because the scope has a real name. */
-  fun testPestNamedFunctionInsideTestReportsFunction() = assertScope(
+  @Test
+  fun testPestNamedFunctionInsideTestReportsFunction(): Unit = extractor.assertScope(
     """
     <?php
     it('rejects a bad port', function () {
@@ -424,7 +464,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** Two suites with the same test title keep different names, so the path is load-bearing. */
-  fun testPestSameTitleUnderTwoSuitesReportsDifferentNames() = assertScopesOfAllAnchors(
+  @Test
+  fun testPestSameTitleUnderTwoSuitesReportsDifferentNames(): Unit = extractor.assertScopesOfAllAnchors(
     """
     <?php
     describe('the server', function () {
@@ -447,7 +488,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A computed title is no string literal, so the rule gives nothing and the closure stays unnamed. */
-  fun testPestComputedTitleReportsNoScope() = assertNoScope(
+  @Test
+  fun testPestComputedTitleReportsNoScope(): Unit = extractor.assertNoScope(
     """
     <?php
     it(${DOLLAR}name, function () {
@@ -459,7 +501,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A call that is not a Pest test gives no title, so a string argument cannot leak in. */
-  fun testNonPestCallWithStringArgumentReportsNoScope() = assertNoScope(
+  @Test
+  fun testNonPestCallWithStringArgumentReportsNoScope(): Unit = extractor.assertNoScope(
     """
     <?php
     add_action('init', function () {
@@ -471,7 +514,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A sibling call inside the test still reaches the title, through the walk. */
-  fun testPestTitleReachesASiblingCallThroughTheWalk() = assertScope(
+  @Test
+  fun testPestTitleReachesASiblingCallThroughTheWalk(): Unit = extractor.assertScope(
     """
     <?php
     it('rejects a bad port', function () {
@@ -486,7 +530,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A Pest test inside a PHPUnit-style method keeps the method, because the method has a real name. */
-  fun testPestCallInsideNamedFunctionKeepsTheTitleOfTheTest() = assertScope(
+  @Test
+  fun testPestCallInsideNamedFunctionKeepsTheTitleOfTheTest(): Unit = extractor.assertScope(
     """
     <?php
     function register() {
@@ -502,7 +547,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
 
 
   /** An instance method named `test` is no Pest call, so the enclosing function keeps the scope. */
-  fun testMethodCallNamedLikeAPestFunctionReportsEnclosingFunction() = assertScope(
+  @Test
+  fun testMethodCallNamedLikeAPestFunctionReportsEnclosingFunction(): Unit = extractor.assertScope(
     """
     <?php
     function handler(${DOLLAR}v) {
@@ -517,7 +563,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A static method named `it` is no Pest call either. */
-  fun testStaticCallNamedLikeAPestFunctionReportsEnclosingFunction() = assertScope(
+  @Test
+  fun testStaticCallNamedLikeAPestFunctionReportsEnclosingFunction(): Unit = extractor.assertScope(
     """
     <?php
     function handler() {
@@ -532,7 +579,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** An interpolated title is still a string literal, so it keeps its source text, as it does for JS. */
-  fun testInterpolatedTitleReportsSourceText() = assertScope(
+  @Test
+  fun testInterpolatedTitleReportsSourceText(): Unit = extractor.assertScope(
     """
     <?php
     it("rejects port ${DOLLAR}port", function () {
@@ -545,7 +593,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A `describe` with a computed title contributes no level, so only the test name is left. */
-  fun testComputedDescribeTitleDropsItsLevel() = assertScope(
+  @Test
+  fun testComputedDescribeTitleDropsItsLevel(): Unit = extractor.assertScope(
     """
     <?php
     describe(${DOLLAR}suite, function () {
@@ -563,7 +612,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   // region the AST shape
 
   /** A `match` arm is a block container now, so the shape stops at the arm. */
-  fun testAstShapeInsideMatchArmStopsAtTheArm() = assertAstShapeStopsBefore<FunctionReference>(
+  @Test
+  fun testAstShapeInsideMatchArmStopsAtTheArm(): Unit = extractor.assertAstShapeStopsBefore<FunctionReference>(
     """
     <?php
     function pick(${DOLLAR}v) {
@@ -578,7 +628,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** `PhpDefaultMatchArm` extends `PhpMatchArm`, so the `default` arm stops the walk too. */
-  fun testAstShapeInsideDefaultMatchArmStopsAtTheArm() = assertAstShapeStopsBefore<FunctionReference>(
+  @Test
+  fun testAstShapeInsideDefaultMatchArmStopsAtTheArm(): Unit = extractor.assertAstShapeStopsBefore<FunctionReference>(
     """
     <?php
     function pick(${DOLLAR}v) {
@@ -593,7 +644,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A `switch` case already stopped the walk, so its shape must not reach the switch. */
-  fun testAstShapeInsideSwitchCaseStopsAtTheCase() = assertAstShapeStopsBefore<FunctionReference>(
+  @Test
+  fun testAstShapeInsideSwitchCaseStopsAtTheCase(): Unit = extractor.assertAstShapeStopsBefore<FunctionReference>(
     """
     <?php
     function pick(${DOLLAR}v) {
@@ -609,6 +661,7 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** Two arms of one `match` hold the same structure, so they share the shape. */
+  @Test
   fun testAstShapeOfTwoMatchArmsIsTheSame() {
     val code = """
       <?php
@@ -619,18 +672,21 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
         };
       }
     """
-    val file = myFixture.configureByText("sample.php", code.trimIndent())
-    val calls = PsiTreeUtil.findChildrenOfType(file, FunctionReference::class.java)
-    val first = calls.first { it.text == "doA(${DOLLAR}x)" }
-    val second = calls.first { it.text == "doB(${DOLLAR}y)" }
+    val file = extractor.fixture.configureByText("sample.php", code.trimIndent())
+    runReadActionBlocking {
+      val calls = PsiTreeUtil.findChildrenOfType(file, FunctionReference::class.java)
+      val first = calls.first { it.text == "doA(${DOLLAR}x)" }
+      val second = calls.first { it.text == "doB(${DOLLAR}y)" }
 
-    assertEquals(
-      PsiSignalExtractor.extractSignals(first).astShape,
-      PsiSignalExtractor.extractSignals(second).astShape,
-    )
+      assertEquals(
+        PsiSignalExtractor.extractSignals(first).astShape,
+        PsiSignalExtractor.extractSignals(second).astShape,
+      )
+    }
   }
 
   /** The shape stops at a scope, so a problem on a closure gives the closure alone. */
+  @Test
   fun testAstShapeOfAClosureStopsAtTheClosure() {
     val code = """
       <?php
@@ -638,18 +694,21 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
         report(${DOLLAR}a);
       };
     """
-    val file = myFixture.configureByText("sample.php", code.trimIndent())
-    val closure = PsiTreeUtil.findChildOfType(file, Function::class.java)!!
+    val file = extractor.fixture.configureByText("sample.php", code.trimIndent())
+    val astShape = runReadActionBlocking {
+      val closure = PsiTreeUtil.findChildOfType(file, Function::class.java)!!
 
-    val astShape = PsiSignalExtractor.extractSignals(closure).astShape!!
-    assertTrue("the shape was '$astShape'", astShape.startsWith("FUNCTION"))
+      PsiSignalExtractor.extractSignals(closure).astShape!!
+    }
+    assertTrue(astShape.startsWith("FUNCTION"), "the shape was '$astShape'")
   }
 
   // endregion
 
   /** The problem element type is the raw PSI type of the reported element. */
+  @Test
   fun testProblemElementTypeOfAnIf() {
-    val signals = signalsOfAnchor(
+    val signals = extractor.signalsOfAnchor(
       """
       <?php
       function handler(${DOLLAR}a, ${DOLLAR}b) {
@@ -666,7 +725,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   // region the lambda shape contract, kept in sync with every other language
 
   /** An arrow `fn` bounds the shape walk. The shape describes the call, never the binding around it. */
-  fun testShapeInsideBoundLambdaStopsAtTheLambda() = assertAstShapeIs<FunctionReference>(
+  @Test
+  fun testShapeInsideBoundLambdaStopsAtTheLambda(): Unit = extractor.assertAstShapeIs<FunctionReference>(
     """
     <?php
     function bar() {
@@ -678,7 +738,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** The same arrow `fn` as an argument gives the same shape. */
-  fun testShapeInsideUnboundLambdaStopsAtTheLambda() = assertAstShapeIs<FunctionReference>(
+  @Test
+  fun testShapeInsideUnboundLambdaStopsAtTheLambda(): Unit = extractor.assertAstShapeIs<FunctionReference>(
     """
     <?php
     function bar() {
@@ -690,7 +751,8 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** The invariant the two tests above pin by value. A drift here breaks the baseline of every language. */
-  fun testShapeDoesNotDependOnTheLambdaBinding() = assertShapeIgnoresTheBinding<FunctionReference>(
+  @Test
+  fun testShapeDoesNotDependOnTheLambdaBinding(): Unit = extractor.assertShapeIgnoresTheBinding<FunctionReference>(
     """
     <?php
     function bar() {
@@ -708,6 +770,4 @@ class PhpPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
 
   // endregion
 
-  override val fileName: String = "sample.php"
-  override val anchorType: Class<out PsiElement> = If::class.java
 }

@@ -1,11 +1,15 @@
 package org.jetbrains.qodana.python.community.psi
 
-import com.intellij.psi.PsiElement
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightFixture
+import com.intellij.platform.testFramework.junit5.codeInsight.fixture.sharedCodeInsightProjectFixture
+import com.intellij.testFramework.junit5.TestApplication
 import com.jetbrains.python.psi.PyCallExpression
 import com.jetbrains.python.psi.PyFunction
 import com.jetbrains.python.psi.PyIfStatement
 import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.psi.PsiSignalExtractor
-import org.jetbrains.qodana.staticAnalysis.sarif.psi.PsiSignalExtractorTestBase
+import org.jetbrains.qodana.staticAnalysis.sarif.psi.psiSignalExtractorFixture
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
 /**
  * Verifies [PsiSignalExtractor] over real Python PSI.
@@ -13,11 +17,18 @@ import org.jetbrains.qodana.staticAnalysis.sarif.psi.PsiSignalExtractorTestBase
  * Python names every `def`. The part that needs care is the set of block containers, which decides
  * where the AST shape walk stops.
  */
-class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
+@TestApplication
+class PythonPsiSignalExtractorTest {
+  companion object {
+    private val projectFixture = sharedCodeInsightProjectFixture()
+  }
+
+  private val extractor by psiSignalExtractorFixture(sharedCodeInsightFixture(projectFixture), "sample.py", PyIfStatement::class.java)
 
   // region a named scope
 
-  fun testFunctionReportsItsName() = assertScope(
+  @Test
+  fun testFunctionReportsItsName(): Unit = extractor.assertScope(
     """
     def handler(a, b):
         if a != b:
@@ -26,7 +37,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "handler:Py:FUNCTION_DECLARATION",
   )
 
-  fun testAsyncFunctionReportsItsName() = assertScope(
+  @Test
+  fun testAsyncFunctionReportsItsName(): Unit = extractor.assertScope(
     """
     async def handler(a, b):
         if a != b:
@@ -35,7 +47,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "handler:Py:FUNCTION_DECLARATION",
   )
 
-  fun testMethodReportsItsName() = assertScope(
+  @Test
+  fun testMethodReportsItsName(): Unit = extractor.assertScope(
     """
     class Holder:
         def handle(self, a, b):
@@ -46,7 +59,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** The nearest scope wins, so an inner function hides the outer one. */
-  fun testNestedFunctionReportsTheInnerFunction() = assertScope(
+  @Test
+  fun testNestedFunctionReportsTheInnerFunction(): Unit = extractor.assertScope(
     """
     def outer():
         def inner(a, b):
@@ -58,7 +72,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A problem in the class body, outside any method, reports the class. */
-  fun testClassBodyReportsTheClass() = assertScope(
+  @Test
+  fun testClassBodyReportsTheClass(): Unit = extractor.assertScope(
     """
     class Holder:
         if a != b:
@@ -68,7 +83,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A decorator belongs to the function, so a problem there keeps the function. */
-  fun testDecoratorReportsTheFunction() = assertScopeAt<PyCallExpression>(
+  @Test
+  fun testDecoratorReportsTheFunction(): Unit = extractor.assertScopeAt<PyCallExpression>(
     """
     @route(build())
     def handler():
@@ -79,7 +95,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A problem reported on the function itself, not inside it. The walk starts at the element. */
-  fun testProblemOnTheFunctionReportsThatFunction() = assertScopeAt<PyFunction>(
+  @Test
+  fun testProblemOnTheFunctionReportsThatFunction(): Unit = extractor.assertScopeAt<PyFunction>(
     """
     def handler():
         report()
@@ -88,7 +105,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "handler:Py:FUNCTION_DECLARATION",
   )
 
-  fun testModuleLevelProblemReportsNoScope() = assertNoScope(
+  @Test
+  fun testModuleLevelProblemReportsNoScope(): Unit = extractor.assertNoScope(
     """
     if a != b:
         report()
@@ -100,7 +118,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   // region a lambda stays transparent
 
   /** A lambda with no name reports the enclosing function, never the lambda. */
-  fun testLambdaReportsEnclosingFunction() = assertScopeAt<PyCallExpression>(
+  @Test
+  fun testLambdaReportsEnclosingFunction(): Unit = extractor.assertScopeAt<PyCallExpression>(
     """
     def handler(items):
         return sorted(items, key=lambda item: weigh(item))
@@ -110,7 +129,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A lambda in a conditional. The binding walk passes the conditional and finds the name. */
-  fun testLambdaInsideConditionalReportsTheName() = assertScopeAt<PyCallExpression>(
+  @Test
+  fun testLambdaInsideConditionalReportsTheName(): Unit = extractor.assertScopeAt<PyCallExpression>(
     """
     def handler(c):
         pick = (lambda item: weigh(item)) if c else None
@@ -121,7 +141,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A lambda in parentheses. The walk passes them too. */
-  fun testParenthesizedLambdaReportsTheName() = assertScopeAt<PyCallExpression>(
+  @Test
+  fun testParenthesizedLambdaReportsTheName(): Unit = extractor.assertScopeAt<PyCallExpression>(
     """
     def handler():
         pick = (lambda item: weigh(item))
@@ -132,7 +153,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** An attribute assignment binds the plain attribute name, never the receiver. */
-  fun testLambdaAssignedToAttributeReportsThePlainName() = assertScopeAt<PyCallExpression>(
+  @Test
+  fun testLambdaAssignedToAttributeReportsThePlainName(): Unit = extractor.assertScopeAt<PyCallExpression>(
     """
     class Holder:
         def install(self):
@@ -143,7 +165,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A lambda in a dict literal. The binding walk passes the literal and finds the name. */
-  fun testLambdaInsideDictLiteralReportsTheBinding() = assertScopeAt<PyCallExpression>(
+  @Test
+  fun testLambdaInsideDictLiteralReportsTheBinding(): Unit = extractor.assertScopeAt<PyCallExpression>(
     """
     def handler():
         table = {"a": lambda item: weigh(item)}
@@ -154,7 +177,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** Several targets name no single holder, so the lambda stays unnamed. */
-  fun testChainedAssignmentReportsEnclosingFunction() = assertScopeAt<PyCallExpression>(
+  @Test
+  fun testChainedAssignmentReportsEnclosingFunction(): Unit = extractor.assertScopeAt<PyCallExpression>(
     """
     def handler():
         a = b = lambda item: weigh(item)
@@ -165,7 +189,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A lambda that a name holds is a scope, so it reports that name. */
-  fun testLambdaBoundToVariableReportsTheName() = assertScopeAt<PyCallExpression>(
+  @Test
+  fun testLambdaBoundToVariableReportsTheName(): Unit = extractor.assertScopeAt<PyCallExpression>(
     """
     def handler():
         pick = lambda item: weigh(item)
@@ -176,7 +201,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A bound lambda at module level reports its name, where it used to report nothing. */
-  fun testModuleLevelBoundLambdaReportsTheName() = assertScopeAt<PyCallExpression>(
+  @Test
+  fun testModuleLevelBoundLambdaReportsTheName(): Unit = extractor.assertScopeAt<PyCallExpression>(
     """
     pick = lambda item: weigh(item)
     """,
@@ -192,7 +218,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
    * The reported gap. A comprehension builds a collection, so the walk stops at it and serializes the
    * element inside. Without the rule the walk runs past the comprehension and up to the statement.
    */
-  fun testAstShapeInsideListComprehensionStopsAtTheComprehension() = assertAstShapeIs<PyCallExpression>(
+  @Test
+  fun testAstShapeInsideListComprehensionStopsAtTheComprehension(): Unit = extractor.assertAstShapeIs<PyCallExpression>(
     """
     def handler(items):
         return [weigh(x) for x in items]
@@ -201,7 +228,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "Py:CALL_EXPRESSION(Py:REFERENCE_EXPRESSION(Py:IDENTIFIER),Py:ARGUMENT_LIST)",
   )
 
-  fun testAstShapeInsideSetComprehensionStopsAtTheComprehension() = assertAstShapeIs<PyCallExpression>(
+  @Test
+  fun testAstShapeInsideSetComprehensionStopsAtTheComprehension(): Unit = extractor.assertAstShapeIs<PyCallExpression>(
     """
     def handler(items):
         return {weigh(x) for x in items}
@@ -210,7 +238,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "Py:CALL_EXPRESSION(Py:REFERENCE_EXPRESSION(Py:IDENTIFIER),Py:ARGUMENT_LIST)",
   )
 
-  fun testAstShapeInsideGeneratorStopsAtTheGenerator() = assertAstShapeIs<PyCallExpression>(
+  @Test
+  fun testAstShapeInsideGeneratorStopsAtTheGenerator(): Unit = extractor.assertAstShapeIs<PyCallExpression>(
     """
     def handler(items):
         return sum(weigh(x) for x in items)
@@ -220,7 +249,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A dict comprehension holds a key and a value, so the walk stops one level higher. */
-  fun testAstShapeInsideDictComprehensionStopsAtTheComprehension() = assertAstShapeIs<PyCallExpression>(
+  @Test
+  fun testAstShapeInsideDictComprehensionStopsAtTheComprehension(): Unit = extractor.assertAstShapeIs<PyCallExpression>(
     """
     def handler(items):
         return {x: weigh(x) for x in items}
@@ -230,15 +260,16 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A comprehension and a list literal hold the same call, so the two shapes must agree. */
+  @Test
   fun testComprehensionAndListLiteralStopAtTheSameDepth() {
-    val inComprehension = astShapeAt<PyCallExpression>(
+    val inComprehension = extractor.astShapeAt<PyCallExpression>(
       """
       def handler(items):
           return [weigh(x) for x in items]
       """,
       "weigh(x)",
     )
-    val inLiteral = astShapeAt<PyCallExpression>(
+    val inLiteral = extractor.astShapeAt<PyCallExpression>(
       """
       def handler(items):
           return [weigh(x), weigh(y)]
@@ -253,7 +284,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
 
   // region the containers that already worked
 
-  fun testAstShapeInsideListLiteralStopsAtTheLiteral() = assertAstShapeStopsBefore<PyCallExpression>(
+  @Test
+  fun testAstShapeInsideListLiteralStopsAtTheLiteral(): Unit = extractor.assertAstShapeStopsBefore<PyCallExpression>(
     """
     def handler():
         return [weigh(1), weigh(2)]
@@ -262,7 +294,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "Py:RETURN_STATEMENT",
   )
 
-  fun testAstShapeInsideDictLiteralStopsAtTheLiteral() = assertAstShapeStopsBefore<PyCallExpression>(
+  @Test
+  fun testAstShapeInsideDictLiteralStopsAtTheLiteral(): Unit = extractor.assertAstShapeStopsBefore<PyCallExpression>(
     """
     def handler():
         return {"a": weigh(1)}
@@ -271,7 +304,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "Py:RETURN_STATEMENT",
   )
 
-  fun testAstShapeInsideSetLiteralStopsAtTheLiteral() = assertAstShapeStopsBefore<PyCallExpression>(
+  @Test
+  fun testAstShapeInsideSetLiteralStopsAtTheLiteral(): Unit = extractor.assertAstShapeStopsBefore<PyCallExpression>(
     """
     def handler():
         return {weigh(1), weigh(2)}
@@ -280,7 +314,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "Py:RETURN_STATEMENT",
   )
 
-  fun testAstShapeInsideTupleStopsAtTheTuple() = assertAstShapeStopsBefore<PyCallExpression>(
+  @Test
+  fun testAstShapeInsideTupleStopsAtTheTuple(): Unit = extractor.assertAstShapeStopsBefore<PyCallExpression>(
     """
     def handler():
         return weigh(1), weigh(2)
@@ -289,7 +324,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "Py:RETURN_STATEMENT",
   )
 
-  fun testAstShapeInsideMatchCaseStopsAtTheCase() = assertAstShapeStopsBefore<PyCallExpression>(
+  @Test
+  fun testAstShapeInsideMatchCaseStopsAtTheCase(): Unit = extractor.assertAstShapeStopsBefore<PyCallExpression>(
     """
     def pick(v):
         match v:
@@ -301,7 +337,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A wildcard `case _` is a [com.jetbrains.python.psi.PyCaseClause] too. */
-  fun testAstShapeInsideWildcardCaseStopsAtTheCase() = assertAstShapeStopsBefore<PyCallExpression>(
+  @Test
+  fun testAstShapeInsideWildcardCaseStopsAtTheCase(): Unit = extractor.assertAstShapeStopsBefore<PyCallExpression>(
     """
     def pick(v):
         match v:
@@ -319,7 +356,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   // region the lambda shape contract, kept in sync with every other language
 
   /** A lambda bounds the shape walk. The shape describes the call, never the binding around it. */
-  fun testShapeInsideBoundLambdaStopsAtTheLambda() = assertAstShapeIs<PyCallExpression>(
+  @Test
+  fun testShapeInsideBoundLambdaStopsAtTheLambda(): Unit = extractor.assertAstShapeIs<PyCallExpression>(
     """
     def handler():
         pick = lambda i: weigh(i)
@@ -329,7 +367,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** The same lambda as an argument gives the same shape. */
-  fun testShapeInsideUnboundLambdaStopsAtTheLambda() = assertAstShapeIs<PyCallExpression>(
+  @Test
+  fun testShapeInsideUnboundLambdaStopsAtTheLambda(): Unit = extractor.assertAstShapeIs<PyCallExpression>(
     """
     def handler(items):
         return sorted(items, key=lambda i: weigh(i))
@@ -339,7 +378,8 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** The invariant the two tests above pin by value. A drift here breaks the baseline of every language. */
-  fun testShapeDoesNotDependOnTheLambdaBinding() = assertShapeIgnoresTheBinding<PyCallExpression>(
+  @Test
+  fun testShapeDoesNotDependOnTheLambdaBinding(): Unit = extractor.assertShapeIgnoresTheBinding<PyCallExpression>(
     """
     def handler():
         pick = lambda i: weigh(i)
@@ -353,8 +393,9 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
 
   // endregion
 
+  @Test
   fun testProblemElementTypeOfAnIf() {
-    val signals = signalsOfAnchor(
+    val signals = extractor.signalsOfAnchor(
       """
       def handler(a, b):
           if a != b:
@@ -365,6 +406,4 @@ class PythonPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     assertEquals("Py:IF_STATEMENT", signals.problemElementType)
   }
 
-  override val fileName: String = "sample.py"
-  override val anchorType: Class<out PsiElement> = PyIfStatement::class.java
 }

@@ -32,6 +32,7 @@
     <orderEntry type="module" module-name="intellij.libraries.junit4" scope="TEST" />
     <orderEntry type="module" module-name="intellij.libraries.junit6" scope="TEST" />
     <orderEntry type="module" module-name="intellij.platform.testFramework.junit5" scope="TEST" />
+    <orderEntry type="module" module-name="intellij.platform.testFramework.junit5.codeInsight" scope="TEST" />
     <orderEntry type="module" module-name="intellij.php" scope="TEST" />
     <orderEntry type="module" module-name="intellij.php.backend" scope="TEST" />
     <orderEntry type="module" module-name="intellij.taintAnalysis.php" scope="TEST" />

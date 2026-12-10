@@ -1,13 +1,20 @@
 package org.jetbrains.qodana.go.psi
 
-import com.goide.GoTestUtil
+import com.goide.SdkAware
+import com.goide.junit5.goCodeInsightFixture
+import com.goide.junit5.goProjectFixture
+import com.goide.junit5.layout.GoTestDataLayout
 import com.goide.psi.GoCallExpr
 import com.goide.psi.GoFunctionDeclaration
 import com.goide.psi.GoIfStatement
 import com.goide.psi.GoTypeReferenceExpression
-import com.intellij.psi.PsiElement
+import com.intellij.testFramework.junit5.TestApplication
 import org.jetbrains.qodana.staticAnalysis.sarif.fingerprints.psi.PsiSignalExtractor
-import org.jetbrains.qodana.staticAnalysis.sarif.psi.PsiSignalExtractorTestBase
+import org.jetbrains.qodana.staticAnalysis.sarif.psi.psiSignalExtractorFixture
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
 /**
  * Verifies [PsiSignalExtractor] over real Go PSI.
@@ -15,34 +22,20 @@ import org.jetbrains.qodana.staticAnalysis.sarif.psi.PsiSignalExtractorTestBase
  * Go names almost every function. The gap is a subtest: many `t.Run` closures share one test function.
  * A subtest with a literal name reports its own `go test` name. Every other closure stays transparent.
  */
-class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
-
-  override fun setUp() {
-    super.setUp()
-    // Mounts the temporary file system as a GOPATH root, so `/src/testing` resolves without a real Go SDK.
-    GoTestUtil.setupGoSupport(this, project, module, true, null)
-    myFixture.addFileToProject(
-      "testing/testing.go",
-      """
-      package testing
-
-      type T struct{}
-      type B struct{}
-
-      func (t *T) Run(name string, f func(t *T)) bool {
-        return true
-      }
-
-      func (b *B) Run(name string, f func(b *B)) bool {
-        return true
-      }
-      """.trimIndent(),
-    )
+@TestApplication
+@SdkAware
+@GoTestDataLayout(doNotCopy = true)
+class GoPsiSignalExtractorTest {
+  companion object {
+    private val projectFixture = goProjectFixture()
   }
+
+  private val extractor by psiSignalExtractorFixture(projectFixture.goCodeInsightFixture(), "sample_test.go", GoIfStatement::class.java)
 
   // region a named declaration
 
-  fun testFunctionReportsItsName() = assertScope(
+  @Test
+  fun testFunctionReportsItsName(): Unit = extractor.assertScope(
     """
     package main
 
@@ -55,7 +48,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "handler:FUNCTION_DECLARATION",
   )
 
-  fun testMethodReportsItsName() = assertScope(
+  @Test
+  fun testMethodReportsItsName(): Unit = extractor.assertScope(
     """
     package main
 
@@ -71,7 +65,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A `func init()` has a real name. Two of them in one file still collide. */
-  fun testInitFunctionReportsItsName() = assertScope(
+  @Test
+  fun testInitFunctionReportsItsName(): Unit = extractor.assertScope(
     """
     package main
 
@@ -85,7 +80,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A problem outside any function reports the type. */
-  fun testStructFieldTypeReportsTheType() = assertScopeAt<GoTypeReferenceExpression>(
+  @Test
+  fun testStructFieldTypeReportsTheType(): Unit = extractor.assertScopeAt<GoTypeReferenceExpression>(
     """
     package main
 
@@ -97,7 +93,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "Holder:TYPE_SPEC",
   )
 
-  fun testInterfaceMethodReportsTheType() = assertScopeAt<GoTypeReferenceExpression>(
+  @Test
+  fun testInterfaceMethodReportsTheType(): Unit = extractor.assertScopeAt<GoTypeReferenceExpression>(
     """
     package main
 
@@ -110,7 +107,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** The walk starts at the element, so a problem on the function reports it. */
-  fun testProblemOnTheFunctionReportsThatFunction() = assertScopeAt<GoFunctionDeclaration>(
+  @Test
+  fun testProblemOnTheFunctionReportsThatFunction(): Unit = extractor.assertScopeAt<GoFunctionDeclaration>(
     """
     package main
 
@@ -122,7 +120,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "handler:FUNCTION_DECLARATION",
   )
 
-  fun testTopLevelVarReportsNoScope() = assertNoScopeAt<GoCallExpr>(
+  @Test
+  fun testTopLevelVarReportsNoScope(): Unit = extractor.assertNoScopeAt<GoCallExpr>(
     """
     package main
 
@@ -135,7 +134,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
 
   // region a closure stays transparent
 
-  fun testGoroutineReportsEnclosingFunction() = assertScope(
+  @Test
+  fun testGoroutineReportsEnclosingFunction(): Unit = extractor.assertScope(
     """
     package main
 
@@ -150,7 +150,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "handler:FUNCTION_DECLARATION",
   )
 
-  fun testDeferredClosureReportsEnclosingFunction() = assertScope(
+  @Test
+  fun testDeferredClosureReportsEnclosingFunction(): Unit = extractor.assertScope(
     """
     package main
 
@@ -166,7 +167,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A callback argument is the common Go shape. It keeps the enclosing function. */
-  fun testCallbackArgumentReportsEnclosingFunction() = assertScope(
+  @Test
+  fun testCallbackArgumentReportsEnclosingFunction(): Unit = extractor.assertScope(
     """
     package main
 
@@ -183,7 +185,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A closure that a name holds is a scope, so it reports that name. */
-  fun testClosureBoundToVariableReportsTheName() = assertScope(
+  @Test
+  fun testClosureBoundToVariableReportsTheName(): Unit = extractor.assertScope(
     """
     package main
 
@@ -200,7 +203,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A bound closure at top level reports its name, where it used to report nothing. */
-  fun testTopLevelBoundClosureReportsTheName() = assertScope(
+  @Test
+  fun testTopLevelBoundClosureReportsTheName(): Unit = extractor.assertScope(
     """
     package main
 
@@ -214,7 +218,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** An assignment binds a name too, so a closure written to an existing variable reports it. */
-  fun testClosureAssignedToExistingVariableReportsTheName() = assertScope(
+  @Test
+  fun testClosureAssignedToExistingVariableReportsTheName(): Unit = extractor.assertScope(
     """
     package main
 
@@ -232,7 +237,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A field assignment binds the plain field name, never the receiver. */
-  fun testClosureAssignedToFieldReportsThePlainName() = assertScope(
+  @Test
+  fun testClosureAssignedToFieldReportsThePlainName(): Unit = extractor.assertScope(
     """
     package main
 
@@ -250,7 +256,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A closure in a struct literal. The binding walk passes the literal and finds the name. */
-  fun testClosureInStructLiteralReportsTheBinding() = assertScope(
+  @Test
+  fun testClosureInStructLiteralReportsTheBinding(): Unit = extractor.assertScope(
     """
     package main
 
@@ -267,7 +274,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** An unnamed closure is transparent, so the walk reaches the bound closure around it. */
-  fun testNestedClosuresReportTheOuterBinding() = assertScope(
+  @Test
+  fun testNestedClosuresReportTheOuterBinding(): Unit = extractor.assertScope(
     """
     package main
 
@@ -285,7 +293,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "outer:FUNCTION_LIT",
   )
 
-  fun testReturnedClosureReportsEnclosingFunction() = assertScope(
+  @Test
+  fun testReturnedClosureReportsEnclosingFunction(): Unit = extractor.assertScope(
     """
     package main
 
@@ -300,7 +309,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "makeHandler:FUNCTION_DECLARATION",
   )
 
-  fun testClosureInMethodReportsTheMethod() = assertScope(
+  @Test
+  fun testClosureInMethodReportsTheMethod(): Unit = extractor.assertScope(
     """
     package main
 
@@ -321,7 +331,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
 
   // region the subtest name
 
-  fun testSubTestReportsItsFullName() = assertScope(
+  @Test
+  fun testSubTestReportsItsFullName(): Unit = extractor.assertScope(
     """
     package main
 
@@ -339,7 +350,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** The reported gap: two subtests used to share the name of their test function. */
-  fun testTwoSubTestsReportDifferentNames() = assertScopesOfAllAnchors(
+  @Test
+  fun testTwoSubTestsReportDifferentNames(): Unit = extractor.assertScopesOfAllAnchors(
     """
     package main
 
@@ -362,7 +374,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     "TestServer/accepts_a_good_port:FUNCTION_LIT",
   )
 
-  fun testNestedSubTestReportsEveryLevel() = assertScope(
+  @Test
+  fun testNestedSubTestReportsEveryLevel(): Unit = extractor.assertScope(
     """
     package main
 
@@ -382,7 +395,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A benchmark uses `*testing.B`, which the Go plugin accepts too. */
-  fun testBenchmarkSubTestReportsItsFullName() = assertScope(
+  @Test
+  fun testBenchmarkSubTestReportsItsFullName(): Unit = extractor.assertScope(
     """
     package main
 
@@ -400,7 +414,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** The documented gap: a subtest named from a struct field has no constant name, so nothing changes. */
-  fun testTableDrivenSubTestReportsTheTestFunction() = assertScope(
+  @Test
+  fun testTableDrivenSubTestReportsTheTestFunction(): Unit = extractor.assertScope(
     """
     package main
 
@@ -420,7 +435,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A closure nested inside a subtest reaches the subtest through the walk. */
-  fun testClosureInsideSubTestReportsTheSubTest() = assertScope(
+  @Test
+  fun testClosureInsideSubTestReportsTheSubTest(): Unit = extractor.assertScope(
     """
     package main
 
@@ -440,7 +456,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** Outside any subtest the test function stays the scope. */
-  fun testCodeOutsideASubTestReportsTheTestFunction() = assertScope(
+  @Test
+  fun testCodeOutsideASubTestReportsTheTestFunction(): Unit = extractor.assertScope(
     """
     package main
 
@@ -459,7 +476,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A call that is not `t.Run` gives no name, so no string argument leaks in. */
-  fun testNonTestCallWithStringArgumentReportsEnclosingFunction() = assertScope(
+  @Test
+  fun testNonTestCallWithStringArgumentReportsEnclosingFunction(): Unit = extractor.assertScope(
     """
     package main
 
@@ -475,7 +493,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A `Run` on another receiver is no subtest. */
-  fun testRunOnAnotherReceiverReportsEnclosingFunction() = assertScope(
+  @Test
+  fun testRunOnAnotherReceiverReportsEnclosingFunction(): Unit = extractor.assertScope(
     """
     package main
 
@@ -502,8 +521,9 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   // region the AST shape
 
   /** The shape stops at a subtest body, which is a scope now. */
+  @Test
   fun testAstShapeOfASubTestBodyStopsAtTheBody() {
-    val astShape = signalsOfAnchor(
+    val astShape = extractor.signalsOfAnchor(
       """
       package main
 
@@ -520,12 +540,13 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     ).astShape
 
     assertNotNull(astShape)
-    assertTrue("the shape was '$astShape'", astShape!!.startsWith("IF_STATEMENT"))
+    assertTrue(astShape!!.startsWith("IF_STATEMENT"), "the shape was '$astShape'")
   }
 
   /** A plain closure is no scope, so the shape inside one is unchanged. */
+  @Test
   fun testAstShapeInsideAPlainClosureMatchesAPlainFunction() {
-    val inClosure = signalsOfAnchor(
+    val inClosure = extractor.signalsOfAnchor(
       """
       package main
 
@@ -538,7 +559,7 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
       }
       """
     ).astShape
-    val inFunction = signalsOfAnchor(
+    val inFunction = extractor.signalsOfAnchor(
       """
       package main
 
@@ -554,7 +575,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   }
 
   /** A `switch` case stops the walk. */
-  fun testAstShapeInsideSwitchCaseStopsAtTheCase() = assertAstShapeStopsBefore<GoCallExpr>(
+  @Test
+  fun testAstShapeInsideSwitchCaseStopsAtTheCase(): Unit = extractor.assertAstShapeStopsBefore<GoCallExpr>(
     """
     package main
 
@@ -570,7 +592,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A `select` comm clause is a [com.goide.psi.GoCaseClause] too, so it stops the walk. */
-  fun testAstShapeInsideSelectClauseStopsAtTheClause() = assertAstShapeStopsBefore<GoCallExpr>(
+  @Test
+  fun testAstShapeInsideSelectClauseStopsAtTheClause(): Unit = extractor.assertAstShapeStopsBefore<GoCallExpr>(
     """
     package main
 
@@ -586,7 +609,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** A composite literal stops the walk. */
-  fun testAstShapeInsideCompositeLiteralStopsAtTheLiteral() = assertAstShapeStopsBefore<GoCallExpr>(
+  @Test
+  fun testAstShapeInsideCompositeLiteralStopsAtTheLiteral(): Unit = extractor.assertAstShapeStopsBefore<GoCallExpr>(
     """
     package main
 
@@ -603,7 +627,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   // region the lambda shape contract, kept in sync with every other language
 
   /** A closure bounds the shape walk. The shape describes the call, never the binding around it. */
-  fun testShapeInsideBoundLambdaStopsAtTheLambda() = assertAstShapeIs<GoCallExpr>(
+  @Test
+  fun testShapeInsideBoundLambdaStopsAtTheLambda(): Unit = extractor.assertAstShapeIs<GoCallExpr>(
     """
     package main
 
@@ -617,7 +642,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** The same closure as an argument gives the same shape. */
-  fun testShapeInsideUnboundLambdaStopsAtTheLambda() = assertAstShapeIs<GoCallExpr>(
+  @Test
+  fun testShapeInsideUnboundLambdaStopsAtTheLambda(): Unit = extractor.assertAstShapeIs<GoCallExpr>(
     """
     package main
 
@@ -630,7 +656,8 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
   )
 
   /** The invariant the two tests above pin by value. A drift here breaks the baseline of every language. */
-  fun testShapeDoesNotDependOnTheLambdaBinding() = assertShapeIgnoresTheBinding<GoCallExpr>(
+  @Test
+  fun testShapeDoesNotDependOnTheLambdaBinding(): Unit = extractor.assertShapeIgnoresTheBinding<GoCallExpr>(
     """
     package main
 
@@ -651,8 +678,9 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
 
   // endregion
 
+  @Test
   fun testProblemElementTypeOfAnIf() {
-    val signals = signalsOfAnchor(
+    val signals = extractor.signalsOfAnchor(
       """
       package main
 
@@ -667,6 +695,4 @@ class GoPsiSignalExtractorTest : PsiSignalExtractorTestBase() {
     assertEquals("IF_STATEMENT", signals.problemElementType)
   }
 
-  override val fileName: String = "sample_test.go"
-  override val anchorType: Class<out PsiElement> = GoIfStatement::class.java
 }
