@@ -2,8 +2,13 @@ package org.jetbrains.qodana.staticAnalysis.inspections.runner
 
 import com.intellij.codeInspection.ex.InspectionProfileImpl
 import com.intellij.idea.IJIgnore
+import com.intellij.openapi.Disposable
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.registry.Registry
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.TestDisposable
+import com.intellij.testFramework.junit5.fixture.projectFixture
+import org.assertj.core.api.Assertions.assertThat
 import org.jetbrains.qodana.registry.QodanaRegistry.SCOPE_EXTENDING_ENABLE_KEY
 import org.jetbrains.qodana.staticAnalysis.QodanaTestFixture
 import org.jetbrains.qodana.staticAnalysis.scopes.InspectionToolScopeExtender
@@ -11,12 +16,20 @@ import org.jetbrains.qodana.staticAnalysis.scopes.QodanaScopeExtenderProvider
 import org.jetbrains.qodana.staticAnalysis.script.scoped.REVERSE_SCOPED_SCRIPT_NAME
 import org.jetbrains.qodana.staticAnalysis.script.scoped.Stage
 import org.jetbrains.qodana.staticAnalysis.testFramework.reinstantiateInspectionRelatedServices
-import org.junit.Test
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 @IJIgnore(issue = "QD-13593")
-class QodanaReverseScopedScriptConfigurationIntegrationTest : QodanaConfigurationIntegrationBaseTest() {
-  public override fun setUp() {
-    super.setUp()
+@TestApplication
+class QodanaReverseScopedScriptConfigurationIntegrationTest {
+  private val projectFixture = projectFixture(openAfterCreation = true)
+  private val project get() = projectFixture.get()
+
+  @TestDisposable
+  lateinit var testRootDisposable: Disposable
+
+  @BeforeEach
+  fun setUp() {
     val initInspections = InspectionProfileImpl.INIT_INSPECTIONS
     InspectionProfileImpl.INIT_INSPECTIONS = true
     Disposer.register(testRootDisposable) {
@@ -39,7 +52,7 @@ class QodanaReverseScopedScriptConfigurationIntegrationTest : QodanaConfiguratio
         "files" : []
       }
     """.trimIndent())
-    assertEmpty(extendedScope)
+    assertThat(extendedScope).isEmpty()
   }
 
   @Test
@@ -53,9 +66,9 @@ class QodanaReverseScopedScriptConfigurationIntegrationTest : QodanaConfiguratio
         }]
       }
     """.trimIndent())
-    assertDoesntContain(extendedScope, "A.java")
-    assertContainsElements(extendedScope, "B.java")
-    assertDoesntContain(extendedScope, "C.java")
+    assertThat(extendedScope).doesNotContain("A.java")
+    assertThat(extendedScope).contains("B.java")
+    assertThat(extendedScope).doesNotContain("C.java")
   }
 
   @Test
@@ -75,9 +88,9 @@ class QodanaReverseScopedScriptConfigurationIntegrationTest : QodanaConfiguratio
         ]
       }
     """.trimIndent())
-    assertDoesntContain(extendedScope, "A.java")
-    assertDoesntContain(extendedScope, "B.java")
-    assertContainsElements(extendedScope, "C.java")
+    assertThat(extendedScope).doesNotContain("A.java")
+    assertThat(extendedScope).doesNotContain("B.java")
+    assertThat(extendedScope).contains("C.java")
   }
 
   @Test
@@ -99,7 +112,7 @@ class QodanaReverseScopedScriptConfigurationIntegrationTest : QodanaConfiguratio
     """.trimIndent(), fileToIgnore = "B.java")
     // A.java -> B.java. B.java should not be included in extendedScope even though no extenders are enabled on it
     // Since B.java is not included in extendedScope, it is not being processed, so C.java doesn't get there as well.
-    assertEmpty(extendedScope)
+    assertThat(extendedScope).isEmpty()
   }
 
   @Test
@@ -113,7 +126,7 @@ class QodanaReverseScopedScriptConfigurationIntegrationTest : QodanaConfiguratio
           }]
       }
     """.trimIndent())
-    assertEmpty(extendedScope)
+    assertThat(extendedScope).isEmpty()
   }
 
   @Test
@@ -127,7 +140,7 @@ class QodanaReverseScopedScriptConfigurationIntegrationTest : QodanaConfiguratio
           }]
       }
     """.trimIndent(), inspectionToInclude = "unused")
-    assertEmpty(extendedScope)
+    assertThat(extendedScope).isEmpty()
   }
 
   @Test
@@ -142,7 +155,7 @@ class QodanaReverseScopedScriptConfigurationIntegrationTest : QodanaConfiguratio
         "extendedFiles" : []
       }
     """.trimIndent(), stage = Stage.OLD.name)
-    assertEmpty(extendedScope)
+    assertThat(extendedScope).isEmpty()
   }
 
   @Test
@@ -163,8 +176,8 @@ class QodanaReverseScopedScriptConfigurationIntegrationTest : QodanaConfiguratio
           }]
       }
     """.trimIndent(), stage = Stage.OLD.name)
-    assertSize(1, extendedScope)
-    assertContainsElements(extendedScope, "B.java")
+    assertThat(extendedScope).hasSize(1)
+    assertThat(extendedScope).contains("B.java")
   }
 
   private fun buildExtendedScope(scopeFileText: String, inspectionToInclude: String = "ConstantValue", fileToIgnore: String = "", stage: String = Stage.NEW.name): Collection<String> {

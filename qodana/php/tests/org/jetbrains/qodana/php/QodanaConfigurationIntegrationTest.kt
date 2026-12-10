@@ -1,11 +1,18 @@
 package org.jetbrains.qodana.php
 
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.fixture.projectFixture
 import org.jetbrains.qodana.staticAnalysis.QodanaTestFixture.Companion.runTest
-import org.jetbrains.qodana.staticAnalysis.inspections.runner.QodanaConfigurationIntegrationBaseTest
 import org.jetbrains.qodana.staticAnalysis.inspections.runner.baseProfile
-import org.junit.Test
+import org.jetbrains.qodana.staticAnalysis.inspections.runner.buildScript
+import org.jetbrains.qodana.staticAnalysis.inspections.runner.emptyXML
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
-class QodanaConfigurationIntegrationTest : QodanaConfigurationIntegrationBaseTest() {
+@TestApplication
+class QodanaConfigurationIntegrationTest {
+  private val projectFixture = projectFixture(openAfterCreation = true)
+  private val project get() = projectFixture.get()
   @Test
   fun `load yaml file`(): Unit = runTest {
     val testProject = project

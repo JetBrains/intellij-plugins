@@ -1,10 +1,18 @@
 package org.jetbrains.qodana.staticAnalysis.inspections.runner
 
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.fixture.projectFixture
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.jetbrains.qodana.staticAnalysis.QodanaTestFixture.Companion.runTest
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.fail
+import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
-class QodanaConfigurationIntegrationTest : QodanaConfigurationIntegrationBaseTest() {
+@TestApplication
+class QodanaConfigurationIntegrationTest {
+  private val projectFixture = projectFixture(openAfterCreation = true)
+  private val project get() = projectFixture.get()
 
   @Test
   fun `parse command line`(): Unit = runTest {
@@ -73,7 +81,7 @@ class QodanaConfigurationIntegrationTest : QodanaConfigurationIntegrationBaseTes
   }
 
   @Test
-  fun `parse command line, --fail-threshold is not an integer`() = runTest {
+  fun `parse command line, --fail-threshold is not an integer`(): Unit = runTest {
     val testProject = project
     val testProjectPath = testProject.basePath
 
@@ -86,7 +94,7 @@ class QodanaConfigurationIntegrationTest : QodanaConfigurationIntegrationBaseTes
 
     try {
       buildScript(cliArgs, testProject, listOf("empty.xml" to emptyXML), this)
-      fail("Test should fail with QodanaConfigurationException for not int fail-threshold")
+      fail<Nothing>("Test should fail with QodanaConfigurationException for not int fail-threshold")
     }
     catch (ignored: QodanaConfigurationException) {
     }
@@ -112,9 +120,10 @@ class QodanaConfigurationIntegrationTest : QodanaConfigurationIntegrationBaseTes
       "$testProjectPath",
       "$testProjectPath/out")
 
-    assertThrows(QodanaConfigurationException::class.java,
-                 "Script 'local-changes' does not exist") {
+    assertThatThrownBy {
       runTest { buildScript(cliArgs, project, projectFiles, this) }
     }
+      .isInstanceOf(QodanaConfigurationException::class.java)
+      .hasMessageContaining("Script 'local-changes' does not exist")
   }
 }
