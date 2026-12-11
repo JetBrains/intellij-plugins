@@ -56,8 +56,7 @@
     <!-- endregion -->
   </dependencies>
 
-  <content namespace="jetbrains"/>
-  <content>
+  <content namespace="jetbrains">
     <module name="intellij.prettierJS.eslint"/>
   </content>
 
