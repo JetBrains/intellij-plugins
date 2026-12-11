@@ -1,7 +1,7 @@
 // Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.prettierjs
 
-import com.intellij.javascript.nodejs.execution.NodeTargetRun
+import com.intellij.javascript.nodejs.execution.eel.NodeEelRun
 import com.intellij.javascript.nodejs.interpreter.NodeInterpreterUtil
 import com.intellij.javascript.nodejs.interpreter.NodeJsInterpreterRef
 import com.intellij.javascript.nodejs.library.yarn.pnp.YarnPnpNodePackage
@@ -203,15 +203,21 @@ internal class PrettierLanguageServiceImpl(
   private inner class Protocol(
     project: Project,
   ) : JSLanguageServiceNodeStdProtocolBase("prettier", project) {
-    override fun addNodeProcessAdditionalArguments(targetRun: NodeTargetRun) {
-      super.addNodeProcessAdditionalArguments(targetRun)
-      JSLanguageServiceUtil.addNodeProcessArgumentsFromRegistry(targetRun.commandLineBuilder, serviceName) {
+    override val startsThroughEelApi: Boolean
+      get() = true
+
+    override fun addNodeProcessAdditionalArguments(eelRun: NodeEelRun) {
+      super.addNodeProcessAdditionalArguments(eelRun)
+      JSLanguageServiceUtil.addNodeProcessArgumentsFromRegistry(eelRun, serviceName) {
         Registry.stringValue("prettier.service.node.arguments")
       }
 
       // Check for Node.js version and add experimental strip types if needed
-      PrettierUtil.addExperimentalStripTypesIfNeeded(targetRun, serviceName)
-      targetRun.path(getPrettierLanguageServicePath().absolutePathString())
+      PrettierUtil.addExperimentalStripTypesIfNeeded(eelRun, serviceName)
+      // Makes the directory available to the target process. The plugin file loads
+      // other files of this directory, so an environment that cannot read the IDE host,
+      // such as a container, gets a copy of the full directory.
+      eelRun.path(getPrettierLanguageServicePath())
     }
 
     override val workingDirectory: String?

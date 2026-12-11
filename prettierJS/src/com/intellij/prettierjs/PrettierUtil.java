@@ -10,7 +10,7 @@ import com.intellij.codeInsight.hint.HintManagerImpl;
 import com.intellij.codeInsight.hint.HintUtil;
 import com.intellij.idea.AppMode;
 import com.intellij.javascript.nodejs.PackageJsonData;
-import com.intellij.javascript.nodejs.execution.NodeTargetRun;
+import com.intellij.javascript.nodejs.execution.eel.NodeEelRun;
 import com.intellij.json.psi.JsonFile;
 import com.intellij.lang.javascript.buildTools.npm.PackageJsonCommonUtil;
 import com.intellij.lang.javascript.buildTools.npm.PackageJsonUtil;
@@ -321,11 +321,11 @@ public final class PrettierUtil {
     }, ModalityState.nonModal(), o -> editor.isDisposed() || !editor.getComponent().isShowing());
   }
 
-  public static void addExperimentalStripTypesIfNeeded(@NotNull NodeTargetRun targetRun, @NotNull String serviceName) {
-    var interpreter = targetRun.getInterpreter();
+  public static void addExperimentalStripTypesIfNeeded(@NotNull NodeEelRun eelRun, @NotNull String serviceName) {
+    var interpreter = eelRun.getInterpreter();
     SemVer nodeVersion;
     try {
-      nodeVersion = interpreter.provideCachedVersionOrFetch(targetRun.getProject()).blockingGet(1500, TimeUnit.MILLISECONDS);
+      nodeVersion = interpreter.provideCachedVersionOrFetch(eelRun.getProject()).blockingGet(1500, TimeUnit.MILLISECONDS);
     }
     catch (Exception e) {
       nodeVersion = null;
@@ -333,7 +333,7 @@ public final class PrettierUtil {
     if (nodeVersion != null &&
         nodeVersion.compareTo(NODE_MIN_VERSION_FOR_STRIP_TYPES_FLAG) >= 0 &&
         nodeVersion.compareTo(NODE_MAX_VERSION_FOR_STRIP_TYPES_FLAG) < 0) {
-      JSLanguageServiceUtil.addNodeProcessArguments(targetRun.getCommandLineBuilder(), serviceName, "--experimental-strip-types");
+      JSLanguageServiceUtil.addNodeProcessArguments(eelRun, serviceName, "--experimental-strip-types");
     }
   }
 
