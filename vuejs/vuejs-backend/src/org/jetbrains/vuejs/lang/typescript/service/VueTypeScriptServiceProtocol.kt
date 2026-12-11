@@ -1,7 +1,7 @@
 package org.jetbrains.vuejs.lang.typescript.service
 
 import com.intellij.idea.AppMode
-import com.intellij.javascript.nodejs.execution.NodeTargetRun
+import com.intellij.javascript.nodejs.execution.eel.NodeEelRun
 import com.intellij.lang.javascript.psi.util.JSPluginPathManager.getPluginResource
 import com.intellij.lang.javascript.service.protocol.JSLanguageServiceAnswer
 import com.intellij.lang.javascript.service.protocol.LocalFilePath
@@ -28,8 +28,8 @@ internal class VueTypeScriptServiceProtocol(
   tsServicePath = tsServicePath,
   servicePlugin = servicePlugin,
 ) {
-  override fun prepareTargetRun(targetRun: NodeTargetRun) {
-    super.prepareTargetRun(targetRun)
+  override fun prepareEelRun(eelRun: NodeEelRun) {
+    super.prepareEelRun(eelRun)
     /**
      * Not a well-documented option of tsserver.
      * With it the server creates a separate inferred project for each distinct project root path.
@@ -38,7 +38,7 @@ internal class VueTypeScriptServiceProtocol(
      *
      * [org.jetbrains.vuejs.lang.typescript.service.plugin.VuePluginTypeScriptService.getProjectRootPath]
      */
-    targetRun.commandLineBuilder.addParameter("--useInferredProjectPerProjectRoot")
+    eelRun.addParameter("--useInferredProjectPerProjectRoot")
   }
 
   override fun getGlobalPlugins(): List<String> {
