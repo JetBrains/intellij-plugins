@@ -38,6 +38,7 @@ jvm_library(
     visibility = ["//visibility:public"],
     runtime_deps = [
         # do not sort,
+        "//contrib/javascript/eslint/plugin",
         "@community//json/plugin",
         "@community//plugins/yaml/plugin",
         "//contrib/jade/css",

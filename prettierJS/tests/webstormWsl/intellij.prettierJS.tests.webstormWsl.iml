@@ -41,6 +41,7 @@
     <orderEntry type="module" module-name="intellij.prettierJS" scope="TEST" />
     <orderEntry type="module" module-name="intellij.prettierJS.eslint" scope="TEST" />
     <orderEntry type="module" module-name="intellij.javascript.eslint" scope="TEST" />
+    <orderEntry type="module" module-name="intellij.javascript.eslint.plugin" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.idea.ultimate.customization" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.javascript.plugin" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.xml.plugin" scope="RUNTIME" />

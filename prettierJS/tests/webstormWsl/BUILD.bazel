@@ -18,6 +18,7 @@ jvm_library(
     visibility = ["//visibility:public"],
     runtime_deps = [
         # do not sort,
+        "//contrib/javascript/eslint/plugin",
         "//ultimate/ultimate-resources:idea-ultimate-customization",
         "//plugins/JavaScriptLanguage/plugin",
         "@community//xml/plugin",

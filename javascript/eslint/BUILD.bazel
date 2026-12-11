@@ -103,6 +103,7 @@ jvm_library(
     visibility = ["//visibility:public"],
     runtime_deps = [
         # do not sort,
+        "//contrib/javascript/eslint/plugin",
         "//contrib/vuejs/vuejs-plugin:plugin",
         "@community//idea/customization/plugin",
         "@community//json/plugin",
