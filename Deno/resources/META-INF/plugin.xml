@@ -61,7 +61,7 @@
   <resource-bundle>messages.DenoBundle</resource-bundle>
 
   <extensions defaultExtensionNs="com.intellij">
-    <projectConfigurable groupId="language" provider="com.intellij.deno.DenoConfigurableProvider" key="deno.name" />
+    <projectConfigurable groupId="language" groupWeight="1000000" provider="com.intellij.deno.DenoConfigurableProvider" key="deno.name" />
     <additionalLibraryRootsProvider implementation="com.intellij.deno.DenoLibraryProvider"/>
     <configurationType implementation="com.intellij.deno.run.DenoConfigurationType"/>
     <fileTypeOverrider implementation="com.intellij.deno.lang.DenoFileTypeOverrider"/>
