@@ -203,9 +203,6 @@ internal class PrettierLanguageServiceImpl(
   private inner class Protocol(
     project: Project,
   ) : JSLanguageServiceNodeStdProtocolBase("prettier", project) {
-    override val startsThroughEelApi: Boolean
-      get() = true
-
     override fun addNodeProcessAdditionalArguments(eelRun: NodeEelRun) {
       super.addNodeProcessAdditionalArguments(eelRun)
       JSLanguageServiceUtil.addNodeProcessArgumentsFromRegistry(eelRun, serviceName) {

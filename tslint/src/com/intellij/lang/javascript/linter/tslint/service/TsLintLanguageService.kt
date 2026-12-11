@@ -158,9 +158,6 @@ class TsLintLanguageService(
       return result
     }
 
-    override val startsThroughEelApi: Boolean
-      get() = true
-
     override fun addNodeProcessAdditionalArguments(eelRun: NodeEelRun) {
       super.addNodeProcessAdditionalArguments(eelRun)
       // Makes the directory available to the target process. The plugin file loads

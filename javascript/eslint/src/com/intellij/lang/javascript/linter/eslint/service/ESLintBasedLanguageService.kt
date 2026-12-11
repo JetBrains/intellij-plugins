@@ -379,9 +379,6 @@ abstract class ESLintBasedLanguageService<TStoredState : JSNpmLinterState<TStore
     override val workingDirectory: String?
       get() = JSLanguageServiceUtil.normalizePathDoNotFollowSymlinks(this@ESLintBasedLanguageService.myWorkingDirectory)
 
-    override val startsThroughEelApi: Boolean
-      get() = true
-
     override fun addNodeProcessAdditionalArguments(eelRun: NodeEelRun) {
       super.addNodeProcessAdditionalArguments(eelRun)
       JSLanguageServiceUtil.addNodeProcessArgumentsFromRegistry(eelRun, serviceName) {
