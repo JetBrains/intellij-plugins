@@ -1,6 +1,6 @@
 package {
     public class FunctionSignatureMismatch7 {
-        public function foo() {}
+        public function foo():void {}
 
         function zzz() {
             <error>foo</error>(function() {

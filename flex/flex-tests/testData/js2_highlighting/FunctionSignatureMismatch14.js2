@@ -1,6 +1,6 @@
 package {
 class FunctionSignatureMismatch14 {
-  function zz(a, b, c) {
+  function zz(a, b, c):void {
     zz<error>(15)</error>;
   }
 }

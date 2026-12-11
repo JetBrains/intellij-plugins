@@ -9,7 +9,6 @@ import com.intellij.lang.annotation.HighlightSeverity;
 import com.intellij.lang.javascript.JSDaemonAnalyzerFixture;
 import com.intellij.lang.javascript.JSTestOption;
 import com.intellij.lang.javascript.JSTestUtils;
-import com.intellij.lang.javascript.inspections.JSCheckFunctionSignaturesInspection;
 import com.intellij.lang.javascript.inspections.JSDeprecatedSymbolsInspection;
 import com.intellij.lang.javascript.inspections.JSDuplicatedDeclarationInspection;
 import com.intellij.openapi.actionSystem.CommonDataKeys;
@@ -26,7 +25,6 @@ import com.intellij.psi.css.inspections.invalid.CssInvalidPropertyValueInspectio
 import com.intellij.testFramework.EditorTestUtil;
 import com.intellij.testFramework.EdtTestUtil;
 import com.intellij.testFramework.ExpectedHighlightingData;
-import com.intellij.testFramework.InspectionsKt;
 import com.intellij.testFramework.PlatformTestUtil;
 import com.intellij.testFramework.junit5.fixture.TestFixture;
 import com.intellij.util.Function;
@@ -239,11 +237,5 @@ public abstract class JSDaemonAnalyzerTestCase extends JSDaemonAnalyzerTestCaseB
     final DocumentImpl document = new DocumentImpl(StreamUtil.convertSeparators(text));
     final ExpectedHighlightingData data = new ExpectedHighlightingData(document, true, true, false);
     checkHighlighting(data);
-  }
-
-  protected void enableCheckGuessedTypes() {
-    JSCheckFunctionSignaturesInspection inspection = new JSCheckFunctionSignaturesInspection();
-    inspection.myCheckGuessedTypes = true;
-    InspectionsKt.enableInspectionTool(getProject(), inspection, getTestRootDisposable());
   }
 }
