@@ -119,6 +119,11 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
 ## Remaining Work
 
 - [ ] M6: a manual split-mode check with the testing checklist.
+- [ ] Next step after WEB-80007: give the frontend the Angular block definitions (`ng-blocks`).
+  - The manual check found that the backend sends the folds of the `@if`, `@for`, `@switch` and `@defer` blocks with a delay. The frontend folds only the tags at once.
+  - Cause: `getAngular2HtmlBlocksConfig` gets the blocks from a PolySymbols query. Only the backend loads the Angular web-types files, through `PackageJsonPolySymbolsRegistryManager` and the npm package version. On the frontend the config is empty.
+  - The same gap affects the selection of a block chain in `AngularBlockExtendWordSelectionHandler` and the block spacing in `Angular2HtmlFormattingHelper`.
+  - The developer decided that the fix needs a refactoring of the web-types loading, and that it is a separate task.
 
 ## Blockers
 
@@ -130,7 +135,7 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
 - Build or tests: Bazel build of all dependent modules; the Angular test suite; 226 HtmlTools tests; the packaging test; `ProductModulesXmlConsistencyTest`.
 - Split-mode proof: not run.
 - Refactoring outcome: real implementation moved
-- Residual risk: the template file types depend on the language substitution of the backend. If the frontend gets no substitution for a file, it shows the file as HTML. On the frontend the PSI gets no model, so a frontend feature that reads `Angular2HtmlBlock.definition` gets the block config only from the PolySymbols queries that the frontend can run. The frontend folds Angular templates locally, but plain HTML files keep the folding of the backend.
+- Residual risk: the template file types depend on the language substitution of the backend. If the frontend gets no substitution for a file, it shows the file as HTML. On the frontend the PSI gets no model, so a frontend feature that reads `Angular2HtmlBlock.definition` gets the block config only from the PolySymbols queries that the frontend can run. The frontend folds the tags of Angular templates locally, but not the blocks, because it has no block definitions. Plain HTML files keep the folding of the backend.
 
 ## Change Log
 
@@ -139,3 +144,4 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
 - 2026-12-10: M5b done; the braces, folding and color page blockers resolved.
 - 2026-12-10: the PolyContext of each open file now reaches the frontend; M6 must run again.
 - 2026-12-10: M6 steps 1 to 4 pass, except the comment and extend selection actions; `intellij.angular.frontend.split` added for them.
+- 2026-12-11: M6 step 4 passes. Step 5 shows that the block folds come from the backend with a delay; recorded as a next step after WEB-80007.
