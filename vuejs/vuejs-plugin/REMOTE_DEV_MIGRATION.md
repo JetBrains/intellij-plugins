@@ -33,28 +33,28 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
 - PolyContext: the Vue model reads it on the backend only (`VueFileContextProvider`, `VueContext.kt`). The Vue common code does not read it. The generic `PolyContextCustomDataSynchronizer` (WEB-80007) covers the frontend. No Vue work.
 - Scope boundaries: no RPC. No frontend resolve. No basic PostCSS plugin for JetBrains Light.
 - Planned milestone checklist:
-  - [ ] P2. PostCSS: bundle the PostCSS plugin in the split-mode frontend product. Evidence: the packaging test.
   - [ ] V1. Bundle the full Vue plugin in the split-mode frontend product. Evidence: the packaging test.
   - [ ] V2. Lexer parity: move `VueI18nEmbeddedContentSupport` to common. Evidence: the Vue lexer and parser tests.
   - [ ] V3. `intellij.vuejs.postcss`: the PostCSS `<style>` language and `VueCommenterProvider`. Evidence: the Vue lexer and commenter tests, the packaging test.
   - [ ] V4. Editor behavior in common: `VueEmbeddedCssProvider` and an `XmlFoldingBuilder` registration for `Vue`. Evidence: the Vue editor and folding tests; `JetBrainsLightBasicPluginExtensionsTest` without the folding exclusion.
   - [ ] V5. `intellij.vuejs.frontend.split` with the rdclient customizers for the comment, selection, brace and move actions in Vue files. Evidence: Bazel build, the packaging test.
   - [ ] V6. Manual split-mode check with the testing checklist of the language split guide.
-- Current milestone: P2.
+- Current milestone: V1.
 - Finished milestones:
   - [x] P1. The PostCSS language core (language, file type, lexer, parser, PSI, stub element types, highlighter, color page, formatter, code style, commenter) is in `intellij.postcss.common`. The stub index keys moved to `PostCssStubIndexKeys`. `PostCssFileElementType` reads the CSS stub version from the `languageStubDefinition` of CSS, which only the backend registers. Evidence: Bazel build of PostCSS and its consumers, 297 PostCSS tests, the packaging test.
+  - [x] P2. The split-mode frontend product bundles the PostCSS plugin. The DataGrip and JetBrains Light frontends exclude it, as they exclude the CSS plugin. Evidence: the packaging test, `ProductModulesXmlConsistencyTest`.
 - Ordering notes: PostCSS first, because the `<style>` PSI of the frontend can equal the backend PSI only when the frontend parses PostCSS. Then the product layout, then lexer parity, then the editor behavior.
 
 ## Current In-Progress Task
 
 - Status: in-progress
-- Active feature slice or milestone: P2
+- Active feature slice or milestone: V1
 - Current worker: language-plugin
-- Objective: bundle the PostCSS plugin in the split-mode frontend product.
+- Objective: bundle the full Vue plugin in the split-mode frontend product.
 - Files, descriptors, modules, or entry points in scope: `product-modules.xml` of `intellij.platform.frontend.split`.
 - Decisions already made: see the decisions below.
-- Last completed step: P1.
-- Next concrete step: add `intellij.postcss.plugin` to the frontend product modules.
+- Last completed step: P2.
+- Next concrete step: add `intellij.vuejs.plugin` to the frontend product modules.
 - Expected evidence or validation: the packaging test and its frontend plugin dependency check.
 - Stop or handoff condition: none.
 - Open questions or blockers: none.
@@ -156,7 +156,7 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
 ## Remaining Work
 
 - [x] P1: the PostCSS language core in `intellij.postcss.common`.
-- [ ] P2: the PostCSS plugin in the frontend product.
+- [x] P2: the PostCSS plugin in the frontend product.
 - [ ] V1: the full Vue plugin in the frontend product.
 - [ ] V2: `<i18n>` lexing in common.
 - [ ] V3: `intellij.vuejs.postcss`.
@@ -180,3 +180,4 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
 
 - 2026-12-11: inventory and plan. The developer chose the Angular layout and a PostCSS split in this task.
 - 2026-12-11: P1 done under WEB-80998.
+- 2026-12-11: P2 done under WEB-80998.
