@@ -59,6 +59,7 @@ ij_plugin_module(
         "//plugins/JavaScriptLanguage/javascript-common",
         "//plugins/JavaScriptLanguage/javascript-psi-impl",
         "@community//platform/core-impl",
+        "@community//platform/eel",
     ],
 )
 ### auto-generated section `build intellij.tslint` end

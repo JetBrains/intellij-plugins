@@ -7,7 +7,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
 import com.intellij.idea.AppMode
-import com.intellij.javascript.nodejs.execution.NodeTargetRun
+import com.intellij.javascript.nodejs.execution.eel.NodeEelRun
 import com.intellij.javascript.nodejs.library.yarn.pnp.YarnPnpNodePackage
 import com.intellij.javascript.nodejs.util.NodePackage
 import com.intellij.lang.javascript.linter.AutodetectLinterPackage
@@ -158,9 +158,15 @@ class TsLintLanguageService(
       return result
     }
 
-    override fun addNodeProcessAdditionalArguments(targetRun: NodeTargetRun) {
-      super.addNodeProcessAdditionalArguments(targetRun)
-      targetRun.path(getBundledScriptsDir())
+    override val startsThroughEelApi: Boolean
+      get() = true
+
+    override fun addNodeProcessAdditionalArguments(eelRun: NodeEelRun) {
+      super.addNodeProcessAdditionalArguments(eelRun)
+      // Makes the directory available to the target process. The plugin file loads
+      // other files of this directory, so an environment that cannot read the IDE host,
+      // such as a container, gets a copy of the full directory.
+      eelRun.path(getBundledScriptsDir())
     }
   }
 
