@@ -7,8 +7,8 @@ import com.intellij.execution.process.ProcessHandler
 import com.intellij.execution.process.ProcessListener
 import com.intellij.execution.process.ProcessOutputType
 import com.intellij.idea.AppMode
-import com.intellij.javascript.nodejs.execution.NodeTargetRun
 import com.intellij.javascript.nodejs.execution.NodeTargetRun.Companion.shouldEnableRemoteDevelopmentUsingTargetsApi
+import com.intellij.javascript.nodejs.execution.eel.NodeEelRun
 import com.intellij.javascript.nodejs.library.yarn.pnp.YarnPnpNodePackage
 import com.intellij.javascript.nodejs.util.NodePackage
 import com.intellij.lang.javascript.linter.ExtendedLinterState
@@ -34,20 +34,14 @@ import com.intellij.lang.javascript.service.protocol.JSLanguageServiceObject
 import com.intellij.lang.javascript.service.protocol.JSLanguageServiceSimpleCommand
 import com.intellij.lang.javascript.service.protocol.LocalFilePath
 import com.intellij.lang.javascript.service.protocol.LocalFilePath.Companion.create
-import com.intellij.lang.javascript.service.protocol.LocalFilePath.Companion.getNioPath
-import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.roots.ProjectFileIndex
 import com.intellij.openapi.util.Key
 import com.intellij.openapi.util.NlsSafe
-import com.intellij.openapi.util.ThrowableComputable
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.util.registry.Registry.Companion.stringValue
 import com.intellij.openapi.util.text.StringUtil
-import com.intellij.openapi.vfs.StandardFileSystems
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.util.AnsiCsiUtil
-import com.intellij.util.PathUtil
 import com.intellij.webcore.util.JsonUtil
 import kotlinx.coroutines.async
 import kotlinx.coroutines.future.asCompletableFuture
@@ -385,31 +379,25 @@ abstract class ESLintBasedLanguageService<TStoredState : JSNpmLinterState<TStore
     override val workingDirectory: String?
       get() = JSLanguageServiceUtil.normalizePathDoNotFollowSymlinks(this@ESLintBasedLanguageService.myWorkingDirectory)
 
-    override fun addNodeProcessAdditionalArguments(targetRun: NodeTargetRun) {
-      super.addNodeProcessAdditionalArguments(targetRun)
-      JSLanguageServiceUtil.addNodeProcessArgumentsFromRegistry(targetRun.commandLineBuilder, serviceName) {
+    override val startsThroughEelApi: Boolean
+      get() = true
+
+    override fun addNodeProcessAdditionalArguments(eelRun: NodeEelRun) {
+      super.addNodeProcessAdditionalArguments(eelRun)
+      JSLanguageServiceUtil.addNodeProcessArgumentsFromRegistry(eelRun, serviceName) {
         stringValue("eslint.service.node.arguments")
       }
-      JSLanguageServiceUtil.addNodePathFromRegistry(targetRun.commandLineBuilder) {
+      JSLanguageServiceUtil.addNodePathFromRegistry(eelRun) {
         stringValue("eslint.service.node.path")
       }
-      val initialState = createState()
-      targetRun.path(PathUtil.getParentPath(initialState.pluginPath.path))
-      val uploadRootPath: String?
-      if (myNodePackage is YarnPnpNodePackage) {
-        uploadRootPath = findUploadRoot(initialState.packageJsonPath!!.path)
-      }
-      else {
-        uploadRootPath = findUploadRoot(myNodePackage.systemIndependentPath)
-      }
-      if (uploadRootPath != null) {
-        targetRun.path(uploadRootPath)
-      }
-      val additionalRootDirectory = getNioPath(initialState.additionalRootDirectory)
-      if (additionalRootDirectory != null && additionalRootDirectory.isAbsolute && Files.isDirectory(additionalRootDirectory)) {
-        targetRun.path(additionalRootDirectory.toString())
-      }
+      // Makes the directory available to the target process. The plugin file loads
+      // other files of this directory, so an environment that cannot read the IDE host,
+      // such as a container, gets a copy of the full directory.
+      eelRun.path(eslintPluginFile.parent)
     }
+
+    private val eslintPluginFile: Path
+      get() = eslintPluginDir.resolve("bin/eslint-plugin-provider.js")
 
     private val eslintPluginDir: Path
       get() = JSPluginPathManager.getPluginResource(
@@ -422,34 +410,11 @@ abstract class ESLintBasedLanguageService<TStoredState : JSNpmLinterState<TStore
       val protocolState = ESLintLanguageServiceInitialState()
       fillInitialProtocolState(protocolState, this@ESLintBasedLanguageService.extendedState.getState())
       protocolState.pluginName = "ESLint"
-      val service = eslintPluginDir.resolve("bin/eslint-plugin-provider.js")
+      val service = eslintPluginFile
       if (!Files.isRegularFile(service)) JSLanguageServiceQueue.Holder.LOGGER.info("ESLint plugin not found at '$service'")
       protocolState.pluginPath = LocalFilePath.create(service.absolutePathString())
       return protocolState
     }
-  }
-
-  private fun findUploadRoot(path: String): String? {
-    return ReadAction.compute<String, RuntimeException?>(ThrowableComputable {
-      var file = StandardFileSystems.local().findFileByPath(path)
-      if (file == null) {
-        JSLanguageServiceQueue.Holder.LOGGER.info("Cannot find virtual file by $path")
-        return@ThrowableComputable null
-      }
-      if (!file.isDirectory()) {
-        file = file.getParent()
-        if (file == null) {
-          JSLanguageServiceQueue.Holder.LOGGER.error("file.getParent() is null for $path")
-          return@ThrowableComputable null
-        }
-      }
-      val root = ProjectFileIndex.getInstance(myProject).getContentRootForFile(file, false)
-      if (root == null) {
-        JSLanguageServiceQueue.Holder.LOGGER.info("Cannot find content root for $file")
-        return@ThrowableComputable file.getPath()
-      }
-      root.getPath()
-    })
   }
 
   companion object {
