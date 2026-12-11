@@ -89,6 +89,7 @@ jvm_library(
         "//contrib/jade",
         "//contrib/postcss/plugin",
         "//contrib/postcss/paid",
+        "//contrib/postcss/common",
         "//plugins/stylus",
         "@community//xml/xml-psi-api:psi",
         "@community//libraries/stream",

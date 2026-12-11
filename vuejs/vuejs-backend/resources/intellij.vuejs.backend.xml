@@ -60,7 +60,7 @@
     <module name="intellij.platform.refactoring"/>
     <module name="intellij.platform.util.ui"/>
     <module name="intellij.platform.workspace.storage"/>
-    <module name="intellij.postcss.paid"/>
+    <module name="intellij.postcss.common"/>
     <module name="intellij.regexp"/>
     <module name="intellij.spellchecker"/>
     <module name="intellij.vuejs.common"/>

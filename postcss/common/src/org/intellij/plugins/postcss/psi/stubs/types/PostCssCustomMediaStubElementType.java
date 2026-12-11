@@ -8,7 +8,7 @@ import com.intellij.psi.stubs.IndexSink;
 import org.intellij.plugins.postcss.PostCssLanguage;
 import org.intellij.plugins.postcss.psi.PostCssCustomMedia;
 import org.intellij.plugins.postcss.psi.impl.PostCssCustomMediaImpl;
-import org.intellij.plugins.postcss.psi.stubs.PostCssCustomMediaIndex;
+import org.intellij.plugins.postcss.psi.stubs.PostCssStubIndexKeys;
 import org.jetbrains.annotations.NonNls;
 import org.jetbrains.annotations.NotNull;
 
@@ -30,6 +30,6 @@ public class PostCssCustomMediaStubElementType extends CssSimpleNamedStubElement
 
   @Override
   public void indexStub(final @NotNull CssNamedStub<PostCssCustomMedia> stub, final @NotNull IndexSink sink) {
-    sink.occurrence(PostCssCustomMediaIndex.KEY, stub.getName());
+    sink.occurrence(PostCssStubIndexKeys.CUSTOM_MEDIA, stub.getName());
   }
 }

@@ -72,6 +72,7 @@
     <orderEntry type="module" module-name="intellij.jade" scope="TEST" />
     <orderEntry type="module" module-name="intellij.postcss.plugin" scope="TEST" />
     <orderEntry type="module" module-name="intellij.postcss.paid" scope="TEST" />
+    <orderEntry type="module" module-name="intellij.postcss.common" scope="TEST" />
     <orderEntry type="module" module-name="intellij.stylus" scope="TEST" />
     <orderEntry type="module" module-name="intellij.xml.psi" scope="TEST" />
     <orderEntry type="module" module-name="intellij.libraries.stream" scope="TEST" />

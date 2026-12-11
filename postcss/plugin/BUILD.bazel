@@ -29,6 +29,7 @@ ij_plugin(
     descriptor_module = ":plugin",
     content_modules = [
         # do not sort,
+        "//contrib/postcss/common",
         "//contrib/postcss/copyright",
         "//contrib/postcss/paid",
     ],

@@ -8,7 +8,7 @@ import com.intellij.psi.stubs.IndexSink;
 import org.intellij.plugins.postcss.PostCssLanguage;
 import org.intellij.plugins.postcss.psi.PostCssCustomSelector;
 import org.intellij.plugins.postcss.psi.impl.PostCssCustomSelectorImpl;
-import org.intellij.plugins.postcss.psi.stubs.PostCssCustomSelectorIndex;
+import org.intellij.plugins.postcss.psi.stubs.PostCssStubIndexKeys;
 import org.jetbrains.annotations.NonNls;
 import org.jetbrains.annotations.NotNull;
 
@@ -30,6 +30,6 @@ public class PostCssCustomSelectorStubElementType extends CssSimpleNamedStubElem
 
   @Override
   public void indexStub(final @NotNull CssNamedStub<PostCssCustomSelector> stub, final @NotNull IndexSink sink) {
-    sink.occurrence(PostCssCustomSelectorIndex.KEY, stub.getName());
+    sink.occurrence(PostCssStubIndexKeys.CUSTOM_SELECTOR, stub.getName());
   }
 }

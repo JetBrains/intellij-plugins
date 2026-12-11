@@ -56,6 +56,7 @@ jvm_library(
         "@community//platform/polySymbols/shared:polySymbols",
         "@community//platform/polySymbols/backend",
         "//contrib/postcss/paid",
+        "//contrib/postcss/common",
         "@community//platform/lsp",
         "@community//platform/lsp/testFramework",
         "@community//platform/polySymbols/testFramework",

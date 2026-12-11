@@ -85,7 +85,7 @@ ij_plugin_module(
         "@community//libraries/fastutil",
         "//plugins/JavaScriptLanguage/javascript-backend",
         "@community//platform/code-style-impl:codeStyle-impl",
-        "//contrib/postcss/paid",
+        "//contrib/postcss/common",
         "@community//platform/lsp",
         "@community//libraries/lsp4j",
         "//plugins/css/common/psi",

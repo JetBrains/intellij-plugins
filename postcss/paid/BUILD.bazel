@@ -1,15 +1,7 @@
 load("@community//build:jps_module.bzl", "jps_module")
-load("@rules_jvm//:jvm.bzl", "jvm_library", "resourcegroup")
+load("@rules_jvm//:jvm.bzl", "jvm_library")
 
 ### auto-generated section `build intellij.postcss.paid` start
-resourcegroup(
-    name = "paid_resources",
-    srcs = glob(
-        ["compatibilityResources/**/*"],
-    ),
-    strip_prefix = "compatibilityResources",
-)
-
 jvm_library(
     name = "paid",
     srcs = glob(
@@ -17,13 +9,10 @@ jvm_library(
             "src/**/*.kt",
             "src/**/*.java",
             "src/**/*.form",
-            "gen/**/*.kt",
-            "gen/**/*.java",
         ],
         allow_empty = True,
     ),
     module_name = "intellij.postcss.paid",
-    resource_jars = [":paid_resources"],
     resource_strip_prefix = "resources",
     resources = glob(
         ["resources/**/*"],
@@ -38,6 +27,7 @@ jvm_library(
     ],
     deps = [
         # do not sort,
+        "//contrib/postcss/common",
         "@community//platform/analysis-api:analysis",
         "@community//platform/code-style-api:codeStyle",
         "@community//platform/core-api:core",

@@ -25,25 +25,14 @@
     <module name="intellij.platform.structureView"/>
     <module name="intellij.platform.usageView"/>
     <module name="intellij.platform.util.ui"/>
+    <module name="intellij.postcss.common"/>
     <module name="intellij.xml.parser"/>
     <module name="intellij.xml.psi.impl"/>
   </dependencies>
   <!-- endregion -->
   <extensions defaultExtensionNs="com.intellij">
-    <css.dialect implementation="org.intellij.plugins.postcss.PostCssDialect"/>
     <lang.substitutor language="CSS" implementationClass="org.intellij.plugins.postcss.PostCssLanguageSubstitutor"/>
-    <embeddedTokenTypesProvider implementation="org.intellij.plugins.postcss.PostCssEmbeddedTokenTypesProvider"/>
-    <embeddedTokenHighlighter implementation="org.intellij.plugins.postcss.highlighting.PostCssSyntaxHighlighter"/>
-    <fileType language="PostCSS" extensions="pcss" fieldName="POST_CSS" name="PostCSS"
-              implementationClass="org.intellij.plugins.postcss.PostCssFileType"/>
-    <lang.parserDefinition language="PostCSS" implementationClass="org.intellij.plugins.postcss.parser.PostCssParserDefinition"/>
-    <lang.ast.factory language="PostCSS" implementationClass="org.intellij.plugins.postcss.psi.impl.PostCssTreeElementFactory"/>
-    <multiLangCommenter implementation="org.intellij.plugins.postcss.PostCssCommentProvider"/>
-    <codeStyleSettingsProvider implementation="org.intellij.plugins.postcss.settings.PostCssStyleSettingsProvider"/>
     <internalFileTemplate name="PostCSS File"/>
-    <lang.syntaxHighlighter language="PostCSS" implementationClass="org.intellij.plugins.postcss.highlighting.PostCssSyntaxHighlighter"/>
-    <colorSettings implementation="org.intellij.plugins.postcss.highlighting.PostCssColorsPage"
-                   bundle="messages.PostCssBundle" key="color.settings.postcss.name"/>
     <css.structureViewChildrenProvider implementation="org.intellij.plugins.postcss.fileStructure.PostCssStructureViewElementsProvider"/>
     <completion.contributor language="CSS"
                             implementationClass="org.intellij.plugins.postcss.completion.PostCssDumbAwareCompletionContributor"
@@ -54,7 +43,6 @@
     <lang.findUsagesProvider language="PostCSS" implementationClass="org.intellij.plugins.postcss.usages.PostCssFindUsagesProvider"/>
     <referencesSearch implementation="org.intellij.plugins.postcss.usages.PostCssUsageSearcher"/>
     <idIndexer filetype="PostCSS" implementationClass="org.intellij.plugins.postcss.usages.PostCssIdIndexer"/>
-    <lang.formatter language="PostCSS" implementationClass="org.intellij.plugins.postcss.formatter.PostCssFormattingModelBuilder"/>
 
     <stubIndex implementation="org.intellij.plugins.postcss.psi.stubs.PostCssCustomSelectorIndex"/>
     <stubIndex implementation="org.intellij.plugins.postcss.psi.stubs.PostCssCustomMediaIndex"/>

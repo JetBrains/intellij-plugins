@@ -12,7 +12,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Collection;
 
 public class PostCssCustomSelectorIndex extends StringStubIndexExtension<PostCssCustomSelector> {
-  public static final StubIndexKey<String, PostCssCustomSelector> KEY = StubIndexKey.createIndexKey("postcss.custom.selector");
+  public static final StubIndexKey<String, PostCssCustomSelector> KEY = PostCssStubIndexKeys.CUSTOM_SELECTOR;
 
   @Override
   public @NotNull StubIndexKey<String, PostCssCustomSelector> getKey() {

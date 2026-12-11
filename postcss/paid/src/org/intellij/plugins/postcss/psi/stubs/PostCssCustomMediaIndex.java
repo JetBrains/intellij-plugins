@@ -12,7 +12,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Collection;
 
 public class PostCssCustomMediaIndex extends StringStubIndexExtension<PostCssCustomMedia> {
-  public static final StubIndexKey<String, PostCssCustomMedia> KEY = StubIndexKey.createIndexKey("postcss.custom.media");
+  public static final StubIndexKey<String, PostCssCustomMedia> KEY = PostCssStubIndexKeys.CUSTOM_MEDIA;
 
   @Override
   public @NotNull StubIndexKey<String, PostCssCustomMedia> getKey() {

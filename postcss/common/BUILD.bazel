@@ -1,0 +1,62 @@
+load("@community//build:jps_module.bzl", "jps_module")
+load("@rules_jvm//:jvm.bzl", "jvm_library", "resourcegroup")
+
+### auto-generated section `build intellij.postcss.common` start
+resourcegroup(
+    name = "common_resources",
+    srcs = glob(
+        ["compatibilityResources/**/*"],
+    ),
+    strip_prefix = "compatibilityResources",
+)
+
+jvm_library(
+    name = "common",
+    srcs = glob(
+        [
+            "src/**/*.kt",
+            "src/**/*.java",
+            "src/**/*.form",
+            "gen/**/*.kt",
+            "gen/**/*.java",
+        ],
+        allow_empty = True,
+    ),
+    module_name = "intellij.postcss.common",
+    resource_jars = [":common_resources"],
+    resource_strip_prefix = "resources",
+    resources = glob(
+        ["resources/**/*"],
+    ),
+    visibility = ["//visibility:public"],
+    deps = [
+        # do not sort,
+        "@lib//:kotlin-stdlib",
+        "@community//platform/core-api:core",
+        "@community//platform/core-impl",
+        "@community//platform/core-ui",
+        "@community//platform/util:util-ui",
+        "@community//platform/analysis-api:analysis",
+        "@community//platform/code-style-api:codeStyle",
+        "@community//platform/editor-ui-api:editor-ui",
+        "@community//platform/platform-api:ide",
+        "@community//platform/ide-core",
+        "@community//platform/platform-impl:ide-impl",
+        "@community//platform/lang-api:lang",
+        "@community//platform/lang-impl",
+        "//plugins/css",
+        "//plugins/css/common",
+        "//plugins/css/common/psi",
+        "@community//xml/xml-parser:parser",
+        "@community//xml/xml-psi-impl:psi-impl",
+    ],
+)
+### auto-generated section `build intellij.postcss.common` end
+
+### auto-generated section `iml intellij.postcss.common` start
+jps_module(
+    name = "intellij.postcss.common",
+    descriptors = ["resources/intellij.postcss.common.xml"],
+    target = "common",
+)
+### auto-generated section `iml intellij.postcss.common` end
