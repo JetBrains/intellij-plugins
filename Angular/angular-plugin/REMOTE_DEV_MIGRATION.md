@@ -8,14 +8,14 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
 - Plugin id or platform module: `AngularJS` (root module `intellij.angular.plugin`)
 - Plan root: `contrib/Angular/angular-plugin`
 - Root descriptor or owning module: `contrib/Angular/angular-plugin/resources/META-INF/plugin.xml`
-- Last verified: 2026-12-10, `master-dis` after `81ae2b51736ab`
+- Last verified: 2026-12-14, `master-dis` on `origin/master` of 2026-12-14
 
 ## Current Split State
 
 - Loading mode: split. `intellij.angular.common` loads on the frontend and on the backend. `intellij.angular.backend` loads only where `intellij.javascript.backend` loads.
 - Architecture generation: v2.
 - Root descriptor state: the root `plugin.xml` holds `<dependencies>` on two plugins and one `dependencySupport` extension. Both are safe on the frontend. The module-layout worker asks for a metadata-only root; this plan keeps them, because a v2 plugin may declare its plugin dependencies there.
-- Content modules: `intellij.angular.common`, `intellij.angular.backend`, `intellij.angular.frontend.split`, `intellij.angular.free` (required), `intellij.angular.tslint`.
+- Content modules: `intellij.angular.common`, `intellij.angular.backend`, `intellij.angular.free` (required), `intellij.angular.tslint`.
 - Frontend product: `intellij.platform.frontend.split` bundles the Angular plugin and the HtmlTools plugin. The DataGrip and JetBrains Light frontends exclude both.
 - Evidence: the packaging test (`//build/tests/smoke:all-products-packaging_test`), including its frontend plugin dependency check, and `ProductModulesXmlConsistencyTest`.
 
@@ -30,13 +30,13 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
   - [ ] M6. Check the split mode by hand, with the testing checklist of the language split guide.
 - Current milestone: M6.
 - Finished milestones:
-  - [x] M1. `182e11fc4353c` moves `XmlASTWrapperPsiElement` to `intellij.javascript.web.common`. Evidence: Bazel build.
-  - [x] M2. `0cfaeab47ed28` cuts the language code from the model in place. Evidence: 2378 Angular tests, 0 failed.
-  - [x] M3. `61abe485496eb` moves the language core to `intellij.angular.common`. Evidence: Bazel build, 2593 Angular tests, 0 failed, the packaging test.
-  - [x] HtmlTools. `dc757cb1ae6c1` moves the HtmlTools code and registrations to `intellij.html.tools.backend`. The required module `intellij.angular.free` depends on the HtmlTools plugin. Evidence: 226 HtmlTools tests, the packaging test.
-  - [x] M4. `81ae2b51736ab` adds the Angular and HtmlTools plugins to the frontend product. Evidence: the packaging test, `ProductModulesXmlConsistencyTest`.
+  - [x] M1. The commit "move XmlASTWrapperPsiElement to intellij.javascript.web.common" moves `XmlASTWrapperPsiElement` to `intellij.javascript.web.common`. Evidence: Bazel build.
+  - [x] M2. The commit "cut the Angular language code from the Angular model" cuts the language code from the model in place. Evidence: 2378 Angular tests, 0 failed.
+  - [x] M3. The commit "move the Angular language core to the new module intellij.angular.common" moves the language core to `intellij.angular.common`. Evidence: Bazel build, 2593 Angular tests, 0 failed, the packaging test.
+  - [x] HtmlTools. The commit "move the HtmlTools code and registrations to the new content module intellij.html.tools.backend" moves the HtmlTools code and registrations to `intellij.html.tools.backend`. The required module `intellij.angular.free` depends on the HtmlTools plugin. Evidence: 226 HtmlTools tests, the packaging test.
+  - [x] M4. The commit "bundle the Angular and HtmlTools plugins in the split-mode frontend" adds the Angular and HtmlTools plugins to the frontend product. Evidence: the packaging test, `ProductModulesXmlConsistencyTest`.
   - [x] M5. The blocks typed handler, the in-element comment typed handler and commenter, and the block word selection handler move to `intellij.angular.common`, as JS registers its typing handlers in `intellij.javascript.common`. Evidence: the full Angular test suite.
-  - [x] M5b. The interpolation braces typed handler, the template folding builder and the color settings page move to `intellij.angular.common`. `JSInjectionBracesUtil` moves to `intellij.javascript.common`. `XmlCodeFoldingBuilder`, `XmlFoldingBuilder` and `XmlEntityRefUtil` move to `intellij.xml.psi.impl`. The XML and HTML folding registrations stay in `intellij.xml.analysis.impl`. Evidence: Bazel build, the editor, typing and folding tests, the packaging test.
+  - [x] M5b. The interpolation braces typed handler, the template folding builder and the color settings page move to `intellij.angular.common`. `JSInjectionBracesUtil` moves to `intellij.javascript.common`. Upstream WEB-80635 moved `XmlCodeFoldingBuilder`, `XmlFoldingBuilder` and the XML and HTML folding registrations to `intellij.xml.ui.common`, and `XmlEntityRefUtil` to `intellij.xml.psi.impl`. Evidence: Bazel build, the editor, typing and folding tests, the packaging test.
 
 ## Current In-Progress Task
 
@@ -73,11 +73,10 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
   - Runtime role: language core and editor behavior
   - Compile/runtime dependencies: `intellij.angular.free`, the modules of the basic JavaScript plugin, `intellij.javascript.web.common`, XML, PolySymbols, platform
   - Evidence: the generated descriptor dependencies; the frontend plugin dependency check of the packaging test
-- Module or descriptor: `intellij.angular.frontend.split`
+- Module or descriptor: `intellij.javascript.frontend.split` (JavaScript plugin)
   - Effective kind: frontend, split mode only
-  - Runtime role: runs the comment, selection, brace and move actions in Angular templates on the frontend
-  - Compile/runtime dependencies: `intellij.angular.common`, `intellij.rd.client`, `intellij.platform.frontend.split`
-  - Evidence: the packaging test; the manual check found these actions slow before the module
+  - Runtime role: runs the comment, selection, brace and move actions on the frontend in the files of every template dialect whose `WebFrameworkHtmlDialect.runsEditorActionsOnFrontend` is `true`. Angular and Vue set it.
+  - Evidence: the packaging test; the manual check found these actions slow before the customizations
 - Module or descriptor: `intellij.angular.free`
   - Effective kind: shared
   - Runtime role: free tier notification, Angular context web types
@@ -98,7 +97,7 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
   - Next worker: none
   - Evidence: the Angular tests and the packaging test
 - Feature: typing behavior and folding
-  - Entry points: `typedHandler` (`Angular2HtmlBlocksTypedHandler`, `Angular2InElementCommentTypedHandler`, `Angular2BracesInterpolationTypedHandler`), `multiLangCommenter`, `extendWordSelectionHandler`, `lang.foldingBuilder` (`Angular2HtmlFoldingBuilder`)
+  - Entry points: `typedHandler` (`Angular2HtmlBlocksTypedHandler`, `Angular2InElementCommentTypedHandler`, `Angular2BracesInterpolationTypedHandler`), `multiLangCommenter`, `extendWordSelectionHandler`, `lang.foldingBuilder` (`Angular2HtmlFoldingBuilder`), `css.embeddedCssProvider` (`Angular2EmbeddedCssProvider`)
   - Current owner: `intellij.angular.common`
   - State: partial (not checked in a running split-mode IDE)
   - Next worker: none
@@ -119,7 +118,7 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
 ## Remaining Work
 
 - [ ] M6: a manual split-mode check with the testing checklist.
-- [ ] Next step after WEB-80007: give the frontend the Angular block definitions (`ng-blocks`).
+- [ ] Next step after WEB-80007, tracked in [WEB-81010](https://youtrack.jetbrains.com/issue/WEB-81010): give the frontend the Angular block definitions (`ng-blocks`).
   - The manual check found that the backend sends the folds of the `@if`, `@for`, `@switch` and `@defer` blocks with a delay. The frontend folds only the tags at once.
   - Cause: `getAngular2HtmlBlocksConfig` gets the blocks from a PolySymbols query. Only the backend loads the Angular web-types files, through `PackageJsonPolySymbolsRegistryManager` and the npm package version. On the frontend the config is empty.
   - The same gap affects the selection of a block chain in `AngularBlockExtendWordSelectionHandler` and the block spacing in `Angular2HtmlFormattingHelper`.
@@ -135,7 +134,7 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
 - Build or tests: Bazel build of all dependent modules; the Angular test suite; 226 HtmlTools tests; the packaging test; `ProductModulesXmlConsistencyTest`.
 - Split-mode proof: not run.
 - Refactoring outcome: real implementation moved
-- Residual risk: the template file types depend on the language substitution of the backend. If the frontend gets no substitution for a file, it shows the file as HTML. On the frontend the PSI gets no model, so a frontend feature that reads `Angular2HtmlBlock.definition` gets the block config only from the PolySymbols queries that the frontend can run. The frontend folds the tags of Angular templates locally, but not the blocks, because it has no block definitions. Plain HTML files keep the folding of the backend.
+- Residual risk: the template file types depend on the language substitution of the backend. If the frontend gets no substitution for a file, it shows the file as HTML. On the frontend the PSI gets no model, so a frontend feature that reads `Angular2HtmlBlock.definition` gets the block config only from the PolySymbols queries that the frontend can run. The frontend folds the tags of Angular templates locally, but not the blocks, because it has no block definitions. Plain HTML files fold on the frontend through `intellij.xml.ui.common`.
 
 ## Change Log
 
@@ -145,3 +144,5 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
 - 2026-12-10: the PolyContext of each open file now reaches the frontend; M6 must run again.
 - 2026-12-10: M6 steps 1 to 4 pass, except the comment and extend selection actions; `intellij.angular.frontend.split` added for them.
 - 2026-12-11: M6 step 4 passes. Step 5 shows that the block folds come from the backend with a delay; recorded as a next step after WEB-80007.
+- 2026-12-11: `Angular2EmbeddedCssProvider` moved to `intellij.angular.common`, so the CSS editor handlers run in Angular templates on the frontend. Found during the Vue inventory (WEB-76545).
+- 2026-12-11: the Angular and Vue action customizations moved to `intellij.javascript.frontend.split`; `intellij.angular.frontend.split` is gone. `intellij.angular.common` depends on `com.intellij.modules.ultimate`, so IDEA Free does not load it; the JetBrains Client declares the module. The GoLand frontend excludes the Angular plugin, because the GoLand host does not bundle it.

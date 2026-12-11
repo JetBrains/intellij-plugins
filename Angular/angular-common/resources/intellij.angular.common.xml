@@ -3,6 +3,7 @@
   <dependencies>
     <plugin id="com.intellij.modules.ultimate"/>
     <module name="intellij.angular.free"/>
+    <module name="intellij.css.common.psi"/>
     <module name="intellij.javascript.common"/>
     <module name="intellij.javascript.parser"/>
     <module name="intellij.javascript.psi.impl"/>
@@ -122,6 +123,7 @@
     <extendWordSelectionHandler implementation="org.angular2.editor.AngularBlockExtendWordSelectionHandler"/>
     <typedHandler implementation="org.angular2.editor.Angular2BracesInterpolationTypedHandler"/>
     <lang.foldingBuilder language="Angular2Html" implementationClass="org.angular2.editor.Angular2HtmlFoldingBuilder"/>
+    <css.embeddedCssProvider implementation="org.angular2.codeInsight.Angular2EmbeddedCssProvider"/>
   </extensions>
 
   <extensions defaultExtensionNs="JavaScript">

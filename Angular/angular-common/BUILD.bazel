@@ -22,6 +22,7 @@ jvm_library(
     visibility = ["//visibility:public"],
     deps = [
         # do not sort,
+        "//plugins/css/common/psi",
         "@lib//:kotlin-stdlib",
         "@community//platform/analysis-api:analysis",
         "@community//platform/code-style-api:codeStyle",
