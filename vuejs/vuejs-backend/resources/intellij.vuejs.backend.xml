@@ -60,7 +60,6 @@
     <module name="intellij.platform.refactoring"/>
     <module name="intellij.platform.util.ui"/>
     <module name="intellij.platform.workspace.storage"/>
-    <module name="intellij.postcss.common"/>
     <module name="intellij.regexp"/>
     <module name="intellij.spellchecker"/>
     <module name="intellij.vuejs.common"/>
@@ -88,9 +87,6 @@
   <extensions defaultExtensionNs="com.intellij">
     <applicationService serviceInterface="org.jetbrains.vuejs.lang.VuePsiResolveSupport"
                         serviceImplementation="org.jetbrains.vuejs.lang.VueBackendPsiResolveSupport"
-                        overrides="true"/>
-    <applicationService serviceInterface="org.jetbrains.vuejs.lang.html.lexer.VueStyleLanguageSupport"
-                        serviceImplementation="org.jetbrains.vuejs.lang.html.lexer.VueBackendStyleLanguageSupport"
                         overrides="true"/>
     <registryKey defaultValue="true" description="Use bundled Vue service" key="vue.language.server.bundled.enabled"/>
     <registryKey defaultValue="" description="Vue service version for downloading" key="vue.language.server.default.version"/>
@@ -270,8 +266,6 @@
                             id="VuexCompletionContributor"/>
     <typedHandler implementation="org.jetbrains.vuejs.codeInsight.completion.VueAutoPopupHandler"/>
     <include.provider implementation="org.jetbrains.vuejs.index.VueFileIncludeProvider"/>
-
-    <multiLangCommenter implementation="org.jetbrains.vuejs.editor.VueCommenterProvider"/>
 
     <idIndexer filetype="Vue.js" implementationClass="org.jetbrains.vuejs.lang.html.index.VueIdIndexer"/>
     <todoIndexer filetype="Vue.js" implementationClass="org.jetbrains.vuejs.lang.html.index.VueTodoIndexer"/>

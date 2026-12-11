@@ -33,29 +33,29 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
 - PolyContext: the Vue model reads it on the backend only (`VueFileContextProvider`, `VueContext.kt`). The Vue common code does not read it. The generic `PolyContextCustomDataSynchronizer` (WEB-80007) covers the frontend. No Vue work.
 - Scope boundaries: no RPC. No frontend resolve. No basic PostCSS plugin for JetBrains Light.
 - Planned milestone checklist:
-  - [ ] V3. `intellij.vuejs.postcss`: the PostCSS `<style>` language and `VueCommenterProvider`. Evidence: the Vue lexer and commenter tests, the packaging test.
   - [ ] V4. Editor behavior in common: `VueEmbeddedCssProvider` and an `XmlFoldingBuilder` registration for `Vue`. Evidence: the Vue editor and folding tests; `JetBrainsLightBasicPluginExtensionsTest` without the folding exclusion.
   - [ ] V5. `intellij.vuejs.frontend.split` with the rdclient customizers for the comment, selection, brace and move actions in Vue files. Evidence: Bazel build, the packaging test.
   - [ ] V6. Manual split-mode check with the testing checklist of the language split guide.
-- Current milestone: V3.
+- Current milestone: V4.
 - Finished milestones:
   - [x] P1. The PostCSS language core (language, file type, lexer, parser, PSI, stub element types, highlighter, color page, formatter, code style, commenter) is in `intellij.postcss.common`. The stub index keys moved to `PostCssStubIndexKeys`. `PostCssFileElementType` reads the CSS stub version from the `languageStubDefinition` of CSS, which only the backend registers. Evidence: Bazel build of PostCSS and its consumers, 297 PostCSS tests, the packaging test.
   - [x] P2. The split-mode frontend product bundles the PostCSS plugin. The DataGrip and JetBrains Light frontends exclude it, as they exclude the CSS plugin. Evidence: the packaging test, `ProductModulesXmlConsistencyTest`.
   - [x] V1. The split-mode frontend product bundles the full Vue plugin. `intellij.vuejs.free` loads there; `intellij.vuejs.backend` and the integration modules do not. The DataGrip and JetBrains Light frontends exclude the full plugin. Evidence: the packaging test, `ProductModulesXmlConsistencyTest`.
   - [x] V2. `VueI18nEmbeddedContentSupport` is in `intellij.vuejs.common`, so the frontend lexes an `<i18n>` tag without attributes as raw text, as the backend does. Evidence: the new `testI18nTag` of the lexer tests, the i18n tests.
+  - [x] V3. The new shared module `intellij.vuejs.postcss` of the full plugin holds `VuePostCssStyleLanguageSupport` (before `VueBackendStyleLanguageSupport`) and `VueCommenterProvider`. The frontend gives PostCSS to a `<style>` tag without a known `lang`, as the backend does, and comments `.vue` files locally. `intellij.vuejs.backend` no longer depends on PostCSS. Evidence: the Vue commenter, lexer, parser and proxied services tests; the packaging test.
 - Ordering notes: PostCSS first, because the `<style>` PSI of the frontend can equal the backend PSI only when the frontend parses PostCSS. Then the product layout, then lexer parity, then the editor behavior.
 
 ## Current In-Progress Task
 
 - Status: in-progress
-- Active feature slice or milestone: V3
+- Active feature slice or milestone: V4
 - Current worker: language-plugin
-- Objective: give the frontend the PostCSS `<style>` language and the Vue commenter.
-- Files, descriptors, modules, or entry points in scope: `VueBackendStyleLanguageSupport`, `VueCommenterProvider`, a new module `intellij.vuejs.postcss`.
+- Objective: run the CSS editor behavior and the folding of `.vue` files on the frontend.
+- Files, descriptors, modules, or entry points in scope: `VueEmbeddedCssProvider`, `intellij.vuejs.common.xml`, `JetBrainsLightBasicPluginExtensionsTest`.
 - Decisions already made: see the decisions below.
-- Last completed step: V2.
-- Next concrete step: create `intellij.vuejs.postcss` in the full Vue plugin and move the two classes and their registrations.
-- Expected evidence or validation: the Vue lexer and commenter tests, the packaging test.
+- Last completed step: V3.
+- Next concrete step: move `VueEmbeddedCssProvider` to `intellij.vuejs.common` and register `XmlFoldingBuilder` for `Vue` there.
+- Expected evidence or validation: the Vue editor and folding tests; `JetBrainsLightBasicPluginExtensionsTest` without the folding exclusion.
 - Stop or handoff condition: none.
 - Open questions or blockers: none.
 
@@ -87,6 +87,11 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
   - Effective kind: shared
   - Runtime role: free tier notification, Vue context web types
   - Evidence: the descriptor dependencies, fixed in WEB-80007
+- Module or descriptor: `intellij.vuejs.postcss`
+  - Effective kind: shared
+  - Runtime role: the PostCSS `<style>` language (`VuePostCssStyleLanguageSupport`) and the Vue commenter
+  - Compile/runtime dependencies: `intellij.vuejs.common`, `intellij.postcss.common`, CSS, XML
+  - Evidence: plugin-model-tool finds no path to `intellij.platform.backend`; the packaging test
 - Module or descriptor: `intellij.vuejs.backend`
   - Effective kind: backend
   - Runtime role: model, resolve, indexes, stubs, inspections, completion, injections, TypeScript service, project wizards
@@ -114,8 +119,8 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
 - Feature: `<style>` language
   - Entry points: `VueStyleLanguageSupport`
   - Current owner: default in common (CSS); override in `intellij.vuejs.backend` (`VueBackendStyleLanguageSupport`, PostCSS)
-  - Target owner: the override moves to `intellij.vuejs.postcss`
-  - State: not-started. The backend gives PostCSS to a `<style>` tag without `lang` or with an unknown `lang`; the frontend gives CSS. The PostCSS plugin is backend-only (`intellij.postcss.paid` depends on `intellij.css.backend`), and the frontend product does not bundle it.
+  - Current owner after V3: the override is in `intellij.vuejs.postcss`
+  - State: split-native. Before V3, The backend gives PostCSS to a `<style>` tag without `lang` or with an unknown `lang`; the frontend gives CSS. The PostCSS plugin is backend-only (`intellij.postcss.paid` depends on `intellij.css.backend`), and the frontend product does not bundle it.
   - Next worker: language-plugin (P1, P2, V3)
   - Evidence: `styleLanguageOrPostCss`; the PostCSS descriptor dependencies; the frontend product modules
 - Feature: CSS editor behavior in `.vue` files
@@ -135,8 +140,8 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
 - Feature: comments
   - Entry points: `multiLangCommenter` (`VueCommenterProvider`)
   - Current owner: `intellij.vuejs.backend`
-  - Target owner: `intellij.vuejs.postcss`
-  - State: not-started. The class calls `PostCssCommentProvider` directly, and the basic plugin has no PostCSS dependency.
+  - Current owner after V3: `intellij.vuejs.postcss`
+  - State: split-native. JetBrains Light, which has only the basic plugin, still has no Vue commenter. The class calls `PostCssCommentProvider` directly, and the basic plugin has no PostCSS dependency.
   - Next worker: code-placement (V3)
   - Evidence: `JetBrainsLightBasicPluginExtensionsTest` lists the gap
 - Feature: split-mode action customizations
@@ -159,7 +164,7 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
 - [x] P2: the PostCSS plugin in the frontend product.
 - [x] V1: the full Vue plugin in the frontend product.
 - [x] V2: `<i18n>` lexing in common.
-- [ ] V3: `intellij.vuejs.postcss`.
+- [x] V3: `intellij.vuejs.postcss`.
 - [ ] V4: CSS editor behavior and folding in common.
 - [ ] V5: `intellij.vuejs.frontend.split`.
 - [ ] V6: manual split-mode check.
@@ -183,3 +188,4 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
 - 2026-12-11: P2 done under WEB-80998.
 - 2026-12-11: V1 done.
 - 2026-12-11: V2 done.
+- 2026-12-11: V3 done.

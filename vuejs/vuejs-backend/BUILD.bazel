@@ -116,7 +116,6 @@ jvm_library(
         "//plugins/JavaScriptLanguage/web-platform:javascript-web",
         "@community//platform/polySymbols/shared:polySymbols",
         "@community//platform/polySymbols/web",
-        "//contrib/postcss/common",
         "@community//platform/lsp-impl",
         "@community//platform/platform-util-io:ide-util-io",
         "@community//libraries/lsp4j",

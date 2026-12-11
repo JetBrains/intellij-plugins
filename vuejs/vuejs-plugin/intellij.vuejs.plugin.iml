@@ -14,6 +14,7 @@
     <orderEntry type="module" module-name="intellij.vuejs.copyright" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.vuejs.debugger" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.vuejs.markdown" scope="RUNTIME" />
+    <orderEntry type="module" module-name="intellij.vuejs.postcss" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.vuejs.prettier" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.javascript.plugin" scope="RUNTIME" />
   </component>
