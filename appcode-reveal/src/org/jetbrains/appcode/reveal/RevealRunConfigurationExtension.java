@@ -41,11 +41,7 @@ import com.jetbrains.cidr.execution.EnvParameterNames;
 import com.intellij.appcode.legacy.lang.workspace.OCResolveConfiguration;
 import com.jetbrains.cidr.xcode.frameworks.AppleSdk;
 import com.jetbrains.cidr.xcode.frameworks.buildSystem.BuildSettingNames;
-import com.jetbrains.cidr.xcode.model.PBXBuildFile;
-import com.jetbrains.cidr.xcode.model.PBXBuildPhase;
-import com.jetbrains.cidr.xcode.model.PBXReference;
-import com.jetbrains.cidr.xcode.model.PBXTarget;
-import com.jetbrains.cidr.xcode.model.XCBuildConfiguration;
+import com.jetbrains.cidr.xcode.model.AppCodeXcodeSessions;
 import com.jetbrains.cidr.xcode.model.XCBuildSettings;
 import com.jetbrains.cidr.xcode.model.XcodeMetaData;
 import com.jetbrains.cidr.xcode.plist.Plist;
@@ -162,8 +158,8 @@ public final class RevealRunConfigurationExtension extends AppCodeRunConfigurati
 
   private static @Nullable AppleSdk getSdk(final @NotNull AppCodeRunConfiguration config) {
     return ReadAction.compute(() -> {
-      XCBuildConfiguration xcBuildConfiguration = config.getConfiguration();
-      return xcBuildConfiguration == null ? null : XCBuildSettings.getRawBuildSettings(xcBuildConfiguration).getBaseSdk();
+      org.jetbrains.xcode.projectfile.schema.values.BuildConfiguration<?> xcBuildConfiguration = config.getConfiguration();
+      return xcBuildConfiguration == null ? null : XCBuildSettings.getRawBuildSettings(config.getProject(), xcBuildConfiguration).getBaseSdk();
     });
   }
 
@@ -213,7 +209,7 @@ public final class RevealRunConfigurationExtension extends AppCodeRunConfigurati
     if (appBundle == null) throw new ExecutionException(RevealBundle.message("dialog.message.reveal.application.bundle.not.found"));
 
     XCBuildSettings buildSettings =
-      ReadAction.compute(() -> XCBuildSettings.withOverriddenSdk(buildConfiguration.getConfiguration(), buildConfiguration.getSdk()));
+      ReadAction.compute(() -> XCBuildSettings.withOverriddenSdk(configuration.getProject(), buildConfiguration.getConfiguration(), buildConfiguration.getSdk()));
     File libReveal = Reveal.getRevealLib(appBundle, buildSettings);
     if (libReveal == null) throw new ExecutionException(RevealBundle.message("dialog.message.reveal.library.not.found"));
 
@@ -283,10 +279,12 @@ public final class RevealRunConfigurationExtension extends AppCodeRunConfigurati
 
   private static boolean hasBundledRevealLib(final @NotNull BuildConfiguration buildConfiguration, final @NotNull File libReveal) {
     return ReadAction.compute(() -> {
-      PBXTarget target = buildConfiguration.getConfiguration().getTarget();
+      var configuration = buildConfiguration.getConfiguration();
+      var session = AppCodeXcodeSessions.require(buildConfiguration.getProject(), configuration.getOwningFile());
+      var target = session.getConfigurations().getTarget(configuration);
       if (target != null) {
-        for (PBXBuildFile eachFile : target.getBuildFiles(PBXBuildPhase.Type.RESOURCES)) {
-          PBXReference ref = eachFile.getFileRef();
+        for (var eachFile : target.getBuildFiles(org.jetbrains.xcode.projectfile.schema.target.BuildPhaseType.RESOURCES)) {
+          var ref = eachFile.getFileRef();
           String name = ref == null ? null : ref.getFileName();
           if (FileUtil.namesEqual(libReveal.getName(), name)) return true;
         }
