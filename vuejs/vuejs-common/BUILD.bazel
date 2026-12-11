@@ -38,6 +38,7 @@ jvm_library(
         "@community//platform/ide-core",
         "@community//platform/editor-ui-api:editor-ui",
         "//plugins/css",
+        "//plugins/css/common/psi",
         "//plugins/JavaScriptLanguage/javascript-common",
         "@community//xml/xml-ui-common:ui-common",
         "@community//platform/analysis-api:analysis",

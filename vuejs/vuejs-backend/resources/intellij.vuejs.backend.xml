@@ -97,7 +97,6 @@
     <registryKey defaultValue="false" description="Enable the Vue Kolar transpiler. TSKotlin uses it to analyze Vue files."
                  key="vue.kolar.transpiler.enabled"/>
 
-    <css.embeddedCssProvider implementation="org.jetbrains.vuejs.css.VueEmbeddedCssProvider"/>
     <css.inclusionContext implementation="org.jetbrains.vuejs.css.VueCssInclusionContext"/>
     <html.attributeValueProvider implementation="org.jetbrains.vuejs.codeInsight.attributes.VueCustomAttributeValueProvider"/>
     <psi.referenceContributor language="JavaScript" implementation="org.jetbrains.vuejs.codeInsight.refs.VueJSReferenceContributor"/>
