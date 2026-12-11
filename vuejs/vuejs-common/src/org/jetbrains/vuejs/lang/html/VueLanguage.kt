@@ -20,4 +20,7 @@ object VueLanguage :
 
   override val frameworkDisplayName: @Nls String
     get() = VUE_FRAMEWORK_DISPLAY_NAME
+
+  override val runsEditorActionsOnFrontend: Boolean
+    get() = true
 }

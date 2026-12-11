@@ -18,7 +18,7 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
 - Architecture generation: v2.
 - Root descriptor state: both root descriptors hold only metadata, plugin dependencies, content and `dependencySupport`.
 - Content modules: basic plugin `intellij.vuejs.common`. Full plugin `intellij.vuejs.free`, `intellij.vuejs.backend`, `intellij.vuejs.prettier`, `intellij.vuejs.copyright`, `intellij.vuejs.debugger`, `intellij.vuejs.markdown`, `intellij.vuejs.eslint`, `intellij.vuejs.webpack`.
-- Split modules: none. `remote-dev/cwm-guest/plugins/vuejs-frontend` holds an `intellij.vuejs.frontend.split` module with an empty descriptor. No `.idea/modules.xml` entry and no plugin content names it.
+- Split modules: none. The action customizations of Vue are in `intellij.javascript.frontend.split` of the JavaScript plugin, together with those of Angular. The unregistered `intellij.vuejs.frontend.split` with an empty descriptor is gone.
 - Evidence: `remote-dev/cwm-guest/resources/META-INF/intellij.platform.frontend.split/product-modules.xml`; `JetBrainsLightBasicPluginExtensionsTest`; `VueBasicPluginProxiedServicesTest`.
 
 ## Refactoring Overview
@@ -27,41 +27,41 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
 - Target architecture: as for Angular, the frontend product bundles the full Vue plugin, and the basic plugin stays its dependency.
   - Editor behavior without a model or PostCSS dependency goes to `intellij.vuejs.common`, so JetBrains Light gets it too.
   - The Vue parts that need PostCSS (the `<style>` language and the commenter) go to a new shared content module `intellij.vuejs.postcss` of the full plugin.
-  - The rdclient action customizations go to `intellij.vuejs.frontend.split`, a content module of the full plugin.
+  - The rdclient action customizations are in `intellij.javascript.frontend.split`, shared with Angular. `VueLanguage.runsEditorActionsOnFrontend` turns them on.
   - The PostCSS plugin gets a split of its own, tracked in [WEB-80998](https://youtrack.jetbrains.com/issue/WEB-80998): the language core moves to a new shared content module `intellij.postcss.common`, and the frontend product bundles the PostCSS plugin. `intellij.postcss.paid` keeps the rest and loads only on the backend.
 - Language selection: `.vue` files have their own file type. An HTML file in a Vue context gets the Vue language from `WebFrameworkHtmlLanguageSubstitutor` on the backend, and `FrontendLanguageSubstitutor` gives it to the frontend.
 - PolyContext: the Vue model reads it on the backend only (`VueFileContextProvider`, `VueContext.kt`). The Vue common code does not read it. The generic `PolyContextCustomDataSynchronizer` (WEB-80007) covers the frontend. No Vue work.
 - Scope boundaries: no RPC. No frontend resolve. No basic PostCSS plugin for JetBrains Light.
 - Planned milestone checklist:
-  - [ ] V5. `intellij.vuejs.frontend.split` with the rdclient customizers for the comment, selection, brace and move actions in Vue files. Evidence: Bazel build, the packaging test.
   - [ ] V6. Manual split-mode check with the testing checklist of the language split guide.
-- Current milestone: V5.
+- Current milestone: V6.
 - Finished milestones:
   - [x] P1. The PostCSS language core (language, file type, lexer, parser, PSI, stub element types, highlighter, color page, formatter, code style, commenter) is in `intellij.postcss.common`. The stub index keys moved to `PostCssStubIndexKeys`. `PostCssFileElementType` reads the CSS stub version from the `languageStubDefinition` of CSS, which only the backend registers. Evidence: Bazel build of PostCSS and its consumers, 297 PostCSS tests, the packaging test.
   - [x] P2. The split-mode frontend product bundles the PostCSS plugin. The DataGrip and JetBrains Light frontends exclude it, as they exclude the CSS plugin. Evidence: the packaging test, `ProductModulesXmlConsistencyTest`.
   - [x] V1. The split-mode frontend product bundles the full Vue plugin. `intellij.vuejs.free` loads there; `intellij.vuejs.backend` and the integration modules do not. The DataGrip and JetBrains Light frontends exclude the full plugin. Evidence: the packaging test, `ProductModulesXmlConsistencyTest`.
   - [x] V2. `VueI18nEmbeddedContentSupport` is in `intellij.vuejs.common`, so the frontend lexes an `<i18n>` tag without attributes as raw text, as the backend does. Evidence: the new `testI18nTag` of the lexer tests, the i18n tests.
   - [x] V3. The new shared module `intellij.vuejs.postcss` of the full plugin holds `VuePostCssStyleLanguageSupport` (before `VueBackendStyleLanguageSupport`) and `VueCommenterProvider`. The frontend gives PostCSS to a `<style>` tag without a known `lang`, as the backend does, and comments `.vue` files locally. `intellij.vuejs.backend` no longer depends on PostCSS. Evidence: the Vue commenter, lexer, parser and proxied services tests; the packaging test.
-  - [x] V4. `VueEmbeddedCssProvider` and an `XmlFoldingBuilder` registration for `Vue` are in `intellij.vuejs.common`. The frontend and JetBrains Light run the CSS editor behavior of `.vue` files and fold their tags. The `Vue` registration gives the backend the same builder as before, because `LanguageFolding` used the HTML builder only while `Vue` had none. Evidence: the new `VueFoldingTest`, the Vue typing and CSS tests, `JetBrainsLightBasicPluginExtensionsTest` without the folding exclusion.
+  - [x] V4. `VueEmbeddedCssProvider` is in `intellij.vuejs.common`, so the frontend and JetBrains Light run the CSS editor behavior of `.vue` files. Upstream WEB-80635 moved the HTML folding builder and its registrations to `intellij.xml.ui.common`, so Vue files fold on the frontend through their base language. Evidence: the new `VueFoldingTest`, the Vue typing and CSS tests.
+  - [x] V5. The action customizations of `intellij.javascript.frontend.split` cover Vue files, because `VueLanguage.runsEditorActionsOnFrontend` is `true`. They run Match Brace, Extend and Shrink Selection, Move Statement and Move Element on the frontend first, and the comment actions on the frontend with a check on the backend, for files with the Vue language. Evidence: Bazel build, the packaging test, the format check.
 - Ordering notes: PostCSS first, because the `<style>` PSI of the frontend can equal the backend PSI only when the frontend parses PostCSS. Then the product layout, then lexer parity, then the editor behavior.
 
 ## Current In-Progress Task
 
-- Status: in-progress
-- Active feature slice or milestone: V5
-- Current worker: language-plugin
-- Objective: run the comment, selection, brace and move actions of `.vue` files on the frontend.
-- Files, descriptors, modules, or entry points in scope: `remote-dev/cwm-guest/plugins/vuejs-frontend`, the full Vue plugin descriptor.
+- Status: blocked
+- Active feature slice or milestone: V6
+- Current worker: none
+- Objective: confirm the split mode in a running IDE.
+- Files, descriptors, modules, or entry points in scope: none.
 - Decisions already made: see the decisions below.
-- Last completed step: V4.
-- Next concrete step: register `intellij.vuejs.frontend.split` as a content module of the full Vue plugin and add the customizers.
-- Expected evidence or validation: Bazel build, the packaging test.
+- Last completed step: V5.
+- Next concrete step: the developer runs the testing checklist in a split-mode IDE with `.vue` files, a `.pcss` file and an HTML file that loads Vue from a CDN.
+- Expected evidence or validation: identical PSI on both sides, local typing, comments, selection and folding.
 - Stop or handoff condition: none.
-- Open questions or blockers: none.
+- Open questions or blockers: an agent cannot drive a split-mode IDE in this environment.
 
 ### Decisions
 
-- The developer decided to align the layout with Angular: the frontend product bundles the full Vue plugin, and `intellij.vuejs.frontend.split` is a content module of the full plugin.
+- The developer decided to align the layout with Angular: the frontend product bundles the full Vue plugin.
 - The developer decided to split PostCSS in this task, so that the frontend parses a `<style>` tag as the backend does.
 - `VuePsiResolveSupport` and `VueStyleLanguageSupport` are open application services in common with defaults; the full plugin overrides them. This exists since WEB-80635.
 - Custom interpolation delimiters from the Vue configuration stay on the backend. The frontend uses `{{ }}`. Since WEB-80007.
@@ -96,10 +96,10 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
   - Effective kind: backend
   - Runtime role: model, resolve, indexes, stubs, inspections, completion, injections, TypeScript service, project wizards
   - Evidence: depends on `intellij.platform.backend` through `intellij.javascript.backend`
-- Module or descriptor: `intellij.vuejs.frontend.split` (`remote-dev/cwm-guest/plugins/vuejs-frontend`)
-  - Effective kind: not registered
-  - Runtime role: none yet; V5 gives it the action customizations
-  - Evidence: no `.idea/modules.xml` entry, no plugin content entry
+- Module or descriptor: `intellij.javascript.frontend.split` (JavaScript plugin)
+  - Effective kind: frontend, split mode only
+  - Runtime role: runs the comment, selection, brace and move actions of Vue files and Angular templates on the frontend
+  - Evidence: the packaging test
 
 ## Feature Inventory
 
@@ -132,8 +132,7 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
   - Evidence: `accio references isInFileThatSupportsEmbeddedCss`
 - Feature: folding
   - Entry points: `lang.foldingBuilder`
-  - Current owner: none for `Vue`; the HTML `XmlFoldingBuilder` registration in `intellij.xml.analysis.impl` (backend-only) applies through the base language
-  - Current owner after V4: `intellij.vuejs.common`, with the class from `intellij.xml.psi.impl`
+  - Current owner: none for `Vue`; the HTML `XmlFoldingBuilder` registration applies through the base language. Upstream WEB-80635 moved it from `intellij.xml.analysis.impl` (backend-only) to `intellij.xml.ui.common`, which loads on the frontend.
   - State: split-native
   - Next worker: code-placement (V4)
   - Evidence: `JetBrainsLightBasicPluginExtensionsTest` lists the gap
@@ -146,9 +145,8 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
   - Evidence: `JetBrainsLightBasicPluginExtensionsTest` lists the gap
 - Feature: split-mode action customizations
   - Entry points: `rdclient.editorActionHandlerStrategyCustomizer`, `rdclient.actionCustomization`
-  - Current owner: none. The HTML customizers of `intellij.xml.frontend.split` accept only `HtmlFileType`, so they skip `.vue` files.
-  - Target owner: `intellij.vuejs.frontend.split`
-  - State: not-started
+  - Current owner after V5: `intellij.javascript.frontend.split`. The HTML customizers of `intellij.xml.frontend.split` accept only `HtmlFileType`, so they skip `.vue` files.
+  - State: partial (not checked in a running split-mode IDE)
   - Next worker: actions (V5)
   - Evidence: the same gap for Angular templates, found by the manual check of WEB-80007
 - Feature: model, resolve, indexes, inspections, completion, injections, TypeScript service, wizards, live templates
@@ -165,8 +163,8 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
 - [x] V1: the full Vue plugin in the frontend product.
 - [x] V2: `<i18n>` lexing in common.
 - [x] V3: `intellij.vuejs.postcss`.
-- [x] V4: CSS editor behavior and folding in common.
-- [ ] V5: `intellij.vuejs.frontend.split`.
+- [x] V4: CSS editor behavior in common; folding through the HTML builder in `intellij.xml.ui.common`.
+- [x] V5: the action customizations.
 - [ ] V6: manual split-mode check.
 
 ## Blockers
@@ -179,7 +177,7 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
 - Build or tests: not run yet.
 - Split-mode proof: not run.
 - Refactoring outcome: not-applicable yet.
-- Residual risk: `VueInjectionTest#testForbiddenVueContext` fails also on `origin/master` `af2b136cc0227`; it is not part of this work. `VueXmlExtension` (`isSelfClosingTagAllowed`, `isRequiredAttributeImplicitlyPresent`) stays on the backend; check its frontend use in V4. `Angular2EmbeddedCssProvider` has the same CSS editor gap in Angular templates.
+- Residual risk: `VueInjectionTest#testForbiddenVueContext` fails also on `origin/master` `af2b136cc0227`; it is not part of this work. `VueXmlExtension` stays on the backend: only backend inspections call its overrides (`CheckEmptyTagInspection`, `RequiredAttributesInspectionBase`, `HtmlRequiredAltAttributeInspection`), and the overrides need the Vue model.
 
 ## Change Log
 
@@ -190,3 +188,5 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
 - 2026-12-11: V2 done.
 - 2026-12-11: V3 done.
 - 2026-12-11: V4 done.
+- 2026-12-11: V5 done; V6 waits for the manual check.
+- 2026-12-11: the action customizations moved to `intellij.javascript.frontend.split`. `intellij.vuejs.postcss` and `intellij.postcss.common` depend on `com.intellij.modules.ultimate`, so IDEA Free does not load them. The GoLand frontend excludes the full Vue and the PostCSS plugins. `VueXmlExtension` stays on the backend, see the residual risk.
