@@ -1,0 +1,6 @@
+owner 'JS/TS Engineering'
+
+# Backported from 'master' branch, contrib/Deno/gen/OWNERSHIP, review class 'generated'
+/gen/**/impl/*Impl.kt
+# review-class: generated
+owner 'JS/TS Engineering'
