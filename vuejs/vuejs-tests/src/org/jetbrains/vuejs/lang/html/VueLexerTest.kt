@@ -89,6 +89,13 @@ open class VueLexerTest {
   """)
 
   @Test
+  fun testI18nTag() = doTest("""
+    |<i18n>
+    |{"en": {"hello": "<b>Hello</b> {name}"}}
+    |</i18n>
+  """)
+
+  @Test
   fun testStyleSass() = doTest("""
     |<style lang="sass">
     |${'$'}font-stack:    Helvetica, sans-serif

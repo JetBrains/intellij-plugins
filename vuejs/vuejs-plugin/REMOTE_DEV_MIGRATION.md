@@ -33,29 +33,29 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
 - PolyContext: the Vue model reads it on the backend only (`VueFileContextProvider`, `VueContext.kt`). The Vue common code does not read it. The generic `PolyContextCustomDataSynchronizer` (WEB-80007) covers the frontend. No Vue work.
 - Scope boundaries: no RPC. No frontend resolve. No basic PostCSS plugin for JetBrains Light.
 - Planned milestone checklist:
-  - [ ] V2. Lexer parity: move `VueI18nEmbeddedContentSupport` to common. Evidence: the Vue lexer and parser tests.
   - [ ] V3. `intellij.vuejs.postcss`: the PostCSS `<style>` language and `VueCommenterProvider`. Evidence: the Vue lexer and commenter tests, the packaging test.
   - [ ] V4. Editor behavior in common: `VueEmbeddedCssProvider` and an `XmlFoldingBuilder` registration for `Vue`. Evidence: the Vue editor and folding tests; `JetBrainsLightBasicPluginExtensionsTest` without the folding exclusion.
   - [ ] V5. `intellij.vuejs.frontend.split` with the rdclient customizers for the comment, selection, brace and move actions in Vue files. Evidence: Bazel build, the packaging test.
   - [ ] V6. Manual split-mode check with the testing checklist of the language split guide.
-- Current milestone: V2.
+- Current milestone: V3.
 - Finished milestones:
   - [x] P1. The PostCSS language core (language, file type, lexer, parser, PSI, stub element types, highlighter, color page, formatter, code style, commenter) is in `intellij.postcss.common`. The stub index keys moved to `PostCssStubIndexKeys`. `PostCssFileElementType` reads the CSS stub version from the `languageStubDefinition` of CSS, which only the backend registers. Evidence: Bazel build of PostCSS and its consumers, 297 PostCSS tests, the packaging test.
   - [x] P2. The split-mode frontend product bundles the PostCSS plugin. The DataGrip and JetBrains Light frontends exclude it, as they exclude the CSS plugin. Evidence: the packaging test, `ProductModulesXmlConsistencyTest`.
   - [x] V1. The split-mode frontend product bundles the full Vue plugin. `intellij.vuejs.free` loads there; `intellij.vuejs.backend` and the integration modules do not. The DataGrip and JetBrains Light frontends exclude the full plugin. Evidence: the packaging test, `ProductModulesXmlConsistencyTest`.
+  - [x] V2. `VueI18nEmbeddedContentSupport` is in `intellij.vuejs.common`, so the frontend lexes an `<i18n>` tag without attributes as raw text, as the backend does. Evidence: the new `testI18nTag` of the lexer tests, the i18n tests.
 - Ordering notes: PostCSS first, because the `<style>` PSI of the frontend can equal the backend PSI only when the frontend parses PostCSS. Then the product layout, then lexer parity, then the editor behavior.
 
 ## Current In-Progress Task
 
 - Status: in-progress
-- Active feature slice or milestone: V2
+- Active feature slice or milestone: V3
 - Current worker: language-plugin
-- Objective: make the frontend lexer give the same tokens as the backend lexer for the `<i18n>` tag.
-- Files, descriptors, modules, or entry points in scope: `VueI18nEmbeddedContentSupport`, `intellij.vuejs.common.xml`, `intellij.vuejs.backend.xml`.
+- Objective: give the frontend the PostCSS `<style>` language and the Vue commenter.
+- Files, descriptors, modules, or entry points in scope: `VueBackendStyleLanguageSupport`, `VueCommenterProvider`, a new module `intellij.vuejs.postcss`.
 - Decisions already made: see the decisions below.
-- Last completed step: V1.
-- Next concrete step: move `VueI18nEmbeddedContentSupport` and its registration to `intellij.vuejs.common`.
-- Expected evidence or validation: the Vue lexer, parser and highlighting tests.
+- Last completed step: V2.
+- Next concrete step: create `intellij.vuejs.postcss` in the full Vue plugin and move the two classes and their registrations.
+- Expected evidence or validation: the Vue lexer and commenter tests, the packaging test.
 - Stop or handoff condition: none.
 - Open questions or blockers: none.
 
@@ -108,7 +108,7 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
   - Entry points: `html.embeddedContentSupport` (`VueI18nEmbeddedContentSupport`)
   - Current owner: `intellij.vuejs.backend`
   - Target owner: `intellij.vuejs.common`
-  - State: not-started. Without it, the frontend lexes the content of an `<i18n>` tag as HTML, and the backend lexes it as raw text.
+  - State: split-native. Before V2, the frontend lexed the content of an `<i18n>` tag as HTML, and the backend lexed it as raw text.
   - Next worker: language-plugin (V2)
   - Evidence: local inference from `VueI18nEmbeddedContentSupport`, which only checks `lexer is VueLexer`
 - Feature: `<style>` language
@@ -158,7 +158,7 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
 - [x] P1: the PostCSS language core in `intellij.postcss.common`.
 - [x] P2: the PostCSS plugin in the frontend product.
 - [x] V1: the full Vue plugin in the frontend product.
-- [ ] V2: `<i18n>` lexing in common.
+- [x] V2: `<i18n>` lexing in common.
 - [ ] V3: `intellij.vuejs.postcss`.
 - [ ] V4: CSS editor behavior and folding in common.
 - [ ] V5: `intellij.vuejs.frontend.split`.
@@ -174,7 +174,7 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
 - Build or tests: not run yet.
 - Split-mode proof: not run.
 - Refactoring outcome: not-applicable yet.
-- Residual risk: `VueXmlExtension` (`isSelfClosingTagAllowed`, `isRequiredAttributeImplicitlyPresent`) stays on the backend; check its frontend use in V4. `Angular2EmbeddedCssProvider` has the same CSS editor gap in Angular templates.
+- Residual risk: `VueInjectionTest#testForbiddenVueContext` fails also on `origin/master` `af2b136cc0227`; it is not part of this work. `VueXmlExtension` (`isSelfClosingTagAllowed`, `isRequiredAttributeImplicitlyPresent`) stays on the backend; check its frontend use in V4. `Angular2EmbeddedCssProvider` has the same CSS editor gap in Angular templates.
 
 ## Change Log
 
@@ -182,3 +182,4 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
 - 2026-12-11: P1 done under WEB-80998.
 - 2026-12-11: P2 done under WEB-80998.
 - 2026-12-11: V1 done.
+- 2026-12-11: V2 done.
