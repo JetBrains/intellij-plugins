@@ -26,6 +26,7 @@
     <module name="intellij.diagram"/>
     <module name="intellij.diagram.impl"/>
     <module name="intellij.javascript.backend"/>
+    <module name="intellij.javascript.common"/>
     <module name="intellij.javascript.psi.impl"/>
     <module name="intellij.json"/>
     <module name="intellij.libraries.fastutil"/>

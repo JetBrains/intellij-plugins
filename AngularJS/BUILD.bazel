@@ -74,6 +74,7 @@ jvm_library(
         "@community//libraries/guava",
         "@community//platform/util/concurrency",
         "//plugins/JavaScriptLanguage/javascript-psi-impl",
+        "//plugins/JavaScriptLanguage/javascript-common",
         "@community//json",
     ],
 )
