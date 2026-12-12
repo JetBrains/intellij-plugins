@@ -15,7 +15,6 @@ import com.intellij.javascript.karma.coverage.KarmaCoveragePeer;
 import com.intellij.javascript.karma.execution.KarmaServerSettings;
 import com.intellij.javascript.karma.util.KarmaUtil;
 import com.intellij.javascript.karma.util.StreamEventListener;
-import com.intellij.javascript.nodejs.execution.NodeTargetRunOptions;
 import com.intellij.javascript.nodejs.execution.eel.NodeEelRun;
 import com.intellij.javascript.nodejs.interpreter.NodeJsInterpreter;
 import com.intellij.javascript.nodejs.library.yarn.pnp.YarnPnpNodePackage;
@@ -183,8 +182,7 @@ public final class KarmaServer {
                                                   @Nullable KarmaCoveragePeer coveragePeer,
                                                   @NotNull ConsoleCommandLineFolder commandLineFolder)
     throws IOException, ExecutionException {
-    NodeEelRun eelRun = NodeEelRun(serverSettings.getNodeInterpreter(), project,
-                                   NodeTargetRunOptions.of(false, serverSettings.getRunConfiguration()));
+    NodeEelRun eelRun = NodeEelRun(serverSettings.getNodeInterpreter(), project, NodeEelRun.PtyMode.DISABLED);
     eelRun.setEnvData(serverSettings.getEnvData());
     eelRun.setWorkingDirectory(eelRun.path(serverSettings.getWorkingDirectorySystemDependent()));
     eelRun.setRedirectErrorStream(true);

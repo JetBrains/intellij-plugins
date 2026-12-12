@@ -21,7 +21,6 @@ import com.intellij.javascript.karma.server.KarmaJsSourcesLocator;
 import com.intellij.javascript.karma.server.KarmaServer;
 import com.intellij.javascript.karma.server.KarmaServerTerminatedListener;
 import com.intellij.javascript.nodejs.NodeStackTraceFilter;
-import com.intellij.javascript.nodejs.execution.NodeTargetRunOptions;
 import com.intellij.javascript.nodejs.execution.eel.NodeEelRun;
 import com.intellij.javascript.nodejs.interpreter.NodeJsInterpreter;
 import com.intellij.javascript.testFramework.util.JSTestNamePattern;
@@ -43,7 +42,6 @@ import org.jetbrains.io.LocalFileFinder;
 import java.nio.file.Path;
 import java.util.List;
 
-import static com.intellij.javascript.nodejs.execution.NodeTargetRunOptions.shouldUsePtyForTestRunners;
 import static com.intellij.javascript.nodejs.execution.eel.NodeEelRunKt.NodeEelRun;
 
 public class KarmaExecutionSession {
@@ -145,7 +143,7 @@ public class KarmaExecutionSession {
   }
 
   private @NotNull NodeEelRun createEelRun(@NotNull NodeJsInterpreter interpreter, @NotNull KarmaServer server) throws ExecutionException {
-    NodeEelRun eelRun = NodeEelRun(interpreter, myProject, NodeTargetRunOptions.of(shouldUsePtyForTestRunners(), myRunConfiguration));
+    NodeEelRun eelRun = NodeEelRun(interpreter, myProject, NodeEelRun.PtyMode.AUTO_FOR_TEST_RUNNER);
     eelRun.setWorkingDirectory(eelRun.path(myRunSettings.getWorkingDirectorySystemDependent()));
     eelRun.addNodeOptionsWithExpandedMacros(false, myRunSettings.getNodeOptions());
     //NodeCommandLineUtil.addNodeOptionsForDebugging(commandLine, Collections.emptyList(), 5858, false, interpreter, true);
