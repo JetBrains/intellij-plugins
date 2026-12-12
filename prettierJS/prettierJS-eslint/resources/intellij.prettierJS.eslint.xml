@@ -2,7 +2,7 @@
 
   <!-- region Generated dependencies - run `Generate Product Layouts` to regenerate -->
   <dependencies>
-    <plugin id="intellij.javascript.eslint"/>
+    <module name="intellij.javascript.eslint"/>
     <plugin id="intellij.prettierJS"/>
     <module name="intellij.javascript.backend"/>
     <module name="intellij.javascript.common"/>

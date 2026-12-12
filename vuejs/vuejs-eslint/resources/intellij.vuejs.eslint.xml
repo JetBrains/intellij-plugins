@@ -1,7 +1,7 @@
 <idea-plugin>
   <!-- region Generated dependencies - run `Generate Product Layouts` to regenerate -->
   <dependencies>
-    <plugin id="intellij.javascript.eslint"/>
+    <module name="intellij.javascript.eslint"/>
     <module name="intellij.javascript.web"/>
     <module name="intellij.javascript.web.common"/>
     <module name="intellij.json"/>

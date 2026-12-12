@@ -1,0 +1,15 @@
+<!-- BUILD_USING_BAZEL_MARKER: The ij_plugin Bazel rule also packages this plugin.
+     IjPluginDistributionEquivalenceTest checks that both build methods produce the same distribution. See MRI-4743. -->
+<idea-plugin allow-bundled-update="true">
+  <id>intellij.javascript.eslint</id>
+  <name>ESLint</name>
+  <description><![CDATA[
+    <p>Provides <a href="https://eslint.org/">ESLint</a> and <a href="https://standardjs.com/">StandardJS</a> linter integration for JavaScript and TypeScript.</p>
+  ]]></description>
+  <vendor>JetBrains</vendor>
+  <category>JavaScript Frameworks and Tools</category>
+
+  <content namespace="jetbrains">
+    <module name="intellij.javascript.eslint" loading="required"/>
+  </content>
+</idea-plugin>

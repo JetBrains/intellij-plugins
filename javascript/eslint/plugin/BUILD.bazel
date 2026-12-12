@@ -1,0 +1,39 @@
+load("@community//build:jps_module.bzl", "jps_module")
+load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
+load("@community//platform/build-scripts/bazel-rules:ij_plugin_module.bzl", "ij_plugin_module")
+
+### auto-generated section `build intellij.javascript.eslint.plugin` start
+ij_plugin_module(
+    name = "plugin",
+    srcs = glob(
+        [],
+        allow_empty = True,
+    ),
+    module_name = "intellij.javascript.eslint.plugin",
+    # manually written attribute
+    non_classpath_data = ["//contrib/javascript/eslint:plugin_resources"],
+    resource_strip_prefix = "resources",
+    resources = glob(
+        ["resources/**/*"],
+    ),
+    visibility = ["//visibility:public"],
+)
+### auto-generated section `build intellij.javascript.eslint.plugin` end
+
+### auto-generated section `plugin intellij.javascript.eslint.plugin` start
+ij_plugin(
+    name = "plugin_plugin",
+    descriptor_module = ":plugin_plugin_module",
+    content_modules = ["//contrib/javascript/eslint"],
+    visibility = ["//visibility:public"],
+)
+### auto-generated section `plugin intellij.javascript.eslint.plugin` end
+
+### auto-generated section `iml intellij.javascript.eslint.plugin` start
+jps_module(
+    name = "intellij.javascript.eslint.plugin",
+    descriptors = ["resources/META-INF/plugin.xml"],
+    plugin = True,
+    target = "plugin",
+)
+### auto-generated section `iml intellij.javascript.eslint.plugin` end

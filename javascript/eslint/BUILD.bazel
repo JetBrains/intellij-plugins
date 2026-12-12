@@ -1,7 +1,5 @@
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
-load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
-load("@community//platform/build-scripts/bazel-rules:ij_plugin_module.bzl", "ij_plugin_module")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
 
@@ -9,10 +7,11 @@ pkg_files(
     name = "plugin_resources",
     srcs = glob(["plugin-resources/**"]),
     strip_prefix = strip_prefix.from_pkg("plugin-resources"),
+    visibility = ["//visibility:public"],
 )
 
 ### auto-generated section `build intellij.javascript.eslint` start
-ij_plugin_module(
+jvm_library(
     name = "eslint",
     srcs = glob(
         [
@@ -23,8 +22,6 @@ ij_plugin_module(
         allow_empty = True,
     ),
     module_name = "intellij.javascript.eslint",
-    # manually written attribute
-    non_classpath_data = [":plugin_resources"],
     resource_strip_prefix = "resources",
     resources = glob(
         ["resources/**/*"],
@@ -78,19 +75,10 @@ ij_plugin_module(
 )
 ### auto-generated section `build intellij.javascript.eslint` end
 
-### auto-generated section `plugin intellij.javascript.eslint` start
-ij_plugin(
-    name = "eslint_plugin",
-    descriptor_module = ":eslint_plugin_module",
-    visibility = ["//visibility:public"],
-)
-### auto-generated section `plugin intellij.javascript.eslint` end
-
 ### auto-generated section `iml intellij.javascript.eslint` start
 jps_module(
     name = "intellij.javascript.eslint",
-    descriptors = ["resources/META-INF/plugin.xml"],
-    plugin = True,
+    descriptors = ["resources/intellij.javascript.eslint.xml"],
     target = "eslint",
 )
 ### auto-generated section `iml intellij.javascript.eslint` end
