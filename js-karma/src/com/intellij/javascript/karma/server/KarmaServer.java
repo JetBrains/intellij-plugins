@@ -15,7 +15,6 @@ import com.intellij.javascript.karma.coverage.KarmaCoveragePeer;
 import com.intellij.javascript.karma.execution.KarmaServerSettings;
 import com.intellij.javascript.karma.util.KarmaUtil;
 import com.intellij.javascript.karma.util.StreamEventListener;
-import com.intellij.javascript.nodejs.execution.NodeTargetRun;
 import com.intellij.javascript.nodejs.execution.NodeTargetRunOptions;
 import com.intellij.javascript.nodejs.execution.eel.NodeEelRun;
 import com.intellij.javascript.nodejs.interpreter.NodeJsInterpreter;
@@ -151,14 +150,6 @@ public final class KarmaServer {
 
   public @NotNull ConsoleCommandLineFolder getCommandLineFolder() {
     return myCommandLineFolder;
-  }
-
-  /**
-   * @deprecated The server runs through {@link NodeEelRun}, so this method throws. Use {@link #getEelRun()}.
-   */
-  @Deprecated
-  public @NotNull NodeTargetRun getTargetRun() {
-    return NodeTargetRun.getTargetRun(getProcessHandler());
   }
 
   public @NotNull NodeEelRun getEelRun() {

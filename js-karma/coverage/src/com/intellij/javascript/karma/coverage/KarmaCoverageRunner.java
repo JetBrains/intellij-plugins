@@ -7,7 +7,6 @@ import com.intellij.coverage.CoverageLoadingResult;
 import com.intellij.coverage.CoverageRunner;
 import com.intellij.coverage.CoverageSuite;
 import com.intellij.coverage.FailedCoverageLoadingResult;
-import com.intellij.javascript.nodejs.execution.NodeTargetRun;
 import com.intellij.javascript.nodejs.execution.eel.NodeEelRun;
 import com.intellij.javascript.testing.coverage.CoverageProjectDataLoader;
 import com.intellij.openapi.diagnostic.Logger;
@@ -19,7 +18,6 @@ import java.util.Objects;
 
 public final class KarmaCoverageRunner extends CoverageRunner {
   private static final Logger LOG = Logger.getInstance(KarmaCoverageRunner.class);
-  private NodeTargetRun myTargetRun;
   private NodeEelRun myEelRun;
   private Path myLocalProjectRoot;
 
@@ -36,10 +34,6 @@ public final class KarmaCoverageRunner extends CoverageRunner {
     Path localProjectRoot = myLocalProjectRoot;
     if (localProjectRoot != null) {
       try {
-        NodeTargetRun targetRun = myTargetRun;
-        if (targetRun != null) {
-          return CoverageProjectDataLoader.readProjectData(sessionDataFile, localProjectRoot, targetRun, reporter);
-        }
         return CoverageProjectDataLoader.readProjectData(sessionDataFile, localProjectRoot, myEelRun, reporter);
       }
       catch (Exception e) {
@@ -52,18 +46,8 @@ public final class KarmaCoverageRunner extends CoverageRunner {
     return new FailedCoverageLoadingResult(message);
   }
 
-  /**
-   * @deprecated Use {@link #setEelRun(NodeEelRun)}.
-   */
-  @Deprecated
-  public void setTargetRun(@NotNull NodeTargetRun targetRun) {
-    myTargetRun = targetRun;
-    myEelRun = null;
-  }
-
   public void setEelRun(@NotNull NodeEelRun eelRun) {
     myEelRun = eelRun;
-    myTargetRun = null;
   }
 
   /**
