@@ -1,12 +1,11 @@
 // Copyright 2000-2020 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license that can be found in the LICENSE file.
 package org.jetbrains.vuejs.libraries.nuxt
 
-import com.intellij.lang.javascript.buildTools.bundler.WebBundlerConfig
 import com.intellij.lang.javascript.buildTools.bundler.WebBundlerResolve
 import com.intellij.lang.javascript.buildTools.bundler.WebBundlerResolveAlias
 import com.intellij.polySymbols.testFramework.hybridFixture
 import com.intellij.testFramework.junit5.TestApplication
-import com.intellij.webpack.WebpackConfigManager
+import com.intellij.webpack.createAndSetWebpackConfig
 import org.assertj.core.api.Assertions.assertThat
 import org.jetbrains.vuejs.lang.VueTestModule
 import org.jetbrains.vuejs.lang.configureVueDependencies
@@ -68,8 +67,7 @@ class NuxtCompletionTest {
   @Test
   fun testNuxtComponents() {
     myFixture.configureVueDependencies(VueTestModule.NUXT_2_13_2, VueTestModule.VUE_2_6_10)
-    WebpackConfigManager.getInstance(project).setConfig(
-      WebBundlerConfig(WebBundlerResolve(WebBundlerResolveAlias.fromMap(mutableMapOf("@" to "/src", "~" to "/src")))))
+    setNuxtAliases()
     myFixture.copyDirectoryToProject(hybrid.getTestName(true), ".")
     myFixture.configureFromTempProjectFile("index.vue")
     myFixture.completeBasic()
@@ -88,8 +86,7 @@ class NuxtCompletionTest {
   @Test
   fun testNuxtComponentsWithDirsProperty() {
     myFixture.configureVueDependencies(VueTestModule.NUXT_2_13_2, VueTestModule.VUE_2_6_10)
-    WebpackConfigManager.getInstance(project).setConfig(
-      WebBundlerConfig(WebBundlerResolve(WebBundlerResolveAlias.fromMap(mutableMapOf("@" to "/src", "~" to "/src")))))
+    setNuxtAliases()
     myFixture.copyDirectoryToProject(hybrid.getTestName(true), ".")
     myFixture.configureFromTempProjectFile("index.vue")
     myFixture.completeBasic()
@@ -108,8 +105,7 @@ class NuxtCompletionTest {
   @Test
   fun testNuxtComponents2_15() {
     myFixture.configureVueDependencies(VueTestModule.NUXT_2_15_6, VueTestModule.VUE_2_6_10)
-    WebpackConfigManager.getInstance(project).setConfig(
-      WebBundlerConfig(WebBundlerResolve(WebBundlerResolveAlias.fromMap(mutableMapOf("@" to "/src", "~" to "/src")))))
+    setNuxtAliases()
     myFixture.copyDirectoryToProject(hybrid.getTestName(true), ".")
     myFixture.configureFromTempProjectFile("index.vue")
     myFixture.completeBasic()
@@ -130,4 +126,8 @@ class NuxtCompletionTest {
     )
   }
 
+  private fun setNuxtAliases() {
+    val resolve = WebBundlerResolve(WebBundlerResolveAlias.fromMap(mutableMapOf("@" to "/src", "~" to "/src")))
+    createAndSetWebpackConfig(project, resolve, myFixture.testRootDisposable)
+  }
 }
