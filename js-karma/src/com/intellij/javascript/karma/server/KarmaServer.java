@@ -168,7 +168,7 @@ public final class KarmaServer {
     }
     KillableProcessHandler processHandler;
     try {
-      processHandler = eelRun.startProcessEx().getProcessHandler();
+      processHandler = eelRun.startBlocking().getProcessHandler();
     }
     catch (ExecutionException e) {
       throw new IOException("Cannot start Karma server", e);

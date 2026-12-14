@@ -136,7 +136,7 @@ public class KarmaExecutionSession {
   private @NotNull OSProcessHandler createOSProcessHandler(@NotNull KarmaServer server) throws ExecutionException {
     NodeJsInterpreter interpreter = myRunSettings.getInterpreterRef().resolveNotNull(myProject);
     NodeEelRun eelRun = createEelRun(interpreter, server);
-    OSProcessHandler processHandler = eelRun.startProcessEx().getProcessHandler();
+    OSProcessHandler processHandler = eelRun.startBlocking().getProcessHandler();
     server.getRestarter().onRunnerExecutionStarted(processHandler);
     ProcessTerminatedListener.attach(processHandler);
     return processHandler;
