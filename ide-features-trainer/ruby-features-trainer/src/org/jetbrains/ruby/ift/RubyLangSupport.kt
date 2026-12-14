@@ -15,8 +15,9 @@ import com.intellij.util.text.VersionComparatorUtil
 import org.jetbrains.plugins.ruby.RBundle
 import org.jetbrains.plugins.ruby.ruby.RModuleUtil
 import org.jetbrains.plugins.ruby.ruby.sdk.RubySdkType
-import org.jetbrains.plugins.ruby.ruby.sdk.RubySdkUtil
 import org.jetbrains.plugins.ruby.ruby.sdk.RubyVersionUtil
+import org.jetbrains.plugins.ruby.ruby.workspace.storage.getRubyInterpreter
+import org.jetbrains.plugins.ruby.technology.generic.GenericRubyTechnologyService
 import org.jetbrains.plugins.ruby.version.management.SdkRefreshManager
 import training.FeaturesTrainerIcons
 import training.lang.AbstractLangSupport
@@ -111,5 +112,6 @@ internal class RubyLangSupport : AbstractLangSupport() {
 
   override val sampleFilePath = "src/sandbox.rb"
 
-  override fun isSdkConfigured(project: Project): Boolean = RubySdkUtil.findRubySdk(project) != null
+  override fun isSdkConfigured(project: Project): Boolean =
+    GenericRubyTechnologyService.getEnabledModules(project).any { it.getRubyInterpreter() != null }
 }
