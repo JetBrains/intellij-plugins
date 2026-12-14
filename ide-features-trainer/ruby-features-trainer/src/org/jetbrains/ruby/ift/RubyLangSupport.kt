@@ -89,7 +89,7 @@ internal class RubyLangSupport : AbstractLangSupport() {
   override fun applyProjectSdk(sdk: Sdk, project: Project) {
     super.applyProjectSdk(sdk, project)
 
-    RubyModuleInterpreterService.getInstance(project).setInterpreter(project.module, sdk)
+    RubyModuleInterpreterService.getInstance(project).setInterpreterBlocking(project.module, sdk)
   }
 
   override val contentRootDirectoryName: String
