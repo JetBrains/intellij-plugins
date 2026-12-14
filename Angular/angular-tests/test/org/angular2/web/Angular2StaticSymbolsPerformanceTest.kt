@@ -5,10 +5,10 @@ import com.intellij.openapi.application.EDT
 import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.platform.testFramework.junit5.codeInsight.fixture.codeInsightFixture
 import com.intellij.platform.testFramework.junit5.codeInsight.fixture.codeInsightProjectFixture
-import com.intellij.polySymbols.html.NAMESPACE_HTML
 import com.intellij.polySymbols.PolySymbolKind
 import com.intellij.polySymbols.css.CSS_PSEUDO_ELEMENTS
 import com.intellij.polySymbols.html.HTML_ATTRIBUTES
+import com.intellij.polySymbols.js.JS_EVENTS
 import com.intellij.polySymbols.query.PolySymbolQueryExecutor
 import com.intellij.polySymbols.query.PolySymbolQueryExecutorFactory
 import com.intellij.polySymbols.webTypes.impl.WebTypesDefinitionsEP
@@ -162,7 +162,7 @@ class Angular2StaticSymbolsPerformanceTest {
       executor.nameMatchQuery(HTML_ATTRIBUTES, ATTR_NG_NON_BINDABLE).run()
       executor.nameMatchQuery(HTML_ATTRIBUTES, "ngProjectAs").run()
       executor.nameMatchQuery(CSS_PSEUDO_ELEMENTS, "ng-deep").run()
-      executor.nameMatchQuery(HTML_EVENTS, "pan").run()
+      executor.nameMatchQuery(JS_EVENTS, "pan").run()
       executor.listSymbolsQuery(NG_COMPONENT_LIFECYCLE_HOOKS, false).run()
       executor.listSymbolsQuery(NG_TEMPLATE_BINDING_KEYWORDS, false).run()
     }
@@ -196,7 +196,6 @@ class Angular2StaticSymbolsPerformanceTest {
     const val REPEATS = 100
 
     val BLOCK_NAMES = listOf("if", "else if", "else", "for", "empty", "switch", "case", "defer", "placeholder", "let")
-    val HTML_EVENTS: PolySymbolKind = PolySymbolKind[NAMESPACE_HTML, "events"]
 
     val instrumentation: Instrumentation by lazy { ByteBuddyAgent.install() }
     val instanceFields = HashMap<Class<*>, List<Field>>()

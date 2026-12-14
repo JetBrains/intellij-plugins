@@ -8,15 +8,25 @@ import com.intellij.platform.testFramework.junit5.codeInsight.fixture.codeInsigh
 import com.intellij.polySymbols.PolySymbol
 import com.intellij.polySymbols.PolySymbolApiStatus
 import com.intellij.polySymbols.PolySymbolKind
+import com.intellij.polySymbols.PolySymbolProperty
+import com.intellij.polySymbols.html.getHtmlAttributeValue
 import com.intellij.polySymbols.context.PolyContext
 import com.intellij.polySymbols.documentation.PolySymbolDocumentationTarget
+import com.intellij.polySymbols.html.HTML_ELEMENTS
+import com.intellij.polySymbols.html.HTML_ATTRIBUTES
+import com.intellij.polySymbols.css.CSS_PSEUDO_ELEMENTS
+import com.intellij.polySymbols.css.NAMESPACE_CSS
+import com.intellij.polySymbols.js.NAMESPACE_JS
 import com.intellij.polySymbols.js.JS_KEYWORDS
 import com.intellij.polySymbols.js.JS_SYMBOLS
+import com.intellij.polySymbols.js.JS_EVENTS
 import com.intellij.polySymbols.query.PolySymbolQueryExecutor
 import com.intellij.polySymbols.query.PolySymbolQueryExecutorFactory
 import com.intellij.polySymbols.query.PolySymbolScope
+import com.intellij.polySymbols.utils.PolySymbolDelegate
 import com.intellij.polySymbols.query.PolySymbolWithPattern
 import com.intellij.polySymbols.utils.PolySymbolTypeSupport.TypeSupportProperty
+import com.intellij.polySymbols.webTypes.WebTypesSymbol
 import com.intellij.psi.PsiManager
 import com.intellij.testFramework.common.timeoutRunBlocking
 import com.intellij.testFramework.junit5.TestApplication
@@ -74,16 +84,32 @@ class Angular2StaticSymbolsGoldenTest {
     checkBlocks("blocks-18.1.0.txt")
   }
 
+  /** Each version that changes the static symbols other than the blocks. */
+  @ParameterizedTest
+  @ValueSource(strings = ["2.0.0", "10.0.0", "16.0.0", "17.0.0", "18.0.0", "18.1.0", "19.0.0", "20.2.0", "21.2.0", "22.0.0"])
+  fun symbols(version: String): Unit = timeoutRunBlocking {
+    myFixture.addFileToProject("package.json", """{ "dependencies": { "@angular/core": "$version" } }""")
+    myFixture.addFileToProject("node_modules/@angular/core/package.json", """{ "name": "@angular/core", "version": "$version" }""")
+    checkSymbols("symbols-$version.txt")
+  }
+
+  @Test
+  fun `symbols without angular core`(): Unit = timeoutRunBlocking {
+    myFixture.addFileToProject("package.json", "{}")
+    myFixture.addFileToProject(PolyContext.POLY_SYMBOLS_CONTEXT_FILE, """{ "framework": "angular" }""")
+    checkSymbols("symbols-no-package.txt")
+  }
+
+  @Test
+  fun `symbols with ionic`(): Unit = timeoutRunBlocking {
+    myFixture.addFileToProject("package.json", """{ "dependencies": { "@angular/core": "22.0.0", "@ionic/angular": "8.0.0" } }""")
+    myFixture.addFileToProject("node_modules/@angular/core/package.json", """{ "name": "@angular/core", "version": "22.0.0" }""")
+    myFixture.addFileToProject("node_modules/@ionic/angular/package.json", """{ "name": "@ionic/angular", "version": "8.0.0" }""")
+    checkSymbols("symbols-ionic.txt")
+  }
+
   private suspend fun checkBlocks(goldenFile: String) {
-    myFixture.addFileToProject(TEMPLATE, "")
-    withContext(Dispatchers.EDT) {
-      UIUtil.dispatchAllInvocationEvents()
-    }
-    // The fixture refreshes the file system with a write action, so find the file before the read action.
-    val virtualFile = myFixture.tempDirFixture.getFile(TEMPLATE)!!
-    val actual = readAction {
-      val file = PsiManager.getInstance(myFixture.project).findFile(virtualFile)!!
-      val executor = PolySymbolQueryExecutorFactory.create(file, false)
+    check(goldenFile) { executor ->
       val blocks = executor
         .listSymbolsQuery(NG_BLOCKS, false).run()
         .filter { isStaticSymbol(it) }
@@ -92,15 +118,66 @@ class Angular2StaticSymbolsGoldenTest {
         for (block in blocks) printBlock(executor, block)
       }
     }
+  }
+
+  /**
+   * Prints the static symbols of each kind in [SYMBOL_KINDS], and the static symbols that each of them holds.
+   * A held symbol of a kind is a symbol that a query with the holder as an additional scope gives, and a query without it does not.
+   */
+  private suspend fun checkSymbols(goldenFile: String) {
+    check(goldenFile) { executor ->
+      buildString {
+        for (kind in SYMBOL_KINDS) {
+          val symbols = staticSymbols(executor, kind, null)
+          if (symbols.isEmpty()) continue
+          append("== ").append(kind).append("\n")
+          for (symbol in symbols) printHolder(executor, 0, symbol)
+        }
+      }
+    }
+  }
+
+  private fun StringBuilder.printHolder(executor: PolySymbolQueryExecutor, level: Int, symbol: PolySymbol) {
+    printSymbol(level, "", symbol)
+    if (level >= MAX_NESTING || symbol !is PolySymbolScope) return
+    for (kind in NESTED_KINDS) {
+      val outer = staticSymbols(executor, kind, null).map { it.name }.toSet()
+      val nested = staticSymbols(executor, kind, symbol).filter { it.name !in outer }
+      printList(level + 1, kind.toString(), nested) { nestedLevel, it -> printHolder(executor, nestedLevel, it) }
+    }
+  }
+
+  private fun staticSymbols(executor: PolySymbolQueryExecutor, kind: PolySymbolKind, holder: PolySymbolScope?): List<PolySymbol> =
+    executor.listSymbolsQuery(kind, false)
+      .apply { if (holder != null) additionalScope(holder) }
+      .run()
+      .filter { isStaticSymbol(it) }
+      .sortedWith(compareBy({ it.name }, { it.priority?.value ?: 0.0 }))
+
+  private suspend fun check(goldenFile: String, dump: (PolySymbolQueryExecutor) -> String) {
+    myFixture.addFileToProject(TEMPLATE, "")
+    withContext(Dispatchers.EDT) {
+      UIUtil.dispatchAllInvocationEvents()
+    }
+    // The fixture refreshes the file system with a write action, so find the file before the read action.
+    val virtualFile = myFixture.tempDirFixture.getFile(TEMPLATE)!!
+    val actual = readAction {
+      val file = PsiManager.getInstance(myFixture.project).findFile(virtualFile)!!
+      dump(PolySymbolQueryExecutorFactory.create(file, false))
+    }
     checkGolden(goldenFile, actual)
   }
 
   /**
    * Gives true if [symbol] is a static Angular symbol.
-   * Now the Kotlin-built [Angular2StaticSymbol]s hold the static Angular symbols.
+   * Now the Kotlin-built [Angular2StaticSymbol]s and the embedded Angular web-types files hold the static Angular symbols.
    */
   private fun isStaticSymbol(symbol: PolySymbol): Boolean =
-    symbol is Angular2StaticSymbol
+    when (symbol) {
+      is PolySymbolDelegate<*> -> isStaticSymbol(symbol.delegate)
+      is Angular2StaticSymbol -> true
+      else -> symbol.asSafely<WebTypesSymbol>()?.origin?.framework == "angular"
+    }
 
   private fun StringBuilder.printBlock(executor: PolySymbolQueryExecutor, block: PolySymbol) {
     printSymbol(0, "@", block)
@@ -136,10 +213,14 @@ class Angular2StaticSymbolsGoldenTest {
     printProperty(level + 1, "description", documentation?.description?.replace("\n", "\\n"))
     printProperty(level + 1, "docUrl", documentation?.docUrl)
     printProperty(level + 1, "priority", symbol.priority?.takeIf { it != PolySymbol.Priority.NORMAL })
-    printProperty(level + 1, "apiStatus", symbol.apiStatus.takeIf { it !is PolySymbolApiStatus.Stable || it.since != null })
+    printProperty(level + 1, "apiStatus", symbol.apiStatus.takeIf { it !is PolySymbolApiStatus.Stable || it.since != null }?.let(::apiStatusText))
     printProperty(level + 1, "modifiers", symbol.modifiers.map { it.name }.sorted().takeIf { it.isNotEmpty() })
     printProperty(level + 1, "pattern", if (symbol is PolySymbolWithPattern) symbol.pattern else null)
     printProperty(level + 1, "type", symbol[TypeSupportProperty]?.typeProperty?.let { symbol[it] })
+    printProperty(level + 1, "extension", symbol.extension.takeIf { it })
+    printProperty(level + 1, "attrValue", symbol.getHtmlAttributeValue(null)?.let {
+      listOfNotNull(it.kind, it.type, it.required, it.default, it.langType).joinToString(", ")
+    })
     printProperty(level + 1, "exclusiveFor", EXCLUSIVE_KINDS.filter { (symbol as? PolySymbolScope)?.isExclusiveFor(it) == true }
       .takeIf { it.isNotEmpty() })
     for (property in PROPERTIES) {
@@ -147,9 +228,19 @@ class Angular2StaticSymbolsGoldenTest {
     }
   }
 
+  private fun apiStatusText(status: PolySymbolApiStatus): String {
+    val (name, message) = when (status) {
+      is PolySymbolApiStatus.Deprecated -> "Deprecated" to status.message
+      is PolySymbolApiStatus.Obsolete -> "Obsolete" to status.message
+      is PolySymbolApiStatus.Experimental -> "Experimental" to status.message
+      is PolySymbolApiStatus.Stable -> "Stable" to null
+    }
+    return "$name(message=$message, since=${status.since})"
+  }
+
   private fun StringBuilder.printProperty(level: Int, name: String, value: Any?) {
     if (value == null) return
-    indent(level).append(name).append(": ").append(value).append("\n")
+    indent(level).append(name).append(": ").append(value.toString().replace("\n", "\n" + "  ".repeat(level + 1))).append("\n")
   }
 
   private fun StringBuilder.indent(level: Int): StringBuilder =
@@ -167,10 +258,33 @@ class Angular2StaticSymbolsGoldenTest {
 
   private companion object {
     const val TEMPLATE = "src/app.component.html"
+    const val MAX_NESTING = 2
 
-    val PROPERTIES = listOf(PROP_IS_PRIMARY, PROP_PRIMARY_BLOCK, PROP_UNIQUE, PROP_ORDER, PROP_NESTED_SECONDARY_BLOCKS,
-                            PROP_NO_CONTENT, PROP_PARAMETER, PROP_PARAMETER_REQUIRED)
+    val NG_CUSTOM_EVENTS: PolySymbolKind = PolySymbolKind[NAMESPACE_JS, "ng-custom-events"]
+    val IMPLICIT_FIELD_USAGES: PolySymbolKind = PolySymbolKind[NAMESPACE_JS, "implicit-field-through-initializer-method-call-usages"]
+    val CSS_CLASSES: PolySymbolKind = PolySymbolKind[NAMESPACE_CSS, "classes"]
+    val NG_UNKNOWN_PROPERTY: PolySymbolKind = PolySymbolKind[NAMESPACE_JS, "ng-unknown-property"]
+    val NG_KEY_NAMES: PolySymbolKind = PolySymbolKind[NAMESPACE_JS, "key-names"]
+
+    val PROPERTIES: List<PolySymbolProperty<*>> = listOf(
+      PROP_IS_PRIMARY, PROP_PRIMARY_BLOCK, PROP_UNIQUE, PROP_ORDER, PROP_NESTED_SECONDARY_BLOCKS, PROP_NO_CONTENT, PROP_PARAMETER,
+      PROP_PARAMETER_REQUIRED, PolySymbol.HideFromCompletionProperty, PolySymbol.DocHidePatternProperty, Angular2BindingPatternProperty,
+      Angular2ErrorSymbolProperty, Angular2HostBindingProperty,
+    )
 
     val EXCLUSIVE_KINDS: List<PolySymbolKind> = listOf(JS_SYMBOLS, JS_KEYWORDS)
+
+    /** The kinds of the static Angular symbols other than the blocks. */
+    val SYMBOL_KINDS: List<PolySymbolKind> = listOf(
+      HTML_ELEMENTS, HTML_ATTRIBUTES, JS_EVENTS, NG_PROPERTY_BINDINGS, NG_EVENT_BINDINGS, CSS_PSEUDO_ELEMENTS,
+      NG_CUSTOM_EVENTS, NG_TEMPLATE_BINDING_KEYWORDS, NG_COMPONENT_LIFECYCLE_HOOKS, IMPLICIT_FIELD_USAGES,
+      NG_DIRECTIVE_ONE_TIME_BINDINGS, NG_CUSTOM_PROPERTY,
+    )
+
+    /** The kinds of the static symbols that another static symbol holds. */
+    val NESTED_KINDS: List<PolySymbolKind> = listOf(
+      HTML_ATTRIBUTES, CSS_CLASSES, NG_UNKNOWN_PROPERTY, NG_DIRECTIVE_EXPORTS_AS, NG_DIRECTIVE_IN_OUTS, NG_STRUCTURAL_DIRECTIVES,
+      NG_I18N_ATTRIBUTES, NG_KEY_EVENT_MODIFIERS, NG_KEY_NAMES,
+    )
   }
 }

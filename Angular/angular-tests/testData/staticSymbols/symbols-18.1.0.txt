@@ -1,0 +1,312 @@
+== html/elements
+Angular directive element selector (html/elements)
+  pattern: [{item}]
+  ng-binding-pattern: true
+Template tag extensions (html/elements)
+  pattern: "template"
+    or "ng-template"
+  extension: true
+ng-container (html/elements)
+  description: <p>The <code>&lt;ng-container&gt;</code> can be used to hold directives without creating an HTML element.
+  docUrl: https://angular.io/api/core/ng-container
+ng-content (html/elements)
+  description: <p>The <code>&lt;ng-content&gt;</code> element specifies where to project content inside a component template.
+  docUrl: https://angular.io/api/core/ng-content
+  html/attributes:
+    select (html/attributes)
+      description: <p>Only select elements from the projected content that match the given through attribute value CSS selector
+ng-template (html/elements)
+  description: <p>With <code>&lt;ng-template&gt;</code>, you can define template content that is only being rendered by Angular when you, whether directly or indirectly, specifically instruct it to do so, allowing you to have full control over how and when the content is displayed.
+  docUrl: https://angular.io/api/core/ng-template
+== html/attributes
+Angular directive attribute selector (html/attributes)
+  pattern: [{item}]
+  attrValue: false
+  ng-binding-pattern: true
+Animation trigger assignment (html/attributes)
+  modifiers: [virtual]
+  pattern: ["@", \.+\]
+  attrValue: false
+  hide-from-completion: true
+Attribute bindings (html/attributes)
+  pattern: [{item}]
+  attrValue: PLAIN, OF_MATCH
+Banana box binding (html/attributes)
+  modifiers: [virtual]
+  pattern: ["[(", {item}, ")]"]
+    or [["bindon-"], …, {item}]
+    or [["data-"], …, "bindon-", …, {item}]
+    or [["data-"], …, "[(", {item}, ")]"]
+  attrValue: EXPRESSION, OF_MATCH, true
+  ng-binding-pattern: true
+Event binding (html/attributes)
+  modifiers: [virtual]
+  pattern: ["(", {item}, ")"]
+    or [["on-"], …, {item}]
+    or [["data-"], …, "on-", …, {item}]
+    or [["data-"], …, "(", {item}, ")"]
+  attrValue: EXPRESSION, COMPLEX, void
+  ng-binding-pattern: true
+One-time binding (html/attributes)
+  modifiers: [virtual]
+  pattern: [{item}]
+  attrValue: PLAIN, OF_MATCH
+  ng-binding-pattern: true
+Property binding (html/attributes)
+  modifiers: [virtual]
+  pattern: ["[", {item}, "]"]
+    or [["bind-"], …, {item}]
+    or [["data-"], …, "bind-", …, {item}]
+    or [["data-"], …, "[", {item}, "]"]
+  ng-binding-pattern: true
+Reference variable declaration (html/attributes)
+  modifiers: [virtual]
+  pattern: ["#", …, {item}]
+    or ["ref-", …, {item}]
+  attrValue: PLAIN, SYMBOL, false
+  ng-host-binding: false
+  js/ng-directive-exports-as:
+    Unknown directive exportAs identifier (js/ng-directive-exports-as)
+      priority: LOWEST
+      pattern: \.+\
+      doc-hide-pattern: true
+      ng-error-symbol: true
+Template binding (html/attributes)
+  modifiers: [virtual]
+  pattern: ["*", {item}]
+    or [["data-"], …, "*", {item}]
+  attrValue: EXPRESSION, true
+  ng-binding-pattern: true
+  ng-host-binding: false
+i18n (html/attributes)
+  description: <p>Use the <code>i18n</code> attribute to mark element text for translation.
+  docUrl: https://angular.io/guide/i18n-common-prepare
+  priority: HIGH
+  attrValue: false
+  ng-host-binding: false
+i18n attribute translation (html/attributes)
+  description: <p>Use the <code>i18n-*</code> attribute to mark attribute text strings for translation.
+  docUrl: https://angular.io/guide/i18n-common-prepare
+  modifiers: [virtual]
+  pattern: ["i18n-", …, {item}]
+  attrValue: PLAIN, STRING, false, string
+  ng-binding-pattern: true
+  ng-host-binding: false
+  html/ng-i18n-attributes:
+    Absent attribute name (html/ng-i18n-attributes)
+      priority: LOWEST
+      pattern: \.+\
+      hide-from-completion: true
+      doc-hide-pattern: true
+      ng-error-symbol: true
+ngCspNonce (html/attributes)
+  description: <p>Use the ngCspNonce attribute on the root application element as <code>&lt;app ngCspNonce=&quot;randomNonceGoesHere&quot;&gt;&lt;/app&gt;</code>. The attribute should be used if you have access to server-side templating that can add the nonce both to the header and the index.html when constructing the response.
+  docUrl: https://angular.dev/best-practices/security#content-security-policy
+  attrValue: PLAIN, true
+  ng-host-binding: false
+ngNonBindable (html/attributes)
+  description: <p><code>ngNonBindable</code> deactivates interpolation, directives, and bindings within the HTML text and children of the host element. Host element bindings and directives are not affected.
+  docUrl: https://angular.io/guide/attribute-directives#deactivating-angular-processing-with-ngnonbindable
+  priority: HIGH
+  attrValue: NO_VALUE
+  ng-host-binding: false
+ngProjectAs (html/attributes)
+  description: <p>Project content as a different element. Attribute value is a selector, which is going to be used instead of actual element contents for slot selection.
+  docUrl: https://angular.io/guide/content-projection#projecting-content-in-more-complex-environments
+  priority: HIGH
+  attrValue: STRING, true, string
+  ng-host-binding: false
+ngSkipHydration (html/attributes)
+  description: <p>You can add the <code>ngSkipHydration</code> attribute to a component's tag in order to skip hydrating the entire component. This is useful for component, which may not work properly with hydration enabled due to issues, like <a href="https://angular.dev/guide/hydration#direct-dom-manipulation">Direct DOM Manipulation</a>.
+  docUrl: https://angular.dev/guide/hydration#how-to-skip-hydration-for-particular-components
+  attrValue: NO_VALUE
+  ng-host-binding: false
+== js/events
+pan (js/events)
+  description: <p>Recognized when the pointer is down and moved in the allowed direction.
+  docUrl: https://hammerjs.github.io/recognizer-pan/
+  pattern: ["pan", ""
+    or "start"
+    or "move"
+    or "end"
+    or "cancel"
+    or "left"
+    or "right"
+    or "up"
+    or "down"]
+  type: import('hammerjs').HammerInput ?? HammerInput
+pinch (js/events)
+  description: <p>Recognized when two or more pointers are moving toward (zoom-in) or away from each other (zoom-out).
+  docUrl: https://hammerjs.github.io/recognizer-pinch/
+  pattern: ["pinch", ""
+    or "start"
+    or "move"
+    or "end"
+    or "cancel"
+    or "in"
+    or "out"]
+  type: import('hammerjs').HammerInput ?? HammerInput
+press (js/events)
+  description: <p>Recognized when the pointer is down for x ms without any movement.
+  docUrl: https://hammerjs.github.io/recognizer-press/
+  pattern: "press"
+    or "pressup"
+  type: import('hammerjs').HammerInput ?? HammerInput
+rotate (js/events)
+  description: <p>Recognized when two or more pointer are moving in a circular motion.
+  docUrl: https://hammerjs.github.io/recognizer-rotate/
+  pattern: ["rotate", ""
+    or "start"
+    or "move"
+    or "end"
+    or "cancel"]
+  type: import('hammerjs').HammerInput ?? HammerInput
+swipe (js/events)
+  description: <p>Recognized when the pointer is moving fast (velocity), with enough distance in the allowed direction.
+  docUrl: https://hammerjs.github.io/recognizer-swipe/
+  pattern: ["swipe", ""
+    or "left"
+    or "right"
+    or "up"
+    or "down"]
+  type: import('hammerjs').HammerInput ?? HammerInput
+tap (js/events)
+  description: <p>Recognized when the pointer is doing a small tap/click. Multiple taps are recognized if they occur between the given interval and position. The eventData from the emitted event contains the property `tapCount`, which contains the amount of multi-taps being recognized.
+  docUrl: https://hammerjs.github.io/recognizer-tap/
+  type: import('hammerjs').HammerInput ?? HammerInput
+== html/ng-property-bindings
+Animation trigger assignment (html/ng-property-bindings)
+  pattern: ["@", \.+\]
+  attrValue: false
+  hide-from-completion: true
+Attribute binding (html/ng-property-bindings)
+  pattern: [["attr."], …, {item}]
+  attrValue: EXPRESSION, OF_MATCH, true
+  ng-binding-pattern: true
+  html/attributes:
+    Custom data attribute (html/attributes)
+      pattern: \data-.+\
+      hide-from-completion: true
+      doc-hide-pattern: true
+    Namespaced attribute (html/attributes)
+      pattern: \.+:.+\
+      doc-hide-pattern: true
+Class binding (html/ng-property-bindings)
+  pattern: [["class."], …, {item}]
+  attrValue: EXPRESSION, BOOLEAN, true, boolean
+  ng-binding-pattern: true
+  css/classes:
+    Unknown CSS class (css/classes)
+      priority: LOW
+      pattern: \.+\
+      hide-from-completion: true
+      doc-hide-pattern: true
+      ng-error-symbol: true
+Property binding (html/ng-property-bindings)
+  pattern: [{item}]
+    or [{item}]
+    or [{item}]
+    or [{item}]
+  attrValue: EXPRESSION, OF_MATCH, true
+  js/ng-unknown-property:
+    Unknown property (js/ng-unknown-property)
+      priority: LOW
+      pattern: \.+\
+      hide-from-completion: true
+      doc-hide-pattern: true
+      ng-error-symbol: true
+Style binding (html/ng-property-bindings)
+  pattern: [["style."], …, {item}, [".", …, {item}]]
+  attrValue: EXPRESSION, STRING, true, string
+  ng-binding-pattern: true
+== html/ng-event-bindings
+Event Binding (html/ng-event-bindings)
+  pattern: [{item}]
+    or [{item}]
+  ng-binding-pattern: true
+== css/pseudo-elements
+ng-deep (css/pseudo-elements)
+  description: <p>Angular's emulated encapsulation mode supports a custom pseudo class, <code>::ng-deep</code>. Applying this pseudo class to a CSS rule disables encapsulation for that rule, effectively turning it into a global style.<p><b>The Angular team strongly discourages new use of <code>::ng-deep</code>.</b> These APIs remain exclusively for backwards compatibility.
+  docUrl: https://v18.angular.dev/guide/components/styling#ng-deep
+== js/ng-custom-events
+Animation callback (js/ng-custom-events)
+  pattern: \@.+\
+  doc-hide-pattern: true
+Extended key events (js/ng-custom-events)
+  pattern: [\keyup\
+    or \keydown\, [".", …, {item}], [".", …, {item}]]
+  js/key-event-modifiers:
+    alt (js/key-event-modifiers)
+    code (js/key-event-modifiers)
+    control (js/key-event-modifiers)
+    meta (js/key-event-modifiers)
+    shift (js/key-event-modifiers)
+  js/key-names:
+    Extended event special key (js/key-names)
+      pattern: \space\
+        or \dot\
+        or \esc\
+        or \escape\
+        or \enter\
+        or \tab\
+        or \arrowDown\
+        or \arrowLeft\
+        or \arrowRight\
+        or \arrowUp\
+        or \end\
+        or \home\
+        or \pageDown\
+        or \pageUp\
+        or \backspace\
+        or \delete\
+        or \insert\
+        or \contextMenu\
+        or \help\
+        or \printScreen\
+        or \os\
+    Extended event standard key (js/key-names)
+      description: <p>Key name: <code>f1</code>-<code>f20</code>, <code>a</code>-<code>z</code>, <code>0</code>-<code>9</code>, <code> ` </code>, <code>~</code>, <code>@</code>, <code>#</code>, <code>$</code>, <code>%</code>, <code>^</code>, <code>&amp;</code>, <code>*</code>, <code>(</code>, <code>)</code>, <code>_</code>, <code>+</code>, <code>-</code>, <code>[</code>, <code>]</code>, <code>{</code>, <code>}</code>, <code>|</code>, <code>;</code>, <code>:</code>, <code>,</code> or <code>?</code>.
+      priority: LOW
+      pattern: \f1[1-9]|f20|f[1-9]|[a-z]|[0-9]|[\`~\!@#\$%\^\&\*\(\)_+\-\[\]\{\}\|;:,\?]\
+      hide-from-completion: true
+      doc-hide-pattern: true
+Namespaced event (js/ng-custom-events)
+  pattern: \.+:.+\
+  hide-from-completion: true
+  doc-hide-pattern: true
+== js/ng-template-binding-keywords
+as (js/ng-template-binding-keywords)
+let (js/ng-template-binding-keywords)
+== js/ng-component-lifecycle-hooks
+ngAfterContentChecked (js/ng-component-lifecycle-hooks)
+  description: <p>The <code>ngAfterContentChecked</code> method runs every time the children nested inside the component (its <i>content</i>) have been checked for changes.<p>This method runs very frequently and can significantly impact your page's performance. Avoid defining this hook whenever possible, only using it when you have no alternative.<p>While you can access the updated state of content queries here, attempting to change any state in this method results in an <code>ExpressionChangedAfterItHasBeenCheckedError</code>.
+  docUrl: https://angular.dev/guide/components/lifecycle#ngaftercontentchecked
+ngAfterContentInit (js/ng-component-lifecycle-hooks)
+  description: <p>The <code>ngAfterContentInit</code> method runs once after all the children nested inside the component (its <i>content</i>) have been initialized.<p>You can use this lifecycle hook to read the results of content queries. While you can access the initialized state of these queries, attempting to change any state in this method results in an <code>ExpressionChangedAfterItHasBeenCheckedError</code>
+  docUrl: https://angular.dev/guide/components/lifecycle#ngaftercontentinit
+ngAfterViewChecked (js/ng-component-lifecycle-hooks)
+  description: <p>The <code>ngAfterViewChecked</code> method runs every time the children in the component's template (its <i>view</i>) have been checked for changes.<p>This method runs very frequently and can significantly impact your page's performance. Avoid defining this hook whenever possible, only using it when you have no alternative.<p>While you can access the updated state of view queries here, attempting to change any state in this method results in an <code>ExpressionChangedAfterItHasBeenCheckedError</code>.
+  docUrl: angular.dev/guide/components/lifecycle#ngafterviewchecked
+ngAfterViewInit (js/ng-component-lifecycle-hooks)
+  description: <p>The <code>ngAfterViewInit</code> method runs once after all the children in the component's template (its <i>view</i>) have been initialized.<p>You can use this lifecycle hook to read the results of view queries. While you can access the initialized state of these queries, attempting to change any state in this method results in an <code>ExpressionChangedAfterItHasBeenCheckedError</code>
+  docUrl: https://angular.dev/guide/components/lifecycle#ngafterviewinit
+ngDoCheck (js/ng-component-lifecycle-hooks)
+  description: <p>The <code>ngDoCheck</code> method runs before every time Angular checks a component's template for changes.<p>You can use this lifecycle hook to manually check for state changes outside of Angular's normal change detection, manually updating the component's state.<p>This method runs very frequently and can significantly impact your page's performance. Avoid defining this hook whenever possible, only using it when you have no alternative.<p>During initialization, the first <code>ngDoCheck</code> runs after <code>ngOnInit</code>.
+  docUrl: https://angular.dev/guide/components/lifecycle#ngdocheck
+ngOnChanges (js/ng-component-lifecycle-hooks)
+  description: <p>The <code>ngOnChanges</code> method runs after any component inputs have changed.<p>This step happens <i>before</i> the component's own template is checked. This means that you can update the component's state based on its initial input values.<p>During initialization, the first <code>ngOnChanges</code> runs before <code>ngOnInit</code>.
+  docUrl: https://angular.dev/guide/components/lifecycle#ngonchanges
+ngOnDestroy (js/ng-component-lifecycle-hooks)
+  description: <p>The <code>ngOnDestroy</code> method runs once just before a component is destroyed. Angular destroys a component when it is no longer shown on the page, such as being hidden by <code>@if</code> or upon navigating to another page.
+  docUrl: https://angular.dev/guide/components/lifecycle#ngondestroy
+ngOnInit (js/ng-component-lifecycle-hooks)
+  description: <p>The <code>ngOnInit</code> method runs after Angular has initialized all the components inputs with their initial values. A component's <code>ngOnInit</code> runs exactly once.<p>This step happens <i>before</i> the component's own template is initialized. This means that you can update the component's state based on its initial input values.
+  docUrl: https://angular.dev/guide/components/lifecycle#ngoninit
+== js/implicit-field-through-initializer-method-call-usages
+afterRenderEffect (js/implicit-field-through-initializer-method-call-usages)
+createEffect (js/implicit-field-through-initializer-method-call-usages)
+effect (js/implicit-field-through-initializer-method-call-usages)
+== js/ng-one-time-bindings
+mat-sort-header (js/ng-one-time-bindings)
+  extension: true
+  attrValue: false
