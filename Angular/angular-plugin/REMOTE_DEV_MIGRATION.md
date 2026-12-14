@@ -36,7 +36,7 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
   - [x] HtmlTools. The commit "move the HtmlTools code and registrations to the new content module intellij.html.tools.backend" moves the HtmlTools code and registrations to `intellij.html.tools.backend`. The required module `intellij.angular.free` depends on the HtmlTools plugin. Evidence: 226 HtmlTools tests, the packaging test.
   - [x] M4. The commit "bundle the Angular and HtmlTools plugins in the split-mode frontend" adds the Angular and HtmlTools plugins to the frontend product. Evidence: the packaging test, `ProductModulesXmlConsistencyTest`.
   - [x] M5. The blocks typed handler, the in-element comment typed handler and commenter, and the block word selection handler move to `intellij.angular.common`, as JS registers its typing handlers in `intellij.javascript.common`. Evidence: the full Angular test suite.
-  - [x] M5b. The interpolation braces typed handler, the template folding builder and the color settings page move to `intellij.angular.common`. `JSInjectionBracesUtil` moves to `intellij.javascript.common`. Upstream WEB-80635 moved `XmlCodeFoldingBuilder`, `XmlFoldingBuilder` and the XML and HTML folding registrations to `intellij.xml.ui.common`, and `XmlEntityRefUtil` to `intellij.xml.psi.impl`. Evidence: Bazel build, the editor, typing and folding tests, the packaging test.
+  - [x] M5b. The interpolation braces typed handler, the template folding builder and the color settings page move to `intellij.angular.common`. `JSInjectionBracesUtil` moves to `intellij.javascript.common`. Upstream WEB-80635 moved `XmlCodeFoldingBuilder`, `XmlFoldingBuilder` and the XML and HTML folding registrations to `intellij.xml.common`, and `XmlEntityRefUtil` to `intellij.xml.psi.impl`. Evidence: Bazel build, the editor, typing and folding tests, the packaging test.
 
 ## Current In-Progress Task
 
@@ -136,7 +136,7 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
 - Build or tests: Bazel build of all dependent modules; the Angular test suite; 226 HtmlTools tests; the packaging test; `ProductModulesXmlConsistencyTest`.
 - Split-mode proof: not run.
 - Refactoring outcome: real implementation moved
-- Residual risk: the template file types depend on the language substitution of the backend. If the frontend gets no substitution for a file, it shows the file as HTML. On the frontend the PSI gets no model, so a frontend feature that reads `Angular2HtmlBlock.definition` gets the block config only from the PolySymbols queries that the frontend can run. The frontend folds the tags of Angular templates locally, but not the blocks, because it has no block definitions. Plain HTML files fold on the frontend through `intellij.xml.ui.common`.
+- Residual risk: the template file types depend on the language substitution of the backend. If the frontend gets no substitution for a file, it shows the file as HTML. On the frontend the PSI gets no model, so a frontend feature that reads `Angular2HtmlBlock.definition` gets the block config only from the PolySymbols queries that the frontend can run. The frontend folds the tags of Angular templates locally, but not the blocks, because it has no block definitions. Plain HTML files fold on the frontend through `intellij.xml.common`.
 
 ## Change Log
 

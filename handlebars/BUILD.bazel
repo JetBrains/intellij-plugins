@@ -51,7 +51,7 @@ jvm_library(
         "@community//platform/projectModel-api:projectModel",
         "@community//platform/structure-view-impl:structureView",
         "@community//xml/xml-psi-impl:psi-impl",
-        "@community//xml/xml-ui-common:ui-common",
+        "@community//xml/xml-common:common",
         "@community//xml/xml-parser:parser",
         "@community//platform/ide-core-impl",
         "@community//platform/ide-core",

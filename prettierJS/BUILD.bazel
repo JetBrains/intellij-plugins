@@ -54,7 +54,7 @@ ij_plugin_module(
         "@community//platform/util/diff",
         "@community//xml/xml-parser:parser",
         "@community//platform/platform-impl:ide-impl",
-        "@community//xml/xml-ui-common:ui-common",
+        "@community//xml/xml-common:common",
         "//plugins/JavaScriptLanguage/javascript-backend",
         "@community//libraries/gson",
         "@community//libraries/snakeyaml",

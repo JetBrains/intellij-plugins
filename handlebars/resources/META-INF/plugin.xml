@@ -47,7 +47,7 @@ For WebStorm, you can check out this section in the <a href="https://www.jetbrai
     <module name="intellij.xml.parser"/>
     <module name="intellij.xml.psi"/>
     <module name="intellij.xml.psi.impl"/>
-    <module name="intellij.xml.ui.common"/>
+    <module name="intellij.xml.common"/>
   </dependencies>
   <!-- endregion -->
   <content namespace="jetbrains">

@@ -42,7 +42,7 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
   - [x] V1. The split-mode frontend product bundles the full Vue plugin. `intellij.vuejs.free` loads there; `intellij.vuejs.backend` and the integration modules do not. The DataGrip and JetBrains Light frontends exclude the full plugin. Evidence: the packaging test, `ProductModulesXmlConsistencyTest`.
   - [x] V2. `VueI18nEmbeddedContentSupport` is in `intellij.vuejs.common`, so the frontend lexes an `<i18n>` tag without attributes as raw text, as the backend does. Evidence: the new `testI18nTag` of the lexer tests, the i18n tests.
   - [x] V3. The new shared module `intellij.vuejs.postcss` of the full plugin holds `VuePostCssStyleLanguageSupport` (before `VueBackendStyleLanguageSupport`) and `VueCommenterProvider`. The frontend gives PostCSS to a `<style>` tag without a known `lang`, as the backend does, and comments `.vue` files locally. `intellij.vuejs.backend` no longer depends on PostCSS. Evidence: the Vue commenter, lexer, parser and proxied services tests; the packaging test.
-  - [x] V4. `VueEmbeddedCssProvider` is in `intellij.vuejs.common`, so the frontend and JetBrains Light run the CSS editor behavior of `.vue` files. Upstream WEB-80635 moved the HTML folding builder and its registrations to `intellij.xml.ui.common`, so Vue files fold on the frontend through their base language. Evidence: the new `VueFoldingTest`, the Vue typing and CSS tests.
+  - [x] V4. `VueEmbeddedCssProvider` is in `intellij.vuejs.common`, so the frontend and JetBrains Light run the CSS editor behavior of `.vue` files. Upstream WEB-80635 moved the HTML folding builder and its registrations to `intellij.xml.common`, so Vue files fold on the frontend through their base language. Evidence: the new `VueFoldingTest`, the Vue typing and CSS tests.
   - [x] V5. The action customizations of `intellij.javascript.frontend.split` cover Vue files, because `VueLanguage.runsEditorActionsOnFrontend` is `true`. They run Match Brace, Extend and Shrink Selection, Move Statement and Move Element on the frontend first, and the comment actions on the frontend with a check on the backend, for files with the Vue language. Evidence: Bazel build, the packaging test, the format check.
 - Ordering notes: PostCSS first, because the `<style>` PSI of the frontend can equal the backend PSI only when the frontend parses PostCSS. Then the product layout, then lexer parity, then the editor behavior.
 
@@ -133,7 +133,7 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
   - Evidence: `accio references isInFileThatSupportsEmbeddedCss`
 - Feature: folding
   - Entry points: `lang.foldingBuilder`
-  - Current owner: none for `Vue`; the HTML `XmlFoldingBuilder` registration applies through the base language. Upstream WEB-80635 moved it from `intellij.xml.analysis.impl` (backend-only) to `intellij.xml.ui.common`, which loads on the frontend.
+  - Current owner: none for `Vue`; the HTML `XmlFoldingBuilder` registration applies through the base language. Upstream WEB-80635 moved it from `intellij.xml.analysis.impl` (backend-only) to `intellij.xml.common`, which loads on the frontend.
   - State: split-native
   - Next worker: code-placement (V4)
   - Evidence: `JetBrainsLightBasicPluginExtensionsTest` lists the gap
@@ -164,7 +164,7 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
 - [x] V1: the full Vue plugin in the frontend product.
 - [x] V2: `<i18n>` lexing in common.
 - [x] V3: `intellij.vuejs.postcss`.
-- [x] V4: CSS editor behavior in common; folding through the HTML builder in `intellij.xml.ui.common`.
+- [x] V4: CSS editor behavior in common; folding through the HTML builder in `intellij.xml.common`.
 - [x] V5: the action customizations.
 - [ ] V6: manual split-mode check.
 

@@ -19,7 +19,7 @@
     <orderEntry type="module" module-name="intellij.xml.parser" />
     <orderEntry type="module" module-name="intellij.xml.psi" />
     <orderEntry type="module" module-name="intellij.xml.psi.impl" />
-    <orderEntry type="module" module-name="intellij.xml.ui.common" />
+    <orderEntry type="module" module-name="intellij.xml.common" />
     <orderEntry type="module" module-name="intellij.css" />
     <orderEntry type="module" module-name="intellij.javascript.web.common" />
     <orderEntry type="module" module-name="intellij.vuejs.common" />

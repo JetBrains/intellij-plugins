@@ -32,7 +32,7 @@ jvm_library(
         "@community//platform/code-style-api:codeStyle",
         "@community//xml/xml-psi-impl:psi-impl",
         "@community//xml/xml-parser:parser",
-        "@community//xml/xml-ui-common:ui-common",
+        "@community//xml/xml-common:common",
         "@community//json",
         "//plugins/JavaScriptLanguage/web-platform:javascript-web",
         "//plugins/JavaScriptLanguage/web-common:javascript-web-common",

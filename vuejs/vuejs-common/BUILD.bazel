@@ -40,7 +40,7 @@ jvm_library(
         "//plugins/css",
         "//plugins/css/common/psi",
         "//plugins/JavaScriptLanguage/javascript-common",
-        "@community//xml/xml-ui-common:ui-common",
+        "@community//xml/xml-common:common",
         "@community//platform/analysis-api:analysis",
         "@community//platform/code-style-api:codeStyle",
         "@community//platform/code-style-impl:codeStyle-impl",

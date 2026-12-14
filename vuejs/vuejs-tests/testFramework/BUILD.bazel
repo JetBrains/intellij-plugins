@@ -82,7 +82,7 @@ jvm_library(
         "@community//libraries/junit4",
         "@community//libraries/assertj-core",
         "@community//libraries/junit6",
-        "@community//xml/xml-ui-common:ui-common",
+        "@community//xml/xml-common:common",
         "@community//xml/xml-analysis-impl:analysis-impl",
         "@community//xml/impl",
         "@community//platform/lsp-impl",

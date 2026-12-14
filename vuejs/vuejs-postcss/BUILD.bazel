@@ -31,7 +31,7 @@ jvm_library(
         "@community//xml/xml-parser:parser",
         "@community//xml/xml-psi-api:psi",
         "@community//xml/xml-psi-impl:psi-impl",
-        "@community//xml/xml-ui-common:ui-common",
+        "@community//xml/xml-common:common",
         "//plugins/css",
         "//plugins/JavaScriptLanguage/web-common:javascript-web-common",
         "//contrib/vuejs/vuejs-common:common",

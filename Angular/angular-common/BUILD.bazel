@@ -45,7 +45,7 @@ jvm_library(
         "@community//xml/xml-parser:parser",
         "@community//xml/xml-psi-api:psi",
         "@community//xml/xml-psi-impl:psi-impl",
-        "@community//xml/xml-ui-common:ui-common",
+        "@community//xml/xml-common:common",
         "//plugins/JavaScriptLanguage/javascript-parser",
         "//plugins/JavaScriptLanguage/javascript-psi-impl",
         "//plugins/JavaScriptLanguage/javascript-common",
