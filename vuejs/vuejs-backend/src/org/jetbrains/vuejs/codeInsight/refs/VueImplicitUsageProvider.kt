@@ -2,6 +2,7 @@
 package org.jetbrains.vuejs.codeInsight.refs
 
 import com.intellij.codeInsight.daemon.ImplicitUsageProvider
+import com.intellij.javascript.typeEngine.getTSType
 import com.intellij.javascript.web.js.WebJSResolveUtil
 import com.intellij.lang.ecmascript6.psi.ES6ExportDefaultAssignment
 import com.intellij.lang.javascript.psi.JSElement
@@ -25,9 +26,9 @@ class VueImplicitUsageProvider : ImplicitUsageProvider {
       if (name != null && component != null
           && (component.clazz == element.context
               || component.initializer == element.context)) {
-        return WebJSResolveUtil.resolveSymbolFromNodeModule(
+        val componentOptions = WebJSResolveUtil.resolveSymbolFromNodeModule(
           element, VUE_MODULE, "ComponentOptions", JSClass::class.java)
-          ?.jsType?.asRecordType()?.findPropertySignature(name) != null
+        return componentOptions?.getTSType()?.getProperty(name) != null
       }
     }
     return false
