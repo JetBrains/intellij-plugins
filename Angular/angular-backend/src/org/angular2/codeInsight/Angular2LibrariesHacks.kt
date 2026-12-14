@@ -36,6 +36,7 @@ import org.angular2.lang.Angular2LangUtil.ANGULAR_COMMON_PACKAGE
 import org.angular2.lang.Angular2LangUtil.ANGULAR_CORE_PACKAGE
 import org.angular2.lang.Angular2LangUtil.ANGULAR_FORMS_PACKAGE
 import org.angular2.lang.Angular2LangUtil.ANGULAR_ROUTER_PACKAGE
+import org.angular2.lang.Angular2LangUtil.IONIC_ANGULAR_PACKAGE
 import org.angular2.web.Angular2Symbol
 import org.angular2.web.Angular2SymbolDelegate
 import org.jetbrains.annotations.NonNls
@@ -45,9 +46,6 @@ import java.util.Locale
  * This class is intended to be a single point of origin for any hack to support a badly written library.
  */
 object Angular2LibrariesHacks {
-
-  @NonNls
-  private const val IONIC_ANGULAR_PACKAGE = "@ionic/angular"
 
   @NonNls
   private const val NG_MODEL_CHANGE = "ngModelChange"

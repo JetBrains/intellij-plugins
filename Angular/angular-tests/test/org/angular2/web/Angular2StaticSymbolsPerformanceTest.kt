@@ -11,8 +11,6 @@ import com.intellij.polySymbols.html.HTML_ATTRIBUTES
 import com.intellij.polySymbols.js.JS_EVENTS
 import com.intellij.polySymbols.query.PolySymbolQueryExecutor
 import com.intellij.polySymbols.query.PolySymbolQueryExecutorFactory
-import com.intellij.polySymbols.webTypes.impl.WebTypesDefinitionsEP
-import com.intellij.polySymbols.webTypes.readWebTypes
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiManager
 import com.intellij.testFramework.PerformanceUnitTest
@@ -25,7 +23,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.bytebuddy.agent.ByteBuddyAgent
 import org.angular2.lang.Angular2LangUtil
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.MethodOrderer
 import org.junit.jupiter.api.Order
@@ -42,8 +39,8 @@ import java.util.IdentityHashMap
  * Measures the static Angular symbols: the time and the memory to load them, and the time to query them.
  *
  * The static Angular symbols are the symbols that do not come from the project code, such as the blocks,
- * `ngNonBindable` or `::ng-deep`. Now the embedded Angular web-types files hold them.
- * The tests [testLoad] and [testRetainedSize] read these files through [loadStaticSymbols] and [staticSymbolRoots].
+ * `ngNonBindable` or `::ng-deep`. The scopes of [Angular2StaticSymbolScopes] hold the static symbols other than the blocks.
+ * The tests [testLoad] and [testRetainedSize] measure these scopes through [loadStaticSymbols] and [staticSymbolRoots].
  * A change of the source of the static symbols must change only these two functions.
  * The query tests use only the query API, so they compare the old and the new source directly.
  *
@@ -100,30 +97,23 @@ class Angular2StaticSymbolsPerformanceTest {
   @Order(4)
   fun testRetainedSize() {
     val roots = staticSymbolRoots()
-    report("static symbol sources", roots.size.toLong())
+    report("static symbol scopes", roots.size.toLong())
     report("retained bytes", retainedSize(roots))
   }
 
   /**
-   * Loads all static Angular symbols from their source, as the IDE does on the first query.
-   * Now it parses each embedded Angular web-types file again.
+   * Builds all static Angular symbols other than the blocks, as the scopes do on the first query.
+   * It builds the symbols of each `@angular/core` version range.
    */
   private fun loadStaticSymbols(): List<Any> =
-    angularWebTypes().map { ep ->
-      ep.pluginDescriptor.pluginClassLoader!!.getResourceAsStream(ep.source!!)!!.readWebTypes()
-    }
+    Angular2StaticSymbolScopes.buildAllSymbolsForTests()
 
   /**
    * Gives the objects that hold the static Angular symbols for the application lifetime.
-   * Now these are the parsed embedded Angular web-types files.
+   * These are the scopes of the static Angular symbols other than the blocks, after they built their symbols.
    */
   private fun staticSymbolRoots(): List<Any> =
-    angularWebTypes().map { it.loadWebTypes() }
-
-  private fun angularWebTypes(): List<WebTypesDefinitionsEP> =
-    WebTypesDefinitionsEP.EP_NAME.extensionList
-      .filter { it.pluginDescriptor.pluginId.idString == ANGULAR_PLUGIN_ID }
-      .also { assertEquals(ANGULAR_WEB_TYPES_FILES, it.size, "The number of the Angular web-types files") }
+    Angular2StaticSymbolScopes.getAllScopesForTests()
 
   private suspend fun configureProject(): PsiFile {
     myFixture.addFileToProject("package.json", """{ "dependencies": { "@angular/core": "$ANGULAR_VERSION" } }""")
@@ -187,8 +177,6 @@ class Angular2StaticSymbolsPerformanceTest {
 
   private companion object {
     const val BASELINE_PREFIX = "ANGULAR-STATIC-SYMBOLS"
-    const val ANGULAR_PLUGIN_ID = "AngularJS"
-    const val ANGULAR_WEB_TYPES_FILES = 15
     const val ANGULAR_VERSION = "22.0.0"
     const val TEMPLATE = "src/app.component.html"
     const val WARMUP_ITERATIONS = 5
@@ -204,7 +192,7 @@ class Angular2StaticSymbolsPerformanceTest {
      * The sum of the shallow sizes of the objects that [roots] own.
      *
      * The walk follows the instance fields and the array elements of an owned object.
-     * An owned object is an object of the symbol definitions, a string, a boxed value, a collection or an array.
+     * An owned object is an object of the symbols, the patterns or the scopes, a string, a boxed value, a collection or an array.
      * The walk does not follow a [Reference] referent.
      * It stops at each other object, such as a class, a plugin descriptor or a project, and does not count it.
      */
@@ -236,7 +224,9 @@ class Angular2StaticSymbolsPerformanceTest {
              || value is Boolean
              || name.startsWith("java.util.")
              || name.startsWith("com.intellij.util.containers.")
-             || name.startsWith("com.intellij.polySymbols.webTypes.json.")
+             || name.startsWith("org.angular2.")
+             || name.startsWith("com.intellij.polySymbols.")
+             || name.startsWith("kotlin.")
     }
 
     private fun instanceFields(valueClass: Class<*>): List<Field> = instanceFields.getOrPut(valueClass) {

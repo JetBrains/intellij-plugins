@@ -1,6 +1,6 @@
 == html/elements
 Angular directive element selector (html/elements)
-  pattern: [{item}]
+  pattern: {item}
   ng-binding-pattern: true
 Template tag extensions (html/elements)
   pattern: "template"
@@ -20,7 +20,7 @@ ng-template (html/elements)
   docUrl: https://angular.io/api/core/ng-template
 == html/attributes
 Angular directive attribute selector (html/attributes)
-  pattern: [{item}]
+  pattern: {item}
   attrValue: false
   ng-binding-pattern: true
 Animation trigger assignment (html/attributes)
@@ -29,35 +29,35 @@ Animation trigger assignment (html/attributes)
   attrValue: false
   hide-from-completion: true
 Attribute bindings (html/attributes)
-  pattern: [{item}]
+  pattern: {item}
   attrValue: PLAIN, OF_MATCH
 Banana box binding (html/attributes)
   modifiers: [virtual]
   pattern: ["[(", {item}, ")]"]
-    or [["bindon-"], …, {item}]
-    or [["data-"], …, "bindon-", …, {item}]
-    or [["data-"], …, "[(", {item}, ")]"]
+    or ["bindon-", …, {item}]
+    or ["data-", …, "bindon-", …, {item}]
+    or ["data-", …, "[(", {item}, ")]"]
   attrValue: EXPRESSION, OF_MATCH, true
   ng-binding-pattern: true
 Event binding (html/attributes)
   modifiers: [virtual]
   pattern: ["(", {item}, ")"]
-    or [["on-"], …, {item}]
-    or [["data-"], …, "on-", …, {item}]
-    or [["data-"], …, "(", {item}, ")"]
+    or ["on-", …, {item}]
+    or ["data-", …, "on-", …, {item}]
+    or ["data-", …, "(", {item}, ")"]
   attrValue: EXPRESSION, COMPLEX, void
   ng-binding-pattern: true
 One-time binding (html/attributes)
   modifiers: [virtual]
-  pattern: [{item}]
+  pattern: {item}
   attrValue: PLAIN, OF_MATCH
   ng-binding-pattern: true
 Property binding (html/attributes)
   modifiers: [virtual]
   pattern: ["[", {item}, "]"]
-    or [["bind-"], …, {item}]
-    or [["data-"], …, "bind-", …, {item}]
-    or [["data-"], …, "[", {item}, "]"]
+    or ["bind-", …, {item}]
+    or ["data-", …, "bind-", …, {item}]
+    or ["data-", …, "[", {item}, "]"]
   ng-binding-pattern: true
 Reference variable declaration (html/attributes)
   modifiers: [virtual]
@@ -74,7 +74,7 @@ Reference variable declaration (html/attributes)
 Template binding (html/attributes)
   modifiers: [virtual]
   pattern: ["*", {item}]
-    or [["data-"], …, "*", {item}]
+    or ["data-", …, "*", {item}]
   attrValue: EXPRESSION, true
   ng-binding-pattern: true
   ng-host-binding: false
@@ -188,7 +188,7 @@ Animation trigger assignment (html/ng-property-bindings)
   attrValue: false
   hide-from-completion: true
 Attribute binding (html/ng-property-bindings)
-  pattern: [["attr."], …, {item}]
+  pattern: ["attr.", …, {item}]
   attrValue: EXPRESSION, OF_MATCH, true
   ng-binding-pattern: true
   html/attributes:
@@ -200,7 +200,7 @@ Attribute binding (html/ng-property-bindings)
       pattern: \.+:.+\
       doc-hide-pattern: true
 Class binding (html/ng-property-bindings)
-  pattern: [["class."], …, {item}]
+  pattern: ["class.", …, {item}]
   attrValue: EXPRESSION, BOOLEAN, true, boolean
   ng-binding-pattern: true
   css/classes:
@@ -211,10 +211,10 @@ Class binding (html/ng-property-bindings)
       doc-hide-pattern: true
       ng-error-symbol: true
 Property binding (html/ng-property-bindings)
-  pattern: [{item}]
-    or [{item}]
-    or [{item}]
-    or [{item}]
+  pattern: {item}
+    or {item}
+    or {item}
+    or {item}
   attrValue: EXPRESSION, OF_MATCH, true
   js/ng-unknown-property:
     Unknown property (js/ng-unknown-property)
@@ -224,13 +224,13 @@ Property binding (html/ng-property-bindings)
       doc-hide-pattern: true
       ng-error-symbol: true
 Style binding (html/ng-property-bindings)
-  pattern: [["style."], …, {item}, [".", …, {item}]]
+  pattern: ["style.", …, {item}, [".", …, {item}]]
   attrValue: EXPRESSION, STRING, true, string
   ng-binding-pattern: true
 == html/ng-event-bindings
 Event Binding (html/ng-event-bindings)
-  pattern: [{item}]
-    or [{item}]
+  pattern: {item}
+    or {item}
   ng-binding-pattern: true
 animate.enter (html/ng-event-bindings)
   description: <p>Both <code>animate.enter</code> and <code>animate.leave</code> support event binding syntax that allows for function calls. You can use this syntax to call a function in your component code or utilize third-party animation libraries, like GSAP, anime.js, or any other JavaScript animation library.<p>The <code>$event</code> object has the type <code>AnimationCallbackEvent</code>. It includes the element as the <code>target</code> and provides an <code>animationComplete()</code> function to notify the framework when the animation finishes.

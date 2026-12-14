@@ -375,16 +375,10 @@ private fun getCssClassesInJSLiteralInHtmlAttributeScope(element: PsiElement): P
     ?.parentOfType<XmlAttribute>()
     ?.let { CssClassListInJSLiteralInHtmlAttributeScope(it) }
 
-object Angular2BindingPatternProperty : PolySymbolProperty<Boolean>("ng-binding-pattern", Boolean::class.java)
-
-object Angular2ErrorSymbolProperty : PolySymbolProperty<Boolean>("ng-error-symbol", Boolean::class.java)
-
 object Angular2SymbolDirectiveProperty : PolySymbolProperty<Angular2Directive>("ng-symbol-directive", Angular2Directive::class.java)
 
 object Angular2ScopeProximityProperty : PolySymbolProperty<Angular2DeclarationsScope.DeclarationProximity>("scope-proximity",
                                                                                                            Angular2DeclarationsScope.DeclarationProximity::class.java)
-
-object Angular2HostBindingProperty : PolySymbolProperty<Boolean>("ng-host-binding", Boolean::class.java)
 
 fun isNgClassOrAnimateLiteralContext(literal: PsiElement): Boolean =
   isJSLiteralContextFromEmbeddedContent(literal, Angular2Binding::class.java, ::isNgClassOrAnimateAttribute)

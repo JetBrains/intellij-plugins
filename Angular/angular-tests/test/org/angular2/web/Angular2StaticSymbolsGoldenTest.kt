@@ -26,7 +26,6 @@ import com.intellij.polySymbols.query.PolySymbolScope
 import com.intellij.polySymbols.utils.PolySymbolDelegate
 import com.intellij.polySymbols.query.PolySymbolWithPattern
 import com.intellij.polySymbols.utils.PolySymbolTypeSupport.TypeSupportProperty
-import com.intellij.polySymbols.webTypes.WebTypesSymbol
 import com.intellij.psi.PsiManager
 import com.intellij.testFramework.common.timeoutRunBlocking
 import com.intellij.testFramework.junit5.TestApplication
@@ -57,8 +56,7 @@ import java.nio.file.Path
 /**
  * Compares the static Angular symbols of each Angular version with a golden file.
  *
- * The golden files hold the symbols of the embedded Angular web-types files.
- * A change of the source of the static symbols must keep them, so the test protects the migration to Kotlin-built scopes.
+ * A change of the source of the static symbols must keep the golden files.
  * Only [isStaticSymbol] knows the source of the symbols.
  * A missing golden file is written from the actual result, and the test fails.
  */
@@ -169,14 +167,12 @@ class Angular2StaticSymbolsGoldenTest {
   }
 
   /**
-   * Gives true if [symbol] is a static Angular symbol.
-   * Now the Kotlin-built [Angular2StaticSymbol]s and the embedded Angular web-types files hold the static Angular symbols.
+   * Gives true if [symbol] is a static Angular symbol, which is an [Angular2StaticSymbol].
    */
   private fun isStaticSymbol(symbol: PolySymbol): Boolean =
     when (symbol) {
       is PolySymbolDelegate<*> -> isStaticSymbol(symbol.delegate)
-      is Angular2StaticSymbol -> true
-      else -> symbol.asSafely<WebTypesSymbol>()?.origin?.framework == "angular"
+      else -> symbol is Angular2StaticSymbol
     }
 
   private fun StringBuilder.printBlock(executor: PolySymbolQueryExecutor, block: PolySymbol) {
@@ -260,11 +256,8 @@ class Angular2StaticSymbolsGoldenTest {
     const val TEMPLATE = "src/app.component.html"
     const val MAX_NESTING = 2
 
-    val NG_CUSTOM_EVENTS: PolySymbolKind = PolySymbolKind[NAMESPACE_JS, "ng-custom-events"]
     val IMPLICIT_FIELD_USAGES: PolySymbolKind = PolySymbolKind[NAMESPACE_JS, "implicit-field-through-initializer-method-call-usages"]
     val CSS_CLASSES: PolySymbolKind = PolySymbolKind[NAMESPACE_CSS, "classes"]
-    val NG_UNKNOWN_PROPERTY: PolySymbolKind = PolySymbolKind[NAMESPACE_JS, "ng-unknown-property"]
-    val NG_KEY_NAMES: PolySymbolKind = PolySymbolKind[NAMESPACE_JS, "key-names"]
 
     val PROPERTIES: List<PolySymbolProperty<*>> = listOf(
       PROP_IS_PRIMARY, PROP_PRIMARY_BLOCK, PROP_UNIQUE, PROP_ORDER, PROP_NESTED_SECONDARY_BLOCKS, PROP_NO_CONTENT, PROP_PARAMETER,

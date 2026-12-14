@@ -47,7 +47,9 @@
                    bundle="messages.Angular2Bundle" key="angular.configurable.name.angular.template"/>
     <metaLanguageProvider implementation="org.angular2.lang.Angular2MetaLanguage$Provider"/>
     <polySymbols.contextPackage packageManager="node-packages" name="@angular/core" rescanOnChange="true"/>
+    <polySymbols.contextPackage packageManager="node-packages" name="@ionic/angular"/>
     <polySymbols.queryScopeContributor implementation="org.angular2.codeInsight.blocks.Angular2StaticBlocksQueryScopeContributor"/>
+    <polySymbols.queryScopeContributor implementation="org.angular2.web.Angular2StaticSymbolsQueryScopeContributor" order="first"/>
     <fileType name="Angular2Html" implementationClass="org.angular2.lang.html.Angular2HtmlFileType" fieldName="INSTANCE"
               language="Angular2Html"/>
     <fileType name="Angular17Html" implementationClass="org.angular2.lang.html.Angular17HtmlFileType" fieldName="INSTANCE"

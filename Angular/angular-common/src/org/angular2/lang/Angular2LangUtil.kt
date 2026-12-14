@@ -24,6 +24,7 @@ object Angular2LangUtil {
   const val ANGULAR_FORMS_PACKAGE: String = "@angular/forms"
   const val ANGULAR_ROUTER_PACKAGE: String = "@angular/router"
   const val ANGULAR_CLI_PACKAGE: String = "@angular/cli"
+  const val IONIC_ANGULAR_PACKAGE: String = "@ionic/angular"
   const val `$IMPLICIT`: String = "\$implicit"
   const val EVENT_EMITTER: String = "EventEmitter"
   const val OUTPUT_CHANGE_SUFFIX: String = "Change"
@@ -33,6 +34,12 @@ object Angular2LangUtil {
    */
   @JvmField
   val ANGULAR_CORE: PolyContextPackage<NodePackageVersion> = NODE_PACKAGES.pkg(ANGULAR_CORE_PACKAGE)
+
+  /**
+   * The `@ionic/angular` package. It adds the Ionic lifecycle hooks to the static Angular symbols.
+   */
+  @JvmField
+  val IONIC_ANGULAR: PolyContextPackage<NodePackageVersion> = NODE_PACKAGES.pkg(IONIC_ANGULAR_PACKAGE)
 
   enum class AngularVersion(val major: Int, val minor: Int = 0) {
     V_2(2), V_10(10), V_14_2(14, 2), V_16(16), V_17(17), V_18(18), V_19(19), V_19_2(19, 2),

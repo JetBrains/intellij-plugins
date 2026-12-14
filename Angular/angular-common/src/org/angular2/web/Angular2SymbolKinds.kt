@@ -35,3 +35,7 @@ val NG_TEMPLATE_BINDINGS: PolySymbolKind = PolySymbolKind[NAMESPACE_JS, "ng-temp
 val NG_KEY_EVENT_MODIFIERS: PolySymbolKind = PolySymbolKind[NAMESPACE_JS, "key-event-modifiers"]
 val NG_CUSTOM_PROPERTY: PolySymbolKind = PolySymbolKind[NAMESPACE_JS, "ng-custom-property"]
 val NG_COMPONENT_LIFECYCLE_HOOKS: PolySymbolKind = PolySymbolKind[NAMESPACE_JS, "ng-component-lifecycle-hooks"]
+val NG_CUSTOM_EVENTS: PolySymbolKind = PolySymbolKind[NAMESPACE_JS, "ng-custom-events"]
+val NG_UNKNOWN_PROPERTY: PolySymbolKind = PolySymbolKind[NAMESPACE_JS, "ng-unknown-property"]
+val NG_KEY_NAMES: PolySymbolKind = PolySymbolKind[NAMESPACE_JS, "key-names"]
+val NG_REFERENCE_DECLARATIONS: PolySymbolKind = PolySymbolKind[NAMESPACE_HTML, "ng-reference-declaration"]
