@@ -122,6 +122,8 @@ jvm_library(
         "@community//libraries/fastutil",
         "@community//images",
         "@community//tools/intellij.tools.ide.metrics.benchmark:ide-metrics-benchmark",
+        "@community//libraries/byte-buddy/agent",
+        "@community//platform/polySymbols/web",
         "@community//platform/xdebugger-api:debugger",
         "@community//libraries/opentelemetry",
         "@community//xml/testFramework",
