@@ -3,7 +3,6 @@ package org.jetbrains.vuejs.libraries.nuxt.model.impl
 
 import com.intellij.ide.util.PropertiesComponent
 import com.intellij.javascript.nodejs.NodeModuleSearchUtil
-import com.intellij.javascript.nodejs.PackageJsonData
 import com.intellij.javascript.web.js.WebJSResolveUtil.resolveSymbolFromNodeModule
 import com.intellij.lang.ecmascript6.psi.ES6ExportDefaultAssignment
 import com.intellij.lang.javascript.buildTools.npm.PackageJsonUtil
@@ -16,6 +15,7 @@ import com.intellij.notification.NotificationType
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.VirtualFileManager
+import com.intellij.polySymbols.context.PolyContext
 import com.intellij.psi.PsiDirectory
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiManager
@@ -27,12 +27,12 @@ import com.intellij.util.text.SemVer
 import org.jetbrains.vuejs.VueBundle
 import org.jetbrains.vuejs.codeInsight.VUE_NOTIFICATIONS
 import org.jetbrains.vuejs.codeInsight.withoutPreRelease
-import org.jetbrains.vuejs.libraries.nuxt.NUXT3_PKG
+import org.jetbrains.vuejs.libraries.nuxt.NUXT3_PACKAGE
 import org.jetbrains.vuejs.libraries.nuxt.NUXT_2_15_0
 import org.jetbrains.vuejs.libraries.nuxt.NUXT_2_9_0
 import org.jetbrains.vuejs.libraries.nuxt.NUXT_3_0_0
 import org.jetbrains.vuejs.libraries.nuxt.NUXT_CONFIG_PKG
-import org.jetbrains.vuejs.libraries.nuxt.NUXT_PKG
+import org.jetbrains.vuejs.libraries.nuxt.NUXT_PACKAGE
 import org.jetbrains.vuejs.libraries.nuxt.NUXT_TYPES_PKG
 import org.jetbrains.vuejs.libraries.nuxt.actions.InstallNuxtTypesAction
 import org.jetbrains.vuejs.libraries.nuxt.model.NuxtApplication
@@ -42,19 +42,14 @@ import kotlin.time.Duration.Companion.seconds
 
 class NuxtApplicationImpl(override val configFile: VirtualFile, override val project: Project) : NuxtApplication {
 
+  /**
+   * The version of the installed `nuxt` or `nuxt3` package, without the pre-release part.
+   */
   override val nuxtVersion: SemVer? by lazy(LazyThreadSafetyMode.PUBLICATION) {
-    PsiManager.getInstance(project).findFile(configFile)?.let { file ->
-      CachedValuesManager.getCachedValue(file) {
-        CachedValueProvider.Result.create(
-          (NodeModuleSearchUtil.resolveModule(NUXT_PKG, file.virtualFile, emptyList(), file.project)
-           ?: NodeModuleSearchUtil.resolveModule(NUXT3_PKG, file.virtualFile, emptyList(), file.project)
-          )
-            ?.let { PackageJsonUtil.findChildPackageJsonFile(it.moduleSourceRoot) }
-            ?.let { PackageJsonData.getOrCreate(it) }
-            ?.version
-            ?.withoutPreRelease(), VirtualFileManager.VFS_STRUCTURE_MODIFICATIONS)
-      }
-    }
+    sequenceOf(NUXT_PACKAGE, NUXT3_PACKAGE)
+      .firstNotNullOfOrNull { pkg -> PolyContext.getPackageVersion(pkg, configFile, project)?.takeIf { it.isInstalled } }
+      ?.semVer
+      ?.withoutPreRelease()
   }
 
   init {

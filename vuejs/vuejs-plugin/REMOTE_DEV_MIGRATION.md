@@ -31,6 +31,7 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
   - The PostCSS plugin gets a split of its own, tracked in [WEB-80998](https://youtrack.jetbrains.com/issue/WEB-80998): the language core moves to a new shared content module `intellij.postcss.common`, and the frontend product bundles the PostCSS plugin. `intellij.postcss.paid` keeps the rest and loads only on the backend.
 - Language selection: `.vue` files have their own file type. An HTML file in a Vue context gets the Vue language from `WebFrameworkHtmlLanguageSubstitutor` on the backend, and `FrontendLanguageSubstitutor` gives it to the frontend.
 - PolyContext: the Vue model reads it on the backend only (`VueFileContextProvider`, `VueContext.kt`). The Vue common code does not read it. The generic `PolyContextCustomDataSynchronizer` (WEB-80007) covers the frontend. No Vue work.
+- Package versions: `VueContext.kt` and `NuxtApplicationImpl` read the `vue`, `vue-class-component`, `nuxt` and `nuxt3` versions through `PolyContext.getPackageVersion` (WEB-81032). `intellij.vuejs.common` registers `vue` with `rescanOnChange`, because the package selects the language of HTML files. `PolyContextCustomDataSynchronizer` sends the version of each package that the backend registers. The frontend reads `rescanOnChange` from its own registration, so a change of the `vue` version reparses the open files there.
 - Scope boundaries: no RPC. No frontend resolve. No basic PostCSS plugin for JetBrains Light.
 - Planned milestone checklist:
   - [ ] V6. Manual split-mode check with the testing checklist of the language split guide.
@@ -190,3 +191,4 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
 - 2026-12-11: V4 done.
 - 2026-12-11: V5 done; V6 waits for the manual check.
 - 2026-12-11: the action customizations moved to `intellij.javascript.frontend.split`. `intellij.vuejs.postcss` and `intellij.postcss.common` depend on `com.intellij.modules.ultimate`, so IDEA Free does not load them. The GoLand frontend excludes the full Vue and the PostCSS plugins. `VueXmlExtension` stays on the backend, see the residual risk.
+- 2026-12-14: the Vue and Nuxt version checks read the package versions from PolyContext (WEB-81032).

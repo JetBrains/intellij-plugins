@@ -1,10 +1,16 @@
 // Copyright 2000-2020 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license that can be found in the LICENSE file.
 package org.jetbrains.vuejs.libraries.nuxt
 
+import com.intellij.javascript.web.common.NODE_PACKAGES
+import com.intellij.javascript.web.common.NodePackageVersion
+import com.intellij.polySymbols.context.PolyContextPackage
 import com.intellij.util.text.SemVer
 
 const val NUXT_PKG = "nuxt"
 const val NUXT3_PKG = "nuxt3"
+
+val NUXT_PACKAGE: PolyContextPackage<NodePackageVersion> = NODE_PACKAGES.pkg(NUXT_PKG)
+val NUXT3_PACKAGE: PolyContextPackage<NodePackageVersion> = NODE_PACKAGES.pkg(NUXT3_PKG)
 const val NUXT_TYPES_PKG = "@nuxt/types"
 const val NUXT_CONFIG_PKG = "@nuxt/config"
 

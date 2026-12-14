@@ -1,21 +1,19 @@
 // Copyright 2000-2019 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license that can be found in the LICENSE file.
 package org.jetbrains.vuejs.context
 
-import com.intellij.javascript.nodejs.PackageJsonData
+import com.intellij.javascript.web.common.NODE_PACKAGES
+import com.intellij.javascript.web.common.NodePackageVersion
 import com.intellij.javascript.web.common.WebFramework
 import com.intellij.javascript.web.hasFilesOfType
-import com.intellij.lang.javascript.buildTools.npm.PackageJsonUtil
-import com.intellij.lang.javascript.modules.NodeModuleUtil
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.polySymbols.PolySymbolModifier
 import com.intellij.polySymbols.context.PolyContext
+import com.intellij.polySymbols.context.PolyContextPackage
 import com.intellij.polySymbols.framework.framework
 import com.intellij.polySymbols.html.HTML_ATTRIBUTES
 import com.intellij.polySymbols.query.PolySymbolQueryExecutorFactory
-import com.intellij.psi.PsiDirectory
 import com.intellij.psi.PsiElement
-import com.intellij.util.asSafely
 import com.intellij.util.text.SemVer
 import com.intellij.xml.util.HtmlUtil
 import org.jetbrains.vuejs.codeInsight.SETUP_ATTRIBUTE_NAME
@@ -54,7 +52,7 @@ fun hasNuxt(context: PsiElement): Boolean =
   PolyContext.get(KIND_VUE_SSR_FRAMEWORK, context) == VUE_FRAMEWORK_NUXT
 
 fun supportsDefineComponent(context: PsiElement): Boolean =
-  detectPkgVersion(context, VUE_MODULE).let {
+  detectPkgVersion(context, VUE_PACKAGE).let {
     it == null || it >= VERSION_2_7_0
   }
 
@@ -65,7 +63,7 @@ fun getVueClassComponentLibrary(contextFile: VirtualFile, project: Project): Str
   PolyContext.get(KIND_VUE_CLASS_COMPONENT_LIBRARY, contextFile, project)
 
 fun getVueClassComponentDecoratorName(location: PsiElement): String =
-  if (detectPkgVersion(location, VUE_CLASS_COMPONENT).let {
+  if (detectPkgVersion(location, VUE_CLASS_COMPONENT_PACKAGE).let {
       it == null || it < VERSION_8_0_0
     })
     COMPONENT_DEC
@@ -73,7 +71,7 @@ fun getVueClassComponentDecoratorName(location: PsiElement): String =
     OPTIONS_DEC
 
 fun isVue3(context: PsiElement): Boolean =
-  isVueContext(context) && detectPkgVersion(context, VUE_MODULE).let {
+  isVueContext(context) && detectPkgVersion(context, VUE_PACKAGE).let {
     it == null || it >= VERSION_3_0_0
   }
 
@@ -86,7 +84,7 @@ fun isVue2(
   project: Project,
   context: VirtualFile,
 ): Boolean {
-  val version = detectPkgVersion(context, VUE_MODULE)
+  val version = PolyContext.getPackageVersion(VUE_PACKAGE, context, project)?.semVer
   return isVueContext(context, project)
          && version != null
          && version.major == 2
@@ -114,29 +112,15 @@ private fun supportsScriptAttribute(
     ?.firstOrNull() != null
 
 
-private val VERSION_2_0_0 = SemVer("2.0.0", 2, 0, 0)
 private val VERSION_2_7_0 = SemVer("2.7.0", 2, 7, 0)
 private val VERSION_3_0_0 = SemVer("3.0.0", 3, 0, 0)
 private val VERSION_8_0_0 = SemVer("8.0.0", 8, 0, 0)
 
-private fun detectPkgVersion(context: PsiElement, packageName: String): SemVer? {
-  val vf = context.containingFile?.originalFile?.virtualFile
-           ?: context.asSafely<PsiDirectory>()?.virtualFile
-           ?: return null
-  return detectPkgVersion(vf, packageName)
-}
+private val VUE_PACKAGE: PolyContextPackage<NodePackageVersion> = NODE_PACKAGES.pkg(VUE_MODULE)
+private val VUE_CLASS_COMPONENT_PACKAGE: PolyContextPackage<NodePackageVersion> = NODE_PACKAGES.pkg(VUE_CLASS_COMPONENT)
 
-private fun detectPkgVersion(vf: VirtualFile, packageName: String): SemVer? {
-  var fromRange: SemVer? = null
-  var exact: SemVer? = null
-  PackageJsonUtil.processUpPackageJsonFilesInAllScope(vf) { pkgJson ->
-    val data = PackageJsonData.getOrCreate(pkgJson)
-    fromRange = data.allDependencyEntries[packageName]
-      ?.takeIf { it.versionRange.let { range -> !range.contains(" ") && !range.startsWith('<') } }
-      ?.parseVersion()
-    exact = pkgJson.parent.findFileByRelativePath(NodeModuleUtil.NODE_MODULES + "/" + packageName + "/" + PackageJsonUtil.FILE_NAME)
-      ?.let { PackageJsonData.getOrCreate(it).version }
-    fromRange == null && exact == null
-  }
-  return (exact ?: fromRange)?.withoutPreRelease()
-}
+/**
+ * Gives the version of [pkg] without the pre-release part. A package that is not found, or a version that is not valid SemVer, gives `null`.
+ */
+private fun detectPkgVersion(context: PsiElement, pkg: PolyContextPackage<NodePackageVersion>): SemVer? =
+  PolyContext.getPackageVersion(pkg, context)?.semVer?.withoutPreRelease()

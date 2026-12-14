@@ -85,6 +85,9 @@
   </extensionPoints>
 
   <extensions defaultExtensionNs="com.intellij">
+    <polySymbols.contextPackage packageManager="node-packages" name="vue-class-component"/>
+    <polySymbols.contextPackage packageManager="node-packages" name="nuxt"/>
+    <polySymbols.contextPackage packageManager="node-packages" name="nuxt3"/>
     <applicationService serviceInterface="org.jetbrains.vuejs.lang.VuePsiResolveSupport"
                         serviceImplementation="org.jetbrains.vuejs.lang.VueBackendPsiResolveSupport"
                         overrides="true"/>

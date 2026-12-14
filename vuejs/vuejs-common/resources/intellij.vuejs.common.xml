@@ -36,6 +36,7 @@
   <resource-bundle>messages.VueBundle</resource-bundle>
 
   <extensions defaultExtensionNs="com.intellij">
+    <polySymbols.contextPackage packageManager="node-packages" name="vue" rescanOnChange="true"/>
     <applicationService serviceInterface="org.jetbrains.vuejs.lang.VuePsiResolveSupport"
                         serviceImplementation="org.jetbrains.vuejs.lang.VueDefaultPsiResolveSupport"
                         open="true"/>
