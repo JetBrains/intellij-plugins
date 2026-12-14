@@ -20,6 +20,7 @@
     <module name="intellij.platform.ide.impl"/>
     <module name="intellij.platform.lang"/>
     <module name="intellij.platform.lang.impl"/>
+    <module name="intellij.platform.markdown.utils"/>
     <module name="intellij.platform.polySymbols"/>
     <module name="intellij.platform.polySymbols.web"/>
     <module name="intellij.xml.parser"/>
@@ -33,6 +34,9 @@
     <applicationService serviceInterface="org.angular2.lang.Angular2PsiResolveSupport"
                         serviceImplementation="org.angular2.lang.Angular2DefaultPsiResolveSupport"
                         open="true"/>
+    <applicationService serviceInterface="org.angular2.web.Angular2StaticSymbolTypeSupport"
+                        serviceImplementation="org.angular2.web.Angular2DefaultStaticSymbolTypeSupport"
+                        open="true"/>
 
     <additionalTextAttributes scheme="IntelliJ Light" file="colorSchemes/Angular2IntelliJLight.xml"/>
     <additionalTextAttributes scheme="Darcula" file="colorSchemes/Angular2Darcula.xml"/>
@@ -43,12 +47,7 @@
                    bundle="messages.Angular2Bundle" key="angular.configurable.name.angular.template"/>
     <metaLanguageProvider implementation="org.angular2.lang.Angular2MetaLanguage$Provider"/>
     <polySymbols.contextPackage packageManager="node-packages" name="@angular/core" rescanOnChange="true"/>
-    <polySymbols.webTypes.symbolFactory namespace="html" kindName="ng-blocks"
-                                        implementation="org.angular2.codeInsight.blocks.Angular2HtmlBlockSymbol$Factory"/>
-    <polySymbols.webTypes.symbolFactory namespace="html" kindName="ng-block-parameters"
-                                        implementation="org.angular2.codeInsight.blocks.Angular2BlockParameterSymbol$Factory"/>
-    <polySymbols.webTypes.symbolFactory namespace="html" kindName="ng-block-parameter-prefixes"
-                                        implementation="org.angular2.codeInsight.blocks.Angular2BlockParameterPrefixSymbol$Factory"/>
+    <polySymbols.queryScopeContributor implementation="org.angular2.codeInsight.blocks.Angular2StaticBlocksQueryScopeContributor"/>
     <fileType name="Angular2Html" implementationClass="org.angular2.lang.html.Angular2HtmlFileType" fieldName="INSTANCE"
               language="Angular2Html"/>
     <fileType name="Angular17Html" implementationClass="org.angular2.lang.html.Angular17HtmlFileType" fieldName="INSTANCE"

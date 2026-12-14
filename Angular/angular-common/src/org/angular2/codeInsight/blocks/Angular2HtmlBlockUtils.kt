@@ -40,14 +40,29 @@ const val BLOCK_LET: String = "let"
 
 val BLOCKS_WITH_PRIMARY_EXPRESSION: Set<String> = setOf(BLOCK_IF, BLOCK_ELSE_IF, BLOCK_SWITCH, BLOCK_CASE, BLOCK_FOR, BLOCK_LET, BLOCK_DEFAULT_NEVER)
 
-val PROP_IS_PRIMARY: PolySymbolProperty<Boolean> = PolySymbolProperty["is-primary"]
-val PROP_NESTED_SECONDARY_BLOCKS: PolySymbolProperty<Boolean> = PolySymbolProperty["nested-secondary-blocks"]
-val PROP_NO_CONTENT: PolySymbolProperty<Boolean> = PolySymbolProperty["no-content"]
-val PROP_ORDER: PolySymbolProperty<String> = PolySymbolProperty["order"]
-val PROP_PARAMETER: PolySymbolProperty<String> = PolySymbolProperty["parameter"]
-val PROP_PARAMETER_REQUIRED: PolySymbolProperty<Boolean> = PolySymbolProperty["parameter-required"]
-val PROP_PRIMARY_BLOCK: PolySymbolProperty<String> = PolySymbolProperty["primary-block"]
-val PROP_UNIQUE: PolySymbolProperty<Boolean> = PolySymbolProperty["unique"]
+/** Tells whether a block is a primary block, such as `@if`. */
+object PROP_IS_PRIMARY : PolySymbolProperty<Boolean>("is-primary", Boolean::class.java)
+
+/** Tells whether the secondary blocks of a primary block are in its contents, as for `@switch`. */
+object PROP_NESTED_SECONDARY_BLOCKS : PolySymbolProperty<Boolean>("nested-secondary-blocks", Boolean::class.java)
+
+/** Tells whether a block parameter has no content after its name, as `hydrate never`. */
+object PROP_NO_CONTENT : PolySymbolProperty<Boolean>("no-content", Boolean::class.java)
+
+/** The position of a secondary block: `last` or `preferred-last`. */
+object PROP_ORDER : PolySymbolProperty<String>("order", String::class.java)
+
+/** The kind of the parameter of a `@defer` trigger, such as `template-reference-variable`. */
+object PROP_PARAMETER : PolySymbolProperty<String>("parameter", String::class.java)
+
+/** Tells whether a `@defer` trigger requires a parameter. */
+object PROP_PARAMETER_REQUIRED : PolySymbolProperty<Boolean>("parameter-required", Boolean::class.java)
+
+/** The name of the primary block of a secondary block. */
+object PROP_PRIMARY_BLOCK : PolySymbolProperty<String>("primary-block", String::class.java)
+
+/** Tells whether a block or a block parameter can occur only once. */
+object PROP_UNIQUE : PolySymbolProperty<Boolean>("unique", Boolean::class.java)
 
 const val PARAMETER_AS: String = "as"
 const val PARAMETER_LET: String = "let"

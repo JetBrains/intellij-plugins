@@ -1,16 +1,18 @@
 // Copyright 2000-2023 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.angular2.codeInsight.blocks
 
+import com.intellij.model.Pointer
 import com.intellij.polySymbols.PolySymbol
-import com.intellij.polySymbols.js.JS_SYMBOLS
-import com.intellij.polySymbols.query.PolySymbolListSymbolsQueryParams
-import com.intellij.polySymbols.query.PolySymbolQueryStack
-import com.intellij.polySymbols.webTypes.WebTypesSymbolBase
-import com.intellij.polySymbols.webTypes.WebTypesSymbolFactory
-import org.angular2.web.NG_BLOCK_PARAMETERS
-import org.angular2.web.NG_BLOCK_PARAMETER_PREFIXES
+import com.intellij.polySymbols.query.PolySymbolScope
 
-class Angular2HtmlBlockSymbol : WebTypesSymbolBase() {
+/**
+ * The definition of an Angular block, such as `@if` or `@defer`, of the kind [org.angular2.web.NG_BLOCKS].
+ *
+ * The block properties come from the [PROP_IS_PRIMARY], [PROP_PRIMARY_BLOCK], [PROP_UNIQUE], [PROP_ORDER]
+ * and [PROP_NESTED_SECONDARY_BLOCKS] properties.
+ * As a scope, the block gives its parameters, its parameter prefixes and its implicit variables.
+ */
+interface Angular2HtmlBlockSymbol : PolySymbol, PolySymbolScope {
 
   val isPrimary: Boolean
     get() = this[PROP_IS_PRIMARY] == true
@@ -31,20 +33,12 @@ class Angular2HtmlBlockSymbol : WebTypesSymbolBase() {
     get() = this[PROP_NESTED_SECONDARY_BLOCKS] == true
 
   val parameters: List<Angular2BlockParameterSymbol>
-    get() = getSymbols(NG_BLOCK_PARAMETERS, PolySymbolListSymbolsQueryParams.create(queryExecutor, true), PolySymbolQueryStack(this))
-      .filterIsInstance<Angular2BlockParameterSymbol>()
 
   val parameterPrefixes: List<Angular2BlockParameterPrefixSymbol>
-    get() = getSymbols(NG_BLOCK_PARAMETER_PREFIXES, PolySymbolListSymbolsQueryParams.create(queryExecutor, true), PolySymbolQueryStack(this))
-      .filterIsInstance<Angular2BlockParameterPrefixSymbol>()
 
+  /** The JS symbols that the block declares in its contents, such as `$index` of `@for`. */
   val implicitVariables: List<PolySymbol>
-    get() = getSymbols(JS_SYMBOLS, PolySymbolListSymbolsQueryParams.create(queryExecutor, true), PolySymbolQueryStack(this))
 
-  class Factory : WebTypesSymbolFactory {
-    override fun create(): WebTypesSymbolBase =
-      Angular2HtmlBlockSymbol()
-
-  }
+  override fun createPointer(): Pointer<out Angular2HtmlBlockSymbol>
 
 }

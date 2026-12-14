@@ -54,7 +54,7 @@
           parameter: template-reference-variable
       js symbols:
         Angular @defer on trigger (js/symbols)
-          pattern: [{item}]
+          pattern: {item}
     when (html/ng-block-parameters)
       description: <p><code>when</code> specifies an imperative condition as an expression that returns a <code>boolean</code>. When this expression becomes truthy, the placeholder is swapped with the lazily loaded content (which may be an asynchronous operation if the dependencies need to be fetched).
       docUrl: https://angular.dev/guide/defer#triggers

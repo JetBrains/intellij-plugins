@@ -124,6 +124,7 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
   - Cause: `getAngular2HtmlBlocksConfig` gets the blocks from a PolySymbols query. Only the backend loads the Angular web-types files, through `PackageJsonPolySymbolsRegistryManager` and the npm package version. On the frontend the config is empty.
   - The same gap affects the selection of a block chain in `AngularBlockExtendWordSelectionHandler` and the block spacing in `Angular2HtmlFormattingHelper`.
   - The developer decided that the fix needs a refactoring of the web-types loading, and that it is a separate task.
+  - [WEB-81042](https://youtrack.jetbrains.com/issue/WEB-81042) moves the blocks from the web-types files to Kotlin-built symbols in `intellij.angular.common`, so the frontend query gets them. A manual split-mode check of the folds and of Extend Selection is still open.
 
 ## Blockers
 
@@ -148,3 +149,4 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
 - 2026-12-11: `Angular2EmbeddedCssProvider` moved to `intellij.angular.common`, so the CSS editor handlers run in Angular templates on the frontend. Found during the Vue inventory (WEB-76545).
 - 2026-12-11: the Angular and Vue action customizations moved to `intellij.javascript.frontend.split`; `intellij.angular.frontend.split` is gone. `intellij.angular.common` depends on `com.intellij.modules.ultimate`, so IDEA Free does not load it; the JetBrains Client declares the module. The GoLand frontend excludes the Angular plugin, because the GoLand host does not bundle it.
 - 2026-12-14: the template syntax comes from the `@angular/core` version of the PolyContext package API (WEB-81032), not from the web-types contexts.
+- 2026-12-14: the Angular blocks are Kotlin-built symbols in `intellij.angular.common` (WEB-81042); the frontend query of `ng-blocks` gets them.

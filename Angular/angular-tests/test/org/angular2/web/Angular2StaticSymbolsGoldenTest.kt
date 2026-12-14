@@ -8,6 +8,7 @@ import com.intellij.platform.testFramework.junit5.codeInsight.fixture.codeInsigh
 import com.intellij.polySymbols.PolySymbol
 import com.intellij.polySymbols.PolySymbolApiStatus
 import com.intellij.polySymbols.PolySymbolKind
+import com.intellij.polySymbols.context.PolyContext
 import com.intellij.polySymbols.documentation.PolySymbolDocumentationTarget
 import com.intellij.polySymbols.js.JS_KEYWORDS
 import com.intellij.polySymbols.js.JS_SYMBOLS
@@ -16,7 +17,6 @@ import com.intellij.polySymbols.query.PolySymbolQueryExecutorFactory
 import com.intellij.polySymbols.query.PolySymbolScope
 import com.intellij.polySymbols.query.PolySymbolWithPattern
 import com.intellij.polySymbols.utils.PolySymbolTypeSupport.TypeSupportProperty
-import com.intellij.polySymbols.webTypes.WebTypesSymbol
 import com.intellij.psi.PsiManager
 import com.intellij.testFramework.common.timeoutRunBlocking
 import com.intellij.testFramework.junit5.TestApplication
@@ -38,6 +38,7 @@ import org.angular2.codeInsight.blocks.PROP_PRIMARY_BLOCK
 import org.angular2.codeInsight.blocks.PROP_UNIQUE
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.fail
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import java.nio.file.Files
@@ -62,6 +63,18 @@ class Angular2StaticSymbolsGoldenTest {
   fun blocks(version: String): Unit = timeoutRunBlocking {
     myFixture.addFileToProject("package.json", """{ "dependencies": { "@angular/core": "$version" } }""")
     myFixture.addFileToProject("node_modules/@angular/core/package.json", """{ "name": "@angular/core", "version": "$version" }""")
+    checkBlocks("blocks-$version.txt")
+  }
+
+  /** Without `@angular/core`, the template syntax context of a `.ws-context` file selects the blocks. */
+  @Test
+  fun `blocks of the template syntax context`(): Unit = timeoutRunBlocking {
+    myFixture.addFileToProject("package.json", "{}")
+    myFixture.addFileToProject(PolyContext.POLY_SYMBOLS_CONTEXT_FILE, """{ "framework": "angular", "angular-template-syntax": "V_18_1" }""")
+    checkBlocks("blocks-18.1.0.txt")
+  }
+
+  private suspend fun checkBlocks(goldenFile: String) {
     myFixture.addFileToProject(TEMPLATE, "")
     withContext(Dispatchers.EDT) {
       UIUtil.dispatchAllInvocationEvents()
@@ -79,15 +92,15 @@ class Angular2StaticSymbolsGoldenTest {
         for (block in blocks) printBlock(executor, block)
       }
     }
-    checkGolden("blocks-$version.txt", actual)
+    checkGolden(goldenFile, actual)
   }
 
   /**
    * Gives true if [symbol] is a static Angular symbol.
-   * Now the static Angular symbols come from the embedded Angular web-types files.
+   * Now the Kotlin-built [Angular2StaticSymbol]s hold the static Angular symbols.
    */
   private fun isStaticSymbol(symbol: PolySymbol): Boolean =
-    symbol.asSafely<WebTypesSymbol>()?.origin?.framework == "angular"
+    symbol is Angular2StaticSymbol
 
   private fun StringBuilder.printBlock(executor: PolySymbolQueryExecutor, block: PolySymbol) {
     printSymbol(0, "@", block)

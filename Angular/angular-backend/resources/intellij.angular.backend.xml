@@ -88,6 +88,9 @@
     <applicationService serviceInterface="org.angular2.lang.Angular2PsiResolveSupport"
                         serviceImplementation="org.angular2.lang.Angular2BackendPsiResolveSupport"
                         overrides="true"/>
+    <applicationService serviceInterface="org.angular2.web.Angular2StaticSymbolTypeSupport"
+                        serviceImplementation="org.angular2.web.Angular2BackendStaticSymbolTypeSupport"
+                        overrides="true"/>
 
 
     <!-- Angular 2 contributions -->

@@ -51,6 +51,7 @@ jvm_library(
         "//plugins/JavaScriptLanguage/javascript-common",
         "//plugins/JavaScriptLanguage/web-common:javascript-web-common",
         "//contrib/Angular/angular-free",
+        "@community//platform/markdown-utils",
     ],
 )
 ### auto-generated section `build intellij.angular.common` end
