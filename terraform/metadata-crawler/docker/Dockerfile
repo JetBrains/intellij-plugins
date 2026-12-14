@@ -18,10 +18,12 @@ RUN apt-get -yq install terraform
 # Builder layer, where we build the crawler's folder structure
 FROM base AS builder
 #Copy existing resources
-COPY terraform-metadata/ /opt/terraform-metadata
+COPY --chown=gradle:gradle terraform-metadata/ /opt/terraform-metadata
 #Enable schemas extractor
 RUN chmod +x /opt/terraform-metadata/ls-schemas-extractor/bin/ls-schemas-extractor
-RUN mkdir /opt/terraform-metadata/plugins-meta
+#Create the mount points, so that Docker does not create them as root
+RUN mkdir -p /opt/terraform-metadata/plugins-meta /opt/terraform-metadata/build/libs && \
+    chown -R gradle:gradle /opt/terraform-metadata/plugins-meta /opt/terraform-metadata/build
 ENV TERRAFORM_REGISTRY_HOST=https://registry.terraform.io
 ENV DOWNLOADS_LIMIT_FOR_PROVIDER=50000
 ENV CLEAN_DOWNLOADED_DATA=true
@@ -29,5 +31,7 @@ WORKDIR /opt/terraform-metadata
 
 # Final layer, here we will actually run our application
 FROM builder
+#Run as the non-root user of the base image
+USER gradle
 RUN gradle --no-daemon dependencies
 ENTRYPOINT ["gradle", "--no-daemon"]

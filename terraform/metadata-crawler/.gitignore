@@ -1,2 +1,3 @@
 build/
 .gradle
+docker/terraform-metadata/

@@ -73,18 +73,28 @@ tasks.register('copyAll') {
   dependsOn clean, copySchemasExtractor, copyModelDir
 }
 
+// The container runs as a non-root user. Docker creates a missing bind mount source as root.
+tasks.register('prepareMountDirs') {
+  mustRunAfter clean
+  doLast {
+    [metadataPath, logPath].each { path ->
+      def dir = new File(path)
+      dir.mkdirs()
+      if (!dir.setWritable(true, false)) {
+        throw new GradleException("Cannot make $dir writable for the container user")
+      }
+    }
+  }
+}
+
 tasks.register('buildDockerImage', DockerBuildImage) {
-  dependsOn copyAll
+  dependsOn copyAll, prepareMountDirs
   inputDir = file('docker')
   version = artifactVersion
   images.add("intellij.terraform/metadata-crawler:$artifactVersion")
 }
 
 tasks.register('createContainer', DockerCreateContainer) {
-  doFirst {
-    new File("$metadataPath").mkdirs()
-    new File("$logPath").mkdirs()
-  }
   dependsOn buildDockerImage
   targetImageId buildDockerImage.imageId
   containerName = "$crawlerContainerName"

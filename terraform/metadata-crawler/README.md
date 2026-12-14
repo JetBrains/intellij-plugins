@@ -39,6 +39,8 @@ For example, if we want to change an artifact version, we can specify it in the 
 1. If we don't want to publish metadata, we can bind a local folder to a container folder and get the metadata jar file: `docker run -m 4096m -d -v <LOCAL_FOLDER>:/opt/terraform-metadata/build/libs intellij.terraform/metadata-crawler:<IMAGE_VERSION> jar`
 2. After execution finished, we can publish the jar manually.
 
+The container runs as the non-root user `gradle` (uid 1000). This user must be able to write each mounted local folder.
+
 ### Container folders of interest
 The following folders can be mounted for better diagnostics:
 1. `/opt/terraform-metadata/plugins-meta` stores the extracted schemas metadata files as well as error logs.
