@@ -5,7 +5,6 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonSerializationContext
 import com.google.gson.JsonSerializer
 import com.google.gson.annotations.JsonAdapter
-import com.intellij.javascript.JSTypeEngineEvaluation.spteForJsEnabled
 import com.intellij.javascript.types.TSType
 import com.intellij.lang.javascript.dialects.TypeScriptLanguageDialect
 import com.intellij.lang.javascript.psi.JSElement
@@ -175,7 +174,7 @@ open class VuePluginTypeScriptService(
    */
   private fun getProjectRootPath(file: VirtualFile): @NonNls String? {
     val psiFile = PsiManager.getInstance(project).findFile(file)
-    val configFile = getPreferableConfig(psiFile, spteForJsEnabled)?.configFile
+    val configFile = getPreferableConfig(psiFile, false)?.configFile
                      ?: project.getBaseDirectories().firstOrNull { VfsUtilCore.isAncestor(it, file, false) }
 
     return configFile?.path
