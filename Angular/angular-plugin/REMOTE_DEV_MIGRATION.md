@@ -59,6 +59,7 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
 - The template file element type reads its stub version from the `languageStubDefinition` of `Angular2Html`, which only the backend registers.
 - `intellij.angular.common` has `visibility="internal"`, because the Rider JavaScript appender uses it.
 - The frontend gets the PolyContext of each open file from the backend through `PolyContextCustomDataSynchronizer` in `intellij.platform.polySymbols`. The manual check found that the frontend had no PolyContext before this change.
+- The template syntax and the Angular version checks read the `@angular/core` version through `PolyContext.getPackageVersion` (WEB-81032). `intellij.angular.common` registers the package with `rescanOnChange`. `PolyContextCustomDataSynchronizer` sends the version of each package that the backend registers. The frontend reads `rescanOnChange` from its own registration, so a change of the `@angular/core` version reparses the open files there. The Angular web-types files no longer set the `angular-template-syntax` and `angular-version` contexts. An `angular-template-syntax` or `angular-version` context from a `.ws-context` file still wins over the version.
 - `AngularIcons` and `icons/angular2.svg` are in the common module. The backend keeps a copy of the SVG, because the web-types files and the backend actions load the icon by path from the backend module. The `icon-robots.txt` of the backend skips the copy, so the icon class generator makes no second class.
 
 ## Module And Descriptor Inventory
@@ -146,3 +147,4 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
 - 2026-12-11: M6 step 4 passes. Step 5 shows that the block folds come from the backend with a delay; recorded as a next step after WEB-80007.
 - 2026-12-11: `Angular2EmbeddedCssProvider` moved to `intellij.angular.common`, so the CSS editor handlers run in Angular templates on the frontend. Found during the Vue inventory (WEB-76545).
 - 2026-12-11: the Angular and Vue action customizations moved to `intellij.javascript.frontend.split`; `intellij.angular.frontend.split` is gone. `intellij.angular.common` depends on `com.intellij.modules.ultimate`, so IDEA Free does not load it; the JetBrains Client declares the module. The GoLand frontend excludes the Angular plugin, because the GoLand host does not bundle it.
+- 2026-12-14: the template syntax comes from the `@angular/core` version of the PolyContext package API (WEB-81032), not from the web-types contexts.

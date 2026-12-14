@@ -5,26 +5,6 @@
   "version": "18.1.0",
   "description-markup": "markdown",
   "default-icon": "icons/angular2.svg",
-  "contexts-config": {
-    "angular-template-syntax": {
-      "V_18_1": {
-        "enable-when": {
-          "node-packages": [
-            "@angular/core"
-          ]
-        }
-      }
-    },
-    "angular-version": {
-      "V_18": {
-        "enable-when": {
-          "node-packages": [
-            "@angular/core"
-          ]
-        }
-      }
-    }
-  },
   "contributions": {
     "html": {
       "attributes": [

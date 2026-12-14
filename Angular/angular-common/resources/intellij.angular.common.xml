@@ -42,6 +42,7 @@
     <colorSettings implementation="org.angular2.lang.html.highlighting.Angular2ColorsAndFontsPage"
                    bundle="messages.Angular2Bundle" key="angular.configurable.name.angular.template"/>
     <metaLanguageProvider implementation="org.angular2.lang.Angular2MetaLanguage$Provider"/>
+    <polySymbols.contextPackage packageManager="node-packages" name="@angular/core" rescanOnChange="true"/>
     <polySymbols.webTypes.symbolFactory namespace="html" kindName="ng-blocks"
                                         implementation="org.angular2.codeInsight.blocks.Angular2HtmlBlockSymbol$Factory"/>
     <polySymbols.webTypes.symbolFactory namespace="html" kindName="ng-block-parameters"

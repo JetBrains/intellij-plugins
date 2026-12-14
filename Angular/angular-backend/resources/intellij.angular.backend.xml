@@ -347,21 +347,14 @@
     <polySymbols.webTypes enableByDefault="true" source="web-types/angular-base@0.0.0.web-types.json"/>
     <polySymbols.webTypes enableByDefault="false" source="web-types/angular@2.0.0.web-types.json"/>
     <polySymbols.webTypes enableByDefault="false" source="web-types/angular@10.0.0.web-types.json"/>
-    <polySymbols.webTypes enableByDefault="false" source="web-types/angular@14.2.0.web-types.json"/>
     <polySymbols.webTypes enableByDefault="false" source="web-types/angular@16.0.0.web-types.json"/>
     <polySymbols.webTypes enableByDefault="true" source="web-types/angular@17.0.0.web-types.json"/>
     <polySymbols.webTypes enableByDefault="false" source="web-types/angular@18.0.0.web-types.json"/>
     <polySymbols.webTypes enableByDefault="false" source="web-types/angular@18.1.0.web-types.json"/>
     <polySymbols.webTypes enableByDefault="false" source="web-types/angular@19.0.0.web-types.json"/>
-    <polySymbols.webTypes enableByDefault="false" source="web-types/angular@19.2.0.web-types.json"/>
-    <polySymbols.webTypes enableByDefault="false" source="web-types/angular@20.0.0.web-types.json"/>
-    <polySymbols.webTypes enableByDefault="false" source="web-types/angular@20.1.0.web-types.json"/>
     <polySymbols.webTypes enableByDefault="false" source="web-types/angular@20.2.0.web-types.json"/>
-    <polySymbols.webTypes enableByDefault="false" source="web-types/angular@21.0.0.web-types.json"/>
-    <polySymbols.webTypes enableByDefault="false" source="web-types/angular@21.1.0.web-types.json"/>
     <polySymbols.webTypes enableByDefault="false" source="web-types/angular@21.2.0.web-types.json"/>
     <polySymbols.webTypes enableByDefault="false" source="web-types/angular@22.0.0.web-types.json"/>
-    <polySymbols.webTypes enableByDefault="false" source="web-types/angular@22.2.0.web-types.json"/>
     <polySymbols.webTypes enableByDefault="true" source="web-types/angular-hacks.web-types.json"/>
     <polySymbols.webTypes enableByDefault="true" source="web-types/hammerjs.web-types.json"/>
     <polySymbols.webTypes enableByDefault="false" source="web-types/ionic-angular@0.0.0.web-types.json"/>

@@ -28,6 +28,7 @@ import com.intellij.psi.PsiFile
 import com.intellij.psi.impl.source.tree.LeafPsiElement
 import com.intellij.psi.xml.XmlAttribute
 import com.intellij.util.ui.EDT
+import org.angular2.lang.Angular2LangUtil
 import org.angular2.lang.Angular2LangUtil.isAngular2Context
 import org.angular2.lang.expr.Angular2ExprDialect
 import org.angular2.lang.expr.service.tcb.Angular2TranspiledDirectiveFileBuilder.TranspiledDirectiveFile
@@ -180,5 +181,14 @@ private fun acceptElementToRepositionHint(element: PsiElement): Boolean =
   element is LeafPsiElement
   && element.containingFile.language.let { it is Angular2HtmlDialect || it is Angular2ExprDialect }
 
-private fun isAngularServiceSupport(project: Project, context: VirtualFile): Boolean =
-  PolyContext.get("angular-service-support", context, project) != "false"
+/**
+ * The Angular service does not support an `@angular/core` version from 2.0.0 to below 10.0.0.
+ * A version that is not valid SemVer counts as the newest version.
+ * The `angular-service-support` context wins, so a `.ws-context` file can turn the service off or on.
+ * The `angular-version` context has no effect here.
+ */
+private fun isAngularServiceSupport(project: Project, context: VirtualFile): Boolean {
+  PolyContext.get("angular-service-support", context, project)?.let { return it != "false" }
+  val version = PolyContext.getPackageVersion(Angular2LangUtil.ANGULAR_CORE, context, project)
+  return version == null || version.semVer == null || !version.isAtLeast(2) || version.isAtLeast(10)
+}
