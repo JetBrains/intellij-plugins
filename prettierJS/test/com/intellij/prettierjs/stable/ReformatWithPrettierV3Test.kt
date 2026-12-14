@@ -6,6 +6,7 @@ import com.intellij.lang.javascript.JSTestUtils
 import com.intellij.lang.javascript.modules.TestNpmPackage
 import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.application.WriteAction
+import com.intellij.openapi.application.impl.NonBlockingReadActionImpl
 import com.intellij.openapi.application.runReadAction
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.editor.Document
@@ -214,7 +215,11 @@ class ReformatWithPrettierV3Test : ReformatWithPrettierGenericTest() {
       try {
         TemplateManagerImpl.setTemplateTesting(prettier.testRootDisposable)
         prettier.fixture.configureFromTempProjectFile("toReformat.js")
-        runInEdtAndWait { prettier.fixture.type('\t') }
+        runInEdtAndWait {
+          prettier.fixture.type('\t')
+          // The ModCommand surrounder of `if` expands in a non-blocking read action.
+          NonBlockingReadActionImpl.waitForAsyncTaskCompletion()
+        }
         prettier.fixture.checkResultByFile("${prettier.getTestName(true)}/toReformat_after.js", true)
       }
       finally {
