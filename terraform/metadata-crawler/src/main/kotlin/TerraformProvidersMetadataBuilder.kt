@@ -151,7 +151,14 @@ object TerraformProvidersMetadataBuilder {
       }
     }
     if (requiredProviders.isNotEmpty()) {
-      throw IllegalStateException("Not all required providers are built, see plugins-meta/failed. Missing providers: ${requiredProviders.joinToString()}")
+      val message = "These required providers are not built: ${requiredProviders.sorted().joinToString()}. " +
+                    "The errors are in plugins-meta/failed, the app-logs.zip artifact on TeamCity. " +
+                    "When an error is temporary, run the build again. " +
+                    "When the registry cannot install a provider anymore, add it to src/main/resources/dropped-providers.list " +
+                    "and say why in the commit message."
+      // A build problem shows the message in the TeamCity build status. Without it, the status shows only the exit code.
+      println("##teamcity[buildProblem description='$message' identity='terraform-required-providers']")
+      throw IllegalStateException(message)
     }
     if (cleanDownloadedData) {
       logger.info("Deleting data about providers from file: $allOut")
