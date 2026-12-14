@@ -112,10 +112,8 @@ public class PerforceMergeProvider implements MergeProvider {
   public List<VirtualFile> showMergeDialog(List<VirtualFile> files) {
     if (files.isEmpty()) return Collections.emptyList();
     
-    final MultipleFileMergeDialog fileMergeDialog =
-      new MultipleFileMergeDialog(myProject, files, this, new MergeDialogCustomizer(), this::beforeResolve);
-    fileMergeDialog.show();
-    return fileMergeDialog.getProcessedFiles();
+    return MultipleFileMergeDialog.showAndGetResult(myProject, files, this, new MergeDialogCustomizer(), this::beforeResolve)
+      .getProcessedFiles();
   }
 
   private boolean beforeResolve(Collection<VirtualFile> files) {
