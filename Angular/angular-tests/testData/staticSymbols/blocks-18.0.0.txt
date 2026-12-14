@@ -1,0 +1,164 @@
+@case (html/ng-blocks)
+  description: <p>The value of the conditional expression is compared to the case expression using the <code>===</code> operator.<p><code>@switch</code> does not have fallthrough, so you do not need an equivalent to a <code>break</code> or <code>return</code> statement.
+  docUrl: https://angular.dev/guide/templates/control-flow#switch-block---selection
+  primary-block: switch
+  parameters:
+    $primary-expression (html/ng-block-parameters)
+      modifiers: [required]
+@default (html/ng-blocks)
+  description: <p>The <code>@default</code> block is optional and can be omitted. If no <code>@case</code> matches the expression and there is no <code>@default</code> block, nothing is shown.
+  docUrl: https://angular.dev/guide/templates/control-flow#switch-block---selection
+  primary-block: switch
+  unique: true
+  order: preferred-last
+@defer (html/ng-blocks)
+  description: <p>The content of the main <code>@defer</code> block is the section of content that is lazily loaded. It will not be rendered initially, and all of the content will appear once the specified trigger or <code>when</code> condition is met and the dependencies have been fetched. By default, a <code>@defer</code> block is triggered when the browser state becomes idle.
+  docUrl: https://angular.dev/guide/defer#defer
+  is-primary: true
+  parameters:
+    on (html/ng-block-parameters)
+      description: <p><code>on</code> specifies a trigger condition using one of available triggers. An example would be <code>on interaction</code> or <code>on viewport</code>. Multiple event triggers can be defined at once.
+      docUrl: https://angular.dev/guide/defer#triggers
+      exclusiveFor: [js/symbols, js/keywords]
+      triggers:
+        hover (js/ng-defer-on-triggers)
+          description: <p><code>hover</code> triggers deferred loading when the mouse has hovered over the trigger area. Events used for this are <code>mouseenter</code> and <code>focusin</code>.<p>By default, the placeholder will act as the hover element as long as it is a single root element node. Alternatively, you can specify a template reference variable as the hover element.
+          docUrl: https://angular.dev/guide/defer#on-hover
+          parameter: template-reference-variable
+        idle (js/ng-defer-on-triggers)
+          description: <p><code>idle</code> will trigger the deferred loading once the browser has reached an idle state (detected using the <code>requestIdleCallback</code> API under the hood). This is the default behavior with a defer block.
+          docUrl: https://angular.dev/guide/defer#on-idle
+        immediate (js/ng-defer-on-triggers)
+          description: <p><code>immediate</code> triggers the deferred load immediately, meaning once the client has finished rendering, the defer chunk would then start fetching right away.
+          docUrl: https://angular.dev/guide/defer#on-immediate
+        interaction (js/ng-defer-on-triggers)
+          description: <p><code>interaction</code> will trigger the deferred block when the user interacts with the specified element through click or keydown events.<p>By default, the placeholder will act as the interaction element as long as it is a single root element node. Alternatively, you can specify a template reference variable as the element that triggers interaction.
+          docUrl: https://angular.dev/guide/defer#on-interaction
+          parameter: template-reference-variable
+        timer (js/ng-defer-on-triggers)
+          description: <p><code>timer(x)</code> would trigger after a specified duration. The duration is required and can be specified in <code>ms</code> or <code>s</code>.
+          docUrl: https://angular.dev/guide/defer#on-timer
+          parameter: time-duration
+          parameter-required: true
+        viewport (js/ng-defer-on-triggers)
+          description: <p><code>viewport</code> would trigger the deferred block when the specified content enters the viewport using the <code>IntersectionObserver</code> API. This could be the placeholder content or an element reference.<p>By default, the placeholder will act as the element watched for entering viewport as long as it is a single root element node. Alternatively, you can specify a template reference variable in the same template as the <code>@defer</code> block as the element that is watched to enter the viewport.
+          docUrl: https://angular.dev/guide/defer#on-viewport
+          parameter: template-reference-variable
+      js symbols:
+        Angular @defer on trigger (js/symbols)
+          pattern: [{item}]
+    when (html/ng-block-parameters)
+      description: <p><code>when</code> specifies an imperative condition as an expression that returns a <code>boolean</code>. When this expression becomes truthy, the placeholder is swapped with the lazily loaded content (which may be an asynchronous operation if the dependencies need to be fetched).
+      docUrl: https://angular.dev/guide/defer#triggers
+  prefixes:
+    prefetch (html/ng-block-parameter-prefixes)
+      description: <p><code>@defer</code> allows to specify conditions when prefetching of the dependencies should be triggered. The <code>prefetch</code> syntax works similarly to the main defer conditions, and accepts <code>when</code> or <code>on</code> to declare the trigger.
+      docUrl: https://angular.dev/guide/defer#prefetching
+@else (html/ng-blocks)
+  description: <p>The <code>@else</code> block conditionally displays its content when all of previous <code>@if</code> and <code>@if else</code> conditions were falsy.
+  docUrl: https://angular.dev/guide/templates/control-flow#if-block-conditionals
+  primary-block: if
+  unique: true
+  order: last
+@else if (html/ng-blocks)
+  description: <p>The <code>@else if</code> block conditionally displays its content when its condition expression is truthy and all previous <code>@if</code> and <code>@if else</code> conditions were falsy.
+  docUrl: https://angular.dev/guide/templates/control-flow#if-block-conditionals
+  primary-block: if
+  parameters:
+    $primary-expression (html/ng-block-parameters)
+      modifiers: [required]
+@empty (html/ng-blocks)
+  description: <p>You can optionally include an <code>@empty</code> section immediately after the <code>@for</code> block content. The content of the <code>@empty</code> block displays when there are no items:<pre><code><span style="color:#000080;font-weight:bold;">@for&#32;</span><span style="">(item&#32;of&#32;items;&#32;</span><span style="color:#000080;font-weight:bold;">track&#32;</span><span style="">item.name)&#32;{<br></span><span style="">&#32;&#32;</span><span style="">&lt;</span><span style="color:#000080;font-weight:bold;">li</span><span style="">&gt;</span><span style="">&#32;{{&#32;item.name&#32;}}&#32;</span><span style="">&lt;/</span><span style="color:#000080;font-weight:bold;">li</span><span style="">&gt;</span><span style=""><br></span><span style="">}&#32;</span><span style="color:#000080;font-weight:bold;">@empty&#32;</span><span style="">{<br></span><span style="">&#32;&#32;</span><span style="">&lt;</span><span style="color:#000080;font-weight:bold;">li</span><span style="">&gt;</span><span style="">&#32;There&#32;are&#32;no&#32;items.&#32;</span><span style="">&lt;/</span><span style="color:#000080;font-weight:bold;">li</span><span style="">&gt;</span><span style=""><br></span><span style="">}</span></code></pre>
+  docUrl: https://angular.dev/guide/templates/control-flow#empty-block
+  primary-block: for
+  unique: true
+@error (html/ng-blocks)
+  description: <p>The <code>@error</code> block allows you to declare content that will be shown if deferred loading fails. Similar to <code>@placeholder</code> and <code>@loading</code>, the dependencies of the <code>@error</code> block are eagerly loaded. The <code>@error</code> block is optional.
+  docUrl: https://angular.dev/guide/defer#error
+  primary-block: defer
+  unique: true
+@for (html/ng-blocks)
+  description: <p>The <code>@for</code> repeatedly renders content of a block for each item in a collection. The collection can be represented as any JavaScript iterable but there are performance advantages of using a regular <code>Array</code>. A basic <code>@for</code> loop looks like:<pre><code><span style="color:#000080;font-weight:bold;">@for&#32;</span><span style="">(item&#32;of&#32;items;&#32;</span><span style="color:#000080;font-weight:bold;">track&#32;</span><span style="">item.id)&#32;{<br></span><span style="">&#32;&#32;{{&#32;item.name&#32;}}<br></span><span style="">}</span></code></pre>
+  docUrl: https://angular.dev/guide/templates/control-flow#for-block---repeaters
+  exclusiveFor: [js/symbols, js/keywords]
+  is-primary: true
+  parameters:
+    $primary-expression (html/ng-block-parameters)
+      modifiers: [required]
+    let (html/ng-block-parameters)
+      description: <p>Allows to alias one of the implicit variables: <code>$count</code>, <code>$index</code>, <code>$first</code>, <code>$last</code>, <code>$even</code> or <code>$odd</code>:<pre><code><span style="color:#000080;font-weight:bold;">@for&#32;</span><span style="">(item&#32;of&#32;items;&#32;</span><span style="color:#000080;font-weight:bold;">track&#32;</span><span style="">item.id;&#32;</span><span style="color:#000080;font-weight:bold;">let&#32;</span><span style="">idx&#32;=&#32;$index,&#32;e&#32;=&#32;$even)&#32;{<br></span><span style="">&#32;&#32;Item&#32;#{{&#32;idx&#32;}}:&#32;{{&#32;item.name&#32;}}<br></span><span style="">}</span></code></pre>
+      docUrl: https://angular.dev/guide/templates/control-flow#index-and-other-contextual-variables
+    track (html/ng-block-parameters)
+      description: <p>The value of the <code>track</code> expression determines a key used to associate array items with the views in the DOM. Having clear indication of the item identity allows Angular to execute a minimal set of DOM operations as items are added, removed or moved in a collection.<p>Loops over immutable data without <code>trackBy</code> as one of the most common causes for performance issues across Angular applications. Because of the potential for poor performance, the <code>track</code> expression is required for the <code>@for</code> loops. When in doubt, using <code>track $index</code> is a good default.
+      docUrl: https://angular.dev/guide/templates/control-flow#track-for-calculating-difference-of-two-collections
+      priority: HIGHEST
+      modifiers: [required]
+      unique: true
+  implicit variables:
+    $count (js/symbols)
+      description: <p>Number of items in a collection iterated over
+      docUrl: https://angular.dev/guide/templates/control-flow#index-and-other-contextual-variables
+      type: number
+    $even (js/symbols)
+      description: <p>Whether the current row index is even
+      docUrl: https://angular.dev/guide/templates/control-flow#index-and-other-contextual-variables
+      type: boolean
+    $first (js/symbols)
+      description: <p>Whether the current row is the first row
+      docUrl: https://angular.dev/guide/templates/control-flow#index-and-other-contextual-variables
+      type: boolean
+    $index (js/symbols)
+      description: <p>Index of the current row
+      docUrl: https://angular.dev/guide/templates/control-flow#index-and-other-contextual-variables
+      type: number
+    $last (js/symbols)
+      description: <p>Whether the current row is the last row
+      docUrl: https://angular.dev/guide/templates/control-flow#index-and-other-contextual-variables
+      type: boolean
+    $odd (js/symbols)
+      description: <p>Whether the current row index is odd
+      docUrl: https://angular.dev/guide/templates/control-flow#index-and-other-contextual-variables
+      type: boolean
+@if (html/ng-blocks)
+  description: <p>The <code>@if</code> block conditionally displays its content when its condition expression is truthy:<pre><code><span style="color:#000080;font-weight:bold;">@if&#32;</span><span style="">(a&#32;&gt;&#32;b)&#32;{<br></span><span style="">&#32;&#32;&#32;{{a}}&#32;is&#32;greater&#32;than&#32;{{b}}<br></span><span style="">}</span></code></pre><p>The <code>@if</code> block might have one or more associated <code>@else</code> blocks. Immediately after an <code>@if</code> block, you can optionally specify any number of <code>@else if</code> blocks and one <code>@else</code> block.
+  docUrl: https://angular.dev/guide/templates/control-flow#if-block-conditionals
+  is-primary: true
+  parameters:
+    $primary-expression (html/ng-block-parameters)
+      modifiers: [required]
+    as (html/ng-block-parameters)
+      description: <p>Use <code>as</code> parameter to reference conditional expression results:<pre><code><span style="color:#000080;font-weight:bold;">@if&#32;</span><span style="">(users$&#32;|&#32;async;&#32;</span><span style="color:#000080;font-weight:bold;">as&#32;</span><span style="">users)&#32;{<br></span><span style="">&#32;&#32;{{&#32;users.length&#32;}}<br></span><span style="">}</span></code></pre>
+      docUrl: https://angular.dev/guide/templates/control-flow#referencing-the-conditional-expressions-result
+      unique: true
+@loading (html/ng-blocks)
+  description: <p>The <code>@loading</code> block is an optional block that allows you to declare content that will be shown during the loading of any deferred dependencies. For example, you could show a loading spinner. Similar to <code>@placeholder</code>, the dependencies of the <code>@loading</code> block are eagerly loaded.
+  docUrl: https://angular.dev/guide/defer#loading
+  primary-block: defer
+  unique: true
+  parameters:
+    after (html/ng-block-parameters)
+      description: <p>The amount of time to wait after loading begins before showing the <code>@loading</code> content in milliseconds (ms) or seconds (s). If time unit is not specified, milliseconds are assumed.<p>This parameter exists to prevent fast flickering of <code>@loading</code> content in the case that the deferred dependencies are fetched quickly.
+      docUrl: https://angular.dev/guide/defer#loading
+      unique: true
+    minimum (html/ng-block-parameters)
+      description: <p>The minimum amount of time that <code>@loading</code> content should be shown in milliseconds (ms) or seconds (s). If time unit is not specified, milliseconds are assumed.<p>This parameter exists to prevent fast flickering of <code>@loading</code> content in the case that the deferred dependencies are fetched quickly.
+      docUrl: https://angular.dev/guide/defer#loading
+      unique: true
+@placeholder (html/ng-blocks)
+  description: <p>By default, defer blocks do not render any content before they are triggered. The <code>@placeholder</code> is an optional block that declares content to show before the defer block is triggered. This placeholder content is replaced with the main content once the loading is complete. You can use any content in the placeholder section including plain HTML, components, directives, and pipes; however keep in mind the dependencies of the placeholder block are eagerly loaded.<p><b>Note:</b> For the best user experience, you should always specify a <code>@placeholder</code> block.
+  docUrl: https://angular.dev/guide/defer#placeholder
+  primary-block: defer
+  unique: true
+  parameters:
+    minimum (html/ng-block-parameters)
+      description: <p>The minimum amount of time that the <code>@placeholder</code> content should be shown in milliseconds (ms) or seconds (s). If time unit is not specified, milliseconds are assumed.<p>This parameter exists to prevent fast flickering of <code>@placeholder</code> content in the case that the deferred dependencies are fetched quickly.
+      docUrl: https://angular.dev/guide/defer#loading
+      unique: true
+@switch (html/ng-blocks)
+  description: <p>The syntax for <code>@switch</code> is very similar to <code>@if</code>, and is inspired by the JavaScript <code>switch</code> statement:<pre><code><span style="color:#000080;font-weight:bold;">@switch&#32;</span><span style="">(condition)&#32;{<br></span><span style="">&#32;&#32;</span><span style="color:#000080;font-weight:bold;">@case&#32;</span><span style="">(caseA)&#32;{<br></span><span style="">&#32;&#32;&#32;&#32;Case&#32;A.<br></span><span style="">&#32;&#32;}<br></span><span style="">&#32;&#32;</span><span style="color:#000080;font-weight:bold;">@case&#32;</span><span style="">(caseB)&#32;{<br></span><span style="">&#32;&#32;&#32;&#32;Case&#32;B.<br></span><span style="">&#32;&#32;}<br></span><span style="">&#32;&#32;</span><span style="color:#000080;font-weight:bold;">@default&#32;</span><span style="">{<br></span><span style="">&#32;&#32;&#32;&#32;Default&#32;case.<br></span><span style="">&#32;&#32;}<br></span><span style="">}</span></code></pre><p>The value of the conditional expression is compared to the case expression using the <code>===</code> operator.<p><code>@switch</code> does not have fallthrough, so you do not need an equivalent to a <code>break</code> or <code>return</code> statement.<p>The <code>@default</code> block is optional and can be omitted. If no <code>@case</code> matches the expression and there is no <code>@default</code> block, nothing is shown.
+  docUrl: https://angular.dev/guide/templates/control-flow#switch-block---selection
+  is-primary: true
+  nested-secondary-blocks: true
+  parameters:
+    $primary-expression (html/ng-block-parameters)
+      modifiers: [required]
