@@ -16,7 +16,7 @@ import org.jetbrains.plugins.ruby.RBundle
 import org.jetbrains.plugins.ruby.ruby.sdk.RubySdkType
 import org.jetbrains.plugins.ruby.ruby.sdk.RubyVersionUtil
 import org.jetbrains.plugins.ruby.ruby.workspace.storage.getRubyInterpreter
-import org.jetbrains.plugins.ruby.ruby.workspace.util.RubyModuleInterpreterService
+import org.jetbrains.plugins.ruby.ruby.workspace.storage.setRubyInterpreterBlocking
 import org.jetbrains.plugins.ruby.technology.generic.GenericRubyTechnologyService
 import org.jetbrains.plugins.ruby.version.management.SdkRefreshManager
 import training.FeaturesTrainerIcons
@@ -89,7 +89,7 @@ internal class RubyLangSupport : AbstractLangSupport() {
   override fun applyProjectSdk(sdk: Sdk, project: Project) {
     super.applyProjectSdk(sdk, project)
 
-    RubyModuleInterpreterService.getInstance(project).setInterpreterBlocking(project.module, sdk)
+    project.module.setRubyInterpreterBlocking(sdk)
   }
 
   override val contentRootDirectoryName: String
