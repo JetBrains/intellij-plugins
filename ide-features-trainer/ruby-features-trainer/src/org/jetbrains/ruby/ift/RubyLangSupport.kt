@@ -13,10 +13,10 @@ import com.intellij.platform.ide.progress.runWithModalProgressBlocking
 import com.intellij.util.concurrency.annotations.RequiresEdt
 import com.intellij.util.text.VersionComparatorUtil
 import org.jetbrains.plugins.ruby.RBundle
-import org.jetbrains.plugins.ruby.ruby.RModuleUtil
 import org.jetbrains.plugins.ruby.ruby.sdk.RubySdkType
 import org.jetbrains.plugins.ruby.ruby.sdk.RubyVersionUtil
 import org.jetbrains.plugins.ruby.ruby.workspace.storage.getRubyInterpreter
+import org.jetbrains.plugins.ruby.ruby.workspace.util.RubyModuleInterpreterService
 import org.jetbrains.plugins.ruby.technology.generic.GenericRubyTechnologyService
 import org.jetbrains.plugins.ruby.version.management.SdkRefreshManager
 import training.FeaturesTrainerIcons
@@ -88,7 +88,8 @@ internal class RubyLangSupport : AbstractLangSupport() {
   @RequiresEdt
   override fun applyProjectSdk(sdk: Sdk, project: Project) {
     super.applyProjectSdk(sdk, project)
-    RModuleUtil.getInstance().changeModuleSdk(sdk, project.module)
+
+    RubyModuleInterpreterService.getInstance(project).setInterpreter(project.module, sdk)
   }
 
   override val contentRootDirectoryName: String
