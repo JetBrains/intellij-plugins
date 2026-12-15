@@ -28,6 +28,7 @@ import com.intellij.polySymbols.testFramework.HybridFixtureContext
 import com.intellij.polySymbols.testFramework.HybridTestMode
 import com.intellij.polySymbols.testFramework.hybridFixture
 import com.intellij.testFramework.PlatformTestUtil.dispatchAllEventsInIdeEventQueue
+import com.intellij.testFramework.TeamCityLogger
 import com.intellij.testFramework.junit5.fixture.TestFixture
 import com.intellij.testFramework.junit5.fixture.testFixture
 import com.intellij.testFramework.replaceService
@@ -136,6 +137,16 @@ enum class TypeScriptServiceKind(val skipTestAnnotationClass: KClass<out Annotat
     get() = this == TsGoProxy || this == TsKotlin || this == TsKotlinLs
 
   /**
+   * `true` for a kind that runs in the aggregator on TeamCity, as `SPTE_JS` and `TSKOTLIN_LS` of `TypeScriptServiceMode`.
+   * The aggregator skips the other kinds to keep the Safe Push checks short.
+   */
+  val runsInAggregator: Boolean
+    get() = when (this) {
+      None, TsNode, TsKotlinLs -> true
+      TsKotlin, TsKotlin5, TsKotlin5Ls, TsGoProxy -> false
+    }
+
+  /**
    * The infixes of the test data files of the kind, in the order of the lookup.
    * The list is empty when the kind reads only the default files.
    */
@@ -168,13 +179,20 @@ private const val SERVICE_MODES_PROPERTY = "typescript.test.service.modes"
 
 /**
  * Returns the kinds of [kinds] that the system property `typescript.test.service.modes` selects.
+ * Without the property, the aggregator on TeamCity gets only the kinds with [TypeScriptServiceKind.runsInAggregator].
  */
 fun selectedServiceKinds(kinds: Collection<TypeScriptServiceKind>): List<TypeScriptServiceKind> {
   val selectedKinds = System.getProperty(SERVICE_MODES_PROPERTY)?.takeIf { it.isNotBlank() }
     ?.split(',')
     ?.map { it.trim() }
     ?.toSet()
-  return kinds.filter { selectedKinds == null || it.name in selectedKinds }
+  if (selectedKinds != null) {
+    return kinds.filter { it.name in selectedKinds }
+  }
+  if (TeamCityLogger.isUnderTC && System.getProperty("idea.is.aggregator").toBoolean()) {
+    return kinds.filter { it.runsInAggregator }
+  }
+  return kinds.toList()
 }
 
 @Suppress("SSBasedInspection")
