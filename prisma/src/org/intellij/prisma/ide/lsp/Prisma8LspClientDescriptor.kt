@@ -3,11 +3,11 @@ package org.intellij.prisma.ide.lsp
 
 import com.intellij.application.options.CodeStyle
 import com.intellij.codeInsight.completion.CompletionParameters
+import com.intellij.execution.ExecutionException
 import com.intellij.execution.process.OSProcessHandler
-import com.intellij.javascript.nodejs.execution.NodeTargetRun
-import com.intellij.javascript.nodejs.execution.NodeTargetRunOptions
-import com.intellij.javascript.nodejs.execution.withInvisibleProgress
+import com.intellij.javascript.nodejs.execution.eel.NodeEelRun
 import com.intellij.javascript.nodejs.interpreter.NodeJsInterpreterManager
+import com.intellij.lang.javascript.service.JSLanguageServiceUtil
 import com.intellij.markdown.utils.convertMarkdownToHtml
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.project.BaseProjectDirectories.Companion.getBaseDirectories
@@ -79,9 +79,9 @@ private val LOG = logger<Prisma8LspClientDescriptor>()
 class Prisma8LspClientDescriptor(project: Project, private val cli: Prisma8Cli.Installed)
   : ProjectWideLspClientDescriptor(project, presentableName(project, cli.directory)) {
 
-  /** The run of the server process. It maps the paths of a remote interpreter. `null` before the start. */
+  /** The run of the server process. It maps the paths of the environment of the interpreter. `null` before the start. */
   @Volatile
-  private var nodeTarget: NodeTargetRun? = null
+  private var eelRun: NodeEelRun? = null
 
   /**
    * The features that the server offers. Empty until the server answers the `initialize` request.
@@ -168,46 +168,39 @@ class Prisma8LspClientDescriptor(project: Project, private val cli: Prisma8Cli.I
 
   override fun startServerProcess(): OSProcessHandler {
     val interpreter = NodeJsInterpreterManager.getInstance(project).interpreterOrThrow
-    val target = NodeTargetRun(interpreter, project, null, NodeTargetRunOptions.of(false))
-    val builder = target.commandLineBuilder
+    val eelRun = NodeEelRun(interpreter, project, NodeEelRun.PtyMode.DISABLED)
     // The CLI reads the toolchain version of the project from the working directory, and it stops when that version differs from its own.
-    builder.setWorkingDirectory(target.path(cli.directory.path))
-    builder.addParameter(target.path(cli.entry.path))
-    builder.addParameter("lsp")
-    builder.charset = Charsets.UTF_8
+    // The CLI directory is usually the project root, so a target that cannot read the project gets a copy of it.
+    // The copy does not get later changes of the project files.
+    eelRun.workingDirectory = eelRun.toTargetPathOrUpload(cli.directory.toNioPathOrThrow())
+    eelRun.addParameter(eelRun.toTargetPathOrUpload(cli.entry.toNioPathOrThrow()))
+    eelRun.addParameter("lsp")
 
     // The identity is from before the start, so that a change of the package during the start still shows as a change.
     val identity = cli.entry.fileSystem.getNioPath(cli.entry)?.let(::readPrisma8CliIdentity)
     startedCliIdentity = identity
     LOG.info("Starting $presentableName LSP server from ${cli.entry.path}, version ${identity?.version}. " +
              "Node.js version ${interpreter.getCachedVersion(project)}")
-    val process = withInvisibleProgress { target.startProcessEx() }
-    nodeTarget = target
+    val process = eelRun.startBlocking()
+    this.eelRun = eelRun
     return process.processHandler
   }
 
   override fun getFilePath(file: VirtualFile): String {
-    val target = nodeTarget ?: return super.getFilePath(file)
+    val eelRun = eelRun ?: return super.getFilePath(file)
     return try {
-      target.convertLocalPathToTargetPath(file.path)
+      JSLanguageServiceUtil.convertLocalPathToTarget(eelRun, file.path)
     }
-    catch (e: IllegalArgumentException) {
-      // A remote interpreter has no path for a file outside its upload roots.
+    catch (e: ExecutionException) {
+      // The environment of the interpreter has no path for a file that it cannot read.
       LOG.warn("Cannot convert the local path ${file.path} to a path of the Node.js interpreter: ${e.message}")
       super.getFilePath(file)
     }
   }
 
   override fun findLocalFileByPath(path: String): VirtualFile? {
-    val target = nodeTarget ?: return super.findLocalFileByPath(path)
-    val localPath = try {
-      target.convertTargetPathToLocalPath(path)
-    }
-    catch (e: IllegalArgumentException) {
-      LOG.warn("Cannot convert the path $path of the Node.js interpreter to a local path: ${e.message}")
-      path
-    }
-    return super.findLocalFileByPath(localPath)
+    val eelRun = eelRun ?: return super.findLocalFileByPath(path)
+    return super.findLocalFileByPath(JSLanguageServiceUtil.convertTargetPathToLocal(eelRun, path))
   }
 
   override val lspServerListener: LspServerListener = object : LspServerListener {
@@ -303,6 +296,21 @@ catch (_: URISyntaxException) {
 }
 catch (_: FileSystemNotFoundException) {
   null
+}
+
+/**
+ * Returns the NIO path of this file.
+ *
+ * @throws ExecutionException if the file system of this file has no NIO paths.
+ */
+@Throws(ExecutionException::class)
+private fun VirtualFile.toNioPathOrThrow(): Path {
+  try {
+    return toNioPath()
+  }
+  catch (e: UnsupportedOperationException) {
+    throw ExecutionException(PrismaBundle.message("prisma.lsp.prisma8.cli.no.nio.path", presentableUrl), e)
+  }
 }
 
 private fun Either<Boolean, *>?.isOn(): Boolean = this != null && (isRight || left == true)
