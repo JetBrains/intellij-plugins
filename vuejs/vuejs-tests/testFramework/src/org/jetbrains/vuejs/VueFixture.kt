@@ -221,20 +221,23 @@ open class VueFixture(
   /**
    * The LSP server serves the diagnostics asynchronously, so a single highlighting pass can run
    * before the pull response arrives. A failed check waits for the next diagnostics from the
-   * server and runs again. The last attempt runs even after a wait timeout, because a response
-   * can land between a failed check and the start of the wait.
+   * server and runs again. After a wait timeout, one more check runs, because a response
+   * can land between a failed check and the start of the wait. Then the loop stops:
+   * the server sends no more diagnostics, so a further wait only adds 10 s to a real failure.
    */
   override fun CodeInsightTestFixture.collectAndCheckExpectedHighlighting(data: ExpectedHighlightingData) {
     val maxAttempts = if (testMode == VueTestMode.NO_PLUGIN) 1 else 5
     var lastFailure: AssertionError? = null
     for (attempt in 1..maxAttempts) {
+      var waitTimedOut = false
       if (attempt > 1) {
         try {
           // The tsserver warm-up can hold the diagnostics back for many seconds on a loaded machine.
           waitForDiagnosticsFromLspServer(project, file.virtualFile, timeout = 10)
         }
         catch (_: AssertionError) {
-          // No new diagnostics arrived in time. The next attempt checks the current state anyway.
+          // No new diagnostics arrived in time. The next check is the last one.
+          waitTimedOut = true
         }
       }
       try {
@@ -245,6 +248,7 @@ open class VueFixture(
         // A file with a test data path fails with FileComparisonFailedError, which is not a ComparisonFailure.
         lastFailure = failure
       }
+      if (waitTimedOut) break
     }
     throw lastFailure!!
   }
