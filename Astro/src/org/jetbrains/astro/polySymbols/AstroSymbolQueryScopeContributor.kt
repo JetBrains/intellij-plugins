@@ -45,6 +45,11 @@ object AstroProximityProperty : PolySymbolProperty<AstroProximity>("x-astro-prox
 class AstroSymbolQueryScopeContributor : PolySymbolQueryScopeContributor {
   override fun registerProviders(registrar: PolySymbolQueryScopeProviderRegistrar) {
     registrar
+      .forAnywhere()
+      .inContext { it.framework == AstroFramework.ID }
+      .contributeScopeProvider { _, _ -> listOf(ASTRO_STATIC_SYMBOLS_SCOPE) }
+
+    registrar
       .inFile(AstroFileImpl::class.java)
       .inContext { it.framework == AstroFramework.ID }
       .apply {

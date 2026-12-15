@@ -55,6 +55,7 @@ jvm_library(
         "//plugins/JavaScriptLanguage/web-platform:javascript-web",
         "@community//platform/polySymbols/shared:polySymbols",
         "@community//platform/polySymbols/backend",
+        "@community//platform/polySymbols/web",
         "//contrib/postcss/paid",
         "//contrib/postcss/common",
         "@community//platform/lsp",

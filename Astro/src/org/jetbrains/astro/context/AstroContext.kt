@@ -9,7 +9,7 @@ import com.intellij.psi.PsiElement
 import org.jetbrains.astro.astroFramework
 import org.jetbrains.astro.lang.AstroFileType
 
-private const val KIND_ASTRO_PROJECT = "astro-project"
+internal const val KIND_ASTRO_PROJECT: String = "astro-project"
 
 fun isAstroProject(context: PsiElement): Boolean =
   PolyContext.get(KIND_ASTRO_PROJECT, context).let { it == "astro" || it == "true"}

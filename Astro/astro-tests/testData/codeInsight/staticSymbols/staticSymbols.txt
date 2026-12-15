@@ -1,0 +1,789 @@
+== html/elements/Astro component
+{
+ matchedName: "html/elements/<pattern>",
+ name: "Astro component",
+ origin: "astro (<none>)",
+ complete: true,
+ priority: NORMAL,
+ has-pattern: true,
+ segments: [
+  {
+   name-part: "",
+   symbol: <self>,
+  },
+ ],
+}
+== html/elements/Astro component/html/attributes/Component property
+{
+ matchedName: "html/attributes/<pattern>",
+ name: "Component property",
+ origin: "astro (<none>)",
+ attrValue: {
+  type: OF_MATCH,
+ },
+ complete: true,
+ priority: NORMAL,
+ has-pattern: true,
+ segments: [
+  {
+   name-part: "",
+   symbol: <self>,
+  },
+ ],
+}
+== html/elements/Fragment
+{
+ matchedName: "html/elements/Fragment",
+ origin: "astro (<none>)",
+ complete: true,
+ description: "<p>When using an expression to dynamically cr…",
+ docUrl: "https://docs.astro.build/en/core-concepts/astro-syntax/#fragments--multiple-elem…",
+ priority: NORMAL,
+ segments: [
+  {
+   name-part: "Fragment",
+   symbol: <self>,
+  },
+ ],
+}
+== html/elements/Script or Style
+{
+ matchedName: "html/elements/<pattern>",
+ name: "Script or Style",
+ origin: "astro (<none>)",
+ complete: true,
+ descriptionSections: {
+  Pattern: "\style|script\",
+ },
+ priority: NORMAL,
+ has-pattern: true,
+ segments: [
+  {
+   name-part: "",
+  },
+ ],
+}
+== html/elements/Script or Style/html/attributes/Astro Script or Style Directive
+{
+ matchedName: "html/attributes/<pattern>",
+ name: "Astro Script or Style Directive",
+ origin: "astro (<none>)",
+ complete: true,
+ priority: NORMAL,
+ has-pattern: true,
+ segments: [
+  {
+   name-part: "",
+   symbol: <self>,
+  },
+ ],
+}
+== html/elements/UI Framework component
+{
+ matchedName: "html/elements/<pattern>",
+ name: "UI Framework component",
+ origin: "astro (<none>)",
+ complete: true,
+ priority: NORMAL,
+ has-pattern: true,
+ segments: [
+  {
+   name-part: "",
+   symbol: <self>,
+  },
+ ],
+}
+== html/elements/UI Framework component/html/attributes/Astro Client Directive
+{
+ matchedName: "html/attributes/<pattern>",
+ name: "Astro Client Directive",
+ origin: "astro (<none>)",
+ complete: true,
+ description: "<p>Client directives control how <a href="/en…",
+ docUrl: "https://docs.astro.build/en/reference/directives-reference/#client-directives",
+ priority: NORMAL,
+ has-pattern: true,
+ segments: [
+  {
+   name-part: "",
+   symbol: <self>,
+  },
+ ],
+}
+== html/elements/UI Framework component/html/attributes/Component property
+{
+ matchedName: "html/attributes/<pattern>",
+ name: "Component property",
+ origin: "astro (<none>)",
+ attrValue: {
+  type: OF_MATCH,
+ },
+ complete: true,
+ priority: NORMAL,
+ has-pattern: true,
+ segments: [
+  {
+   name-part: "",
+   symbol: <self>,
+  },
+ ],
+}
+== html/elements/slot
+{
+ matchedName: "html/elements/slot",
+ origin: "astro (<none>)",
+ complete: true,
+ description: "<p>The <code>&lt;slot /&gt;</code> element is…",
+ docUrl: "https://docs.astro.build/en/core-concepts/astro-components/#slots",
+ priority: LOW,
+ properties: {
+  hide-from-completion: true,
+ },
+ segments: [
+  {
+   name-part: "slot",
+   priority: LOW,
+   symbol: <self>,
+  },
+ ],
+}
+== html/elements/slot/html/attributes/name
+{
+ matchedName: "html/attributes/name",
+ origin: "astro (<none>)",
+ attrValue: {
+  kind: PLAIN,
+  type: STRING,
+  langType: string,
+  required: false,
+ },
+ complete: true,
+ description: "<p>Creates a named slot for distributing cont…",
+ priority: HIGHEST,
+ segments: [
+  {
+   name-part: "name",
+   priority: HIGHEST,
+   symbol: <self>,
+  },
+ ],
+}
+== html/elements/style
+{
+ matchedName: "html/elements/style",
+ origin: "astro (<none>)",
+ complete: true,
+ priority: NORMAL,
+ segments: [
+  {
+   name-part: "style",
+  },
+ ],
+}
+== html/elements/style/html/attributes/Astro Style Directive
+{
+ matchedName: "html/attributes/<pattern>",
+ name: "Astro Style Directive",
+ origin: "astro (<none>)",
+ complete: true,
+ priority: NORMAL,
+ has-pattern: true,
+ segments: [
+  {
+   name-part: "",
+   symbol: <self>,
+  },
+ ],
+}
+== html/attributes/Astro Client Directive
+{
+ matchedName: "html/attributes/<pattern>",
+ name: "Astro Client Directive",
+ origin: "astro (<none>)",
+ complete: true,
+ description: "<p>Client directives control how <a href="/en…",
+ docUrl: "https://docs.astro.build/en/reference/directives-reference/#client-directives",
+ priority: NORMAL,
+ has-pattern: true,
+ segments: [
+  {
+   name-part: "",
+   symbol: <self>,
+  },
+ ],
+}
+== html/attributes/Astro Common Directive
+{
+ matchedName: "html/attributes/<pattern>",
+ name: "Astro Common Directive",
+ origin: "astro (<none>)",
+ attrValue: {
+  type: OF_MATCH,
+ },
+ complete: true,
+ priority: NORMAL,
+ has-pattern: true,
+ segments: [
+  {
+   name-part: "",
+   symbol: <self>,
+  },
+ ],
+}
+== js/additional-root-directories/pages
+{
+ matchedName: "js/additional-root-directories/pages",
+ origin: "astro (<none>)",
+ complete: true,
+ priority: NORMAL,
+ segments: [
+  {
+   name-part: "pages",
+   symbol: <self>,
+  },
+ ],
+}
+== html/astro-common-directives/class:list
+{
+ matchedName: "html/astro-common-directives/class:list",
+ origin: "astro (<none>)",
+ type: Array<string|Record<string,boolean>|Set<string>|Array<any>>,
+ attrValue: {
+  kind: EXPRESSION,
+  required: true,
+ },
+ complete: true,
+ description: "<p><code>class:list={...}</code> takes an arr…",
+ docUrl: "https://docs.astro.build/en/reference/directives-reference/#classlist",
+ priority: NORMAL,
+ segments: [
+  {
+   name-part: "class:list",
+   symbol: <self>,
+  },
+ ],
+}
+== html/astro-common-directives/is:raw
+{
+ matchedName: "html/astro-common-directives/is:raw",
+ origin: "astro (<none>)",
+ attrValue: {
+  kind: NO_VALUE,
+ },
+ complete: true,
+ description: "<p><code>is:raw</code> instructs the Astro co…",
+ docUrl: "https://docs.astro.build/en/reference/directives-reference/#israw",
+ priority: LOW,
+ segments: [
+  {
+   name-part: "is:raw",
+   priority: LOW,
+   symbol: <self>,
+  },
+ ],
+}
+== html/astro-common-directives/set:html
+{
+ matchedName: "html/astro-common-directives/set:html",
+ origin: "astro (<none>)",
+ type: string | Promise<string> | Promise<Response>,
+ attrValue: {
+  kind: EXPRESSION,
+  required: true,
+ },
+ complete: true,
+ description: "<p><code>set:html={string}</code> injects an …",
+ docUrl: "https://docs.astro.build/en/reference/directives-reference/#sethtml",
+ priority: NORMAL,
+ segments: [
+  {
+   name-part: "set:html",
+   symbol: <self>,
+  },
+ ],
+}
+== html/astro-common-directives/set:text
+{
+ matchedName: "html/astro-common-directives/set:text",
+ origin: "astro (<none>)",
+ type: string,
+ attrValue: {
+  kind: EXPRESSION,
+  required: true,
+ },
+ complete: true,
+ description: "<p><code>set:text={string}</code> injects a t…",
+ docUrl: "https://docs.astro.build/en/reference/directives-reference/#settext",
+ priority: NORMAL,
+ segments: [
+  {
+   name-part: "set:text",
+   symbol: <self>,
+  },
+ ],
+}
+== html/astro-client-directives/idle
+{
+ matchedName: "html/astro-client-directives/idle",
+ origin: "astro (<none>)",
+ attrValue: {
+  kind: NO_VALUE,
+ },
+ complete: true,
+ description: "<p>Load and hydrate the component JavaScript …",
+ docUrl: "https://docs.astro.build/en/reference/directives-reference/#clientidle",
+ descriptionSections: {
+  Priority: "<p>Medium",
+  Useful for: "<p>Lower-priority UI elements that don't need to be immediately interactive.",
+ },
+ priority: NORMAL,
+ segments: [
+  {
+   name-part: "idle",
+   symbol: <self>,
+  },
+ ],
+}
+== html/astro-client-directives/load
+{
+ matchedName: "html/astro-client-directives/load",
+ origin: "astro (<none>)",
+ attrValue: {
+  kind: NO_VALUE,
+ },
+ complete: true,
+ description: "<p>Load and hydrate the component JavaScript …",
+ docUrl: "https://docs.astro.build/en/reference/directives-reference/#clientload",
+ descriptionSections: {
+  Priority: "<p>High",
+  Useful for: "<p>Immediately-visible UI elements that need to be interactive as soon as possib…",
+ },
+ priority: NORMAL,
+ segments: [
+  {
+   name-part: "load",
+   symbol: <self>,
+  },
+ ],
+}
+== html/astro-client-directives/media
+{
+ matchedName: "html/astro-client-directives/media",
+ origin: "astro (<none>)",
+ attrValue: {
+  kind: PLAIN,
+ },
+ complete: true,
+ description: "<p><code>client:media={string}</code> loads a…",
+ docUrl: "https://docs.astro.build/en/reference/directives-reference/#clientmedia",
+ descriptionSections: {
+  Priority: "<p>Low",
+  Useful for: "<p>Sidebar toggles, or other elements that might only be visible on certain scre…",
+ },
+ priority: NORMAL,
+ segments: [
+  {
+   name-part: "media",
+   symbol: <self>,
+  },
+ ],
+}
+== html/astro-client-directives/only
+{
+ matchedName: "html/astro-client-directives/only",
+ origin: "astro (<none>)",
+ attrValue: {
+  kind: PLAIN,
+  type: ENUM,
+ },
+ complete: true,
+ description: "<p><code>client:only={string}</code> <b>skips…",
+ docUrl: "https://docs.astro.build/en/reference/directives-reference/#clientmedia",
+ descriptionSections: {
+  Priority: "<p>Low",
+  Useful for: "<p>Sidebar toggles, or other elements that might only be visible on certain scre…",
+ },
+ priority: NORMAL,
+ segments: [
+  {
+   name-part: "only",
+   symbol: <self>,
+  },
+ ],
+}
+== html/astro-client-directives/only/html/values/preact
+{
+ matchedName: "html/values/preact",
+ origin: "astro (<none>)",
+ complete: true,
+ priority: NORMAL,
+ segments: [
+  {
+   name-part: "preact",
+   symbol: <self>,
+  },
+ ],
+}
+== html/astro-client-directives/only/html/values/react
+{
+ matchedName: "html/values/react",
+ origin: "astro (<none>)",
+ complete: true,
+ priority: NORMAL,
+ segments: [
+  {
+   name-part: "react",
+   symbol: <self>,
+  },
+ ],
+}
+== html/astro-client-directives/only/html/values/solid-js
+{
+ matchedName: "html/values/solid-js",
+ origin: "astro (<none>)",
+ complete: true,
+ priority: NORMAL,
+ segments: [
+  {
+   name-part: "solid-js",
+   symbol: <self>,
+  },
+ ],
+}
+== html/astro-client-directives/only/html/values/svelte
+{
+ matchedName: "html/values/svelte",
+ origin: "astro (<none>)",
+ complete: true,
+ priority: NORMAL,
+ segments: [
+  {
+   name-part: "svelte",
+   symbol: <self>,
+  },
+ ],
+}
+== html/astro-client-directives/only/html/values/vue
+{
+ matchedName: "html/values/vue",
+ origin: "astro (<none>)",
+ complete: true,
+ priority: NORMAL,
+ segments: [
+  {
+   name-part: "vue",
+   symbol: <self>,
+  },
+ ],
+}
+== html/astro-client-directives/visible
+{
+ matchedName: "html/astro-client-directives/visible",
+ origin: "astro (<none>)",
+ attrValue: {
+  kind: NO_VALUE,
+ },
+ complete: true,
+ description: "<p>Load and hydrate the component JavaScript …",
+ docUrl: "https://docs.astro.build/en/reference/directives-reference/#clientvisible",
+ descriptionSections: {
+  Priority: "<p>Low",
+  Useful for: "<p>Low-priority UI elements that are either far down the page (&quot;below the f…",
+ },
+ priority: NORMAL,
+ segments: [
+  {
+   name-part: "visible",
+   symbol: <self>,
+  },
+ ],
+}
+== html/astro-style-directives/is:global
+{
+ matchedName: "html/astro-style-directives/is:global",
+ origin: "astro (<none>)",
+ attrValue: {
+  kind: NO_VALUE,
+ },
+ complete: true,
+ description: "<p>By default, Astro automatically scopes <co…",
+ docUrl: "https://docs.astro.build/en/reference/directives-reference/#isglobal",
+ descriptionSections: {
+  Related: "<p><a href="/en/guides/styling/#global-styles">Global styling &amp; CSS</a>",
+ },
+ priority: NORMAL,
+ segments: [
+  {
+   name-part: "is:global",
+   symbol: <self>,
+  },
+ ],
+}
+== html/astro-script-style-directives/define:vars
+{
+ matchedName: "html/astro-script-style-directives/define:vars",
+ origin: "astro (<none>)",
+ type: Record<string,any>,
+ attrValue: {
+  kind: EXPRESSION,
+ },
+ complete: true,
+ description: "<p><code>define:vars={...}</code> can pass se…",
+ docUrl: "https://docs.astro.build/en/reference/directives-reference/#definevars",
+ priority: NORMAL,
+ segments: [
+  {
+   name-part: "define:vars",
+   symbol: <self>,
+  },
+ ],
+}
+== html/astro-script-style-directives/is:inline
+{
+ matchedName: "html/astro-script-style-directives/is:inline",
+ origin: "astro (<none>)",
+ attrValue: {
+  kind: NO_VALUE,
+ },
+ complete: true,
+ description: "<p>By default, Astro will process, optimize, …",
+ docUrl: "https://docs.astro.build/en/reference/directives-reference/#isinline",
+ descriptionSections: {
+  Related: "<p><a href="/en/core-concepts/astro-components/#client-side-scripts">Client-side…",
+ },
+ priority: NORMAL,
+ segments: [
+  {
+   name-part: "is:inline",
+   symbol: <self>,
+  },
+ ],
+}
+== match html/attributes/class:list
+[
+ {
+  matchedName: "html/attributes/class:list",
+  origin: "astro (<none>)",
+  type: Array<string|Record<string,boolean>|Set<string>|Array<any>>,
+  attrValue: {
+   kind: EXPRESSION,
+   type: OF_MATCH,
+   required: true,
+  },
+  complete: true,
+  priority: NORMAL,
+  segments: [
+   {
+    name-part: "",
+    symbol: {
+     matchedName: "html/attributes/<pattern>",
+     name: "Astro Common Directive",
+     origin: "astro (<none>)",
+     attrValue: {
+      type: OF_MATCH,
+     },
+     complete: true,
+     priority: NORMAL,
+     has-pattern: true,
+     segments: [
+      {
+       name-part: "",
+       symbol: <self>,
+      },
+     ],
+    },
+   },
+   {
+    name-part: "class:list",
+    display-name: "Astro Common Directive",
+    symbol: {
+     matchedName: "html/astro-common-directives/class:list",
+     origin: "astro (<none>)",
+     type: Array<string|Record<string,boolean>|Set<string>|Array<any>>,
+     attrValue: {
+      kind: EXPRESSION,
+      required: true,
+     },
+     complete: true,
+     description: "<p><code>class:list={...}</code> takes an arr…",
+     docUrl: "https://docs.astro.build/en/reference/directives-reference/#classlist",
+     priority: NORMAL,
+     segments: [
+      {
+       name-part: "class:list",
+       symbol: <self>,
+      },
+     ],
+    },
+   },
+  ],
+ },
+]
+== match html/attributes/client:only
+[
+ {
+  matchedName: "html/attributes/client:only",
+  origin: "astro (<none>)",
+  attrValue: {
+   kind: PLAIN,
+   type: ENUM,
+  },
+  complete: true,
+  priority: NORMAL,
+  segments: [
+   {
+    name-part: "client:",
+    symbol: {
+     matchedName: "html/attributes/<pattern>",
+     name: "Astro Client Directive",
+     origin: "astro (<none>)",
+     complete: true,
+     description: "<p>Client directives control how <a href="/en…",
+     docUrl: "https://docs.astro.build/en/reference/directives-reference/#client-directives",
+     priority: NORMAL,
+     has-pattern: true,
+     segments: [
+      {
+       name-part: "",
+       symbol: <self>,
+      },
+     ],
+    },
+   },
+   {
+    name-part: "only",
+    symbol: {
+     matchedName: "html/astro-client-directives/only",
+     origin: "astro (<none>)",
+     attrValue: {
+      kind: PLAIN,
+      type: ENUM,
+     },
+     complete: true,
+     description: "<p><code>client:only={string}</code> <b>skips…",
+     docUrl: "https://docs.astro.build/en/reference/directives-reference/#clientmedia",
+     descriptionSections: {
+      Priority: "<p>Low",
+      Useful for: "<p>Sidebar toggles, or other elements that might only be visible on certain scre…",
+     },
+     priority: NORMAL,
+     segments: [
+      {
+       name-part: "only",
+       symbol: <self>,
+      },
+     ],
+    },
+   },
+  ],
+ },
+]
+== match html/elements/style/html/attributes/is:global
+[
+ {
+  matchedName: "html/attributes/is:global",
+  origin: "astro (<none>)",
+  attrValue: {
+   kind: NO_VALUE,
+  },
+  complete: true,
+  priority: NORMAL,
+  segments: [
+   {
+    name-part: "",
+    symbol: {
+     matchedName: "html/attributes/<pattern>",
+     name: "Astro Style Directive",
+     origin: "astro (<none>)",
+     complete: true,
+     priority: NORMAL,
+     has-pattern: true,
+     segments: [
+      {
+       name-part: "",
+       symbol: <self>,
+      },
+     ],
+    },
+   },
+   {
+    name-part: "is:global",
+    display-name: "Astro Style Directive",
+    symbol: {
+     matchedName: "html/astro-style-directives/is:global",
+     origin: "astro (<none>)",
+     attrValue: {
+      kind: NO_VALUE,
+     },
+     complete: true,
+     description: "<p>By default, Astro automatically scopes <co…",
+     docUrl: "https://docs.astro.build/en/reference/directives-reference/#isglobal",
+     descriptionSections: {
+      Related: "<p><a href="/en/guides/styling/#global-styles">Global styling &amp; CSS</a>",
+     },
+     priority: NORMAL,
+     segments: [
+      {
+       name-part: "is:global",
+       symbol: <self>,
+      },
+     ],
+    },
+   },
+  ],
+ },
+]
+== match html/elements/script/html/attributes/define:vars
+[
+ {
+  matchedName: "html/attributes/define:vars",
+  origin: "astro (<none>)",
+  type: Record<string,any>,
+  attrValue: {
+   kind: EXPRESSION,
+  },
+  complete: true,
+  priority: NORMAL,
+  segments: [
+   {
+    name-part: "",
+    symbol: {
+     matchedName: "html/attributes/<pattern>",
+     name: "Astro Script or Style Directive",
+     origin: "astro (<none>)",
+     complete: true,
+     priority: NORMAL,
+     has-pattern: true,
+     segments: [
+      {
+       name-part: "",
+       symbol: <self>,
+      },
+     ],
+    },
+   },
+   {
+    name-part: "define:vars",
+    display-name: "Astro Script or Style Directive",
+    symbol: {
+     matchedName: "html/astro-script-style-directives/define:vars",
+     origin: "astro (<none>)",
+     type: Record<string,any>,
+     attrValue: {
+      kind: EXPRESSION,
+     },
+     complete: true,
+     description: "<p><code>define:vars={...}</code> can pass se…",
+     docUrl: "https://docs.astro.build/en/reference/directives-reference/#definevars",
+     priority: NORMAL,
+     segments: [
+      {
+       name-part: "define:vars",
+       symbol: <self>,
+      },
+     ],
+    },
+   },
+  ],
+ },
+]
