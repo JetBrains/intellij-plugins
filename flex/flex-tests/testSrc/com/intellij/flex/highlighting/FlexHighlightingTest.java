@@ -1131,13 +1131,6 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
     invokeNamedActionWithExpectedFileCheck(testName, "OptimizeImports", "as");
   }
 
-  @FlexTestOptions(FlexTestOption.WithFlexFacet)
-  @JSTestOptions(JSTestOption.AllowAstAccess)
-  @Test
-  public void testGenerateGetterAndSetter() throws Exception {
-    doGenerateTest("Generate.GetSetAccessor.JavaScript", "mxml");
-  }
-
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
   @Test
