@@ -159,8 +159,9 @@ internal class VueGlobalImpl(
 
     /**
      * The packages that depend on Vue, but that the scan of the Vue libraries skips.
+     * The plugin defines the symbols of `nuxt` and `vue-i18n` in code.
      */
-    private val NOT_VUE_LIBRARIES = setOf("@vue/cli-service", "nuxt")
+    private val NOT_VUE_LIBRARIES = setOf("@vue/cli-service", "nuxt", "vue-i18n")
 
     private fun isVueLibrary(data: PackageJsonData): Boolean =
       data.name !in NOT_VUE_LIBRARIES

@@ -88,6 +88,7 @@
     <polySymbols.contextPackage packageManager="node-packages" name="vue-class-component"/>
     <polySymbols.contextPackage packageManager="node-packages" name="nuxt"/>
     <polySymbols.contextPackage packageManager="node-packages" name="nuxt3"/>
+    <polySymbols.contextPackage packageManager="node-packages" name="vue-i18n"/>
     <applicationService serviceInterface="org.jetbrains.vuejs.lang.VuePsiResolveSupport"
                         serviceImplementation="org.jetbrains.vuejs.lang.VueBackendPsiResolveSupport"
                         overrides="true"/>
@@ -306,7 +307,6 @@
     <polySymbols.webTypes source="web-types/vue@3.4.0.web-types.json"/>
     <polySymbols.webTypes source="web-types/vue@3.5.0.web-types.json" enableByDefault="true"/>
     <polySymbols.webTypes source="web-types/vue@3.6.0.web-types.json"/>
-    <polySymbols.webTypes source="web-types/vue-i18n@0.0.0.web-types.json"/>
     <polySymbols.queryScopeContributor implementation="org.jetbrains.vuejs.libraries.nuxt.NuxtRootDirectoriesScopeContributor"/>
 
     <polySymbols.queryConfigurator implementation="org.jetbrains.vuejs.web.VueSymbolQueryConfigurator" id="vue"/>

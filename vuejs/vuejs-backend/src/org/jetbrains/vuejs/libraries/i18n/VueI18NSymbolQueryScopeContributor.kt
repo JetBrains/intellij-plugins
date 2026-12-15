@@ -9,6 +9,7 @@ import com.intellij.patterns.StandardPatterns.instanceOf
 import com.intellij.polySymbols.PolySymbol
 import com.intellij.polySymbols.PolySymbol.InjectLanguageProperty
 import com.intellij.polySymbols.PolySymbolKind
+import com.intellij.polySymbols.context.PolyContext
 import com.intellij.polySymbols.framework.framework
 import com.intellij.polySymbols.html.HTML_ELEMENTS
 import com.intellij.polySymbols.query.PolySymbolListSymbolsQueryParams
@@ -29,6 +30,16 @@ import org.jetbrains.vuejs.web.VueFramework
 class VueI18NSymbolQueryScopeContributor : PolySymbolQueryScopeContributor {
 
   override fun registerProviders(registrar: PolySymbolQueryScopeProviderRegistrar) {
+    registrar
+      .forAnywhere()
+      .inContext { it.framework == VueFramework.ID }
+      .contributeScopeProvider { _, location ->
+        if (location != null && PolyContext.getPackageVersion(VUE_I18N_PACKAGE, location) != null)
+          listOf(VUE_I18N_SCOPE)
+        else
+          emptyList()
+      }
+
     registrar
       .inContext { it.framework == VueFramework.ID }
       .inFile(psiFile().withFileType(instanceOf(VueFileType::class.java)))
