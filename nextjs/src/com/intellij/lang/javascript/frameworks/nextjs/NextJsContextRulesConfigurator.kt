@@ -15,7 +15,7 @@ internal class NextJsContextRulesConfigurator : PolySymbolQueryConfigurator {
 }
 
 private val NEXTJS_CONTEXT_RULES: PolyContextRulesProvider = PolyContextRulesProvider.create {
-  contextKind("nextjs-project") {
+  contextKind(NEXTJS_PROJECT_CONTEXT_KIND) {
     contextName("true") {
       enabledWhen {
         pkgManagerDependencies("node-packages", listOf("next"))

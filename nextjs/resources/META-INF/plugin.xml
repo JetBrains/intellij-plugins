@@ -50,7 +50,7 @@
     <implicitUsageProvider implementation="com.intellij.lang.javascript.frameworks.nextjs.inspections.NextJsImplicitUsageProvider" />
     <dependencySupport kind="javascript" coordinate="npm:next" displayName="Next.js"/>
     <polySymbols.queryConfigurator implementation="com.intellij.lang.javascript.frameworks.nextjs.NextJsContextRulesConfigurator"/>
-    <polySymbols.webTypes source="web-types/next@0.0.0.web-types.json"/>
+    <polySymbols.queryScopeContributor implementation="com.intellij.lang.javascript.frameworks.nextjs.NextJsRootDirectoriesScopeContributor"/>
     <referencesSearch implementation="com.intellij.lang.javascript.frameworks.nextjs.references.NextJsRouteReferenceSearcher"/>
   </extensions>
   <extensions defaultExtensionNs="JavaScript">

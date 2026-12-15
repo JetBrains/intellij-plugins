@@ -307,7 +307,7 @@
     <polySymbols.webTypes source="web-types/vue@3.5.0.web-types.json" enableByDefault="true"/>
     <polySymbols.webTypes source="web-types/vue@3.6.0.web-types.json"/>
     <polySymbols.webTypes source="web-types/vue-i18n@0.0.0.web-types.json"/>
-    <polySymbols.webTypes source="web-types/nuxt@0.0.0.web-types.json"/>
+    <polySymbols.queryScopeContributor implementation="org.jetbrains.vuejs.libraries.nuxt.NuxtRootDirectoriesScopeContributor"/>
 
     <polySymbols.queryConfigurator implementation="org.jetbrains.vuejs.web.VueSymbolQueryConfigurator" id="vue"/>
     <polySymbols.queryScopeContributor implementation="org.jetbrains.vuejs.web.VueSymbolQueryScopeContributor" id="vue"/>

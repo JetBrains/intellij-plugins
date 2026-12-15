@@ -157,8 +157,13 @@ internal class VueGlobalImpl(
       return result
     }
 
+    /**
+     * The packages that depend on Vue, but that the scan of the Vue libraries skips.
+     */
+    private val NOT_VUE_LIBRARIES = setOf("@vue/cli-service", "nuxt")
+
     private fun isVueLibrary(data: PackageJsonData): Boolean =
-      data.name != "@vue/cli-service"
+      data.name !in NOT_VUE_LIBRARIES
       && (data.name == "vue"
           || data.containsOneOfDependencyOfAnyType("vue-loader", "vue-latest", "vue", "vue-template-compiler"))
 
