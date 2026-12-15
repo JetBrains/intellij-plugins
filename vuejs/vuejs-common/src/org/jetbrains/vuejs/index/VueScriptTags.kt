@@ -1,6 +1,7 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.jetbrains.vuejs.index
 
+import com.intellij.extapi.psi.StubBasedPsiElementBase
 import com.intellij.lang.injection.InjectedLanguageManager
 import com.intellij.lang.javascript.psi.JSEmbeddedContent
 import com.intellij.lang.javascript.psi.JSExecutionScope
@@ -44,11 +45,16 @@ fun findModule(element: PsiElement?, setup: Boolean): JSExecutionScope? =
 @StubSafe
 fun findScriptTag(xmlFile: XmlFile, setup: Boolean): XmlTag? =
   findTopLevelVueTag(xmlFile, SCRIPT_TAG_NAME) {
-    val isSetupScript = it.stubSafeGetAttribute(SETUP_ATTRIBUTE_NAME) != null
-                        || it.stubSafeGetAttribute(VAPOR_ATTRIBUTE_NAME) != null
+    val isSetupScript = it.hasStubSafeAttribute(SETUP_ATTRIBUTE_NAME)
+                        || it.hasStubSafeAttribute(VAPOR_ATTRIBUTE_NAME)
 
     setup == isSetupScript
   }
+
+@StubSafe
+private fun XmlTag.hasStubSafeAttribute(name: String): Boolean =
+  if ((this as? StubBasedPsiElementBase<*>)?.greenStub != null) stubSafeGetAttribute(name) != null
+  else getAttribute(name) != null
 
 @StubSafe
 @OptIn(ExperimentalContracts::class)
@@ -58,8 +64,8 @@ fun XmlTag?.isScriptSetupTag(): Boolean {
   }
   return this != null
          && name == SCRIPT_TAG_NAME
-         && (stubSafeGetAttribute(SETUP_ATTRIBUTE_NAME) != null
-             || stubSafeGetAttribute(VAPOR_ATTRIBUTE_NAME) != null)
+         && (hasStubSafeAttribute(SETUP_ATTRIBUTE_NAME)
+             || hasStubSafeAttribute(VAPOR_ATTRIBUTE_NAME))
 }
 
 @StubSafe

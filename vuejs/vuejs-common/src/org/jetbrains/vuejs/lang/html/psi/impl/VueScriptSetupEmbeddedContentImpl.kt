@@ -37,12 +37,12 @@ class VueScriptSetupEmbeddedContentImpl : JSEmbeddedContentImpl, TypeScriptTypeP
     && listOfNotNull(
       findScriptSetupTypeParameterList(this)?.takeIf { paramList -> place.parents(true).none { it == paramList } },
       findScriptSetupExpression(this),
-      findModule(place, false)
+      findModule(place, false)?.takeUnless { it === this }
     )
       .all { it.processDeclarations(processor, state, lastParent, place) }
 
   override fun getContextExportScope(): JSElement? =
-    findModule(this, false)
+    findModule(this, false)?.takeUnless { it === this }
 
   override fun getTypeParameterList(): TypeScriptTypeParameterList? =
     findScriptSetupTypeParameterList(this)
