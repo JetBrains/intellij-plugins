@@ -168,7 +168,7 @@ public final class TsLintExternalAnnotator extends JSLinterWithInspectionExterna
     final IntentionAction detailsAction =
       StringUtil.containsLineBreak(output.getStderr()) ? JSLinterUtil.createDetailsAction(collectedInfo.getProject(),
                                                                                           collectedInfo.getVirtualFile(),
-                                                                                          null, output, null) : null;
+                                                                                          output, null) : null;
     final JSLinterFileLevelAnnotation annotation = new JSLinterFileLevelAnnotation(error, detailsAction);
     return JSLinterAnnotationResult.create(collectedInfo, annotation, config);
   }

@@ -165,7 +165,7 @@ public abstract class EsLintExternalRunner<TResult> {
       }).toList();
 
     final IntentionAction detailsAction = JSLinterUtil.createDetailsAction(
-      input.getProject(), input.getVirtualFile(), null, output, JavaScriptLanguageIcons.FileTypes.Eslint);
+      input.getProject(), input.getVirtualFile(), output, JavaScriptLanguageIcons.FileTypes.Eslint);
     final JSLinterFileLevelAnnotation annotation = new JSLinterFileLevelAnnotation(error, detailsAction);
     //TODO. Consider removing setShortMessage also. JSLinterEditorNotificationPanel.createNotificationPanel takes the first non-empty line
     annotation.setShortMessage(ContainerUtil.getFirstItem(meaningfulLines));
