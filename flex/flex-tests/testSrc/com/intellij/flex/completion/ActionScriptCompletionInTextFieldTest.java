@@ -7,7 +7,6 @@ import com.intellij.flex.model.bc.BuildConfigurationNature;
 import com.intellij.flex.model.bc.OutputType;
 import com.intellij.flex.model.bc.TargetPlatform;
 import com.intellij.flex.util.FlexTestUtils;
-import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.flex.FlexUtils;
 import com.intellij.lang.javascript.flex.actions.newfile.CreateFlexSkinDialog;
 import com.intellij.lang.javascript.flex.projectStructure.model.FlexBuildConfiguration;
@@ -17,9 +16,6 @@ import com.intellij.lang.javascript.flex.run.FlashRunConfigurationForm;
 import com.intellij.lang.javascript.psi.JSExpressionCodeFragment;
 import com.intellij.lang.javascript.psi.JSFunction;
 import com.intellij.lang.javascript.psi.impl.PublicInheritorFilter;
-import com.intellij.lang.javascript.refactoring.changeSignature.JSChangeSignatureDialog;
-import com.intellij.lang.javascript.refactoring.changeSignature.JSMethodDescriptor;
-import com.intellij.lang.javascript.refactoring.changeSignature.JSParameterTableModel;
 import com.intellij.lang.javascript.refactoring.ui.JSReferenceEditor;
 import com.intellij.lang.javascript.ui.ActionScriptPackageChooserDialog;
 import com.intellij.openapi.application.ReadAction;
@@ -32,10 +28,8 @@ import com.intellij.psi.search.GlobalSearchScope;
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
 import com.intellij.testFramework.junit5.TestApplication;
 import com.intellij.testFramework.junit5.fixture.TestFixture;
-import com.intellij.util.ArrayUtil;
 import org.junit.jupiter.api.Test;
 
-import static com.intellij.flex.completion.FlexCompletionInTextFieldFixture.DEFALUT_VALUES;
 import static com.intellij.flex.completion.FlexCompletionInTextFieldFixture.flexCompletionInTextFieldFixture;
 import static com.intellij.lang.javascript.JSTestFixtures.jsProjectFixture;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -47,64 +41,6 @@ public class ActionScriptCompletionInTextFieldTest {
 
   private JSFunction createFakeFunction() {
     return ReadAction.computeBlocking(() -> textField.get().createFakeClass().findFunctionByName("a"));
-  }
-
-  @FlexTestOptions(FlexTestOption.WithFlexSdk)
-  @Test
-  public void testChangeSignatureReturnType() {
-    FlexCompletionInTextFieldFixture flex = textField.get();
-    flex.setUpJdk();
-    flex.getFixture().configureByFiles(flex.getTestName(false) + "_2.js2");
-    JSFunction function = createFakeFunction();
-    JSExpressionCodeFragment fragment = ReadAction.computeBlocking(
-      () -> JSChangeSignatureDialog.createReturnTypeCodeFragment(new JSMethodDescriptor(function, false).getReturnType(), function,
-                                                                 FlexSupportLoader.ECMA_SCRIPT_L4));
-    String[] included = new String[]{"Z111", "Z222", "int", "String", "uint", "Number", "EventDispatcher", "void", "*"};
-    String[] excluded = ArrayUtil.mergeArrays(DEFALUT_VALUES, "public", "function", "while");
-    flex.checkTextFieldCompletion(fragment, included, excluded, "Z111", flex.getTestName(false) + ".txt");
-  }
-
-  @FlexTestOptions(FlexTestOption.WithFlexSdk)
-  @Test
-  public void testChangeSignatureParameterTypeCell() {
-    FlexCompletionInTextFieldFixture flex = textField.get();
-    flex.setUpJdk();
-    flex.getFixture().configureByFiles(flex.getTestName(false) + "_2.js2");
-    JSFunction function = createFakeFunction();
-    JSExpressionCodeFragment fragment = ReadAction.computeBlocking(() -> JSParameterTableModel.createParameterTypeCellFragment("", function));
-    String[] included = new String[]{"Z111", "Z222", "int", "String", "uint", "Number", "EventDispatcher", "void", "*"};
-    String[] excluded = ArrayUtil.mergeArrays(DEFALUT_VALUES, "public", "function", "while");
-    flex.checkTextFieldCompletion(fragment, included, excluded, "EventDispatcher", flex.getTestName(false) + ".txt");
-  }
-
-  @FlexTestOptions(FlexTestOption.WithFlexSdk)
-  @Test
-  public void testChangeSignatureDefaultValueCell() {
-    FlexCompletionInTextFieldFixture flex = textField.get();
-    flex.setUpJdk();
-    flex.getFixture().configureByFiles(flex.getTestName(false) + "_2.js2");
-    JSExpressionCodeFragment fragment =
-      ReadAction.computeBlocking(() -> JSParameterTableModel.createDefaultValueCellFragment("", flex.createFakeClass()));
-    String[] included = DEFALUT_VALUES;
-    // TODO classes should be removed from completion list
-    included = ArrayUtil.mergeArrays(included, "Z111", "Z222", "int", "String", "uint", "Number", "EventDispatcher");
-    String[] excluded = new String[]{"public", "function", "while"};
-    flex.checkTextFieldCompletion(fragment, included, excluded, "EventDispatcher", flex.getTestName(false) + ".txt");
-  }
-
-  @FlexTestOptions(FlexTestOption.WithFlexSdk)
-  @Test
-  public void testChangeSignatureInitializerCell() {
-    FlexCompletionInTextFieldFixture flex = textField.get();
-    flex.setUpJdk();
-    flex.getFixture().configureByFiles(flex.getTestName(false) + "_2.js2");
-    JSExpressionCodeFragment fragment =
-      ReadAction.computeBlocking(() -> JSParameterTableModel.createInitializerCellFragment("", flex.createFakeClass()));
-    String[] included = DEFALUT_VALUES;
-    // TODO classes should be removed from completion list
-    included = ArrayUtil.mergeArrays(included, "Z111", "Z222", "int", "String", "uint", "Number", "EventDispatcher");
-    String[] excluded = new String[]{"public", "function", "while"};
-    flex.checkTextFieldCompletion(fragment, included, excluded, "EventDispatcher", flex.getTestName(false) + ".txt");
   }
 
   @FlexTestOptions(FlexTestOption.WithFlexSdk)

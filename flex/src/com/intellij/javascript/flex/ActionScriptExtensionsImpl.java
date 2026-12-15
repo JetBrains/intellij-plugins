@@ -5,12 +5,10 @@ import com.intellij.codeInsight.completion.CompletionParameters;
 import com.intellij.codeInsight.completion.CompletionResultSet;
 import com.intellij.codeInsight.lookup.LookupElement;
 import com.intellij.javascript.flex.completion.ActionScriptReferenceCompletionUtil;
-import com.intellij.javascript.flex.refactoring.changeSignature.ActionScriptImportProcessor;
 import com.intellij.lang.javascript.flex.ActionScriptExtensions;
 import com.intellij.lang.javascript.flex.ECMAScriptImportOptimizer;
 import com.intellij.lang.javascript.psi.JSElvisOwner;
 import com.intellij.lang.javascript.refactoring.FormatFixer;
-import com.intellij.lang.javascript.refactoring.changeSignature.RequiredImportProcessor;
 import com.intellij.psi.PsiFile;
 import org.jetbrains.annotations.NotNull;
 
@@ -19,10 +17,6 @@ import java.util.List;
 import java.util.Set;
 
 public class ActionScriptExtensionsImpl implements ActionScriptExtensions {
-  @Override
-  public @NotNull RequiredImportProcessor createImportProcessor() {
-    return new ActionScriptImportProcessor();
-  }
 
   @Override
   public @NotNull List<FormatFixer> optimizeImports(@NotNull PsiFile file) {

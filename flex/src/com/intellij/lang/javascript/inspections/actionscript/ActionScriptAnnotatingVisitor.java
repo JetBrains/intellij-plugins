@@ -78,7 +78,6 @@ import com.intellij.lang.javascript.validation.JSAnnotatorProblemReporter;
 import com.intellij.lang.javascript.validation.TypedJSAnnotatingVisitor;
 import com.intellij.lang.javascript.validation.fixes.ImplementMethodsFix;
 import com.intellij.lang.javascript.validation.fixes.JSAttributeListWrapper;
-import com.intellij.lang.javascript.validation.fixes.JSChangeSignatureFix;
 import com.intellij.lang.javascript.validation.fixes.JSChangeTypeFix;
 import com.intellij.lang.javascript.validation.fixes.RemoveASTNodeFix;
 import com.intellij.modcommand.ActionContext;
@@ -264,14 +263,6 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor {
         }
       }
     }
-  }
-
-  protected static JSChangeSignatureFix createChangeBaseMethodSignatureFix(final JSFunction superMethod, final JSFunction override) {
-    JSType type = override.getReturnType();
-    String s = StringUtil.notNullize(type != null ? type.getResolvedTypeText() : null);
-    JSChangeSignatureFix fix = new JSChangeSignatureFix(superMethod);
-    fix.setReturnType(s);
-    return fix;
   }
 
   @Override
@@ -481,13 +472,6 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor {
                                                             overrideParameterList != null ? overrideParameterList.getText() : "()"
                                    ))
               .range(nodeParameterList != null ? nodeParameterList.getNode() : node.findNameIdentifier())
-              .withFix(new JSChangeSignatureFix(node, overrideParameterList, false) {
-                @Override
-                public @NotNull String getText() {
-                  return JavaScriptBundle.message("javascript.fix.message.change.parameters.to.expected");
-                }
-              })
-              .withFix(new JSChangeSignatureFix(override, nodeParameterList))
               .create();
           }
           else if (incompatibleSignature == SignatureMatchResult.RETURN_TYPE_DIFFERS) {
@@ -499,7 +483,6 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor {
             myHolder.newAnnotation(HighlightSeverity.ERROR, msg)
               .range(returnTypeExpr != null ? returnTypeExpr.getNode() : node.findNameIdentifier())
               .withFix(new JSChangeTypeFix(node, baseReturnType, "javascript.fix.message.change.return.type.to.expected"))
-              .withFix(createChangeBaseMethodSignatureFix(override, node))
               .create();
           }
           else if (incompatibleSignature == SignatureMatchResult.FUNCTION_KIND_DIFFERS) {
@@ -719,20 +702,12 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor {
             final JSParameterList parameterList = implementationFunction.getParameterList();
             final JSParameterList expectedParameterList = interfaceFunction.getParameterList();
 
-            JSChangeSignatureFix changeSignatureFix = new JSChangeSignatureFix(interfaceFunction, parameterList);
             reportingClient.reportError(parameterList.getNode(),
                                         JavaScriptBundle.message(
                                           "javascript.validation.message.interface.method.invalid.signature",
                                           expectedParameterList != null ? expectedParameterList.getText() : "()"
                                         ),
-                                        ErrorReportingClient.ProblemKind.ERROR,
-                                        new JSChangeSignatureFix(implementationFunction, expectedParameterList, false) {
-                                          @Override
-                                          public @NotNull String getText() {
-                                            return JavaScriptBundle.message("javascript.fix.message.change.parameters.to.expected");
-                                          }
-                                        },
-                                        changeSignatureFix);
+                                        ErrorReportingClient.ProblemKind.ERROR);
           }
           else if (incompatibleSignature == SignatureMatchResult.RETURN_TYPE_DIFFERS) {
             PsiElement implementationReturnTypeExpr = implementationFunction.getReturnTypeElement();
@@ -744,8 +719,7 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor {
               implementationReturnTypeExpr != null ? implementationReturnTypeExpr.getNode() : implementationFunction.findNameIdentifier(),
               msg, ErrorReportingClient.ProblemKind.ERROR,
               new JSChangeTypeFix(implementationFunction, interfaceReturnType, "javascript.fix.message.change.return.type.to.expected")
-                .asIntention(),
-              createChangeBaseMethodSignatureFix(interfaceFunction, implementationFunction));
+                .asIntention());
           }
           else if (incompatibleSignature == SignatureMatchResult.FUNCTION_KIND_DIFFERS) {
             String msg = JavaScriptBundle.message("javascript.validation.message.interface.method.invalid.signature3", interfaceFunction.getKind());

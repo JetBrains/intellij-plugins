@@ -1,7 +1,6 @@
 // Copyright 2000-2022 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.flex.highlighting;
 
-import com.intellij.application.options.CodeStyle;
 import com.intellij.codeHighlighting.HighlightDisplayLevel;
 import com.intellij.codeInsight.daemon.impl.HighlightInfo;
 import com.intellij.codeInsight.intention.IntentionAction;
@@ -31,8 +30,6 @@ import com.intellij.lang.javascript.flex.FlexModuleType;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.flex.projectStructure.model.FlexBuildConfigurationManager;
 import com.intellij.lang.javascript.flex.projectStructure.model.ModifiableFlexBuildConfiguration;
-import com.intellij.lang.javascript.formatter.ECMA4CodeStyleSettings;
-import com.intellij.lang.javascript.formatter.JSCodeStyleSettings;
 import com.intellij.lang.javascript.inspections.JSMethodCanBeStaticInspection;
 import com.intellij.lang.javascript.inspections.JSUnusedAssignmentInspection;
 import com.intellij.lang.javascript.inspections.JSUnusedGlobalSymbolsInspection;
@@ -54,7 +51,6 @@ import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.command.WriteCommandAction;
 import com.intellij.openapi.editor.highlighter.EditorHighlighter;
 import com.intellij.openapi.editor.highlighter.HighlighterIterator;
-import com.intellij.openapi.fileEditor.FileDocumentManager;
 import com.intellij.openapi.fileEditor.FileEditor;
 import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.fileEditor.TextEditor;
@@ -65,7 +61,6 @@ import com.intellij.openapi.roots.ContentEntry;
 import com.intellij.openapi.roots.ModifiableRootModel;
 import com.intellij.openapi.roots.ModuleRootManager;
 import com.intellij.openapi.roots.OrderRootType;
-import com.intellij.openapi.roots.ProjectRootManager;
 import com.intellij.openapi.util.Ref;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.openapi.vfs.StandardFileSystems;
@@ -539,11 +534,6 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change return type to expected");
   }
 
-  @Test
-  public void testIncompatibleOverrideFix2() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change parameters to expected");
-  }
-
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @Test
   public void testIncompatibleOverrideFix3() throws Exception {
@@ -553,17 +543,6 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   @Test
   public void testIncompatibleOverrideFix4() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change return type to expected");
-  }
-
-  @Test
-  public void testIncompatibleOverrideFix5() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change Base.foo() signature");
-  }
-
-  @FlexTestOptions(FlexTestOption.WithFlexSdk)
-  @Test
-  public void testIncompatibleOverrideFix6() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change parameters to expected");
   }
 
   @Test
@@ -637,11 +616,6 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change return type to expected");
   }
 
-  @Test
-  public void testIncompatibleImplementationFix2() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change parameters to expected");
-  }
-
   @FlexTestOptions(FlexTestOption.WithFlexSdk)
   @Test
   public void testIncompatibleImplementationFix3() throws Exception {
@@ -651,17 +625,6 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   @Test
   public void testIncompatibleImplementationFix4() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Change return type to expected");
-  }
-
-  @Test
-  public void testIncompatibleImplementationFix5() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change Int1.foo() signature");
-  }
-
-  @FlexTestOptions(FlexTestOption.WithFlexSdk)
-  @Test
-  public void testIncompatibleImplementationFix6() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change parameters to expected");
   }
 
   @Test
@@ -692,153 +655,9 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   }
 
   @Test
-  public void testFunctionSignatureMismatch2() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch2.foo() signature");
-  }
-
-  @Test
-  public void testFunctionSignatureMismatch3() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change Base.foo() signature");
-  }
-
-  @Test
-  public void testFunctionSignatureMismatch4() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change Base.foo() signature");
-  }
-
-  @Test
-  public void testFunctionSignatureMismatch5() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch5.foo() signature");
-  }
-
-  @Test
-  public void testFunctionSignatureMismatch6() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch6.foo() signature");
-  }
-
-  @Test
-  public void testFunctionSignatureMismatch7() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch7.foo() signature");
-  }
-
-  @Test
-  public void testFunctionSignatureMismatch8() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch8.foo() signature");
-  }
-
-  @Test
-  public void testFunctionSignatureMismatch9() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch9.foo() signature");
-  }
-
-  @FlexTestOptions(FlexTestOption.WithFlexSdk)
-  @Test
-  public void testFunctionSignatureMismatch10() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch10.foo() signature");
-  }
-
-  @Test
-  public void testFunctionSignatureMismatch11() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch11.foo() signature");
-  }
-
-  @Test
-  public void testFunctionSignatureMismatch12() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch12.say() signature");
-  }
-
-  @Test
-  public void testFunctionSignatureMismatch13() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch13.say() signature");
-  }
-
-  @Test
-  public void testFunctionSignatureMismatch14() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch14.zz() signature");
-  }
-
-  @Test
-  public void testFunctionSignatureMismatch15() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch15.foo() signature");
-  }
-
-  @Test
-  public void testFunctionSignatureMismatch16() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatch16.foo() signature");
-  }
-
-  @Test
-  public void testFunctionSignatureMismatchRemoveParam1() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatchRemoveParam1.foo() signature");
-  }
-
-  @Test
-  public void testFunctionSignatureMismatchRemoveParam2() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatchRemoveParam2.foo() signature");
-  }
-
-  @Test
-  public void testFunctionSignatureMismatchRemoveParam3() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatchRemoveParam3.foo() signature");
-  }
-
-  @Test
-  public void testFunctionSignatureMismatchRemoveParam4() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatchRemoveParam4.foo() signature");
-  }
-
-  @Test
-  public void testFunctionSignatureMismatchChangeParam1() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatchChangeParam1.foo() signature");
-  }
-
-  @Test
   public void testFunctionSignatureMismatchFixInaccessible1() {
     final Collection<HighlightInfo> infos = doTestFor(true, getTestName(false) + ".js2");
     assertInaccessible(infos, "Change FunctionSignatureMismatchFixInaccessible1.foo() signature");
-  }
-
-  @Test
-  public void testFunctionSignatureMismatchAddParam1() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatchAddParam1.foo() signature");
-  }
-
-  @Test
-  public void testFunctionSignatureMismatchAddParam2() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change FunctionSignatureMismatchAddParam2.foo() signature");
-  }
-
-  @Test
-  public void testFieldPrefix() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change FieldPrefix.ee() signature");
-  }
-
-  @Test
-  public void testPropertyPrefix() throws Exception {
-    JSCodeStyleSettings jsCodeStyleSettings = CodeStyle.getSettings(getProject()).getCustomSettings(ECMA4CodeStyleSettings.class);
-    String prefix = jsCodeStyleSettings.PROPERTY_PREFIX;
-    jsCodeStyleSettings.PROPERTY_PREFIX = "prop";
-    try {
-      doSimpleHighlightingWithInvokeFixAndCheckResult("Change PropertyPrefix.ee() signature");
-    }
-    finally {
-      jsCodeStyleSettings.PROPERTY_PREFIX = prefix;
-    }
-  }
-
-  @FlexTestOptions(FlexTestOption.WithFlexSdk)
-  @JSTestOptions(JSTestOption.AllowAstAccess)
-  @Test
-  public void testQualifyReferencesInArguments() throws Exception {
-    String testName = getTestName(false);
-    String root = getTestDataPath() + getBasePath() + "/" + testName;
-    Collection<HighlightInfo> infoCollection =
-      doTestFor(true, new File(root + "/before"), (Runnable)null, testName + "/before/" + "Ref1.as");
-    findAndInvokeIntentionAction(infoCollection, "Change Foo.func() signature", myEditor, myFile);
-    FileDocumentManager.getInstance().saveAllDocuments();
-    VirtualFile dirAfter = StandardFileSystems.local().findFileByPath(new File(root + "/after").getAbsolutePath());
-    VirtualFile actualDir = ProjectRootManager.getInstance(myProject).getFileIndex().getContentRootForFile(myFile.getVirtualFile());
-    PlatformTestUtil.assertDirectoriesEqual(dirAfter, actualDir);
   }
 
   @Test
@@ -871,25 +690,6 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     findAndInvokeIntentionAction(infoCollection, "Create constructor 'Foo'", myEditor, myFile);
     setActiveEditor("../" + getTestName(false) + "_2." + getExtension());
     checkResultByFile(BASE_PATH + getTestName(false) + "_after.js2");
-  }
-
-  @FlexTestOptions(FlexTestOption.WithFlexSdk)
-  @JSTestOptions(JSTestOption.AllowAstAccess)
-  @Test
-  public void testCreateConstructor1() throws Exception {
-    doTestCreateConstructor("Subclass1.js2", "SuperClass");
-  }
-
-  private void doTestCreateConstructor(String filename, String superClassName) throws IOException {
-    String testName = getTestName(false);
-    String root = getTestDataPath() + getBasePath() + "/" + testName;
-    Collection<HighlightInfo> infoCollection =
-      doTestFor(true, new File(root + "/before"), (Runnable)null, testName + "/before/" + filename);
-    findAndInvokeIntentionAction(infoCollection, "Create constructor '" + superClassName + "'", myEditor, myFile);
-    FileDocumentManager.getInstance().saveAllDocuments();
-    VirtualFile dirAfter = StandardFileSystems.local().findFileByPath(new File(root + "/after").getAbsolutePath());
-    VirtualFile actualDir = ProjectRootManager.getInstance(myProject).getFileIndex().getContentRootForFile(myFile.getVirtualFile());
-    PlatformTestUtil.assertDirectoriesEqual(dirAfter, actualDir);
   }
 
   @JSTestOptions(JSTestOption.AllowAstAccess)
@@ -2316,22 +2116,8 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   }
 
   @Test
-  public void testChangeParamTypeFix() throws Exception {
-    final Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".js2");
-    assertInaccessible(infoCollection, "Change 'i' type to 'ChangeParamTypeFix'");
-    findAndInvokeActionWithExpectedCheck("Change ChangeParamTypeFix.foo() signature", "js2", infoCollection);
-  }
-
-  @Test
   public void testChangeReturnTypeFix1() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Make 'foo' return 'String'");
-  }
-
-  @Test
-  public void testChangeReturnTypeFix2() throws Exception {
-    final Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".js2");
-    assertInaccessible(infoCollection, "Make 'foo' return 'String'");
-    findAndInvokeActionWithExpectedCheck("Change Foo123.foo() signature", "js2", infoCollection);
   }
 
   @Test
@@ -2367,17 +2153,6 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   @Test
   public void testCreateExtendsFix4() throws Exception {
     doSimpleHighlightingWithInvokeFixAndCheckResult("Make 'I2' extend 'I1'");
-  }
-
-  @FlexTestOptions(FlexTestOption.WithFlexSdk)
-  @Test
-  public void testChangeSignatureFixForIncompatibleReturnType1() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change ChangeSignatureFixForIncompatibleReturnType1.foo() signature");
-  }
-
-  @Test
-  public void testChangeSignatureFixForIncompatibleReturnType2() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change ChangeSignatureFixForIncompatibleReturnType2.foo() signature");
   }
 
   @Test

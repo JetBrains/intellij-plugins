@@ -2156,27 +2156,6 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
     doTestFor(true, getTestName(false) + ".mxml");
   }
 
-  @FlexTestOptions(FlexTestOption.WithFlexFacet)
-  @JSTestOptions(JSTestOption.AllowAstAccess)
-  @Test
-  public void testChangeSignatureForEventHandler() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change Foo.bar() signature", getTestName(false) + ".as");
-  }
-
-  @FlexTestOptions(FlexTestOption.WithFlexFacet)
-  @JSTestOptions(JSTestOption.AllowAstAccess)
-  @Test
-  public void testChangeSignatureForEventHandler_2() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change Foo.bar() signature", getTestName(false) + ".as");
-  }
-
-  @FlexTestOptions(FlexTestOption.WithFlexFacet)
-  @JSTestOptions(JSTestOption.AllowAstAccess)
-  @Test
-  public void testChangeSignatureForEventHandler2() throws Exception {
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Change Foo.<anonymous>() signature", getTestName(false) + ".as");
-  }
-
   @FlexTestOptions({FlexTestOption.WithFlexFacet, FlexTestOption.WithGumboSdk})
   @JSTestOptions(JSTestOption.AllowAstAccess)
   @Test

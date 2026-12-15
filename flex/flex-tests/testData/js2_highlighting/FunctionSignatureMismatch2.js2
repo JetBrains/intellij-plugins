@@ -1,9 +1,0 @@
-package {
-    public class FunctionSignatureMismatch2 {
-        function foo():void {}
-
-        function bar() {
-            foo<error>(1, 2, "abc", this)</error>;
-        }
-    }
-}

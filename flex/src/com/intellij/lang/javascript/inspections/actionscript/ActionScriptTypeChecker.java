@@ -4,7 +4,6 @@ package com.intellij.lang.javascript.inspections.actionscript;
 import com.intellij.codeInspection.ProblemHighlightType;
 import com.intellij.javascript.flex.mxml.FlexCommonTypeNames;
 import com.intellij.javascript.flex.resolve.ActionScriptClassResolver;
-import com.intellij.lang.ASTNode;
 import com.intellij.lang.javascript.JavaScriptBundle;
 import com.intellij.lang.javascript.flex.FlexBundle;
 import com.intellij.lang.javascript.flex.completion.ActionScriptSmartCompletionContributor;
@@ -21,15 +20,11 @@ import com.intellij.lang.javascript.psi.JSType;
 import com.intellij.lang.javascript.psi.JSVarStatement;
 import com.intellij.lang.javascript.psi.JSVariable;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
-import com.intellij.lang.javascript.psi.impl.JSChangeUtil;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSClassResolver;
-import com.intellij.lang.javascript.refactoring.changeSignature.JSParameterInfo;
 import com.intellij.lang.javascript.validation.JSProblemReporter;
 import com.intellij.lang.javascript.validation.JSTypeChecker;
 import com.intellij.lang.javascript.validation.ValidateTypesUtil;
-import com.intellij.lang.javascript.validation.fixes.JSChangeSignatureFix;
-import com.intellij.openapi.util.Pair;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
@@ -38,7 +33,6 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.PropertyKey;
 
-import java.util.List;
 import java.util.Map;
 
 import static com.intellij.lang.javascript.psi.JSCommonTypeNames.ANY_TYPE;
@@ -100,8 +94,7 @@ public class ActionScriptTypeChecker extends JSTypeChecker {
             registerProblem(
               expr_,
               FlexBundle.message("javascript.callback.signature.mismatch"),
-              ProblemHighlightType.WEAK_WARNING,
-              getChangeSignatureFixForEventListener(fun, expr)
+              ProblemHighlightType.WEAK_WARNING
             );
             return false;
           }
@@ -116,8 +109,7 @@ public class ActionScriptTypeChecker extends JSTypeChecker {
                 registerProblem(
                   expr instanceof JSFunctionExpression ? parameters[0] : expr,
                   FlexBundle.message("javascript.callback.signature.mismatch"),
-                  ProblemHighlightType.WEAK_WARNING,
-                  getChangeSignatureFixForEventListener(fun, expr)
+                  ProblemHighlightType.WEAK_WARNING
                 );
                 return false;
               }
@@ -127,8 +119,7 @@ public class ActionScriptTypeChecker extends JSTypeChecker {
                 registerProblem(
                   expr instanceof JSFunctionExpression ? parameters[0] : expr,
                   FlexBundle.message("javascript.callback.signature.mismatch.event.class", expectedEventClass.getQualifiedName()),
-                  ProblemHighlightType.WEAK_WARNING,
-                  getChangeSignatureFixForEventListener(fun, expr)
+                  ProblemHighlightType.WEAK_WARNING
                 );
                 return false;
               }
@@ -138,26 +129,6 @@ public class ActionScriptTypeChecker extends JSTypeChecker {
       }
     }
     return isAssignable;
-  }
-
-  private static @NotNull JSChangeSignatureFix getChangeSignatureFixForEventListener(@NotNull JSFunction fun,
-                                                                                     @NotNull JSExpression expr) {
-    JSClass jsClass = calcNontrivialExpectedEventType(expr);
-    String typeText = jsClass != null ? jsClass.getQualifiedName() : FlexCommonTypeNames.FLASH_EVENT_FQN;
-    
-    return new JSChangeSignatureFix(fun){
-      @Override
-      protected @NotNull Pair<List<JSParameterInfo>, Boolean> buildParameterInfos(@NotNull JSFunction function) {
-        ASTNode treeFromText =
-          JSChangeUtil.createStatementFromTextWithContext(
-            "function f(event:" + typeText + ") {}",
-            function
-          );
-        JSParameterList expectedParameterList = ((JSFunction)treeFromText.getPsi()).getParameterList();
-
-        return Pair.create(buildParameterInfosForExpected(function, expectedParameterList.getParameters()), false);
-      }
-    };
   }
 
   private static boolean isAddEventListenerMethod(final JSFunction method) {

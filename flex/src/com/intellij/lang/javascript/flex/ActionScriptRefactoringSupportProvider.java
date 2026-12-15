@@ -7,6 +7,7 @@ import com.intellij.lang.javascript.refactoring.introduceVariable.ActionScriptIn
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
 import com.intellij.refactoring.RefactoringActionHandler;
+import com.intellij.refactoring.changeSignature.ChangeSignatureHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -26,6 +27,11 @@ public final class ActionScriptRefactoringSupportProvider extends JavascriptRefa
   @Override
   public @Nullable RefactoringActionHandler getExtractMethodHandler() {
     return new ActionScriptExtractFunctionHandler();
+  }
+
+  @Override
+  public @Nullable ChangeSignatureHandler getChangeSignatureHandler() {
+    return null;
   }
 
   @Override

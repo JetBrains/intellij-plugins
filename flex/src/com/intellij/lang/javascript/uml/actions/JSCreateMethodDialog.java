@@ -31,7 +31,7 @@ public class JSCreateMethodDialog extends JSChangeSignatureDialog {
   private JCheckBox myStaticCb;
 
   public JSCreateMethodDialog(final JSClass targetClass, final JSFunction method, boolean forceConstructor) {
-    super(method, forceConstructor, method);
+    super(new ActionScriptMethodDescriptor(method, forceConstructor), method);
     myTargetClass = targetClass;
 
     setTitle(JavaScriptBundle.message(forceConstructor ? "create.constructor.dialog.title" : "create.method.dialog.title"));
@@ -52,6 +52,11 @@ public class JSCreateMethodDialog extends JSChangeSignatureDialog {
                                                                   JSElementFactory.TopLevelCompletion.NO, null);
       return PsiTreeUtil.findChildOfType(file, JSFunction.class);
     }
+  }
+
+  @Override
+  public boolean placeReturnTypeBeforeName() {
+    return true;
   }
 
   @Override
