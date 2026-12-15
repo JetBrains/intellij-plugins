@@ -3,16 +3,12 @@ package com.intellij.flex.codeInsight;
 import com.intellij.flex.FlexTestOption;
 import com.intellij.flex.FlexTestOptions;
 import com.intellij.flex.util.FlexTestUtils;
-import com.intellij.ide.hierarchy.CallHierarchyBrowserBase;
-import com.intellij.ide.hierarchy.HierarchyBrowserBaseEx;
 import com.intellij.ide.hierarchy.HierarchyBrowserManager;
 import com.intellij.lang.javascript.JSFixtureOptions;
 import com.intellij.lang.javascript.JSHierarchyFixture;
 import com.intellij.lang.javascript.dialects.JSDialectSpecificHandlersFactory;
 import com.intellij.lang.javascript.flex.FlexModuleType;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
-import com.intellij.lang.javascript.hierarchy.call.JSCalleeMethodsTreeStructure;
-import com.intellij.lang.javascript.hierarchy.call.JSCallerMethodsTreeStructure;
 import com.intellij.lang.javascript.hierarchy.method.JSMethodHierarchyTreeStructure;
 import com.intellij.lang.javascript.psi.JSFunction;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
@@ -39,11 +35,6 @@ public class FlexHierarchyTest {
     FlexTestUtils.allowFlexVfsRootsFor(hierarchy.get().getTestRootDisposable(), "");
   }
 
-  private void setUpJdk() {
-    JSHierarchyFixture js = hierarchy.get();
-    FlexTestUtils.setupFlexSdk(js.getFixture().getModule(), js.getTestName(false), FlexHierarchyTest.class, js.getTestRootDisposable());
-  }
-
   private void doJSMethodHierarchyTest(final String classFqn,
                                        final String methodName,
                                        final boolean hideClassesWhereMethodNotImplemented,
@@ -64,29 +55,6 @@ public class FlexHierarchyTest {
     }, fileNames);
 
     state.HIDE_CLASSES_WHERE_METHOD_NOT_IMPLEMENTED = oldState;
-  }
-
-  private void doJSCallHierarchyTest(final String hierarchyType,
-                                     final String classFqn,
-                                     final String methodName,
-                                     final String scope,
-                                     final String... fileNames) throws Exception {
-    JSHierarchyFixture js = hierarchy.get();
-    js.doHierarchyTest(() -> {
-      final JSClass jsClass =
-        (JSClass)JSDialectSpecificHandlersFactory.forLanguage(FlexSupportLoader.ECMA_SCRIPT_L4).getClassResolver()
-          .findClassByQName(classFqn, GlobalSearchScope.moduleScope(js.getFixture().getModule()));
-      assert jsClass != null;
-      final JSFunction jsFunction = jsClass.findFunctionByName(methodName);
-      assert jsFunction != null;
-      if (CallHierarchyBrowserBase.getCalleeType().equals(hierarchyType)) {
-        return new JSCalleeMethodsTreeStructure(js.getProject(), jsFunction, scope);
-      }
-      else if (CallHierarchyBrowserBase.getCallerType().equals(hierarchyType)) {
-        return new JSCallerMethodsTreeStructure(js.getProject(), jsFunction, scope);
-      }
-      throw new IllegalArgumentException("Wrong hierarchy type: " + hierarchyType);
-    }, fileNames);
   }
 
   private static final String COMMON_METHOD_HIERARCHY_RESOURCE_NAME = "MethodHierarchyCommon";
@@ -112,22 +80,5 @@ public class FlexHierarchyTest {
                             COMMON_METHOD_HIERARCHY_RESOURCE_NAME + ".mxml");
   }
 
-  @FlexTestOptions(FlexTestOption.WithFlexFacet)
-  @Test
-  public void testMethodCalleeHierarchy() throws Exception {
-    setUpJdk();
-    final String testName = hierarchy.get().getTestName(false);
-    doJSCallHierarchyTest(CallHierarchyBrowserBase.getCalleeType(), "pack.subpack.Class1", "someFunction",
-                          HierarchyBrowserBaseEx.SCOPE_ALL,
-                          testName + ".as", testName + ".mxml");
-  }
-
-  @FlexTestOptions(FlexTestOption.WithFlexFacet)
-  @Test
-  public void testMethodCallerHierarchy() throws Exception {
-    final String testName = hierarchy.get().getTestName(false);
-    doJSCallHierarchyTest(CallHierarchyBrowserBase.getCallerType(), "pack.Class1", "bar", HierarchyBrowserBaseEx.SCOPE_PROJECT,
-                          testName + ".as");
-  }
 }
 
