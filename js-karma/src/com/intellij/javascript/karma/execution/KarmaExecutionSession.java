@@ -144,14 +144,14 @@ public class KarmaExecutionSession {
 
   private @NotNull NodeEelRun createEelRun(@NotNull NodeJsInterpreter interpreter, @NotNull KarmaServer server) throws ExecutionException {
     NodeEelRun eelRun = NodeEelRun(interpreter, myProject, NodeEelRun.PtyMode.AUTO_FOR_TEST_RUNNER);
-    eelRun.setWorkingDirectory(eelRun.path(myRunSettings.getWorkingDirectorySystemDependent()));
+    eelRun.setWorkingDirectory(eelRun.toTargetPathOrUpload(myRunSettings.getWorkingDirectorySystemDependent()));
     eelRun.addNodeOptionsWithExpandedMacros(false, myRunSettings.getNodeOptions());
     //NodeCommandLineUtil.addNodeOptionsForDebugging(commandLine, Collections.emptyList(), 5858, false, interpreter, true);
 
     // upload karma-intellij/ folder to the remote if needed
-    eelRun.path(KarmaJsSourcesLocator.getInstance().getKarmaIntellijPackageDir());
+    eelRun.toTargetPathOrUpload(KarmaJsSourcesLocator.getInstance().getKarmaIntellijPackageDir());
     Path clientAppFile = KarmaJsSourcesLocator.getInstance().getClientAppFile();
-    eelRun.addParameter(eelRun.path(clientAppFile));
+    eelRun.addParameter(eelRun.toTargetPathOrUpload(clientAppFile));
     // The runner and the Karma server run in the same environment.
     eelRun.addParameter("--serverHost=127.0.0.1");
     eelRun.addParameter("--serverPort=" + server.getServerPort());

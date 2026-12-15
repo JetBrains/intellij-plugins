@@ -184,7 +184,7 @@ public final class KarmaServer {
     throws IOException, ExecutionException {
     NodeEelRun eelRun = NodeEelRun(serverSettings.getNodeInterpreter(), project, NodeEelRun.PtyMode.DISABLED);
     eelRun.setEnvData(serverSettings.getEnvData());
-    eelRun.setWorkingDirectory(eelRun.path(serverSettings.getWorkingDirectorySystemDependent()));
+    eelRun.setWorkingDirectory(eelRun.toTargetPathOrUpload(serverSettings.getWorkingDirectorySystemDependent()));
     eelRun.setRedirectErrorStream(true);
     eelRun.addNodeOptionsWithExpandedMacros(false, serverSettings.getNodeOptions());
     if (Boolean.parseBoolean(serverSettings.getEnvData().getEnvs().get("KARMA_SERVER_WITH_INSPECT_BRK"))) {
@@ -194,7 +194,7 @@ public final class KarmaServer {
     String configurationFilePath = serverSettings.getConfigurationFilePath();
     String userConfigFileName = PathUtil.getFileName(configurationFilePath);
     // upload karma-intellij/ folder to the remote if needed
-    eelRun.path(KarmaJsSourcesLocator.getInstance().getKarmaIntellijPackageDir());
+    eelRun.toTargetPathOrUpload(KarmaJsSourcesLocator.getInstance().getKarmaIntellijPackageDir());
     boolean angularCli = KarmaUtil.isAngularCliPkg(pkg);
     if (angularCli) {
       if (pkg instanceof YarnPnpNodePackage) {
@@ -202,7 +202,7 @@ public final class KarmaServer {
       }
       else {
         Path ngBinFile = findPackageBinFile(pkg, project, eelRun.getInterpreter(), KarmaUtil.ANGULAR_CLI__PACKAGE_NAME, "ng", "./bin/ng.js");
-        eelRun.addParameter(eelRun.path(ngBinFile));
+        eelRun.addParameter(eelRun.toTargetPathOrUpload(ngBinFile));
       }
       eelRun.addParameter("test");
       commandLineFolder.addPlaceholderTexts("ng", "test");
@@ -215,7 +215,7 @@ public final class KarmaServer {
           commandLineFolder.addPlaceholderText(projectName);
         }
 
-        String configurationPath = eelRun.path(configFile).toString();
+        String configurationPath = eelRun.toTargetPathOrUpload(configFile).toString();
 
         boolean shouldUseRunnerConfig = false;
         if (version != null && version.isGreaterOrEqualThan(21, 0, 0)) {
@@ -252,7 +252,7 @@ public final class KarmaServer {
       }
       else {
         eelRun.addParameter("--config");
-        eelRun.addParameter(eelRun.path(configFile));
+        eelRun.addParameter(eelRun.toTargetPathOrUpload(configFile));
         commandLineFolder.addPlaceholderText("--config=" + userConfigFileName);
       }
     }
@@ -262,7 +262,7 @@ public final class KarmaServer {
       }
       else {
         Path nxBinFile = findPackageBinFile(pkg, project, eelRun.getInterpreter(), "nx", "nx", "./bin/nx.js");
-        eelRun.addParameter(eelRun.path(nxBinFile));
+        eelRun.addParameter(eelRun.toTargetPathOrUpload(nxBinFile));
       }
       eelRun.addParameter("test");
       commandLineFolder.addPlaceholderTexts("nx", "test");
@@ -274,7 +274,7 @@ public final class KarmaServer {
       }
       eelRun.addParameter("--karmaConfig");
       Path configFile = KarmaJsSourcesLocator.getInstance().getIntellijConfigFile();
-      eelRun.addParameter(eelRun.path(configFile));
+      eelRun.addParameter(eelRun.toTargetPathOrUpload(configFile));
     }
     else {
       if (pkg instanceof YarnPnpNodePackage) {
@@ -282,18 +282,18 @@ public final class KarmaServer {
       }
       else {
         Path karmaBinFile = findPackageBinFile(pkg, project, eelRun.getInterpreter(), KarmaUtil.KARMA_PACKAGE_NAME, "karma", "./bin/karma");
-        eelRun.addParameter(eelRun.path(karmaBinFile));
+        eelRun.addParameter(eelRun.toTargetPathOrUpload(karmaBinFile));
       }
       eelRun.addParameter("start");
-      eelRun.addParameter(eelRun.path(KarmaJsSourcesLocator.getInstance().getIntellijConfigFile()));
+      eelRun.addParameter(eelRun.toTargetPathOrUpload(KarmaJsSourcesLocator.getInstance().getIntellijConfigFile()));
       commandLineFolder.addPlaceholderTexts("karma", "start", userConfigFileName);
     }
     List<String> karmaOptions = ParametersListUtil.parse(serverSettings.getKarmaOptions());
     eelRun.addParameters(karmaOptions);
     commandLineFolder.addPlaceholderTexts(karmaOptions);
-    setIntellijParameter(eelRun, "user_config", configurationFilePath.isEmpty() ? "" : eelRun.path(configurationFilePath).toString());
+    setIntellijParameter(eelRun, "user_config", configurationFilePath.isEmpty() ? "" : eelRun.toTargetPathOrUpload(configurationFilePath).toString());
     if (coveragePeer != null) {
-      setIntellijParameter(eelRun, "coverage_temp_dir", eelRun.path(coveragePeer.getCoverageTempDir()).toString());
+      setIntellijParameter(eelRun, "coverage_temp_dir", eelRun.toTargetPathOrUpload(coveragePeer.getCoverageTempDir()).toString());
       if (angularCli) {
         eelRun.addParameter("--code-coverage");
         commandLineFolder.addPlaceholderText("--code-coverage");

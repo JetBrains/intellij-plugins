@@ -390,7 +390,7 @@ abstract class ESLintBasedLanguageService<TStoredState : JSNpmLinterState<TStore
       // Makes the directory available to the target process. The plugin file loads
       // other files of this directory, so an environment that cannot read the IDE host,
       // such as a container, gets a copy of the full directory.
-      eelRun.path(eslintPluginFile.parent)
+      eelRun.toTargetPathOrUpload(eslintPluginFile.parent)
     }
 
     private val eslintPluginFile: Path
