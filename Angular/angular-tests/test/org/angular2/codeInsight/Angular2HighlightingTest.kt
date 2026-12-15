@@ -1,29 +1,14 @@
 // Copyright 2000-2023 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.angular2.codeInsight
 
-import com.intellij.codeInsight.daemon.impl.analysis.HtmlUnknownTargetInspection
-import com.intellij.codeInspection.LocalInspectionTool
-import com.intellij.javascript.testFramework.web.WebFrameworkTestModule
-import com.intellij.openapi.command.WriteCommandAction
-import com.intellij.openapi.fileEditor.FileDocumentManager
-import com.intellij.openapi.fileEditor.impl.LoadTextUtil
 import com.intellij.openapi.util.io.FileUtil
-import com.intellij.polySymbols.testFramework.HybridFixtureContext
-import com.intellij.polySymbols.testFramework.PolySymbolsTestConfigurator
-import com.intellij.testFramework.ExpectedHighlightingData
-import com.intellij.testFramework.fixtures.impl.CodeInsightTestFixtureImpl
 import com.intellij.testFramework.junit5.TestApplication
-import org.angular2.Angular2ContentRoot
-import org.angular2.Angular2Fixture
-import org.angular2.Angular2TemplateInspectionsProvider
-import org.angular2.Angular2TestModule
 import org.angular2.Angular2TestModule.ANGULAR_CDK_14_2_0
 import org.angular2.Angular2TestModule.ANGULAR_CDK_17_1_0_RC_0
 import org.angular2.Angular2TestModule.ANGULAR_COMMON_15_1_5
 import org.angular2.Angular2TestModule.ANGULAR_COMMON_16_2_8
 import org.angular2.Angular2TestModule.ANGULAR_COMMON_17_3_0
 import org.angular2.Angular2TestModule.ANGULAR_COMMON_18_2_1
-import org.angular2.Angular2TestModule.ANGULAR_COMMON_19_2_0
 import org.angular2.Angular2TestModule.ANGULAR_CORE_13_3_5
 import org.angular2.Angular2TestModule.ANGULAR_CORE_15_1_5
 import org.angular2.Angular2TestModule.ANGULAR_CORE_16_2_8
@@ -46,12 +31,8 @@ import org.angular2.Angular2TestModule.ANGULAR_MATERIAL_16_2_8
 import org.angular2.Angular2TestModule.ANGULAR_MATERIAL_8_2_3_MIXED
 import org.angular2.Angular2TestModule.ANGULAR_ROUTER_16_2_8
 import org.angular2.Angular2TestModule.IONIC_ANGULAR_4_1_1
-import org.angular2.Angular2TestModule.IONIC_ANGULAR_8_4_3
-import org.angular2.Angular2TestModule.IONIC_CORE_8_4_3
 import org.angular2.Angular2TestModule.NGRX_EFFECTS_21_0_1
-import org.angular2.Angular2TestModule.NGRX_SIGNALS_20_1_0
 import org.angular2.Angular2TestModule.RXJS_7_8_1
-import org.angular2.Angular2TestModule.TS_LIB
 import org.angular2.Angular2TsConfigFile
 import org.angular2.Angular2TsExpectedConfigFiles
 import org.angular2.SkipTsKotlin5Ls
@@ -64,28 +45,20 @@ import org.angular2.TypeScriptServiceKind.TsKotlin5
 import org.angular2.TypeScriptServiceKind.TsKotlin5Ls
 import org.angular2.TypeScriptServiceKind.TsKotlinLs
 import org.angular2.TypeScriptServiceKind.TsNode
-import org.angular2.angular2Fixture
 import org.angular2.codeInsight.inspections.Angular2ExpressionTypesInspectionTest
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
-import java.io.IOException
 
+/**
+ * The highlighting tests of the Angular support. [Angular2HighlightingEssentialsTest] holds the essential tests.
+ * The aggregator on TeamCity runs this class only with the kinds of [TypeScriptServiceKind.runsInAggregator].
+ */
 @TestApplication
 @TestServiceKinds(TsNode, TsKotlin, TsKotlinLs, TsKotlin5, TsKotlin5Ls, TsGoProxy)
-class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
-
-  private val angular: Angular2Fixture by angular2Fixture(serviceKind) { Angular2HighlightingFixture(it, serviceKind) }
+class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) : Angular2HighlightingTestBase(serviceKind) {
 
   @Test
   fun testSvgTags() = checkHighlighting(ANGULAR_COMMON_16_2_8, extension = "ts")
-
-  @Test
-  fun testDeprecated() = checkHighlighting(ANGULAR_CORE_15_1_5, dir = true)
-
-  @Test
-  fun testDeprecatedInline() = checkHighlighting(checkInjections = true, extension = "ts")
 
   @Test
   fun testNgAcceptInputType() = checkHighlighting(extension = "ts")
@@ -103,9 +76,6 @@ class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
   fun testComplexGenerics() = checkHighlighting(dir = true)
 
   @Test
-  fun testUnknownTagsAttributesInlineTemplate() = checkHighlighting(extension = "ts")
-
-  @Test
   fun testStyleUnit() = checkHighlighting()
 
   @Test
@@ -113,10 +83,6 @@ class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
 
   @Test
   fun testImgSrcWithNg15() = checkHighlighting(ANGULAR_CORE_15_1_5, ANGULAR_COMMON_15_1_5)
-
-  @Test
-  fun testNoRequiredBindingsWithoutModuleScope() =
-    checkHighlighting(ANGULAR_CORE_16_2_8, ANGULAR_COMMON_16_2_8, ANGULAR_FORMS_16_2_8)
 
   @Test
   fun testNgAcceptInputTypeOverride() = checkHighlighting(extension = "ts")
@@ -128,9 +94,6 @@ class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
   // TODO WEB-78127 Hanging tests in ijplatform_master_Idea_Tests_JavascriptTests_7
   //fun testTypeMismatchErrorWithOptionalInputs() = checkHighlighting(ANGULAR_CORE_16_2_8, ANGULAR_COMMON_16_2_8, ANGULAR_FORMS_16_2_8,
   //                                                                  dir = true, extension = "ts", strictTemplates = true)
-
-  @Test
-  fun testHostDirectives() = checkHighlighting(dir = true)
 
   @Test
   fun testAnimationCallbacks() = checkHighlighting(dir = true)
@@ -148,9 +111,6 @@ class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
   fun testHtmlAttributes() = checkHighlighting()
 
   @Test
-  fun testCdkDirectives() = checkHighlighting(ANGULAR_CDK_14_2_0, dir = true)
-
-  @Test
   fun testCustomDataAttributes() = checkHighlighting(dir = true)
 
   @Test
@@ -161,14 +121,6 @@ class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
 
   @Test
   fun testIonicAttributes() = checkHighlighting(IONIC_ANGULAR_4_1_1)
-
-  /**
-   * Tests an older version of library
-   *
-   * @see Angular2ExpressionTypesInspectionTest.testNgrxLetContextGuard
-   */
-  @Test
-  fun testNgrxLetAsContextGuard() = checkHighlighting(ANGULAR_CORE_16_2_8, RXJS_7_8_1, dir = true, extension = "ts", strictTemplates = true)
 
   // TODO WEB-67260 - improve error highlighting
   @Test
@@ -224,20 +176,8 @@ class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
                                                               configureFileName = "hero-search.component.html")
 
   @Test
-  fun testSubjectGenericInference() = checkHighlighting(ANGULAR_CORE_16_2_8, ANGULAR_COMMON_16_2_8, RXJS_7_8_1,
-                                                        extension = "ts", strictTemplates = true)
-
-  @Test
-  fun testComplexFormControls() = checkHighlighting(ANGULAR_CORE_16_2_8, ANGULAR_COMMON_16_2_8, ANGULAR_FORMS_16_2_8,
-                                                    extension = "ts", strictTemplates = true)
-
-  @Test
   fun testSignalsColors() = checkHighlighting(ANGULAR_CORE_16_2_8, ANGULAR_COMMON_16_2_8,
                                               extension = "ts", strictTemplates = true, checkSymbolNames = true)
-
-  @Test
-  fun testSignalsColorsHtml() = checkHighlighting(ANGULAR_CORE_16_2_8, ANGULAR_COMMON_16_2_8, dir = true,
-                                                  configureFileName = "signalsColors.html", checkSymbolNames = true)
 
   // TODO WEB-78127 Hanging tests in ijplatform_master_Idea_Tests_JavascriptTests_7
   //fun testTemplateColorsHtml() = checkHighlighting(ANGULAR_CORE_16_2_8, ANGULAR_COMMON_16_2_8, ANGULAR_FORMS_16_2_8, dir = true,
@@ -250,9 +190,6 @@ class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
   }
 
   @Test
-  fun testBlockDefer() = checkHighlighting(ANGULAR_CORE_17_3_0, extension = "ts")
-
-  @Test
   fun testBlockDeferHydrateNg18() {
     checkHighlighting(ANGULAR_CORE_18_2_1, extension = "ts")
   }
@@ -261,9 +198,6 @@ class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
   fun testBlockDeferHydrateNg19() {
     checkHighlighting(ANGULAR_CORE_19_2_0, extension = "ts")
   }
-
-  @Test
-  fun testBlockFor() = checkHighlighting(ANGULAR_CORE_17_3_0, extension = "ts")
 
   @Test
   fun testBlockForMultiVars() = checkHighlighting(ANGULAR_CORE_17_3_0, extension = "ts")
@@ -278,9 +212,6 @@ class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
   fun testBlockSwitch() = checkHighlighting(ANGULAR_CORE_17_3_0, extension = "ts")
 
   @Test
-  fun testBlockSwitchExhaustive() = checkHighlighting(ANGULAR_CORE_21_2_0, extension = "ts")
-
-  @Test
   fun testBlockSwitchExhaustiveWithExpression() = checkHighlighting(ANGULAR_CORE_22_0_8, extension = "ts")
 
   @Test
@@ -288,9 +219,6 @@ class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
 
   @Test
   fun testBlockSwitchNg21_1() = checkHighlighting(ANGULAR_CORE_21_1_3, extension = "ts")
-
-  @Test
-  fun testSafeNavigationMigration() = checkHighlighting(ANGULAR_CORE_22_0_8, strictTemplates = true, extension = "ts")
 
   @Test
   fun testSafeNavigationMigrationNg21() = checkHighlighting(ANGULAR_CORE_21_2_0, strictTemplates = true, extension = "ts")
@@ -317,10 +245,6 @@ class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
   @Test
   fun testForBlockVarType() = checkHighlighting(ANGULAR_CORE_17_3_0,
                                                 strictTemplates = true, extension = "ts")
-
-  @Test
-  fun testForBlockIterableType() = checkHighlighting(ANGULAR_CORE_17_3_0, ANGULAR_COMMON_17_3_0, RXJS_7_8_1,
-                                                     strictTemplates = true, extension = "ts")
 
   @Test
   fun testForBlockAliasVars() =
@@ -379,10 +303,6 @@ class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
   fun testOutputSignals() = checkHighlighting(ANGULAR_CORE_17_3_0, RXJS_7_8_1,
                                               strictTemplates = true, extension = "ts")
 
-  @Test
-  fun testModelSignals() = checkHighlighting(ANGULAR_CORE_17_3_0,
-                                             strictTemplates = true, extension = "ts")
-
   // TODO WEB-67260 - improve error highlighting
   @Test
   fun testOptionalTemplateRef() = checkHighlighting(ANGULAR_CORE_16_2_8, extension = "ts")
@@ -397,14 +317,7 @@ class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
   fun testSignalInputOutputModelNotUnused() = checkHighlighting(ANGULAR_CORE_17_3_0, extension = "ts")
 
   @Test
-  fun testStandalonePseudoModules() = checkHighlighting(configureFileName = "check.ts", dir = true)
-
-  @Test
   fun testReexportedStandalonePseudoModule() = checkHighlighting(configureFileName = "check.ts", dir = true)
-
-  @Test
-  fun testNgIfOverObjectWithGenericArguments() = checkHighlighting(ANGULAR_FORMS_16_2_8, ANGULAR_CORE_16_2_8, ANGULAR_COMMON_16_2_8,
-                                                                   extension = "ts")
 
   @Test
   fun testTemplateTagAttributes() = checkHighlighting()
@@ -413,32 +326,13 @@ class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
   fun testPipeGenericTypeNarrowing() = checkHighlighting(ANGULAR_CORE_16_2_8, extension = "ts")
 
   @Test
-  fun testPipeOverloadWithUndefined() = checkHighlighting(ANGULAR_CORE_16_2_8, ANGULAR_COMMON_16_2_8, RXJS_7_8_1,
-                                                          dir = true, configureFileName = "apps/app.component.html",
-                                                          configurators = listOf())
-
-  @Test
-  fun testLetDeclaration() = checkHighlighting(ANGULAR_CORE_18_2_1, ANGULAR_COMMON_18_2_1, extension = "ts")
-
-  @Test
   fun testLetDeclaration2() = checkHighlighting(ANGULAR_CORE_18_2_1, ANGULAR_COMMON_18_2_1, extension = "ts")
-
-  @Test
-  fun testCrLfComponentFile() =
-    angular.doConfiguredTest(ANGULAR_CORE_17_3_0, ANGULAR_COMMON_17_3_0, extension = "ts", configurators = listOf(Angular2TsConfigFile())) {
-      checkHighlightingWithCrLfEnsured()
-    }
 
   @Test
   fun testCrLfComponentFileDirectives() =
     angular.doConfiguredTest(ANGULAR_CORE_19_2_0, extension = "ts", configurators = listOf(Angular2TsConfigFile())) {
       checkHighlightingWithCrLfEnsured()
     }
-
-  @Test
-  fun testTsconfigPriority() =
-    checkHighlighting(ANGULAR_CORE_17_3_0, extension = "html", dir = true, configureFileName = "src/component.html",
-                      configurators = listOf())
 
   @Test
   fun testDirectiveInputInNgTemplate() =
@@ -476,10 +370,6 @@ class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
     checkHighlighting(ANGULAR_CORE_18_2_1, ANGULAR_COMMON_18_2_1, extension = "ts")
 
   @Test
-  fun testHostBindingsSyntax() =
-    checkHighlighting(ANGULAR_CORE_18_2_1, ANGULAR_COMMON_18_2_1, extension = "ts", checkSymbolNames = true)
-
-  @Test
   fun testDirectiveSelectorsSyntax() =
     checkHighlighting(ANGULAR_CORE_18_2_1, ANGULAR_COMMON_18_2_1, extension = "ts", checkSymbolNames = true)
 
@@ -512,10 +402,6 @@ class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
     checkHighlighting(ANGULAR_CORE_18_2_1, ANGULAR_COMMON_18_2_1, extension = "ts", checkSymbolNames = true)
 
   @Test
-  fun testViewChildrenSignal() =
-    checkHighlighting(ANGULAR_CORE_18_2_1, ANGULAR_COMMON_18_2_1, dir = true)
-
-  @Test
   fun testViewChildSwitchBlock() =
     checkHighlighting(ANGULAR_CORE_18_2_1, extension = "ts")
 
@@ -525,10 +411,6 @@ class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
 
   @Test
   fun testReferenceOnTagWithTemplateBindings() =
-    checkHighlighting(ANGULAR_CORE_18_2_1, ANGULAR_COMMON_18_2_1, extension = "ts")
-
-  @Test
-  fun testTemplateBindingsNgFor() =
     checkHighlighting(ANGULAR_CORE_18_2_1, ANGULAR_COMMON_18_2_1, extension = "ts")
 
   @Test
@@ -593,11 +475,6 @@ class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
                       checkWeakWarnings = false)
 
   @Test
-  fun testSignalStore() =
-    checkHighlighting(ANGULAR_CORE_20_1_4, NGRX_SIGNALS_20_1_0, extension = "ts",
-                      checkSymbolNames = true)
-
-  @Test
   fun testCssCustomProperty() =
     checkHighlighting(ANGULAR_CORE_19_2_0, extension = "ts")
 
@@ -654,12 +531,6 @@ class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
     checkHighlighting(ANGULAR_CORE_20_2_2, extension = "ts")
 
   @Test
-  fun testIonic8() =
-    checkHighlighting(ANGULAR_CORE_19_2_0, IONIC_ANGULAR_8_4_3, IONIC_CORE_8_4_3,
-                      configurators = listOf(Angular2TsConfigFile(strictTemplates = true)),
-                      configureFileName = "app.component.html", dir = true)
-
-  @Test
   fun testDirectiveWithExportDefault() =
     checkHighlighting(ANGULAR_CORE_20_1_4, extension = "html", dir = true)
 
@@ -696,10 +567,6 @@ class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
     checkHighlighting(ANGULAR_CORE_21_1_3, extension = "ts")
 
   @Test
-  fun testArrowFunctions() =
-    checkHighlighting(ANGULAR_CORE_21_2_0, extension = "ts")
-
-  @Test
   fun testImplicitAnyParameters() =
     checkHighlighting(ANGULAR_CORE_21_2_0, extension = "ts")
 
@@ -730,10 +597,6 @@ class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
   @Test
   fun testImplicitUsages() =
     checkHighlighting(ANGULAR_CORE_21_0_9, NGRX_EFFECTS_21_0_1, RXJS_7_8_1, extension = "ts")
-
-  @Test
-  fun testInjectedServicePropertyUsage() =
-    checkHighlighting(ANGULAR_CORE_22_2_2, dir = true, configureFileName = "my.service.ts", strictTemplates = true)
 
   // WEB-59564
   @Test
@@ -781,100 +644,4 @@ class Angular2HighlightingTest(serviceKind: TypeScriptServiceKind) {
   fun testNpmAliasedPackage() =
     checkHighlighting(ANGULAR_CORE_21_2_0, dir = true, configureFileName = "app.html")
 
-  @Test
-  fun testNodeModulesOutsideContentRoot() =
-    checkHighlighting(ANGULAR_CORE_21_1_3, ANGULAR_COMMON_19_2_0, dir = true,
-                      configureFileName = "projects/test1/src/app/app.html",
-                      configurators = listOf(Angular2ContentRoot("projects/test1")))
-
-  @BeforeEach
-  fun setUp() {
-    angular.fixture.enableInspections(Angular2TemplateInspectionsProvider())
-  }
-
-  private fun checkAssetsHighlighting(
-    vararg modules: Angular2TestModule,
-    dirName: String = angular.defaultDirName,
-    configureFileName: String,
-  ) = checkHighlighting(
-    *modules,
-    dir = true,
-    dirName = dirName,
-    configureFileName = configureFileName,
-    inspections = listOf(HtmlUnknownTargetInspection::class.java),
-  )
-
-  private fun checkHighlighting(
-    vararg modules: Angular2TestModule,
-    dir: Boolean = false,
-    dirName: String = angular.defaultDirName,
-    checkInjections: Boolean = false,
-    strictTemplates: Boolean = false,
-    extension: String = "html",
-    configureFileName: String = angular.getDefaultConfigureFileName(extension),
-    checkSymbolNames: Boolean = false,
-    checkInformation: Boolean = checkSymbolNames,
-    checkWarnings: Boolean = true,
-    checkWeakWarnings: Boolean = true,
-    configurators: List<PolySymbolsTestConfigurator> = listOf(Angular2TsConfigFile(strictTemplates = strictTemplates)),
-    inspections: Collection<Class<out LocalInspectionTool>> = emptyList(),
-  ) {
-    angular.doHighlightingTest(
-      *modules,
-      dir = dir,
-      dirName = dirName,
-      extension = extension,
-      configureFileName = configureFileName,
-      configurators = configurators,
-      inspections = inspections,
-      checkInjections = checkInjections,
-      checkSymbolNames = checkSymbolNames,
-      checkInformation = checkInformation,
-      checkWarnings = checkWarnings,
-      checkWeakWarnings = checkWeakWarnings,
-    )
-  }
-
-  private fun checkHighlightingWithCrLfEnsured() {
-    val virtualFile = angular.fixture.file.virtualFile
-    val data = ExpectedHighlightingData(angular.fixture.getEditor().getDocument(), true, true, false, true)
-    data.init()
-    WriteCommandAction.writeCommandAction(angular.project).withName("Change line separators").run<RuntimeException> {
-      try {
-        FileDocumentManager.getInstance().saveAllDocuments()
-        LoadTextUtil.changeLineSeparators(angular.project, virtualFile, "\r\n", virtualFile)
-        FileDocumentManager.getInstance().reloadFromDisk(angular.fixture.editor.document)
-      }
-      catch (e: IOException) {
-        throw RuntimeException(e)
-      }
-    }
-    assertEquals("\r\n", FileDocumentManager.getInstance().getLineSeparator(virtualFile, angular.project))
-    (angular.fixture as CodeInsightTestFixtureImpl).collectAndCheckHighlighting(data)
-    assertEquals("\r\n", FileDocumentManager.getInstance().getLineSeparator(virtualFile, angular.project))
-  }
-
-}
-
-/**
- * Adds [TS_LIB] and a default `@angular/core` module to the modules of each configured test.
- */
-private class Angular2HighlightingFixture(
-  context: HybridFixtureContext,
-  serviceKind: TypeScriptServiceKind,
-) : Angular2Fixture(context, "highlighting", serviceKind) {
-
-  override fun adjustModules(modules: Array<out WebFrameworkTestModule>): Array<out WebFrameworkTestModule> {
-    val result = mutableSetOf(*modules)
-
-    if (TS_LIB !in result) {
-      result.add(TS_LIB)
-    }
-
-    if (result.flatMap { it.packageNames }.none { it == "@angular/core" }) {
-      result.add(ANGULAR_CORE_16_2_8)
-    }
-
-    return result.toTypedArray()
-  }
 }

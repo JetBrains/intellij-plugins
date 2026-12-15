@@ -3,7 +3,6 @@ package org.angular2.codeInsight
 
 import com.intellij.codeInsight.lookup.LookupManager
 import com.intellij.codeInsight.template.impl.TemplateManagerImpl
-import com.intellij.javascript.testFramework.web.WebFrameworkTestModule
 import com.intellij.lang.injection.InjectedLanguageManager
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.util.Disposer
@@ -11,7 +10,6 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.platform.lsp.api.LspClient
 import com.intellij.platform.lsp.api.LspClientManager
 import com.intellij.platform.lsp.api.LspClientManagerListener
-import com.intellij.polySymbols.testFramework.LookupElementInfo
 import com.intellij.polySymbols.testFramework.checkLookupItems
 import com.intellij.polySymbols.testFramework.noAutoComplete
 import com.intellij.tailwind.lsp.TailwindLspIntegrationProvider
@@ -19,7 +17,6 @@ import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture
 import com.intellij.testFramework.junit5.TestApplication
 import com.intellij.util.TimeoutUtil
-import org.angular2.Angular2Fixture
 import org.angular2.Angular2TestModule
 import org.angular2.Angular2TestModule.ANGULAR_CORE_13_3_5
 import org.angular2.Angular2TestModule.ANGULAR_CORE_15_1_5
@@ -35,29 +32,19 @@ import org.angular2.TypeScriptServiceKind.TsKotlin5
 import org.angular2.TypeScriptServiceKind.TsKotlin5Ls
 import org.angular2.TypeScriptServiceKind.TsKotlinLs
 import org.angular2.TypeScriptServiceKind.TsNode
-import org.angular2.angular2Fixture
 import org.angular2.lang.Angular2Bundle
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
+/**
+ * The completion tests of the Angular support. [Angular2CompletionEssentialsTest] holds the essential tests.
+ * The aggregator on TeamCity runs this class only with the kinds of [TypeScriptServiceKind.runsInAggregator].
+ */
 @TestApplication
 @TestServiceKinds(TsNode, TsKotlin, TsKotlinLs, TsKotlin5, TsKotlin5Ls, TsGoProxy)
-class Angular2CompletionTest(serviceKind: TypeScriptServiceKind) {
-
-  private val angular: Angular2Fixture by angular2Fixture("completion", serviceKind)
-
-  @BeforeEach
-  fun setUp() {
-    // Let's ensure we don't get PolySymbols registry stack overflows randomly
-    angular.enableIdempotenceChecksOnEveryCache()
-  }
-
-  @Test
-  fun testExportAs() =
-    angular.doLookupTest(checkDocumentation = true)
+class Angular2CompletionTest(serviceKind: TypeScriptServiceKind) : Angular2CompletionTestBase(serviceKind) {
 
   @Test
   fun testRecursiveHostDirective() =
@@ -68,10 +55,6 @@ class Angular2CompletionTest(serviceKind: TypeScriptServiceKind) {
     angular.doLookupTest {
       it.priority == 100.0
     }
-
-  @Test
-  fun testHostDirectiveInputMapping() =
-    angular.doLookupTest(renderTypeText = true, renderPriority = false)
 
   @Test
   fun testHostDirectiveInputMappingOutsideLiteral() =
@@ -115,10 +98,6 @@ class Angular2CompletionTest(serviceKind: TypeScriptServiceKind) {
   fun testDirectiveOutputMapping() =
     angular.doLookupTest(ANGULAR_CORE_13_3_5)
 
-  @Test
-  fun testSignal() =
-    doBasicCompletionTest(Angular2TestModule.ANGULAR_CORE_16_2_8)
-
   // TODO WEB-67260 - fix completion of custom signals
   fun _testCustomSignal() =
     doBasicCompletionTest(Angular2TestModule.ANGULAR_CORE_16_2_8)
@@ -145,15 +124,6 @@ class Angular2CompletionTest(serviceKind: TypeScriptServiceKind) {
   fun testTemplatesCompletion16() =
     angular.doLookupTest(Angular2TestModule.ANGULAR_CORE_16_2_8, Angular2TestModule.ANGULAR_COMMON_16_2_8, extension = "html",
                  configurators = listOf(Angular2TsConfigFile(strict = false)))
-
-  @Test
-  fun testTemplatesCompletion16Strict() =
-    angular.doLookupTest(Angular2TestModule.ANGULAR_CORE_16_2_8, Angular2TestModule.ANGULAR_COMMON_16_2_8,
-                 extension = "html", configurators = listOf(Angular2TsConfigFile()))
-
-  @Test
-  fun testPrimaryBlocks() =
-    angular.doLookupTest(Angular2TestModule.ANGULAR_CORE_17_3_0, extension = "html")
 
   @Test
   fun testPrimaryBlocksTopLevelText() =
@@ -216,10 +186,6 @@ class Angular2CompletionTest(serviceKind: TypeScriptServiceKind) {
     angular.doLookupTest(Angular2TestModule.ANGULAR_CORE_17_3_0, extension = "html")
 
   @Test
-  fun testIfBlock() =
-    doTypingTest("if\n", Angular2TestModule.ANGULAR_CORE_17_3_0)
-
-  @Test
   fun testErrorBlock() =
     doTypingTest("err\n", Angular2TestModule.ANGULAR_CORE_17_3_0)
 
@@ -234,10 +200,6 @@ class Angular2CompletionTest(serviceKind: TypeScriptServiceKind) {
   @Test
   fun testNoGlobalImportInTsFiles() =
     doTypingTest("do1\n", dir = true)
-
-  @Test
-  fun testIfBlockParameters() =
-    angular.doLookupTest(Angular2TestModule.ANGULAR_CORE_17_3_0, extension = "html", checkDocumentation = true)
 
   @Test
   fun testIfBlockParameterTyping() =
@@ -258,16 +220,6 @@ class Angular2CompletionTest(serviceKind: TypeScriptServiceKind) {
   @Test
   fun testForBlockImplicitVariables() =
     angular.doLookupTest(Angular2TestModule.ANGULAR_CORE_17_3_0, extension = "html")
-
-  @Test
-  fun testForBlockImplicitVariableInExpr() =
-    angular.doLookupTest(Angular2TestModule.ANGULAR_CORE_17_3_0, extension = "html", checkDocumentation = true,
-                 lookupItemFilter = { it.lookupString == "\$count" })
-
-  @Test
-  fun testForBlockVariablesInExpr() =
-    angular.doLookupTest(Angular2TestModule.ANGULAR_CORE_17_3_0, extension = "html",
-                 lookupItemFilter = { it.priority >= 100 })
 
   @Test
   fun testDeferBlockTimeExpressionStart() =
@@ -294,20 +246,12 @@ class Angular2CompletionTest(serviceKind: TypeScriptServiceKind) {
     angular.doLookupTest(Angular2TestModule.ANGULAR_CORE_19_2_0, extension = "html")
 
   @Test
-  fun testDeferBlockOnTriggers() =
-    angular.doLookupTest(Angular2TestModule.ANGULAR_CORE_17_3_0, extension = "html")
-
-  @Test
   fun testDeferBlockOnTimerNoArgCompletion() =
     angular.doLookupTest(Angular2TestModule.ANGULAR_CORE_17_3_0, extension = "html")
 
   @Test
   fun testDeferBlockOnViewport() =
     angular.doLookupTest(Angular2TestModule.ANGULAR_CORE_17_3_0, extension = "html")
-
-  @Test
-  fun testKeyofAttribute() =
-    angular.doLookupTest(Angular2TestModule.ANGULAR_CORE_17_3_0, configurators = listOf(Angular2TsConfigFile()))
 
   @Test
   fun testTsconfigPriority() =
@@ -324,12 +268,6 @@ class Angular2CompletionTest(serviceKind: TypeScriptServiceKind) {
     TemplateManagerImpl.setTemplateTesting(angular.testRootDisposable)
     doTypingTest("le\nfoo\t12\n", Angular2TestModule.ANGULAR_CORE_18_2_1, extension = "html")
   }
-
-  @Test
-  fun testLetBlockExpression() =
-    angular.doLookupTest(Angular2TestModule.ANGULAR_CORE_18_2_1, extension = "html") {
-      it.priority >= 100
-    }
 
   @Test
   fun testHostBindingJSProperty1() =
@@ -352,21 +290,12 @@ class Angular2CompletionTest(serviceKind: TypeScriptServiceKind) {
     angular.doLookupTest(Angular2TestModule.ANGULAR_CORE_17_3_0, extension = "ts")
 
   @Test
-  fun testHostBindingDecorator1() =
-    angular.doLookupTest(Angular2TestModule.ANGULAR_CORE_17_3_0, extension = "ts")
-
-  @Test
   fun testHostBindingDecorator2() =
     angular.doLookupTest(Angular2TestModule.ANGULAR_CORE_17_3_0, extension = "ts")
 
   @Test
   fun testHostListenerDecorator() =
     angular.doLookupTest(Angular2TestModule.ANGULAR_CORE_17_3_0, extension = "ts")
-
-  @Test
-  fun testObjectInitializerProperties() =
-    angular.doLookupTest(Angular2TestModule.ANGULAR_CORE_17_3_0, extension = "ts",
-                 locations = listOf("[product]=\"{<caret>}\"", "[product]=\"{title,<caret>}\""))
 
   @Test
   fun testViewChildrenDecorator() =
@@ -377,16 +306,6 @@ class Angular2CompletionTest(serviceKind: TypeScriptServiceKind) {
   fun testViewChildrenDecoratorHtml() =
     angular.doLookupTest(Angular2TestModule.ANGULAR_CORE_17_3_0, extension = "ts", dir = true,
                  locations = listOf("@ViewChild('<caret>area')", "@ViewChildren('<caret>area')"))
-
-  @Test
-  fun testViewChildrenSignal() =
-    angular.doLookupTest(Angular2TestModule.ANGULAR_CORE_17_3_0, extension = "ts",
-                 locations = (1..6).map { "\"<caret>area$it\"" })
-
-  @Test
-  fun testSignalStore() =
-    angular.doLookupTest(Angular2TestModule.ANGULAR_CORE_20_1_4, Angular2TestModule.NGRX_SIGNALS_20_1_0, extension = "ts",
-                 configurators = listOf(Angular2TsConfigFile()))
 
   @Test
   fun testTemplateBindingsNgIf() =
@@ -401,22 +320,6 @@ class Angular2CompletionTest(serviceKind: TypeScriptServiceKind) {
                    "<div *ngIf=\"true as foo; else foo as sss; <caret>let car = ngIf\"></div>",
                    "<div *ngIf=\"true as foo; else foo as sss; let <caret>car = ngIf\"></div>",
                    "<div *ngIf=\"true as foo; else foo as sss; let car = <caret>ngIf\"></div>",
-                 ))
-
-  @Test
-  fun testTemplateBindingsNgFor() =
-    angular.doLookupTest(Angular2TestModule.ANGULAR_CORE_17_3_0, Angular2TestModule.ANGULAR_COMMON_17_3_0, extension = "ts",
-                 lookupItemFilter = { it.priority > 0 && it.lookupString != "Component" },
-                 locations = listOf(
-                   "<div *ngFor=\"<caret>let foo of [1,2,3]; trackBy: trackByFn; let index = index\"></div>",
-                   "<div *ngFor=\"let <caret>foo of [1,2,3]; trackBy: trackByFn; let index = index\"></div>",
-                   "<div *ngFor=\"let foo <caret>of [1,2,3]; trackBy: trackByFn; let index = index\"></div>",
-                   "<div *ngFor=\"let foo of <caret>[1,2,3]; trackBy: trackByFn; let index = index\"></div>",
-                   "<div *ngFor=\"let foo of [1,2,3]; <caret>trackBy: trackByFn; let index = index\"></div>",
-                   "<div *ngFor=\"let foo of [1,2,3]; trackBy: <caret>trackByFn; let index = index\"></div>",
-                   "<div *ngFor=\"let foo of [1,2,3]; trackBy: trackByFn; <caret>let index = index\"></div>",
-                   "<div *ngFor=\"let foo of [1,2,3]; trackBy: trackByFn; let <caret>index = index\"></div>",
-                   "<div *ngFor=\"let foo of [1,2,3]; trackBy: trackByFn; let index = <caret>index\"></div>",
                  ))
 
   @Test
@@ -454,21 +357,8 @@ class Angular2CompletionTest(serviceKind: TypeScriptServiceKind) {
     }
 
   @Test
-  fun testNarrowingInCaseBlock() =
-    angular.doLookupTest(ANGULAR_CORE_19_2_0, extension = "html", dir = true, configurators = listOf(Angular2TsConfigFile())) {
-      it.priority > 0.0
-    }
-
-  @Test
   fun testAutoImportWithDFilesNg19() =
     angular.doEditorTypingTest(ANGULAR_CORE_19_2_0, configureFileName = "autoImportWithDFiles.ts", checkResult = true) {
-      completeBasic()
-      type("SetFn\n")
-    }
-
-  @Test
-  fun testAutoImportWithDFilesNg20_1() =
-    angular.doEditorTypingTest(Angular2TestModule.ANGULAR_CORE_20_1_4, configureFileName = "autoImportWithDFiles.ts", checkResult = true) {
       completeBasic()
       type("SetFn\n")
     }
@@ -499,10 +389,6 @@ class Angular2CompletionTest(serviceKind: TypeScriptServiceKind) {
       it.priority > 10.0
     }
   }
-
-  @Test
-  fun testComponentLifecycleHooks() =
-    angular.doLookupTest(ANGULAR_CORE_21_2_0, renderTailText = true)
 
   @Test
   fun testIonicLifecycleHooks() =
@@ -562,20 +448,8 @@ class Angular2CompletionTest(serviceKind: TypeScriptServiceKind) {
     }
   }
 
-  private fun notAnElement(it: LookupElementInfo): Boolean = !it.lookupString.startsWith("<")
-
   private companion object {
     val TAILWIND_COMPLETION_TIMEOUT: Duration = 5.seconds
-  }
-
-  private fun doBasicCompletionTest(vararg modules: WebFrameworkTestModule, dir: Boolean = false, extension: String = "ts") =
-    doTypingTest(null, *modules, dir = dir, extension = extension)
-
-  private fun doTypingTest(toType: String? = null, vararg modules: WebFrameworkTestModule, dir: Boolean = false, extension: String = "ts") {
-    angular.doConfiguredTest(*modules, checkResult = true, dir = dir, extension = extension) {
-      completeBasic()
-      if (toType != null) type(toType)
-    }
   }
 
 }

@@ -137,13 +137,14 @@ enum class TypeScriptServiceKind(val skipTestAnnotationClass: KClass<out Annotat
     get() = this == TsGoProxy || this == TsKotlin || this == TsKotlinLs
 
   /**
-   * `true` for a kind that runs in the aggregator on TeamCity, as `SPTE_JS` and `TSKOTLIN_LS` of `TypeScriptServiceMode`.
-   * The aggregator skips the other kinds to keep the Safe Push checks short.
+   * `true` for a kind that runs all tests in the aggregator on TeamCity.
+   * The aggregator runs the other kinds only for an essential class, see [TestServiceKinds.essential].
+   * This keeps the Safe Push checks short.
    */
   val runsInAggregator: Boolean
     get() = when (this) {
-      None, TsNode, TsKotlinLs -> true
-      TsKotlin, TsKotlin5, TsKotlin5Ls, TsGoProxy -> false
+      None, TsNode, TsKotlin, TsKotlinLs -> true
+      TsKotlin5, TsKotlin5Ls, TsGoProxy -> false
     }
 
   /**
@@ -166,6 +167,8 @@ enum class TypeScriptServiceKind(val skipTestAnnotationClass: KClass<out Annotat
  *
  * The test-only system property `typescript.test.service.modes` is a comma list of kind names.
  * When it is set, the class runs only with these kinds.
+ * Without the property, the aggregator on TeamCity runs only the kinds with [TypeScriptServiceKind.runsInAggregator].
+ * An [essential] class runs with all kinds of [value] also in the aggregator.
  *
  * A class with a second parameter declares its own `@ParameterizedClass` and `@MethodSource` instead.
  */
@@ -173,15 +176,16 @@ enum class TypeScriptServiceKind(val skipTestAnnotationClass: KClass<out Annotat
 @Retention(AnnotationRetention.RUNTIME)
 @ParameterizedClass(name = "ServiceKind={0}")
 @ArgumentsSource(TestServiceKindsProvider::class)
-annotation class TestServiceKinds(vararg val value: TypeScriptServiceKind)
+annotation class TestServiceKinds(vararg val value: TypeScriptServiceKind, val essential: Boolean = false)
 
 private const val SERVICE_MODES_PROPERTY = "typescript.test.service.modes"
 
 /**
  * Returns the kinds of [kinds] that the system property `typescript.test.service.modes` selects.
  * Without the property, the aggregator on TeamCity gets only the kinds with [TypeScriptServiceKind.runsInAggregator].
+ * For an [essential] test, the aggregator gets all [kinds].
  */
-fun selectedServiceKinds(kinds: Collection<TypeScriptServiceKind>): List<TypeScriptServiceKind> {
+fun selectedServiceKinds(kinds: Collection<TypeScriptServiceKind>, essential: Boolean = false): List<TypeScriptServiceKind> {
   val selectedKinds = System.getProperty(SERVICE_MODES_PROPERTY)?.takeIf { it.isNotBlank() }
     ?.split(',')
     ?.map { it.trim() }
@@ -189,7 +193,7 @@ fun selectedServiceKinds(kinds: Collection<TypeScriptServiceKind>): List<TypeScr
   if (selectedKinds != null) {
     return kinds.filter { it.name in selectedKinds }
   }
-  if (TeamCityLogger.isUnderTC && System.getProperty("idea.is.aggregator").toBoolean()) {
+  if (!essential && TeamCityLogger.isUnderTC && System.getProperty("idea.is.aggregator").toBoolean()) {
     return kinds.filter { it.runsInAggregator }
   }
   return kinds.toList()
@@ -202,7 +206,7 @@ internal class TestServiceKindsProvider : AnnotationBasedArgumentsProvider<TestS
     context: ExtensionContext,
     annotation: TestServiceKinds,
   ): Stream<out Arguments> =
-    selectedServiceKinds(annotation.value.toList()).map { Arguments.of(it) }.stream()
+    selectedServiceKinds(annotation.value.toList(), annotation.essential).map { Arguments.of(it) }.stream()
 }
 
 /**
