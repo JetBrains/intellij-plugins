@@ -146,14 +146,6 @@ public class ActionScriptStubsTest extends ActionScriptDaemonAnalyzerTestCase {
     }, getTestName(false) + ".as", getTestName(false) + "_2.as");
   }
 
-  // kostya: I don't know why we care whether a user-initiated operation such as "delegate methods" expands stubs or not
-  public void _testNoParseOnMethodDelegate() {
-    doTest(() -> {
-      PlatformTestUtil.invokeNamedAction("DelegateMethods");
-      checkResultByFile(getBasePath() + "/" + getTestName(false) + "_after.as");
-    }, getTestName(false) + ".as", getTestName(false) + "_2.as");
-  }
-
   private static void assertNotParsed(Collection<PsiFile> psiFiles) {
     for (PsiFile file : psiFiles) {
       if (file instanceof PsiFileImpl) {

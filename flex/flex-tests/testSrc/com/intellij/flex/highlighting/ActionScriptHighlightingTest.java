@@ -1856,45 +1856,6 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
     checkThatActionDisabled("DelegateMethods");
   }
 
-  @FlexTestOptions(FlexTestOption.WithFlexSdk)
-  @Test
-  public void testDelegateMethods() throws Exception {
-    String testName = getTestName(false);
-    configureByFiles(null, BASE_PATH + testName + ".js2", BASE_PATH + testName + "_2.js2");
-    invokeNamedActionWithExpectedFileCheck(testName, "DelegateMethods", "js2");
-  }
-
-  @FlexTestOptions(FlexTestOption.WithFlexSdk)
-  @Test
-  public void testDelegateMethods2() throws Exception {
-    String testName = getTestName(false);
-    configureByFiles(null, BASE_PATH + testName + ".js2", BASE_PATH + testName + "_2.js2");
-    invokeNamedActionWithExpectedFileCheck(testName, "DelegateMethods", "js2");
-  }
-
-  @FlexTestOptions(FlexTestOption.WithFlexSdk)
-  @Test
-  public void testDelegateMethods3() throws Exception {
-    String testName = getTestName(false);
-    configureByFiles(null, BASE_PATH + testName + ".js2", BASE_PATH + testName + "_2.js2");
-    invokeNamedActionWithExpectedFileCheck(testName, "DelegateMethods", "js2");
-  }
-
-  @FlexTestOptions(FlexTestOption.WithFlexSdk)
-  @Test
-  public void testDelegateMethods4() throws Exception {
-    String testName = getTestName(false);
-    configureByFiles(null, BASE_PATH + testName + ".js2", BASE_PATH + testName + "_2.js2", BASE_PATH + testName + "_3.js2");
-    invokeNamedActionWithExpectedFileCheck(testName, "DelegateMethods", "js2");
-  }
-
-  @Test
-  public void testDelegateMethods5() throws Exception {
-    String testName = getTestName(false);
-    configureByFiles(null, BASE_PATH + testName + ".js2", BASE_PATH + testName + "_2.js2");
-    invokeNamedActionWithExpectedFileCheck(testName, "DelegateMethods", "js2");
-  }
-
   @Test
   public void testRemoveGetterParameter() throws Exception {
     final Collection<HighlightInfo> infoCollection = doTestFor(true, getTestName(false) + ".as");

@@ -184,8 +184,8 @@
                                  implementationClass="com.intellij.lang.javascript.generation.JavaScriptImplementMethodsHandlerForFlex"/>
     <codeInsight.implementMethod language="JavaScript"
                                  implementationClass="com.intellij.lang.javascript.generation.JavaScriptImplementMethodsHandlerForFlex"/>
-    <codeInsight.delegateMethods language="Mxml"
-                                 implementationClass="com.intellij.lang.javascript.generation.JavaScriptGenerateDelegatesHandler"/>
+    <codeInsight.delegateMethods language="ECMA Script Level 4"
+                                 implementationClass="com.intellij.lang.javascript.generation.ActionScriptDelegateMethodsHandler"/>
     <projectImportBuilder implementation="com.intellij.lang.javascript.flex.flashbuilder.FlashBuilderImporter"/>
     <projectImportProvider implementation="com.intellij.lang.javascript.flex.flashbuilder.FlashBuilderImportProvider"/>
     <projectOpenProcessor id="FlashBuilderOpenProcessor"
