@@ -1,8 +1,7 @@
 // Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.jetbrains.vuejs.lang.typescript.service.lsp
 
-import com.intellij.execution.target.value.TargetValue
-import com.intellij.javascript.nodejs.execution.NodeTargetRun
+import com.intellij.javascript.nodejs.execution.eel.NodeEelRun
 import com.intellij.lang.typescript.lsp.BaseLspTypeScriptServiceCompletionSupport
 import com.intellij.lang.typescript.lsp.JSFrameworkLspClientDescriptor
 import com.intellij.lang.typescript.lsp.getTypeScriptServiceDirectory
@@ -104,11 +103,8 @@ class VueLspClientHybridModeDescriptor(
     )
   }
 
-  override fun getArgumentsForLspServer(target: NodeTargetRun): List<TargetValue<String>> {
+  override fun getArgumentsForLspServer(eelRun: NodeEelRun): List<String> {
     val tsPath = runReadActionBlocking { getTypeScriptServiceDirectory(project) }
-    val result = TargetValue.map(target.path(tsPath)) {
-      "--tsdk=$it"
-    }
-    return listOf(result) + super.getArgumentsForLspServer(target)
+    return listOf("--tsdk=" + toTargetPathOrUpload(eelRun, tsPath)) + super.getArgumentsForLspServer(eelRun)
   }
 }
