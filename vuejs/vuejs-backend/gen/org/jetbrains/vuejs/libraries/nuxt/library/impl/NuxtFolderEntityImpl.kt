@@ -71,9 +71,11 @@ internal class NuxtFolderEntityImpl(private val dataSource: NuxtFolderEntityData
       updateChildToParentReferences(parents)
     }
 
-    override fun index() {
-      index(this, "nuxtFolderUrl", this.nuxtFolderUrl)
-      index(this, "libraryFileUrls", this.libraryFileUrls)
+    override fun collectVirtualFileUrls(): Set<VirtualFileUrl> {
+      val result = HashSet<VirtualFileUrl>()
+      result.add(this.nuxtFolderUrl)
+      result.addAll(this.libraryFileUrls)
+      return result
     }
 
     override var nuxtFolderUrl: VirtualFileUrl
@@ -83,12 +85,12 @@ internal class NuxtFolderEntityImpl(private val dataSource: NuxtFolderEntityData
         getEntityData(true).nuxtFolderUrl = value
         addChangedProperty("nuxtFolderUrl")
         if (inDiff()) {
-          index(this, "nuxtFolderUrl", value)
+          index(this, collectVirtualFileUrls())
         }
       }
     private val libraryFileUrlsUpdater: (value: List<VirtualFileUrl>) -> Unit = { value ->
       if (inDiff()) {
-        index(this, "libraryFileUrls", value)
+        index(this, collectVirtualFileUrls())
       }
       addChangedProperty("libraryFileUrls")
     }
