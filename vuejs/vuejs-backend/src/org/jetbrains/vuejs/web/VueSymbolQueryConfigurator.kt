@@ -18,12 +18,14 @@ import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils
 import com.intellij.model.Pointer
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.ModificationTracker
+import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.findPsiFile
 import com.intellij.patterns.PlatformPatterns.psiElement
 import com.intellij.polySymbols.PolySymbol
 import com.intellij.polySymbols.PolySymbolKind
 import com.intellij.polySymbols.PolySymbolProperty
 import com.intellij.polySymbols.context.PolyContext
+import com.intellij.polySymbols.context.PolyContextRulesProvider
 import com.intellij.polySymbols.framework.framework
 import com.intellij.polySymbols.html.NAMESPACE_HTML
 import com.intellij.polySymbols.js.JS_KEYWORDS
@@ -62,6 +64,7 @@ import org.jetbrains.vuejs.lang.expr.isVueExprMetaLanguage
 import org.jetbrains.vuejs.lang.expr.psi.VueJSFilterReferenceExpression
 import org.jetbrains.vuejs.lang.html.VueLanguage
 import org.jetbrains.vuejs.lang.html.isVueFile
+import org.jetbrains.vuejs.libraries.VUE_LIBRARY_CONTEXT_RULES
 import org.jetbrains.vuejs.model.VueApp
 import org.jetbrains.vuejs.model.VueEntitiesContainer
 import org.jetbrains.vuejs.model.VueGlobal
@@ -112,6 +115,9 @@ object VueProximityProperty : PolySymbolProperty<VueModelVisitor.Proximity>("x-v
 object VueCompositionComponentProperty : PolySymbolProperty<Boolean>("x-vue-composition-component", Boolean::class.java)
 
 class VueSymbolQueryConfigurator : PolySymbolQueryConfigurator {
+
+  override fun getContextRulesProviders(project: Project, dir: VirtualFile): List<PolyContextRulesProvider> =
+    listOf(VUE_LIBRARY_CONTEXT_RULES)
 
   override fun getNameConversionRulesProviders(
     project: Project,

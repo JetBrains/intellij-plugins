@@ -23,6 +23,6 @@
   <!-- endregion -->
   <extensions defaultExtensionNs="com.intellij">
     <pluginWithFreeTierEditorNotificationProvider implementation="org.jetbrains.vuejs.editor.VueFreeTierEditorNotificationProvider"/>
-    <polySymbols.webTypes source="web-types/vue-context@0.0.0.web-types.json" enableByDefault="true"/>
+    <polySymbols.queryConfigurator implementation="org.jetbrains.vuejs.context.VueFrameworkContextRulesConfigurator"/>
   </extensions>
 </idea-plugin>

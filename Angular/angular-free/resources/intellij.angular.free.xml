@@ -22,6 +22,6 @@
   <!-- endregion -->
   <extensions defaultExtensionNs="com.intellij">
     <pluginWithFreeTierEditorNotificationProvider implementation="org.angular2.editor.AngularFreeTierEditorNotificationProvider"/>
-    <polySymbols.webTypes source="web-types/angular-context@0.0.0.web-types.json" enableByDefault="true"/>
+    <polySymbols.queryConfigurator implementation="org.angular2.context.Angular2FrameworkContextRulesConfigurator"/>
   </extensions>
 </idea-plugin>
