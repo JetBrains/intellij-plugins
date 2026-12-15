@@ -17,7 +17,8 @@ import com.intellij.polySymbols.query.PolySymbolQueryStack
 import com.intellij.polySymbols.query.PolySymbolWithPattern
 import com.intellij.polySymbols.utils.PolySymbolTypeSupport
 import com.intellij.polySymbols.utils.PolySymbolTypeSupport.TypeSupportProperty
-import org.angular2.web.Angular2StaticSymbol
+import com.intellij.polySymbols.web.staticSymbols.StaticWebSymbolBase
+import org.angular2.web.Angular2StaticSymbolLibrary.ANGULAR_CORE
 import org.angular2.web.Angular2SymbolsDocBundle
 import org.angular2.web.Angular2StaticSymbolTypeSupport
 import org.angular2.web.NG_BLOCKS
@@ -237,7 +238,7 @@ private class Angular2StaticBlockSymbol(
   override val parameters: List<Angular2BlockParameterSymbol>,
   override val parameterPrefixes: List<Angular2BlockParameterPrefixSymbol>,
   override val implicitVariables: List<PolySymbol>,
-) : Angular2StaticSymbol(descriptionKey, docUrl), Angular2HtmlBlockSymbol {
+) : StaticWebSymbolBase(ANGULAR_CORE, descriptionKey, docUrl), Angular2HtmlBlockSymbol {
 
   override val kind: PolySymbolKind
     get() = NG_BLOCKS
@@ -293,7 +294,7 @@ private class Angular2StaticBlockParameterSymbol(
   override val hasContent: Boolean,
   private val isExclusiveForJs: Boolean,
   override val triggers: List<PolySymbol>,
-) : Angular2StaticSymbol(descriptionKey, docUrl), Angular2BlockParameterSymbol {
+) : StaticWebSymbolBase(ANGULAR_CORE, descriptionKey, docUrl), Angular2BlockParameterSymbol {
 
   private val jsSymbols: List<PolySymbol> =
     if (triggers.isEmpty()) emptyList() else listOf(Angular2StaticDeferOnTriggerPatternSymbol)
@@ -340,7 +341,7 @@ private class Angular2StaticBlockParameterPrefixSymbol(
   descriptionKey: String?,
   docUrl: String?,
   override val parameters: List<Angular2BlockParameterSymbol>,
-) : Angular2StaticSymbol(descriptionKey, docUrl), Angular2BlockParameterPrefixSymbol {
+) : StaticWebSymbolBase(ANGULAR_CORE, descriptionKey, docUrl), Angular2BlockParameterPrefixSymbol {
 
   override val kind: PolySymbolKind
     get() = NG_BLOCK_PARAMETER_PREFIXES
@@ -358,7 +359,7 @@ private class Angular2StaticDeferOnTriggerSymbol(
   docUrl: String?,
   private val parameter: String?,
   private val isParameterRequired: Boolean,
-) : Angular2StaticSymbol(descriptionKey, docUrl) {
+) : StaticWebSymbolBase(ANGULAR_CORE, descriptionKey, docUrl) {
 
   override val kind: PolySymbolKind
     get() = NG_DEFER_ON_TRIGGERS
@@ -379,7 +380,7 @@ private class Angular2StaticDeferOnTriggerSymbol(
 /**
  * The JS symbol that makes the `@defer` triggers available as JS symbols in the `on` parameter.
  */
-private object Angular2StaticDeferOnTriggerPatternSymbol : Angular2StaticSymbol(null, null), PolySymbolWithPattern {
+private object Angular2StaticDeferOnTriggerPatternSymbol : StaticWebSymbolBase(ANGULAR_CORE, null, null), PolySymbolWithPattern {
 
   private const val NAME = "Angular @defer on trigger"
 
@@ -407,7 +408,7 @@ private class Angular2StaticBlockImplicitVariableSymbol(
   docUrl: String?,
   /** The JS type of the variable in the TypeScript syntax. */
   private val type: String,
-) : Angular2StaticSymbol(descriptionKey, docUrl) {
+) : StaticWebSymbolBase(ANGULAR_CORE, descriptionKey, docUrl) {
 
   override val kind: PolySymbolKind
     get() = JS_SYMBOLS

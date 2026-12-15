@@ -26,6 +26,7 @@ import com.intellij.polySymbols.query.PolySymbolScope
 import com.intellij.polySymbols.utils.PolySymbolDelegate
 import com.intellij.polySymbols.query.PolySymbolWithPattern
 import com.intellij.polySymbols.utils.PolySymbolTypeSupport.TypeSupportProperty
+import com.intellij.polySymbols.web.staticSymbols.StaticWebSymbolBase
 import com.intellij.psi.PsiManager
 import com.intellij.testFramework.common.timeoutRunBlocking
 import com.intellij.testFramework.junit5.TestApplication
@@ -45,6 +46,7 @@ import org.angular2.codeInsight.blocks.PROP_PARAMETER
 import org.angular2.codeInsight.blocks.PROP_PARAMETER_REQUIRED
 import org.angular2.codeInsight.blocks.PROP_PRIMARY_BLOCK
 import org.angular2.codeInsight.blocks.PROP_UNIQUE
+import org.angular2.lang.Angular2LangUtil
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Test
@@ -167,12 +169,12 @@ class Angular2StaticSymbolsGoldenTest {
   }
 
   /**
-   * Gives true if [symbol] is a static Angular symbol, which is an [Angular2StaticSymbol].
+   * Gives true if [symbol] is a static Angular symbol, which is a [StaticWebSymbolBase] of an Angular library.
    */
   private fun isStaticSymbol(symbol: PolySymbol): Boolean =
     when (symbol) {
       is PolySymbolDelegate<*> -> isStaticSymbol(symbol.delegate)
-      else -> symbol is Angular2StaticSymbol
+      else -> symbol is StaticWebSymbolBase && symbol.library.framework == Angular2LangUtil.ANGULAR_FRAMEWORK_ID
     }
 
   private fun StringBuilder.printBlock(executor: PolySymbolQueryExecutor, block: PolySymbol) {

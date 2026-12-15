@@ -19,6 +19,12 @@ import com.intellij.polySymbols.patterns.AlternativesBuilder
 import com.intellij.polySymbols.patterns.PolySymbolPatternBuilder
 import com.intellij.polySymbols.query.PolySymbolNameConversionRules
 import com.intellij.polySymbols.query.PolySymbolNameConverter
+import com.intellij.polySymbols.web.staticSymbols.StaticWebSymbol
+import com.intellij.polySymbols.web.staticSymbols.StaticWebSymbolBuilder
+import com.intellij.polySymbols.web.staticSymbols.StaticWebSymbolKindBuilder
+import com.intellij.polySymbols.web.staticSymbols.StaticWebSymbolsResolver
+import com.intellij.polySymbols.web.staticSymbols.items
+import com.intellij.polySymbols.web.staticSymbols.staticWebSymbols
 import org.angular2.web.Angular2StaticSymbolLibrary.ANGULAR
 import org.angular2.web.Angular2StaticSymbolLibrary.ANGULAR_CORE
 import org.angular2.web.Angular2StaticSymbolLibrary.ANGULAR_HACKS
@@ -61,7 +67,7 @@ internal val IONIC_SYMBOL_KINDS: List<PolySymbolKind> = listOf(NG_COMPONENT_LIFE
  * An `if` with the [version] adds a symbol or a property that only some Angular versions have.
  * A new version that changes the symbols must also be an entry of [Angular2StaticSymbolsVersion].
  */
-internal fun buildAngular2StaticSymbols(version: Angular2StaticSymbolsVersion): List<Angular2StaticWebSymbol> = angular2StaticSymbols {
+internal fun buildAngular2StaticSymbols(version: Angular2StaticSymbolsVersion): List<StaticWebSymbol> = staticWebSymbols {
   library(ANGULAR) {
     HTML_ELEMENTS {
       symbol(ELEMENT_NG_CONTAINER) {
@@ -367,7 +373,7 @@ internal fun buildAngular2StaticSymbols(version: Angular2StaticSymbolsVersion): 
         bindingPattern()
         pattern {
           group {
-            symbolsResolver(Angular2StaticSymbolsResolver.of(Angular2StaticSymbolsResolver.Reference(HTML_ATTRIBUTES, includeVirtual = false)))
+            symbolsResolver(StaticWebSymbolsResolver.of(StaticWebSymbolsResolver.Reference(HTML_ATTRIBUTES, includeVirtual = false)))
             lowestPrefix("attr.")
             completionPopup()
             symbolReference("HTML Attribute")
@@ -452,8 +458,8 @@ internal fun buildAngular2StaticSymbols(version: Angular2StaticSymbolsVersion): 
               }
             }
             optionalRepeating {
-              symbolsResolver(Angular2StaticSymbolsResolver.of(
-                Angular2StaticSymbolsResolver.Reference(NG_KEY_EVENT_MODIFIERS, nameConversionRules = listOf(KEY_EVENT_MODIFIER_NAME_RULES))))
+              symbolsResolver(StaticWebSymbolsResolver.of(
+                StaticWebSymbolsResolver.Reference(NG_KEY_EVENT_MODIFIERS, nameConversionRules = listOf(KEY_EVENT_MODIFIER_NAME_RULES))))
               priority(Priority.HIGH)
               unique(true)
               literal(".")
@@ -675,7 +681,7 @@ internal fun buildAngular2StaticSymbols(version: Angular2StaticSymbolsVersion): 
 /**
  * Builds the static symbols of the Ionic library for Angular.
  */
-internal fun buildAngular2IonicSymbols(): List<Angular2StaticWebSymbol> = angular2StaticSymbols {
+internal fun buildAngular2IonicSymbols(): List<StaticWebSymbol> = staticWebSymbols {
   library(IONIC_ANGULAR) {
     NG_COMPONENT_LIFECYCLE_HOOKS {
       for (name in listOf("ionViewWillEnter", "ionViewDidEnter", "ionViewWillLeave", "ionViewDidLeave")) {
@@ -688,7 +694,7 @@ internal fun buildAngular2IonicSymbols(): List<Angular2StaticWebSymbol> = angula
   }
 }
 
-private fun Angular2StaticSymbolKindBuilder.animateAttribute(name: String, descriptionKey: String, url: String) {
+private fun StaticWebSymbolKindBuilder.animateAttribute(name: String, descriptionKey: String, url: String) {
   symbol(name) {
     description(descriptionKey)
     docUrl(url)
@@ -706,7 +712,7 @@ private fun Angular2StaticSymbolKindBuilder.animateAttribute(name: String, descr
   }
 }
 
-private fun Angular2StaticSymbolKindBuilder.animateEventBinding(name: String) {
+private fun StaticWebSymbolKindBuilder.animateEventBinding(name: String) {
   symbol(name) {
     description("angular.event-binding.animate")
     docUrl("https://angular.dev/guide/animations#event-bindings-functions-and-third-party-libraries")
@@ -715,7 +721,7 @@ private fun Angular2StaticSymbolKindBuilder.animateEventBinding(name: String) {
 }
 
 /** Adds a Hammer.js event, which also matches the name with each of the [suffixes] or without a suffix. */
-private fun Angular2StaticSymbolKindBuilder.hammerJsEvent(name: String, vararg suffixes: String) {
+private fun StaticWebSymbolKindBuilder.hammerJsEvent(name: String, vararg suffixes: String) {
   symbol(name) {
     hammerJsEventProperties(name)
     pattern {
@@ -734,13 +740,13 @@ private fun Angular2StaticSymbolKindBuilder.hammerJsEvent(name: String, vararg s
   }
 }
 
-private fun Angular2StaticSymbolBuilder.hammerJsEventProperties(name: String) {
+private fun StaticWebSymbolBuilder.hammerJsEventProperties(name: String) {
   description("angular.hammerjs.event.$name")
   docUrl("https://hammerjs.github.io/recognizer-$name/")
   type("HammerInput", "hammerjs")
 }
 
-private fun Angular2StaticSymbolBuilder.animationTriggerPattern() {
+private fun StaticWebSymbolBuilder.animationTriggerPattern() {
   pattern {
     group {
       literal("@")
