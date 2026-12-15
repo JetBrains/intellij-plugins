@@ -85,6 +85,8 @@ ij_plugin_module(
         "@community//platform/execution",
         "@community//platform/util:util-ui",
         "//plugins/JavaScriptLanguage/javascript-psi-impl",
+        "//plugins/JavaScriptLanguage/web-common:javascript-web-common",
+        "@community//platform/polySymbols/shared:polySymbols",
     ],
 )
 ### auto-generated section `build intellij.prisma` end

@@ -49,6 +49,7 @@ class Prisma8ConfigTest {
 
   @Test
   fun testInstalledPrisma8(): Unit = timeoutRunBlocking(1.minutes) {
+    prisma.fixture.addFileToProject("package.json", """{ "devDependencies": { "prisma": "*" } }""")
     prisma.fixture.addFileToProject("node_modules/prisma/package.json", """{ "name": "prisma", "version": "8.0.0-rc.28" }""")
     val config = prisma.fixture.addFileToProject("prisma.config.ts", "export default {};").virtualFile
 
@@ -56,7 +57,16 @@ class Prisma8ConfigTest {
   }
 
   @Test
+  fun testDeclaredPrisma8NotInstalled(): Unit = timeoutRunBlocking(1.minutes) {
+    prisma.fixture.addFileToProject("package.json", """{ "devDependencies": { "prisma": "^8.0.0" } }""")
+    val config = prisma.fixture.addFileToProject("prisma.config.ts", "export default {};").virtualFile
+
+    assertFalse(PrismaConfigLoader().isPrisma8Config(prisma.project, config))
+  }
+
+  @Test
   fun testPrisma7Config(): Unit = timeoutRunBlocking(1.minutes) {
+    prisma.fixture.addFileToProject("package.json", """{ "devDependencies": { "prisma": "*" } }""")
     prisma.fixture.addFileToProject("node_modules/prisma/package.json", """{ "name": "prisma", "version": "7.8.0" }""")
     val config = prisma.fixture.addFileToProject(
       "prisma.config.ts",

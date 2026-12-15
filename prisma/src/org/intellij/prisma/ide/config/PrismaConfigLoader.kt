@@ -8,9 +8,10 @@ import com.intellij.javascript.nodejs.execution.NodeTargetRun
 import com.intellij.javascript.nodejs.execution.NodeTargetRunOptions
 import com.intellij.javascript.nodejs.interpreter.NodeJsInterpreter
 import com.intellij.javascript.nodejs.interpreter.NodeJsInterpreterManager
-import com.intellij.javascript.nodejs.packageJson.NodeInstalledPackageFinder
 import com.intellij.javascript.nodejs.util.NodePackage
 import com.intellij.javascript.nodejs.util.NodePackageDescriptor
+import com.intellij.javascript.web.common.NODE_PACKAGES
+import com.intellij.javascript.web.common.NodePackageVersion
 import com.intellij.lang.javascript.buildTools.npm.PackageJsonUtil
 import com.intellij.lang.javascript.library.JSLibraryUtil
 import com.intellij.openapi.application.readAction
@@ -19,12 +20,14 @@ import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.polySymbols.context.PolyContext
+import com.intellij.polySymbols.context.PolyContextPackage
 import kotlinx.serialization.json.Json
 import org.intellij.prisma.PrismaBundle
 
 private const val TIMEOUT = 15000
 
-private const val PRISMA_PACKAGE = "prisma"
+private val PRISMA_PACKAGE: PolyContextPackage<NodePackageVersion> = NODE_PACKAGES.pkg("prisma")
 
 private const val PRISMA_8_CONFIG_FUNCTION = "definePrismaConfig"
 
@@ -45,8 +48,9 @@ class PrismaConfigLoader {
     if (!file.isValid) return@readAction false
     if (VfsUtil.loadText(file).contains(PRISMA_8_CONFIG_FUNCTION)) return@readAction true
 
-    val prismaVersion = NodeInstalledPackageFinder(project, file).findInstalledPackage(PRISMA_PACKAGE)?.version
-    prismaVersion != null && prismaVersion.major >= 8
+    // The config runs with the installed package, so a declared version does not count
+    val prismaVersion = PolyContext.getPackageVersion(PRISMA_PACKAGE, file, project)
+    prismaVersion != null && prismaVersion.isInstalled && prismaVersion.isAtLeast(8)
   }
 
   @Suppress("RedundantSuspendModifier")

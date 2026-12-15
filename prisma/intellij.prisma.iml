@@ -66,5 +66,7 @@
     <orderEntry type="module" module-name="intellij.platform.execution" />
     <orderEntry type="module" module-name="intellij.platform.util.ui" />
     <orderEntry type="module" module-name="intellij.javascript.psi.impl" />
+    <orderEntry type="module" module-name="intellij.javascript.web.common" />
+    <orderEntry type="module" module-name="intellij.platform.polySymbols" />
   </component>
 </module>
