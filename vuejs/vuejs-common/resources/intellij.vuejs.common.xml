@@ -69,6 +69,7 @@
     <lang.syntaxHighlighterFactory language="VueJS"
                                    implementationClass="org.jetbrains.vuejs.lang.expr.highlighting.VueJSHighlighterFactory"/>
     <typedHandler implementation="org.jetbrains.vuejs.editor.VueJSBracesInterpolationTypedHandler"/>
+    <editorNotificationProvider implementation="org.jetbrains.vuejs.editor.VuePluginEditorNotificationProvider"/>
   </extensions>
 
   <applicationListeners>
