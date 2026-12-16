@@ -54,6 +54,7 @@ jvm_library(
         "@community//platform/indexing-api:indexing",
         "@community//jps/model-api:model",
         "@community//platform/projectModel-api:projectModel",
+        "@community//platform/refactoring",
     ],
 )
 ### auto-generated section `build intellij.vuejs.common` end

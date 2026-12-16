@@ -18,25 +18,10 @@ import org.jetbrains.vuejs.lang.html.VueFileType
 import java.util.function.Function
 import javax.swing.JComponent
 
-private const val VUE_PLUGIN_ID = "org.jetbrains.plugins.vue"
-
-@ApiStatus.Internal
-enum class VuePluginState {
-  LOADED,
-  DISABLED,
-  ABSENT,
-}
-
 @ApiStatus.Internal
 class VuePluginEditorNotificationProvider : EditorNotificationProvider, DumbAware {
   override fun collectNotificationData(project: Project, file: VirtualFile): Function<in FileEditor, out JComponent?>? {
-    val pluginId = PluginId.getId(VUE_PLUGIN_ID)
-    val pluginState = when {
-      PluginManagerCore.isLoaded(pluginId) -> VuePluginState.LOADED
-      PluginManagerCore.getPlugin(pluginId) == null -> VuePluginState.ABSENT
-      else -> VuePluginState.DISABLED
-    }
-    return collectNotificationData(project, file, pluginState)
+    return collectNotificationData(project, file, vuePluginState(project))
   }
 
   fun collectNotificationData(

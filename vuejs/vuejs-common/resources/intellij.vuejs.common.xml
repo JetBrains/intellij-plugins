@@ -25,11 +25,12 @@
     <module name="intellij.platform.polySymbols"/>
     <module name="intellij.platform.polySymbols.web"/>
     <module name="intellij.platform.projectModel"/>
+    <module name="intellij.platform.refactoring"/>
     <module name="intellij.platform.util.ui"/>
+    <module name="intellij.xml.common"/>
     <module name="intellij.xml.parser"/>
     <module name="intellij.xml.psi"/>
     <module name="intellij.xml.psi.impl"/>
-    <module name="intellij.xml.common"/>
   </dependencies>
   <!-- endregion -->
 
@@ -70,6 +71,10 @@
                                    implementationClass="org.jetbrains.vuejs.lang.expr.highlighting.VueJSHighlighterFactory"/>
     <typedHandler implementation="org.jetbrains.vuejs.editor.VueJSBracesInterpolationTypedHandler"/>
     <editorNotificationProvider implementation="org.jetbrains.vuejs.editor.VuePluginEditorNotificationProvider"/>
+    <defaultHighlightingSettingProvider implementation="org.jetbrains.vuejs.editor.VueBasicHighlightingSettingProvider"/>
+    <daemon.highlightInfoFilter implementation="org.jetbrains.vuejs.editor.VueBasicHighlightInfoFilter"/>
+    <daemon.intentionActionFilter implementation="org.jetbrains.vuejs.editor.VueBasicIntentionActionFilter"/>
+    <vetoRenameCondition implementation="org.jetbrains.vuejs.editor.VueBasicRenameVeto"/>
   </extensions>
 
   <applicationListeners>
