@@ -28,7 +28,7 @@ public final class AngularJSBracesInterpolationTypedHandler extends TypedHandler
                                          @NotNull FileType fileType) {
     final Language language = file.getLanguage();
     if (HTMLLanguage.INSTANCE.equals(language)) {
-      return myBracesCompleter.beforeCharTyped(c, project, editor, file);
+      return myBracesCompleter.beforeCharTyped(c, editor, file);
     }
     return Result.CONTINUE;
   }

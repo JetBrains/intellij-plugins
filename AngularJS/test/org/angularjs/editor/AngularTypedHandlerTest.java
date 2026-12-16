@@ -168,7 +168,7 @@ public class AngularTypedHandlerTest {
             settings.SPACES_WITHIN_INTERPOLATION_EXPRESSIONS = addSpace;
             final TypedHandlerDelegate.Result result =
               new JSInjectionBracesUtil.InterpolationBracesCompleter(element -> Pair.create(start, end))
-                .beforeCharTyped(typed, myFixture.getProject(), myFixture.getEditor(), myFixture.getFile());
+                .beforeCharTyped(typed, myFixture.getEditor(), myFixture.getFile());
             if (TypedHandlerDelegate.Result.CONTINUE.equals(result)) {
               myFixture.type(typed);
             }

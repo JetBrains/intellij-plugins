@@ -249,7 +249,7 @@ export default {<caret>}
           try {
             settings.SPACES_WITHIN_INTERPOLATION_EXPRESSIONS = addSpace
             val result = VueInterpolationBracesCompleter(NullableFunction { Pair.create(start, end) })
-              .beforeCharTyped(typed, myFixture.project, myFixture.editor, myFixture.file)
+              .beforeCharTyped(typed, myFixture.editor, myFixture.file)
             if (TypedHandlerDelegate.Result.CONTINUE == result) {
               myFixture.type(typed)
             }

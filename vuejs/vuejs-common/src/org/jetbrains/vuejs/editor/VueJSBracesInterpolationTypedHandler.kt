@@ -24,10 +24,16 @@ private val myBracesCompleter: JSInjectionBracesUtil.InterpolationBracesComplete
 
 class VueJSBracesInterpolationTypedHandler : TypedHandlerDelegate() {
   override fun beforeCharTyped(c: Char, project: Project, editor: Editor, file: PsiFile, fileType: FileType): Result {
-    if (fileType != VueFileType
-        && fileType != HtmlFileType.INSTANCE
-        || !VueLanguage.framework.isInContext(file)) return Result.CONTINUE
-    return myBracesCompleter.beforeCharTyped(c, project, editor, file)
+    val useBraceCompleter = when (fileType) {
+      VueFileType -> true
+      HtmlFileType.INSTANCE -> VueLanguage.framework.isInContext(file)
+      else -> false
+    }
+
+    if (!useBraceCompleter)
+      return Result.CONTINUE
+
+    return myBracesCompleter.beforeCharTyped(c, editor, file)
   }
 }
 
