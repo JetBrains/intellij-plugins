@@ -47,6 +47,7 @@ import com.intellij.lang.typescript.compiler.TypeScriptServiceHolder
 import com.intellij.lang.typescript.kolar.KolarServiceScript
 import com.intellij.lang.typescript.kolar.KolarTranspilerService
 import com.intellij.lang.typescript.kolar.service.KolarTypeScriptLspService
+import com.intellij.lang.typescript.kolar.service.getScriptContext
 import com.intellij.lang.typescript.resolve.TypeScriptGenericTypesEvaluator
 import com.intellij.lang.typescript.tsc.tskotlin.TSKotlinTypeScriptService
 import com.intellij.openapi.application.ApplicationManager
@@ -430,10 +431,11 @@ internal class BindingsTypeResolver private constructor(
         getTranspiledDirectiveAndTopLevelSourceFile(element)
         ?: return null
 
+      // The script of an external template updates a component script that was generated before the template existed.
       val serviceScript =
-        element.project.service<KolarTranspilerService>()
-          .scripts[transpiledComponentFile.originalFile.virtualFile]
-          ?.serviceScript
+        templateFile.virtualFile
+          ?.let { element.project.service<KolarTranspilerService>().getScriptContext(it).serviceScript }
+          ?.takeIf { it.sourceVirtualFile == transpiledComponentFile.originalFile.virtualFile }
         ?: return null
 
       if (!serviceScript.code.snapshot.charSeq.contentEquals(transpiledComponentFile.generatedCode)) {
