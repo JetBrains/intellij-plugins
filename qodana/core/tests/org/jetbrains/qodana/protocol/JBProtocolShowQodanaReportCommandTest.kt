@@ -75,9 +75,8 @@ private val GIT_ORIGIN_URL_ENCODED = URLEncoder.encode(GIT_ORIGIN, StandardChars
 
 @TestApplication
 class JBProtocolShowQodanaReportCommandTest {
-  companion object {
-    private val projectFixture = projectFixture(openAfterCreation = true)
-  }
+  // Each test gets its own project. The problems view tabs that a test creates live until the project closes.
+  private val projectFixture = projectFixture(openAfterCreation = true)
 
   private val qodanaFixture by qodanaPluginLightFixture(projectFixture, "$QODANA_TEST_DATA_BASE_PATH/navigationProtocols")
 
