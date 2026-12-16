@@ -40,7 +40,6 @@ jvm_library(
         "@community//platform/core-api:core",
         "@community//platform/platform-impl:ide-impl",
         "@community//platform/polySymbols/shared:polySymbols",
-        "//platform/trialPromotion/common",
         "@community//platform/core-impl",
     ],
 )

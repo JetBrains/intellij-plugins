@@ -1,0 +1,39 @@
+load("@community//build:jps_module.bzl", "jps_module")
+load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+### auto-generated section `build intellij.angular.free.trialPromotion` start
+jvm_library(
+    name = "angular-free-trialPromotion",
+    srcs = glob(
+        [
+            "src/**/*.kt",
+            "src/**/*.java",
+            "src/**/*.form",
+        ],
+        allow_empty = True,
+    ),
+    module_name = "intellij.angular.free.trialPromotion",
+    resource_strip_prefix = "resources",
+    resources = glob(
+        ["resources/**/*"],
+    ),
+    visibility = ["//visibility:public"],
+    deps = [
+        # do not sort,
+        "//contrib/Angular/angular-free",
+        "@community//platform/core-api:core",
+        "@community//platform/core-impl",
+        "@community//platform/util",
+        "@community//platform/polySymbols/shared:polySymbols",
+        "//platform/trialPromotion/common",
+    ],
+)
+### auto-generated section `build intellij.angular.free.trialPromotion` end
+
+### auto-generated section `iml intellij.angular.free.trialPromotion` start
+jps_module(
+    name = "intellij.angular.free.trialPromotion",
+    descriptors = ["resources/intellij.angular.free.trialPromotion.xml"],
+    target = "angular-free-trialPromotion",
+)
+### auto-generated section `iml intellij.angular.free.trialPromotion` end

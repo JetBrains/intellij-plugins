@@ -39,6 +39,7 @@
     <module name="intellij.angular.common"/>
     <module name="intellij.angular.backend"/>
     <module name="intellij.angular.free" loading="required"/>
+    <module name="intellij.angular.free.trialPromotion"/>
 
     <module name="intellij.angular.tslint"/>
   </content>

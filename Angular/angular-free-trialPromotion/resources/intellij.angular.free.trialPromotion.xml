@@ -1,0 +1,14 @@
+<idea-plugin>
+  <!-- region Generated dependencies - run `Generate Product Layouts` to regenerate -->
+  <dependencies>
+    <module name="intellij.angular.free"/>
+    <module name="intellij.platform.core"/>
+    <module name="intellij.platform.core.impl"/>
+    <module name="intellij.platform.polySymbols"/>
+    <module name="intellij.platform.trialPromotion.common"/>
+  </dependencies>
+  <!-- endregion -->
+  <extensions defaultExtensionNs="com.intellij">
+    <pluginWithFreeTierEditorNotificationProvider implementation="org.angular2.editor.AngularFreeTierEditorNotificationProvider"/>
+  </extensions>
+</idea-plugin>
