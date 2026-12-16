@@ -15,7 +15,6 @@ dist_complex_plugin(
         "//contrib/serial-monitor:serial-monitor.jar": "intellij.serial.monitor",
     },
     descriptor = "//contrib/serial-monitor:intellij.serial.monitor_dev_descriptor",
-    execution_version = 2,
     libraries = {
         "@ultimate_lib//:jetbrains-intellij-deps-j_serial_comm": "@ultimate_lib//:jetbrains-intellij-deps-j_serial_comm",
     },

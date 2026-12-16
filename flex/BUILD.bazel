@@ -38,7 +38,6 @@ dist_complex_plugin(
         "//contrib/flex:flex.jar": "intellij.flex",
     },
     descriptor = "//contrib/flex:intellij.flex_dev_descriptor",
-    execution_version = 2,
     independent_artifacts = [
         "//contrib/flex/css:css_content_module_jar",
         "//contrib/flex/jps-plugin:jps_content_module_jar",
