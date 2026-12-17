@@ -1,9 +1,11 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
-package com.intellij.structuralsearch;
+package com.intellij.flex.structuralsearch;
 
 import com.intellij.flex.util.FlexTestUtils;
 import com.intellij.lang.javascript.ActionScriptFileType;
 import com.intellij.lang.javascript.JavaScriptSupportLoader;
+import com.intellij.structuralsearch.JSStructuralSearchTestBase;
+import com.intellij.structuralsearch.MalformedPatternException;
 import com.intellij.testFramework.junit5.TestApplication;
 import org.intellij.lang.annotations.Language;
 import org.jetbrains.annotations.NotNull;
