@@ -21,6 +21,7 @@ import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSClassResolver;
 import com.intellij.lang.javascript.psi.resolve.JSCompleteTypeEvaluationProcessor;
+import com.intellij.lang.javascript.psi.resolve.JSContextResolveResult;
 import com.intellij.lang.javascript.psi.resolve.JSContextResolver;
 import com.intellij.lang.javascript.psi.resolve.JSEvaluateContext;
 import com.intellij.lang.javascript.psi.resolve.JSImportHandlingUtil;
@@ -87,8 +88,9 @@ public class ActionScriptWalkUpResolveProcessor extends ActionScriptBaseJSSymbol
       else { // if qualifier != null
         if (qualifier instanceof JSThisExpression || qualifier instanceof JSSuperExpression) {
           if (qualifier instanceof JSThisExpression) {
-            final JSNamespace ns = JSContextResolver.resolveContext(qualifier);
-            updateTypeInfoFromThis(ns);
+            final JSContextResolveResult contextResolveResult = JSContextResolver.resolveContextAndStrictness(qualifier, true);
+            final JSNamespace ns = contextResolveResult.getNs();
+            updateTypeInfoFromThis(contextResolveResult);
 
             final String contextQualifierText = JSNamespace.getQualifiedName(ns);
             final PsiElement clazz = contextQualifierText == null ? null :

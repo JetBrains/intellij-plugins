@@ -22,6 +22,7 @@ import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
 import com.intellij.lang.javascript.psi.jsdoc.JSDocTagType;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSCompleteTypeEvaluationProcessor;
+import com.intellij.lang.javascript.psi.resolve.JSContextResolveResult;
 import com.intellij.lang.javascript.psi.resolve.JSEvaluateContext;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSTypeProcessor;
@@ -100,8 +101,9 @@ public abstract class ActionScriptBaseJSSymbolProcessor {
     return ActionScriptTypeInfo.GlobalStatusHint.UNKNOWN;
   }
 
-  protected void updateTypeInfoFromThis(@Nullable JSNamespace ns) {
-    if (ns != null && JSTypeUtils.isStrictType(ns)) {
+  protected void updateTypeInfoFromThis(@NotNull JSContextResolveResult contextResolveResult) {
+    JSNamespace ns = contextResolveResult.getNs();
+    if (contextResolveResult.isStrict() && ns != null && JSTypeUtils.isStrictType(ns)) {
       setAddOnlyCompleteMatches();
     }
     else {
