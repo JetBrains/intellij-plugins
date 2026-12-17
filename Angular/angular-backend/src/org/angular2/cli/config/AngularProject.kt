@@ -43,6 +43,13 @@ abstract class AngularProject(internal val angularCliFolder: VirtualFile) {
    */
   open val assets: List<AngularAssetPattern>? get() = null
 
+  /**
+   * Gives the defaults of [schematic], like `@schematics/angular:component`, from the `schematics` of the configuration.
+   * An option of the project wins over the same option of the workspace.
+   * Gives `null` if the configuration has no defaults for [schematic].
+   */
+  open fun getSchematicOptions(schematic: String): AngularJsonSchematicOptions? = null
+
   fun proximity(context: VirtualFile): Int {
     val rootDir = rootDir ?: return -1
     val sourceDir = sourceDir ?: rootDir
@@ -87,7 +94,8 @@ abstract class AngularProject(internal val angularCliFolder: VirtualFile) {
 
 open class AngularProjectImpl(override val name: String,
                               private val ngProject: AngularJsonProject,
-                              angularCliFolder: VirtualFile)
+                              angularCliFolder: VirtualFile,
+                              private val workspaceSchematics: Map<String, AngularJsonSchematicOptions> = emptyMap())
   : AngularProject(angularCliFolder) {
 
   override val rootDir: VirtualFile? = ngProject.rootPath?.let { angularCliFolder.findFileByRelativePath(it) }
@@ -142,6 +150,14 @@ open class AngularProjectImpl(override val name: String,
                        ?: ((ngProject.rootPath ?: "") + "/src")
       return normalizeAssetPatterns(patterns.flatten(), angularCliFolder, sourceRoot).distinct()
     }
+
+  override fun getSchematicOptions(schematic: String): AngularJsonSchematicOptions? {
+    val projectOptions = ngProject.schematics[schematic]
+    val workspaceOptions = workspaceSchematics[schematic]
+    if (projectOptions == null || workspaceOptions == null) return projectOptions ?: workspaceOptions
+    return AngularJsonSchematicOptions(projectOptions.type ?: workspaceOptions.type,
+                                       projectOptions.typeSeparator ?: workspaceOptions.typeSeparator)
+  }
 
   override fun getTsLintConfigurations(project: Project): List<AngularLintConfiguration> =
     ngProject.targets?.lint?.let { lint ->

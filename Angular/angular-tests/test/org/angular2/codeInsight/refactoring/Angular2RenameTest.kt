@@ -97,6 +97,34 @@ class Angular2RenameTest(serviceKind: TypeScriptServiceKind) {
     angular.doSymbolRenameTest("foo.module.ts", "Module", testDialog = TestDialog.OK)
 
   @Test
+  fun testComponentWithoutTypeSuffix() =
+    angular.doSymbolRenameTest("filter-menu.ts", "FilterMenuPanel", testDialog = TestDialog.OK)
+
+  @Test
+  fun testComponentFileWithoutTypeSuffix() =
+    angular.doFileRenameTest("filter-menu-panel.ts", "filter-menu.ts", testDialog = TestDialog.OK)
+
+  @Test
+  fun testComponentWithCustomTypeSuffix() =
+    angular.doSymbolRenameTest("home.page.ts", "ProfilePage", testDialog = TestDialog.OK)
+
+  @Test
+  fun testServiceWithTypeSuffix() =
+    angular.doSymbolRenameTest("user-data.service.ts", "UserStoreService", testDialog = TestDialog.OK)
+
+  @Test
+  fun testDirectiveWithoutTypeSuffix() =
+    angular.doSymbolRenameTest("highlight.ts", "Emphasis", testDialog = TestDialog.OK)
+
+  @Test
+  fun testPipeWithHyphenSeparator() =
+    angular.doSymbolRenameTest("date-format-pipe.ts", "timeFormat")
+
+  @Test
+  fun testPipeWithDotSeparator() =
+    angular.doSymbolRenameTest("date-format.pipe.ts", "timeFormat")
+
+  @Test
   fun testInjectionReparse() =
     angular.doSymbolRenameTest("foo.component.html", "product", testDialog = TestDialog.OK)
 

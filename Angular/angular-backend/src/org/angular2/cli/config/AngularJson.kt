@@ -7,6 +7,7 @@ import com.fasterxml.jackson.core.JsonParser
 import com.fasterxml.jackson.core.JsonToken
 import com.fasterxml.jackson.databind.DeserializationContext
 import com.fasterxml.jackson.databind.JsonDeserializer
+import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize
 import java.io.IOException
 
@@ -31,6 +32,10 @@ class AngularJson {
 
   @JsonProperty("lint")
   val legacyLint: List<AngularJsonLintOptions> = ArrayList()
+
+  @JsonProperty("schematics")
+  @JsonDeserialize(using = SchematicsDeserializer::class)
+  val schematics: Map<String, AngularJsonSchematicOptions> = emptyMap()
 }
 
 class AngularJsonProject {
@@ -49,7 +54,17 @@ class AngularJsonProject {
   @JsonProperty("targets")
   @JsonAlias(value = ["architect"])
   val targets: AngularJsonTargets? = null
+
+  @JsonProperty("schematics")
+  @JsonDeserialize(using = SchematicsDeserializer::class)
+  val schematics: Map<String, AngularJsonSchematicOptions> = emptyMap()
 }
+
+/**
+ * The defaults of one schematic in the `schematics` of `angular.json`, like `@schematics/angular:component`.
+ * The model keeps only the options that select the name of a generated file.
+ */
+class AngularJsonSchematicOptions(val type: String?, val typeSeparator: String?)
 
 class AngularJsonTargets {
   @JsonProperty("build")
@@ -275,6 +290,29 @@ private class StringOrStringArrayDeserializer : JsonDeserializer<List<String>>()
     }
     return items
   }
+}
+
+/**
+ * Reads the `schematics` object of `angular.json` with the schematic names as keys, like `@schematics/angular:component`.
+ * The deserializer skips a value of an unexpected type, and reads `null` as no schematics,
+ * so a wrong option does not stop the read of the file.
+ */
+private class SchematicsDeserializer : JsonDeserializer<Map<String, AngularJsonSchematicOptions>>() {
+  override fun deserialize(jsonParser: JsonParser, deserializationContext: DeserializationContext): Map<String, AngularJsonSchematicOptions> {
+    val node = jsonParser.readValueAsTree<JsonNode>()
+    if (node == null || !node.isObject) return emptyMap()
+    return node.properties()
+      .filter { (_, options) -> options.isObject }
+      .associate { (name, options) ->
+        name to AngularJsonSchematicOptions(options.stringValue("type"), options.stringValue("typeSeparator"))
+      }
+  }
+
+  override fun getNullValue(deserializationContext: DeserializationContext): Map<String, AngularJsonSchematicOptions> =
+    emptyMap()
+
+  private fun JsonNode.stringValue(name: String): String? =
+    get(name)?.takeIf { it.isTextual }?.textValue()
 }
 
 private class IndexPropertyDeserializer : JsonDeserializer<String>() {

@@ -1,11 +1,13 @@
 // Copyright 2000-2018 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license that can be found in the LICENSE file.
 package org.angular2.refactoring
 
+import com.intellij.lang.javascript.names.JSNameSuggestionsUtil
 import com.intellij.lang.javascript.psi.JSLiteralExpression
 import com.intellij.lang.javascript.psi.ecma6.TypeScriptClass
 import com.intellij.lang.javascript.psi.ecmal4.JSClass
 import com.intellij.lang.javascript.psi.stubs.JSImplicitElement
 import com.intellij.lang.javascript.refactoring.JSDefaultRenameProcessor
+import com.intellij.lang.javascript.refactoring.JSRenamePsiFileProcessor
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.text.StringUtil
@@ -69,27 +71,16 @@ class Angular2PipeRenameProcessor : JSDefaultRenameProcessor(), DelegatingHeadle
   override fun prepareRenaming(element: PsiElement, newName: String, allRenames: MutableMap<PsiElement, String>) {
     assert(element is JSImplicitElement)
     val pipeClass: JSClass = getPipe(element)?.asSafely<Angular2ClassBasedEntity>()?.typeScriptClass ?: return
-    allRenames[pipeClass] = getDefaultPipeClassName(newName)
-    if (pipeClass.containingFile.name == getDefaultPipeFileName((element as JSImplicitElement).name)) {
-      allRenames[pipeClass.containingFile] = getDefaultPipeFileName(newName)
-      val specFile = pipeClass.containingFile.virtualFile
-        .parent.findFileByRelativePath(
-          getDefaultPipeSpecFileName(element.name))
-      if (specFile != null) {
-        val specPsiFile = pipeClass.manager.findFile(specFile)
-        if (specPsiFile != null) {
-          allRenames[specPsiFile] = getDefaultPipeSpecFileName(newName)
-        }
-      }
+    val newClassName = getDefaultPipeClassName(newName)
+    allRenames[pipeClass] = newClassName
+    if (!JSNameSuggestionsUtil.matchesFileNameRelaxed(pipeClass)) return
+    val file = pipeClass.containingFile
+    val virtualFile = file.virtualFile ?: return
+    val newFileName = JSNameSuggestionsUtil.fileNameFromElementName(pipeClass, newClassName)
+    if (newFileName != null && newFileName != virtualFile.nameWithoutExtension) {
+      allRenames[file] = "$newFileName.${virtualFile.extension}"
+      JSRenamePsiFileProcessor.renameRelatedSymbols(allRenames, file, pipeClass, newFileName)
     }
-  }
-
-  private fun getDefaultPipeFileName(pipeName: String): String {
-    return "$pipeName.pipe.ts"
-  }
-
-  private fun getDefaultPipeSpecFileName(pipeName: String): String {
-    return "$pipeName.pipe.spec.ts"
   }
 
   private fun getDefaultPipeClassName(pipeName: String): String {

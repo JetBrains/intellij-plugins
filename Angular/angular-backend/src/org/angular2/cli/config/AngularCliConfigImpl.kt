@@ -29,7 +29,7 @@ class AngularCliConfigImpl(text: CharSequence, override val file: VirtualFile) :
     val angularJson = mapper.readValue(CharSequenceReader(text), AngularJson::class.java)
     if (angularJson.projects.isNotEmpty()) {
       projects = angularJson.projects.map { (name, ngProjectJson) ->
-        AngularProjectImpl(name, ngProjectJson, angularCliFolder)
+        AngularProjectImpl(name, ngProjectJson, angularCliFolder, angularJson.schematics)
       }
       defaultProject = angularJson.defaultProject?.let { defaultProject ->
         projects.find { it.name == defaultProject }
