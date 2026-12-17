@@ -84,6 +84,12 @@ object Angular2SignalUtils {
   fun supportsModels(context: PsiElement?): Boolean =
     modelFunction(context) != null
 
+  /**
+   * Gives true if the type of [place], or of [targetElement] without [place], is a `Signal` of `@angular/core`.
+   * With [writable], the type must be a `WritableSignal`.
+   *
+   * When `WritableSignal` does not resolve, a type with the `SIGNAL` brand and the `set` and `update` methods is a `WritableSignal`.
+   */
   fun isSignal(targetElement: PsiElement?, place: PsiElement?, writable: Boolean = false): Boolean {
     if (targetElement == null) return false
     JSTypeEvaluationLocationProvider.assertLocationIsSet()
@@ -93,28 +99,25 @@ object Angular2SignalUtils {
     val signalType = signalTypeAlias
       ?.jsType
       ?.let { JSGenericTypeImpl(it.source, it, JSAnyType.get(it.source)) }
-    if (signalType != null) {
-      val toCheck = place ?: targetElement
-      val elementType =
-        if (toCheck is JSExpression) {
-          JSResolveUtil.getExpressionJSType(toCheck)
-        }
-        else {
-          JSResolveUtil.getElementJSType(toCheck)
-        }
-          ?.substitute(toCheck)
-          ?.let {
-            JSCompositeTypeFactory.optimizeTypeIfComposite(it, JSUnionOrIntersectionType.OptimizedKind.OPTIMIZED_REMOVED_NULL_UNDEFINED)
-          }
-      if (elementType != null
-          && elementType.asRecordType(targetElement.containingFile).findPropertySignature("SIGNAL") is ComputedPropertySignatureImpl
-          && signalType.isDirectlyAssignableType(elementType, ProcessingContext().apply { put(LOCATION, toCheck) })
-      ) {
-        return true
-      }
-    }
-    return false
+    if (signalType == null && !writable) return false
+
+    val toCheck = place ?: targetElement
+    val elementType = getNonNullableType(toCheck) ?: return false
+    val recordType = elementType.asRecordType(targetElement.containingFile)
+    if (recordType.findPropertySignature("SIGNAL") !is ComputedPropertySignatureImpl) return false
+
+    return if (signalType != null)
+      signalType.isDirectlyAssignableType(elementType, ProcessingContext().apply { put(LOCATION, toCheck) })
+    else
+      recordType.findPropertySignature("set") != null && recordType.findPropertySignature("update") != null
   }
+
+  private fun getNonNullableType(element: PsiElement): JSType? =
+    (if (element is JSExpression) JSResolveUtil.getExpressionJSType(element) else JSResolveUtil.getElementJSType(element))
+      ?.substitute(element)
+      ?.let {
+        JSCompositeTypeFactory.optimizeTypeIfComposite(it, JSUnionOrIntersectionType.OptimizedKind.OPTIMIZED_REMOVED_NULL_UNDEFINED)
+      }
 
   fun isDirectiveSignalInputOrOutput(psiElement: PsiElement?): Boolean =
     psiElement.asSafely<TypeScriptField>()

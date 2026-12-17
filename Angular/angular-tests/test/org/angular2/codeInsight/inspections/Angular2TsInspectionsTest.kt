@@ -27,6 +27,7 @@ import org.angular2.TypeScriptServiceKind.TsKotlin5
 import org.angular2.TypeScriptServiceKind.TsKotlin5Ls
 import org.angular2.TypeScriptServiceKind.TsKotlinLs
 import org.angular2.angular2Fixture
+import org.angular2.inspections.AngularConstantReassignmentInspection
 import org.angular2.inspections.AngularInaccessibleSymbolInspection
 import org.angular2.inspections.AngularUncalledSignalLengthPropertyAccessInspection
 import org.angular2.lang.Angular2Bundle
@@ -148,5 +149,16 @@ class Angular2TsInspectionsTest(serviceKind: TypeScriptServiceKind) {
       inspections = listOf(AngularUncalledSignalLengthPropertyAccessInspection::class.java),
       quickFixName = Angular2Bundle.message("angular.inspection.uncalled-signal-length-property-access.quick-fix.message")
     )
+
+  /**
+   * The stub of `@angular/core` declares no `WritableSignal`, so the symbol does not resolve.
+   * A local type with the `SIGNAL` brand and the `set` and `update` methods is then a `WritableSignal`.
+   * A local `Signal` without these methods keeps the error.
+   */
+  @Test
+  fun testTwoWayBindingToReadonlySignalWithoutWritableSignalSymbol() =
+    angular.doHighlightingTest(inspections = listOf(AngularConstantReassignmentInspection::class.java),
+                               dir = true,
+                               configureFileName = "app.component.ts")
 
 }
