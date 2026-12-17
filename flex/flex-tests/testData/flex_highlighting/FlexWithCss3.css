@@ -1,5 +1,5 @@
 .someClass {
   paddingTop: 1;
-  font-family: "Arial";
+  <warning descr="Font property font-family does not have generic default">font-family: "Arial"</warning>;
   horizontalGap: -1;
 }
