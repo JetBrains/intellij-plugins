@@ -32,12 +32,14 @@ import com.intellij.lang.javascript.psi.resolve.JSTypeEvaluator;
 import com.intellij.lang.javascript.psi.resolve.JSTypeGuardEvaluator;
 import com.intellij.lang.javascript.psi.resolve.JSTypeHelper;
 import com.intellij.lang.javascript.psi.resolve.QualifiedItemProcessor;
+import com.intellij.lang.javascript.psi.resolve.ResolveResultSink;
 import com.intellij.lang.javascript.psi.resolve.ResultSink;
 import com.intellij.lang.javascript.psi.resolve.processors.JSQualifiedItemProcessor;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
+import com.intellij.psi.ResolveResult;
 import com.intellij.psi.ResolveState;
 import com.intellij.psi.impl.source.resolve.ResolveCache;
 import org.jetbrains.annotations.NotNull;
@@ -110,6 +112,25 @@ public final class ActionScriptSpecificHandlersFactory extends JSDialectSpecific
   @Override
   public @NotNull JSSinkResolveProcessor createSinkResolveProcessor(@NotNull ResultSink resultSink) {
     return new ActionScriptSinkResolveProcessor<>(resultSink);
+  }
+
+  @Override
+  public ResolveResult @NotNull [] resolveUnqualified(@NotNull String referenceName,
+                                                      @NotNull PsiElement context,
+                                                      @Nullable Boolean forceInTypeContext) {
+    ActionScriptSinkResolveProcessor<?> resolveProcessor =
+      new ActionScriptSinkResolveProcessor<>(referenceName, context, new ResolveResultSink(context, referenceName)) {
+        @Override
+        public boolean execute(@NotNull PsiElement element, @NotNull ResolveState state) {
+          if (!(element instanceof JSQualifiedNamedElement)) return true;
+          super.execute(element, state);
+          return true;
+        }
+      };
+    resolveProcessor.setNeedsAllVariants();
+    resolveProcessor.setForceImportsForPlace(!(context instanceof JSReferenceExpressionImpl));
+    JSReferenceExpressionImpl.doProcessLocalDeclarations(context, null, resolveProcessor, true, false, forceInTypeContext);
+    return uniqueResultsByQualifiedName(resolveProcessor.getResultsAsResolveResults());
   }
 
   @Override

@@ -2,6 +2,7 @@
 package com.intellij.lang.actionscript;
 
 import com.intellij.codeInsight.completion.CompletionUtilCoreImpl;
+import com.intellij.javascript.flex.resolve.ActionScriptSinkResolveProcessor;
 import com.intellij.lang.javascript.dialects.JSDialectSpecificHandlersFactory;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.flex.XmlBackedJSClassImpl;
@@ -32,7 +33,6 @@ import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSTagContextBuilder;
 import com.intellij.lang.javascript.psi.resolve.ResolveResultSink;
 import com.intellij.lang.javascript.psi.resolve.ResultSink;
-import com.intellij.lang.javascript.psi.resolve.SinkResolveProcessor;
 import com.intellij.lang.javascript.psi.stubs.JSImplicitElement;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.psi.PsiElement;
@@ -57,11 +57,11 @@ public final class ActionScriptTextReferenceResolver {
   }
 
   public static void processToSink(@NotNull JSTextReference reference, @NotNull PsiFile containingFile, @NotNull ResultSink resultSink) {
-    SinkResolveProcessor<ResultSink> processor = new MyResolveProcessor(resultSink.getName(), resultSink.place, resultSink, reference);
+    ActionScriptSinkResolveProcessor<ResultSink> processor = new MyResolveProcessor(resultSink.getName(), resultSink.place, resultSink, reference);
     doProcess(reference, containingFile, processor);
   }
 
-  private static void doProcess(JSTextReference reference, PsiFile psiFile, SinkResolveProcessor<ResultSink> processor) {
+  private static void doProcess(JSTextReference reference, PsiFile psiFile, ActionScriptSinkResolveProcessor<ResultSink> processor) {
     PsiElement nearestClass = findNearestClass(reference);
 
     int index = calcMyIndex(reference);
@@ -229,7 +229,7 @@ public final class ActionScriptTextReferenceResolver {
     return elt;
   }
 
-  private static final class MyResolveProcessor extends SinkResolveProcessor<ResultSink> {
+  private static final class MyResolveProcessor extends ActionScriptSinkResolveProcessor<ResultSink> {
     private String normalizedQN;
     private final JSTextReference myReference;
 
