@@ -708,10 +708,12 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   @Test
   public void testRegress2() {
     defaultTest();
-    final PsiReference ref = myFile.findReferenceAt(myEditor.getCaretModel().getOffset());
-    assertTrue(ref instanceof PsiPolyVariantReference);
-    final ResolveResult[] resolveResults = ((PsiPolyVariantReference)ref).multiResolve(false);
-    assertTrue(2 == resolveResults.length);
+    ReadAction.runBlocking(() -> {
+      final PsiReference ref = myFile.findReferenceAt(myEditor.getCaretModel().getOffset());
+      assertTrue(ref instanceof PsiPolyVariantReference);
+      final ResolveResult[] resolveResults = ((PsiPolyVariantReference)ref).multiResolve(false);
+      assertTrue(2 == resolveResults.length);
+    });
   }
 
   @Test
