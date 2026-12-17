@@ -1,0 +1,29 @@
+[
+  {
+    "file-name": "app.component.ts",
+    "mappings": [
+      "0:136 => 0:136 (source)",
+      "138:251 => 138:251 (source)",
+      "253:476 => 253:476 (source)",
+      "«app-model» [483] => «_t1» [310]} (no diagnostics) (no semantic)",
+      "«app-model» [483] => «_t2» [357]} (ignored)",
+      "«[(value)]» [493] => «value» [392]} (no types)",
+      "«[(value)]» [493] => «_t2.value[_i1.ɵINPUT_SIGNAL_BRAND_WRITE_TYPE]» [388]} (no types)",
+      "«[(value)]» [493] => «[\"value\"]» [478]} (no types)",
+      "«count» [504] => «count» [467]} (no types)",
+      "«count» [504] => «this.count» [462]}",
+      "«count» [504] => «count» [522]} (ignored)",
+      "«count» [504] => «this.count» [517]} (ignored)",
+      "«app-annotation» [518] => «_t3» [537]} (no diagnostics) (no semantic)",
+      "«app-annotation» [518] => «_t4» [589]} (ignored)",
+      "«[(value)]» [533] => «value» [629]} (no types)",
+      "«[(value)]» [533] => «_t4.value» [625]} (no types)",
+      "«[(value)]» [533] => «[\"valueChange\"]» [679]} (no types)",
+      "«count» [544] => «count» [668]} (no types)",
+      "«count» [544] => «this.count» [663]}",
+      "«count» [544] => «count» [729]} (ignored)",
+      "«count» [544] => «this.count» [724]} (ignored)",
+      "556:621 => 556:621 (source)"
+    ]
+  }
+]

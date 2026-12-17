@@ -11,6 +11,8 @@ import com.intellij.lang.typescript.tsconfig.TypeScriptConfigUtil
 import com.intellij.openapi.util.Key
 import com.intellij.psi.PsiElement
 import org.angular2.codeInsight.config.Angular2TypeCheckingConfig.ControlFlowPreventingContentProjectionKind
+import org.angular2.lang.Angular2LangUtil
+import org.angular2.lang.Angular2LangUtil.AngularVersion
 import org.angular2.lang.expr.service.tcb.R3Identifiers
 
 private val STRICT_INJECTION_PARAMETERS = Key.create<Boolean>("angularCompilerOptions.strictInjectionParameters")
@@ -50,10 +52,7 @@ object Angular2Compiler {
   fun getTypeCheckingConfig(psi: PsiElement?): Angular2TypeCheckingConfig =
     with(getConfigForPsiElement(psi)) {
       val isStrictTemplates = this?.getCustomOption(STRICT_TEMPLATES) == true
-      val allowSignalsInTwoWayBindings = WebJSResolveUtil.resolveSymbolFromNodeModule(
-        psi, R3Identifiers.unwrapWritableSignal.moduleName,
-        R3Identifiers.unwrapWritableSignal.name, PsiElement::class.java
-      ) != null /* Angular 17.2.0+ */
+      val allowSignalsInTwoWayBindings = supportsSignalsInTwoWayBindings(psi)
       if (this == null
           || !isStrictTemplates /* Workaround to generate proper TCB in non-strict mode */)
         Angular2TypeCheckingConfig(
@@ -110,6 +109,19 @@ object Angular2Compiler {
         )
       }
     }
+
+  /**
+   * Gives true for Angular 17.2 and later. These versions accept a `WritableSignal` in a two-way binding.
+   * Otherwise, the `ɵunwrapWritableSignal` symbol of `@angular/core` decides.
+   */
+  private fun supportsSignalsInTwoWayBindings(psi: PsiElement?): Boolean {
+    if (psi == null) return false
+    if (Angular2LangUtil.isAtLeastAngularVersion(psi, AngularVersion.V_17_2)) return true
+    return WebJSResolveUtil.resolveSymbolFromNodeModule(
+      psi, R3Identifiers.unwrapWritableSignal.moduleName,
+      R3Identifiers.unwrapWritableSignal.name, PsiElement::class.java
+    ) != null
+  }
 
   private fun getConfigForPsiElement(psi: PsiElement?): TypeScriptConfig? =
     psi?.let {

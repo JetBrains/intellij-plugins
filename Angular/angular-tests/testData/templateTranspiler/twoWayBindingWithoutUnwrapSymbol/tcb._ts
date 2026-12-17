@@ -1,0 +1,28 @@
+/* Angular type checking code */
+/* Imports */
+import * as _i1 from "@angular/core";
+
+/* TCB for app.component.ts */
+
+function _tcb1(this: ModelComponent) {
+}
+/* TCB for app.component.ts */
+
+function _tcb2(this: AnnotationComponent) {
+}
+/* TCB for app.component.ts */
+
+function _tcb3(this: AppComponent) {
+var _t1 = document.createElement("app-model");
+var _t2 = null! as ModelComponent;
+_t2.value[_i1.ɵINPUT_SIGNAL_BRAND_WRITE_TYPE] = _i1.ɵunwrapWritableSignal(this.count);
+_t2["value"].subscribe(($event): any => {
+this.count;
+});
+var _t3 = document.createElement("app-annotation");
+var _t4 = null! as AnnotationComponent;
+_t4.value = _i1.ɵunwrapWritableSignal(this.count);
+_t4["valueChange"].subscribe(($event): any => {
+this.count;
+});
+}

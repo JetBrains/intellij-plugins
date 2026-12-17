@@ -76,6 +76,16 @@ class Angular2TemplateTranspilerTest(serviceKind: TypeScriptServiceKind) {
     Angular2TestModule.ANGULAR_CORE_17_3_0,
   )
 
+  /**
+   * The stub of `@angular/core` 22.0.0 declares no `ɵunwrapWritableSignal`, so the symbol does not resolve.
+   * The version alone enables the unwrap of a `WritableSignal` in a two-way binding.
+   */
+  @Test
+  fun testTwoWayBindingWithoutUnwrapSymbol() = checkTranspilation(
+    dir = true,
+    configureFileName = "app.component.ts",
+  )
+
   @Test
   fun testBlockDefer() = checkTranspilation(
     Angular2TestModule.ANGULAR_CORE_17_3_0,

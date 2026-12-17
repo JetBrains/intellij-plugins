@@ -31,7 +31,8 @@ class Angular2PackageVersionTest {
   @ParameterizedTest
   @CsvSource(
     "16.2.8, V_2, V_16, V_17",
-    "17.3.0, V_17, V_17, V_18",
+    "17.1.0, V_17, V_17, V_17_2",
+    "17.3.0, V_17, V_17_2, V_18",
     "18.0.5, V_17, V_18, V_19",
     "18.1.0, V_18_1, V_18, V_19",
     "19.2.1, V_18_1, V_19_2, V_20",

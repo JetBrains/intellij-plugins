@@ -42,7 +42,7 @@ object Angular2LangUtil {
   val IONIC_ANGULAR: PolyContextPackage<NodePackageVersion> = NODE_PACKAGES.pkg(IONIC_ANGULAR_PACKAGE)
 
   enum class AngularVersion(val major: Int, val minor: Int = 0) {
-    V_2(2), V_10(10), V_14_2(14, 2), V_16(16), V_17(17), V_18(18), V_19(19), V_19_2(19, 2),
+    V_2(2), V_10(10), V_14_2(14, 2), V_16(16), V_17(17), V_17_2(17, 2), V_18(18), V_19(19), V_19_2(19, 2),
     V_20(20), V_20_1(20, 1), V_20_2(20, 2), V_21(21), V_21_1(21, 1), V_21_2(21, 2), V_22(22), V_22_2(22, 2),
   }
 
