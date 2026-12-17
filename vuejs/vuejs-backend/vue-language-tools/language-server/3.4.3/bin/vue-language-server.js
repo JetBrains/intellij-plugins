@@ -216,8 +216,8 @@ var require_sourceMap = /* @__PURE__ */ __commonJSMin(((exports) => {
 	}
 }));
 // node_modules/@volar/source-map/index.js
-var require_source_map$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$56) => {
-	var __createBinding = this$56 && this$56.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_source_map$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$57) => {
+	var __createBinding = this$57 && this$57.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -231,7 +231,7 @@ var require_source_map$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __exportStar = this$56 && this$56.__exportStar || function(m, exports) {
+	var __exportStar = this$57 && this$57.__exportStar || function(m, exports) {
 		for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 	};
 	Object.defineProperty(exports, "__esModule", { value: true });
@@ -453,8 +453,8 @@ var require_utils$6 = /* @__PURE__ */ __commonJSMin(((exports) => {
 	exports.FileMap = FileMap;
 }));
 // node_modules/@volar/language-core/index.js
-var require_language_core$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$55) => {
-	var __createBinding = this$55 && this$55.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_language_core$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$56) => {
+	var __createBinding = this$56 && this$56.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -468,7 +468,7 @@ var require_language_core$1 = /* @__PURE__ */ __commonJSMin(((exports, module, t
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __exportStar = this$55 && this$55.__exportStar || function(m, exports) {
+	var __exportStar = this$56 && this$56.__exportStar || function(m, exports) {
 		for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 	};
 	Object.defineProperty(exports, "__esModule", { value: true });
@@ -657,7 +657,7 @@ var require_language_core$1 = /* @__PURE__ */ __commonJSMin(((exports, module, t
 	}
 }));
 // node_modules/vscode-uri/lib/umd/index.js
-var require_umd = /* @__PURE__ */ __commonJSMin(((exports, module, this$54) => {
+var require_umd = /* @__PURE__ */ __commonJSMin(((exports, module, this$55) => {
 	var define;
 	(function(t, e) {
 		if ("object" == typeof exports && "object" == typeof module) module.exports = e();
@@ -666,7 +666,7 @@ var require_umd = /* @__PURE__ */ __commonJSMin(((exports, module, this$54) => {
 			var r = e();
 			for (var n in r) ("object" == typeof exports ? exports : t)[n] = r[n];
 		}
-	})(this$54, () => (() => {
+	})(this$55, () => (() => {
 		"use strict";
 		var t = {
 			70(t, e) {
@@ -4443,8 +4443,8 @@ var require_types$3 = /* @__PURE__ */ __commonJSMin(((exports) => {
 	})(FileType || (exports.FileType = FileType = {}));
 }));
 // node_modules/@volar/language-service/index.js
-var require_language_service$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$53) => {
-	var __createBinding = this$53 && this$53.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_language_service$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$54) => {
+	var __createBinding = this$54 && this$54.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -4458,7 +4458,7 @@ var require_language_service$1 = /* @__PURE__ */ __commonJSMin(((exports, module
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __exportStar = this$53 && this$53.__exportStar || function(m, exports) {
+	var __exportStar = this$54 && this$54.__exportStar || function(m, exports) {
 		for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 	};
 	Object.defineProperty(exports, "__esModule", { value: true });
@@ -7379,8 +7379,8 @@ var require_ril = /* @__PURE__ */ __commonJSMin(((exports) => {
 	exports.default = RIL;
 }));
 // node_modules/vscode-languageserver/node_modules/vscode-jsonrpc/lib/node/main.js
-var require_main$5 = /* @__PURE__ */ __commonJSMin(((exports, module, this$52) => {
-	var __createBinding = this$52 && this$52.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_main$5 = /* @__PURE__ */ __commonJSMin(((exports, module, this$53) => {
+	var __createBinding = this$53 && this$53.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -7394,7 +7394,7 @@ var require_main$5 = /* @__PURE__ */ __commonJSMin(((exports, module, this$52) =
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __exportStar = this$52 && this$52.__exportStar || function(m, exports) {
+	var __exportStar = this$53 && this$53.__exportStar || function(m, exports) {
 		for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 	};
 	Object.defineProperty(exports, "__esModule", { value: true });
@@ -11682,8 +11682,8 @@ var require_connection$2 = /* @__PURE__ */ __commonJSMin(((exports) => {
 	exports.createProtocolConnection = createProtocolConnection;
 }));
 // node_modules/vscode-languageserver/node_modules/vscode-languageserver-protocol/lib/common/api.js
-var require_api$3 = /* @__PURE__ */ __commonJSMin(((exports, module, this$51) => {
-	var __createBinding = this$51 && this$51.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_api$3 = /* @__PURE__ */ __commonJSMin(((exports, module, this$52) => {
+	var __createBinding = this$52 && this$52.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -11697,7 +11697,7 @@ var require_api$3 = /* @__PURE__ */ __commonJSMin(((exports, module, this$51) =>
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __exportStar = this$51 && this$51.__exportStar || function(m, exports) {
+	var __exportStar = this$52 && this$52.__exportStar || function(m, exports) {
 		for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 	};
 	Object.defineProperty(exports, "__esModule", { value: true });
@@ -11765,8 +11765,8 @@ var require_api$3 = /* @__PURE__ */ __commonJSMin(((exports, module, this$51) =>
 	})(LSPErrorCodes || (exports.LSPErrorCodes = LSPErrorCodes = {}));
 }));
 // node_modules/vscode-languageserver/node_modules/vscode-languageserver-protocol/lib/node/main.js
-var require_main$4 = /* @__PURE__ */ __commonJSMin(((exports, module, this$50) => {
-	var __createBinding = this$50 && this$50.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_main$4 = /* @__PURE__ */ __commonJSMin(((exports, module, this$51) => {
+	var __createBinding = this$51 && this$51.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -11780,7 +11780,7 @@ var require_main$4 = /* @__PURE__ */ __commonJSMin(((exports, module, this$50) =
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __exportStar = this$50 && this$50.__exportStar || function(m, exports) {
+	var __exportStar = this$51 && this$51.__exportStar || function(m, exports) {
 		for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 	};
 	Object.defineProperty(exports, "__esModule", { value: true });
@@ -13794,8 +13794,8 @@ var require_inlineCompletion_proposed = /* @__PURE__ */ __commonJSMin(((exports)
 	exports.InlineCompletionFeature = InlineCompletionFeature;
 }));
 // node_modules/vscode-languageserver/lib/common/api.js
-var require_api$2 = /* @__PURE__ */ __commonJSMin(((exports, module, this$49) => {
-	var __createBinding = this$49 && this$49.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_api$2 = /* @__PURE__ */ __commonJSMin(((exports, module, this$50) => {
+	var __createBinding = this$50 && this$50.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -13809,7 +13809,7 @@ var require_api$2 = /* @__PURE__ */ __commonJSMin(((exports, module, this$49) =>
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __exportStar = this$49 && this$49.__exportStar || function(m, exports) {
+	var __exportStar = this$50 && this$50.__exportStar || function(m, exports) {
 		for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 	};
 	Object.defineProperty(exports, "__esModule", { value: true });
@@ -13847,8 +13847,8 @@ var require_api$2 = /* @__PURE__ */ __commonJSMin(((exports, module, this$49) =>
 	})(ProposedFeatures || (exports.ProposedFeatures = ProposedFeatures = {}));
 }));
 // node_modules/vscode-languageserver/lib/node/main.js
-var require_main$3 = /* @__PURE__ */ __commonJSMin(((exports, module, this$48) => {
-	var __createBinding = this$48 && this$48.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_main$3 = /* @__PURE__ */ __commonJSMin(((exports, module, this$49) => {
+	var __createBinding = this$49 && this$49.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -13862,7 +13862,7 @@ var require_main$3 = /* @__PURE__ */ __commonJSMin(((exports, module, this$48) =
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __exportStar = this$48 && this$48.__exportStar || function(m, exports) {
+	var __exportStar = this$49 && this$49.__exportStar || function(m, exports) {
 		for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 	};
 	Object.defineProperty(exports, "__esModule", { value: true });
@@ -15057,8 +15057,8 @@ var require_is$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 	}
 }));
 // node_modules/vscode-jsonrpc/lib/common/messages.js
-var require_messages$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$47) => {
-	var __createBinding = this$47 && this$47.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_messages$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$48) => {
+	var __createBinding = this$48 && this$48.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -15072,7 +15072,7 @@ var require_messages$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$4
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$47 && this$47.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = this$48 && this$48.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -15080,7 +15080,7 @@ var require_messages$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$4
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$47 && this$47.__importStar || (function() {
+	var __importStar = this$48 && this$48.__importStar || (function() {
 		var ownKeys = function(o) {
 			ownKeys = Object.getOwnPropertyNames || function(o) {
 				var ar = [];
@@ -15868,8 +15868,8 @@ var require_ral$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 	exports.default = RAL;
 }));
 // node_modules/vscode-jsonrpc/lib/common/events.js
-var require_events = /* @__PURE__ */ __commonJSMin(((exports, module, this$46) => {
-	var __importDefault = this$46 && this$46.__importDefault || function(mod) {
+var require_events = /* @__PURE__ */ __commonJSMin(((exports, module, this$47) => {
+	var __importDefault = this$47 && this$47.__importDefault || function(mod) {
 		return mod && mod.__esModule ? mod : { "default": mod };
 	};
 	Object.defineProperty(exports, "__esModule", { value: true });
@@ -15968,8 +15968,8 @@ var require_events = /* @__PURE__ */ __commonJSMin(((exports, module, this$46) =
 	};
 }));
 // node_modules/vscode-jsonrpc/lib/common/cancellation.js
-var require_cancellation = /* @__PURE__ */ __commonJSMin(((exports, module, this$45) => {
-	var __createBinding = this$45 && this$45.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_cancellation = /* @__PURE__ */ __commonJSMin(((exports, module, this$46) => {
+	var __createBinding = this$46 && this$46.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -15983,7 +15983,7 @@ var require_cancellation = /* @__PURE__ */ __commonJSMin(((exports, module, this
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$45 && this$45.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = this$46 && this$46.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -15991,7 +15991,7 @@ var require_cancellation = /* @__PURE__ */ __commonJSMin(((exports, module, this
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$45 && this$45.__importStar || (function() {
+	var __importStar = this$46 && this$46.__importStar || (function() {
 		var ownKeys = function(o) {
 			ownKeys = Object.getOwnPropertyNames || function(o) {
 				var ar = [];
@@ -16010,7 +16010,7 @@ var require_cancellation = /* @__PURE__ */ __commonJSMin(((exports, module, this
 			return result;
 		};
 	})();
-	var __importDefault = this$45 && this$45.__importDefault || function(mod) {
+	var __importDefault = this$46 && this$46.__importDefault || function(mod) {
 		return mod && mod.__esModule ? mod : { "default": mod };
 	};
 	Object.defineProperty(exports, "__esModule", { value: true });
@@ -16152,8 +16152,8 @@ var require_sharedArrayCancellation = /* @__PURE__ */ __commonJSMin(((exports) =
 	exports.SharedArrayReceiverStrategy = SharedArrayReceiverStrategy;
 }));
 // node_modules/vscode-jsonrpc/lib/common/semaphore.js
-var require_semaphore = /* @__PURE__ */ __commonJSMin(((exports, module, this$44) => {
-	var __importDefault = this$44 && this$44.__importDefault || function(mod) {
+var require_semaphore = /* @__PURE__ */ __commonJSMin(((exports, module, this$45) => {
+	var __importDefault = this$45 && this$45.__importDefault || function(mod) {
 		return mod && mod.__esModule ? mod : { "default": mod };
 	};
 	Object.defineProperty(exports, "__esModule", { value: true });
@@ -16211,8 +16211,8 @@ var require_semaphore = /* @__PURE__ */ __commonJSMin(((exports, module, this$44
 	exports.Semaphore = Semaphore;
 }));
 // node_modules/vscode-jsonrpc/lib/common/messageReader.js
-var require_messageReader = /* @__PURE__ */ __commonJSMin(((exports, module, this$43) => {
-	var __createBinding = this$43 && this$43.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_messageReader = /* @__PURE__ */ __commonJSMin(((exports, module, this$44) => {
+	var __createBinding = this$44 && this$44.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -16226,7 +16226,7 @@ var require_messageReader = /* @__PURE__ */ __commonJSMin(((exports, module, thi
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$43 && this$43.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = this$44 && this$44.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -16234,7 +16234,7 @@ var require_messageReader = /* @__PURE__ */ __commonJSMin(((exports, module, thi
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$43 && this$43.__importStar || (function() {
+	var __importStar = this$44 && this$44.__importStar || (function() {
 		var ownKeys = function(o) {
 			ownKeys = Object.getOwnPropertyNames || function(o) {
 				var ar = [];
@@ -16253,7 +16253,7 @@ var require_messageReader = /* @__PURE__ */ __commonJSMin(((exports, module, thi
 			return result;
 		};
 	})();
-	var __importDefault = this$43 && this$43.__importDefault || function(mod) {
+	var __importDefault = this$44 && this$44.__importDefault || function(mod) {
 		return mod && mod.__esModule ? mod : { "default": mod };
 	};
 	Object.defineProperty(exports, "__esModule", { value: true });
@@ -16445,8 +16445,8 @@ var require_messageReader = /* @__PURE__ */ __commonJSMin(((exports, module, thi
 	exports.ReadableStreamMessageReader = ReadableStreamMessageReader;
 }));
 // node_modules/vscode-jsonrpc/lib/common/messageWriter.js
-var require_messageWriter = /* @__PURE__ */ __commonJSMin(((exports, module, this$42) => {
-	var __createBinding = this$42 && this$42.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_messageWriter = /* @__PURE__ */ __commonJSMin(((exports, module, this$43) => {
+	var __createBinding = this$43 && this$43.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -16460,7 +16460,7 @@ var require_messageWriter = /* @__PURE__ */ __commonJSMin(((exports, module, thi
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$42 && this$42.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = this$43 && this$43.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -16468,7 +16468,7 @@ var require_messageWriter = /* @__PURE__ */ __commonJSMin(((exports, module, thi
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$42 && this$42.__importStar || (function() {
+	var __importStar = this$43 && this$43.__importStar || (function() {
 		var ownKeys = function(o) {
 			ownKeys = Object.getOwnPropertyNames || function(o) {
 				var ar = [];
@@ -16487,7 +16487,7 @@ var require_messageWriter = /* @__PURE__ */ __commonJSMin(((exports, module, thi
 			return result;
 		};
 	})();
-	var __importDefault = this$42 && this$42.__importDefault || function(mod) {
+	var __importDefault = this$43 && this$43.__importDefault || function(mod) {
 		return mod && mod.__esModule ? mod : { "default": mod };
 	};
 	Object.defineProperty(exports, "__esModule", { value: true });
@@ -16732,8 +16732,8 @@ var require_messageBuffer = /* @__PURE__ */ __commonJSMin(((exports) => {
 	exports.AbstractMessageBuffer = AbstractMessageBuffer;
 }));
 // node_modules/vscode-jsonrpc/lib/common/connection.js
-var require_connection$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$41) => {
-	var __createBinding = this$41 && this$41.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_connection$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$42) => {
+	var __createBinding = this$42 && this$42.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -16747,7 +16747,7 @@ var require_connection$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$41 && this$41.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = this$42 && this$42.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -16755,7 +16755,7 @@ var require_connection$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$41 && this$41.__importStar || (function() {
+	var __importStar = this$42 && this$42.__importStar || (function() {
 		var ownKeys = function(o) {
 			ownKeys = Object.getOwnPropertyNames || function(o) {
 				var ar = [];
@@ -16774,7 +16774,7 @@ var require_connection$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this
 			return result;
 		};
 	})();
-	var __importDefault = this$41 && this$41.__importDefault || function(mod) {
+	var __importDefault = this$42 && this$42.__importDefault || function(mod) {
 		return mod && mod.__esModule ? mod : { "default": mod };
 	};
 	Object.defineProperty(exports, "__esModule", { value: true });
@@ -17690,8 +17690,8 @@ var require_connection$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this
 	}
 }));
 // node_modules/vscode-jsonrpc/lib/common/api.js
-var require_api$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$40) => {
-	var __importDefault = this$40 && this$40.__importDefault || function(mod) {
+var require_api$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$41) => {
+	var __importDefault = this$41 && this$41.__importDefault || function(mod) {
 		return mod && mod.__esModule ? mod : { "default": mod };
 	};
 	Object.defineProperty(exports, "__esModule", { value: true });
@@ -20906,8 +20906,8 @@ var require_protocol_inlayHint = /* @__PURE__ */ __commonJSMin(((exports) => {
 	})(InlayHintRefreshRequest || (exports.InlayHintRefreshRequest = InlayHintRefreshRequest = {}));
 }));
 // node_modules/vscode-languageserver-protocol/lib/common/protocol.diagnostic.js
-var require_protocol_diagnostic = /* @__PURE__ */ __commonJSMin(((exports, module, this$39) => {
-	var __createBinding = this$39 && this$39.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_protocol_diagnostic = /* @__PURE__ */ __commonJSMin(((exports, module, this$40) => {
+	var __createBinding = this$40 && this$40.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -20921,7 +20921,7 @@ var require_protocol_diagnostic = /* @__PURE__ */ __commonJSMin(((exports, modul
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$39 && this$39.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = this$40 && this$40.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -20929,7 +20929,7 @@ var require_protocol_diagnostic = /* @__PURE__ */ __commonJSMin(((exports, modul
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$39 && this$39.__importStar || (function() {
+	var __importStar = this$40 && this$40.__importStar || (function() {
 		var ownKeys = function(o) {
 			ownKeys = Object.getOwnPropertyNames || function(o) {
 				var ar = [];
@@ -21023,8 +21023,8 @@ var require_protocol_diagnostic = /* @__PURE__ */ __commonJSMin(((exports, modul
 	})(DiagnosticRefreshRequest || (exports.DiagnosticRefreshRequest = DiagnosticRefreshRequest = {}));
 }));
 // node_modules/vscode-languageserver-protocol/lib/common/protocol.notebook.js
-var require_protocol_notebook = /* @__PURE__ */ __commonJSMin(((exports, module, this$38) => {
-	var __createBinding = this$38 && this$38.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_protocol_notebook = /* @__PURE__ */ __commonJSMin(((exports, module, this$39) => {
+	var __createBinding = this$39 && this$39.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -21038,7 +21038,7 @@ var require_protocol_notebook = /* @__PURE__ */ __commonJSMin(((exports, module,
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$38 && this$38.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = this$39 && this$39.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -21046,7 +21046,7 @@ var require_protocol_notebook = /* @__PURE__ */ __commonJSMin(((exports, module,
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$38 && this$38.__importStar || (function() {
+	var __importStar = this$39 && this$39.__importStar || (function() {
 		var ownKeys = function(o) {
 			ownKeys = Object.getOwnPropertyNames || function(o) {
 				var ar = [];
@@ -21297,8 +21297,8 @@ var require_protocol_textDocumentContent = /* @__PURE__ */ __commonJSMin(((expor
 	})(TextDocumentContentRefreshRequest || (exports.TextDocumentContentRefreshRequest = TextDocumentContentRefreshRequest = {}));
 }));
 // node_modules/vscode-languageserver-protocol/lib/common/protocol.js
-var require_protocol$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$37) => {
-	var __createBinding = this$37 && this$37.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_protocol$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$38) => {
+	var __createBinding = this$38 && this$38.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -21312,7 +21312,7 @@ var require_protocol$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$3
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$37 && this$37.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = this$38 && this$38.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -21320,7 +21320,7 @@ var require_protocol$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$3
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$37 && this$37.__importStar || (function() {
+	var __importStar = this$38 && this$38.__importStar || (function() {
 		var ownKeys = function(o) {
 			ownKeys = Object.getOwnPropertyNames || function(o) {
 				var ar = [];
@@ -22631,8 +22631,8 @@ var require_connection = /* @__PURE__ */ __commonJSMin(((exports) => {
 	}
 }));
 // node_modules/vscode-languageserver-protocol/lib/common/api.js
-var require_api = /* @__PURE__ */ __commonJSMin(((exports, module, this$36) => {
-	var __createBinding = this$36 && this$36.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_api = /* @__PURE__ */ __commonJSMin(((exports, module, this$37) => {
+	var __createBinding = this$37 && this$37.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -22646,7 +22646,7 @@ var require_api = /* @__PURE__ */ __commonJSMin(((exports, module, this$36) => {
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __exportStar = this$36 && this$36.__exportStar || function(m, exports) {
+	var __exportStar = this$37 && this$37.__exportStar || function(m, exports) {
 		for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 	};
 	Object.defineProperty(exports, "__esModule", { value: true });
@@ -22714,8 +22714,8 @@ var require_api = /* @__PURE__ */ __commonJSMin(((exports, module, this$36) => {
 	})(LSPErrorCodes || (exports.LSPErrorCodes = LSPErrorCodes = {}));
 }));
 // node_modules/@volar/language-server/protocol.js
-var require_protocol = /* @__PURE__ */ __commonJSMin(((exports, module, this$35) => {
-	var __createBinding = this$35 && this$35.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_protocol = /* @__PURE__ */ __commonJSMin(((exports, module, this$36) => {
+	var __createBinding = this$36 && this$36.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -22729,7 +22729,7 @@ var require_protocol = /* @__PURE__ */ __commonJSMin(((exports, module, this$35)
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __exportStar = this$35 && this$35.__exportStar || function(m, exports) {
+	var __exportStar = this$36 && this$36.__exportStar || function(m, exports) {
 		for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 	};
 	Object.defineProperty(exports, "__esModule", { value: true });
@@ -23017,6 +23017,8 @@ var require_languageFeatures = /* @__PURE__ */ __commonJSMin(((exports) => {
 		configurations.onDidChange(() => requestRefresh(false));
 		let refreshReq = 0;
 		let updateDiagnosticsBatchReq = 0;
+		/** The URIs of the documents whose diagnostics are not sent yet, in the order of their turns. */
+		let pendingDiagnostics = /* @__PURE__ */ new Set();
 		const refreshHandlers = [];
 		server.onInitialize((serverCapabilities) => {
 			let lastCompleteUri;
@@ -23597,7 +23599,9 @@ var require_languageFeatures = /* @__PURE__ */ __commonJSMin(((exports) => {
 			if (req !== refreshReq) return;
 			for (const handler of refreshHandlers) handler(clearDiagnostics);
 		}
-		async function updateDiagnosticsBatch(project, documents) {
+		/** Cancels the batch before, and takes its remaining documents after `first`. */
+		async function updateDiagnosticsBatch(project, first) {
+			const batch = pendingDiagnostics = /* @__PURE__ */ new Set([...first.map(({ uri }) => uri), ...pendingDiagnostics]);
 			const req = ++updateDiagnosticsBatchReq;
 			const delay = 250;
 			const token = {
@@ -23606,10 +23610,17 @@ var require_languageFeatures = /* @__PURE__ */ __commonJSMin(((exports) => {
 				},
 				onCancellationRequested: vscode.Event.None
 			};
-			for (const doc of documents) {
+			for (const uri of batch) {
 				await sleep(delay);
 				if (token.isCancellationRequested) break;
-				await updateDiagnostics(project, vscode_uri_1.URI.parse(doc.uri), doc.version, token);
+				const document = documents.get(vscode_uri_1.URI.parse(uri));
+				if (!document) {
+					batch.delete(uri);
+					continue;
+				}
+				await updateDiagnostics(project, vscode_uri_1.URI.parse(uri), document.version, token);
+				if (token.isCancellationRequested) break;
+				batch.delete(uri);
 			}
 		}
 		async function updateDiagnostics(project, uri, version, token) {
@@ -24004,8 +24015,8 @@ var require_types$2 = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 }));
 // node_modules/@volar/language-server/index.js
-var require_language_server$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$34) => {
-	var __createBinding = this$34 && this$34.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_language_server$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$35) => {
+	var __createBinding = this$35 && this$35.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -24019,7 +24030,7 @@ var require_language_server$1 = /* @__PURE__ */ __commonJSMin(((exports, module,
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __exportStar = this$34 && this$34.__exportStar || function(m, exports) {
+	var __exportStar = this$35 && this$35.__exportStar || function(m, exports) {
 		for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 	};
 	Object.defineProperty(exports, "__esModule", { value: true });
@@ -25122,18 +25133,13 @@ var require_proxyCreateProgram = /* @__PURE__ */ __commonJSMin(((exports) => {
 		for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
 		return true;
 	};
-	const objectEqual = (a, b) => {
-		const keysA = Object.keys(a);
-		const keysB = Object.keys(b);
-		if (keysA.length !== keysB.length) return false;
-		for (const key of keysA) if (a[key] !== b[key]) return false;
-		return true;
-	};
 	const projectStateReleasers = /* @__PURE__ */ new WeakMap();
 	function proxyCreateProgram(ts, original, create) {
 		const sourceFileSnapshots = new language_core_1.FileMap(ts.sys.useCaseSensitiveFileNames);
 		const parsedSourceFiles = /* @__PURE__ */ new WeakMap();
+		let stateCount = 0;
 		const states = /* @__PURE__ */ new Map();
+		const droppedScripts = [];
 		let fileSetVersion = 0;
 		const proxy = new Proxy(original, { apply: (target, thisArg, args) => {
 			const options = args[0];
@@ -25141,43 +25147,18 @@ var require_proxyCreateProgram = /* @__PURE__ */ __commonJSMin(((exports) => {
 			const configFilePath = options.options.configFilePath;
 			const stateKey = typeof configFilePath === "string" ? options.host.getCanonicalFileName(configFilePath) : void 0;
 			let state = states.get(stateKey);
-			if (!state || !arrayEqual(options.rootNames, state.options.rootNames) || !objectEqual(options.options, state.options.options)) {
-				if (state) fileSetVersion++;
-				const moduleResolutionCache = createModuleResolutionCache(options.host, options.options);
-				const created = create(ts, options);
-				const languagePlugins = Array.isArray(created) ? created : created.languagePlugins;
-				const language = (0, language_core_1.createLanguage)([...languagePlugins, { getLanguageId: common_1.resolveFileLanguageId }], new language_core_1.FileMap(ts.sys.useCaseSensitiveFileNames), (fileName, includeFsFiles) => {
-					if (includeFsFiles && !sourceFileSnapshots.has(fileName)) {
-						const sourceFileText = originalHost.readFile(fileName);
-						if (sourceFileText !== void 0) sourceFileSnapshots.set(fileName, [void 0, {
-							getChangeRange() {},
-							getLength() {
-								return sourceFileText.length;
-							},
-							getText(start, end) {
-								return sourceFileText.substring(start, end);
-							}
-						}]);
-						else sourceFileSnapshots.set(fileName, [void 0, void 0]);
-					}
-					const snapshot = sourceFileSnapshots.get(fileName)?.[1];
-					if (snapshot) language.scripts.set(fileName, snapshot);
-					else language.scripts.delete(fileName);
-				});
-				if ("setup" in created) created.setup?.(language);
-				state = {
-					options,
-					languagePlugins,
-					language,
-					moduleResolutionCache,
-					fileSetVersion
-				};
+			if (!state || !arrayEqual(options.rootNames, state.rootNames) || options.options !== state.options) {
+				if (state) {
+					fileSetVersion++;
+					droppedScripts.push(state.scripts);
+				}
+				state = createState(options, options.host, state);
 				states.set(stateKey, state);
 			} else if (state.fileSetVersion !== fileSetVersion) {
 				state.moduleResolutionCache = createModuleResolutionCache(options.host, options.options);
 				state.fileSetVersion = fileSetVersion;
 			}
-			const { languagePlugins, language, moduleResolutionCache } = state;
+			const { languagePlugins, language, moduleResolutionCache, id: stateId, versionSuffix } = state;
 			const originalHost = options.host;
 			const pluginExtensions = languagePlugins.map((plugin) => plugin.typescript?.extraFileExtensions.map(({ extension }) => `.${extension}`) ?? []).flat();
 			options.host = {
@@ -25186,39 +25167,41 @@ var require_proxyCreateProgram = /* @__PURE__ */ __commonJSMin(((exports) => {
 			};
 			options.host.getSourceFile = (fileName, languageVersionOrOptions, onError, shouldCreateNewSourceFile) => {
 				const originalSourceFile = originalHost.getSourceFile(fileName, languageVersionOrOptions, onError, shouldCreateNewSourceFile);
-				if (!sourceFileSnapshots.has(fileName) || sourceFileSnapshots.get(fileName)?.[0] !== originalSourceFile) {
-					if (originalSourceFile) sourceFileSnapshots.set(fileName, [originalSourceFile, {
-						getChangeRange() {},
-						getLength() {
-							return originalSourceFile.text.length;
-						},
-						getText(start, end) {
-							return originalSourceFile.text.substring(start, end);
-						}
-					}]);
-					else sourceFileSnapshots.set(fileName, [void 0, void 0]);
+				if (!originalSourceFile) {
+					sourceFileSnapshots.set(fileName, void 0);
+					return;
 				}
-				if (!originalSourceFile) return;
-				if (!parsedSourceFiles.has(originalSourceFile)) {
+				const snapshot = sourceFileSnapshots.get(fileName);
+				if (snapshot?.getText(0, snapshot.getLength()) !== originalSourceFile.text) sourceFileSnapshots.set(fileName, createSnapshot(originalSourceFile.text));
+				let parsed = parsedSourceFiles.get(originalSourceFile);
+				if (parsed?.stateId !== stateId) {
 					const sourceScript = language.scripts.get(fileName);
 					assert(!!sourceScript, "!!sourceScript");
-					parsedSourceFiles.set(originalSourceFile, void 0);
+					let sourceFile;
 					if (sourceScript.generated?.languagePlugin.typescript) {
 						const { getServiceScript, getExtraServiceScripts } = sourceScript.generated.languagePlugin.typescript;
 						const serviceScript = getServiceScript(sourceScript.generated.root);
 						if (serviceScript) {
-							let virtualContents;
-							if (!serviceScript.preventLeadingOffset) virtualContents = originalSourceFile.text.split("\n").map((line) => " ".repeat(line.length)).join("\n") + serviceScript.code.snapshot.getText(0, serviceScript.code.snapshot.getLength());
-							else virtualContents = serviceScript.code.snapshot.getText(0, serviceScript.code.snapshot.getLength());
-							const parsedSourceFile = ts.createSourceFile(fileName, virtualContents, languageVersionOrOptions, void 0, serviceScript.scriptKind);
-							parsedSourceFile.version = originalSourceFile.version;
+							const code = serviceScript.code.snapshot.getText(0, serviceScript.code.snapshot.getLength());
+							const leadingLength = serviceScript.preventLeadingOffset ? 0 : originalSourceFile.text.length;
+							if (parsed?.sourceFile && parsed.sourceFile.text.length === leadingLength + code.length && parsed.sourceFile.text.endsWith(code) && parsed.sourceFile.scriptKind === serviceScript.scriptKind) sourceFile = parsed.sourceFile;
+							else {
+								const virtualContents = leadingLength ? originalSourceFile.text.split("\n").map((line) => " ".repeat(line.length)).join("\n") + code : code;
+								sourceFile = ts.createSourceFile(fileName, virtualContents, languageVersionOrOptions, void 0, serviceScript.scriptKind);
+								const { version } = originalSourceFile;
+								sourceFile.version = version !== void 0 ? version + versionSuffix : version;
+							}
 							originalSourceFile.scriptKind = serviceScript.scriptKind;
-							parsedSourceFiles.set(originalSourceFile, parsedSourceFile);
 						}
 						if (getExtraServiceScripts) console.warn("getExtraServiceScripts() is not available in this use case.");
 					}
+					parsed = {
+						stateId,
+						sourceFile
+					};
+					parsedSourceFiles.set(originalSourceFile, parsed);
 				}
-				return parsedSourceFiles.get(originalSourceFile) ?? originalSourceFile;
+				return parsed.sourceFile ?? originalSourceFile;
 			};
 			if (pluginExtensions.length) {
 				options.options.allowArbitraryExtensions = true;
@@ -25246,6 +25229,7 @@ var require_proxyCreateProgram = /* @__PURE__ */ __commonJSMin(((exports) => {
 				};
 			}
 			const program = Reflect.apply(target, thisArg, args);
+			for (const scripts of droppedScripts.splice(0)) disposeGeneratedCode(scripts);
 			(0, decorateProgram_1.decorateProgram)(language, program);
 			const emit = program.emit;
 			const host = options.host;
@@ -25256,20 +25240,63 @@ var require_proxyCreateProgram = /* @__PURE__ */ __commonJSMin(((exports) => {
 			}, ...rest);
 			return program;
 		} });
+		function createState(options, host, replaced) {
+			const id = ++stateCount;
+			const moduleResolutionCache = createModuleResolutionCache(host, options.options);
+			const created = create(ts, options);
+			const languagePlugins = Array.isArray(created) ? created : created.languagePlugins;
+			const scripts = new language_core_1.FileMap(ts.sys.useCaseSensitiveFileNames);
+			const language = (0, language_core_1.createLanguage)([...languagePlugins, { getLanguageId: common_1.resolveFileLanguageId }], scripts, (fileName, includeFsFiles) => {
+				if (includeFsFiles && !sourceFileSnapshots.has(fileName)) {
+					const sourceFileText = host.readFile(fileName);
+					sourceFileSnapshots.set(fileName, sourceFileText !== void 0 ? createSnapshot(sourceFileText) : void 0);
+				}
+				const snapshot = sourceFileSnapshots.get(fileName);
+				if (snapshot) language.scripts.set(fileName, snapshot);
+				else language.scripts.delete(fileName);
+			});
+			if ("setup" in created) created.setup?.(language);
+			return {
+				rootNames: options.rootNames,
+				options: options.options,
+				languagePlugins,
+				language,
+				scripts,
+				moduleResolutionCache,
+				fileSetVersion,
+				id,
+				versionSuffix: !replaced ? "" : replaced.options !== options.options ? `:${id}` : replaced.versionSuffix
+			};
+		}
 		function createModuleResolutionCache(host, options) {
 			return ts.createModuleResolutionCache(host.getCurrentDirectory(), host.getCanonicalFileName, options);
 		}
 		projectStateReleasers.set(proxy, (isActiveProject) => {
-			for (const key of states.keys()) if (key !== void 0 && !isActiveProject(key)) states.delete(key);
+			for (const [key, state] of states) if (key !== void 0 && !isActiveProject(key)) {
+				states.delete(key);
+				droppedScripts.push(state.scripts);
+			}
 		});
 		return proxy;
 	}
 	/**
-	* Drops the state kept for projects that the solution builder no longer builds.
+	* Drops the state kept for projects that the solution builder will not build again.
 	* `isActiveProject` receives the canonical path of a project's config file.
+	* The code generated for the files of a dropped project is disposed once the next program is created.
 	*/
 	function releaseRemovedProjects(createProgram, isActiveProject) {
 		projectStateReleasers.get(createProgram)?.(isActiveProject);
+	}
+	function disposeGeneratedCode(scripts) {
+		for (const { id, generated } of scripts.values()) generated?.languagePlugin.disposeVirtualCode?.(id, generated.root);
+		scripts.clear();
+	}
+	function createSnapshot(text) {
+		return {
+			getChangeRange: () => void 0,
+			getLength: () => text.length,
+			getText: (start, end) => text.substring(start, end)
+		};
 	}
 	function assert(condition, message) {
 		if (!condition) {
@@ -27252,8 +27279,8 @@ var require_createSys = /* @__PURE__ */ __commonJSMin(((exports) => {
 	}
 }));
 // node_modules/@volar/typescript/index.js
-var require_typescript = /* @__PURE__ */ __commonJSMin(((exports, module, this$33) => {
-	var __createBinding = this$33 && this$33.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_typescript = /* @__PURE__ */ __commonJSMin(((exports, module, this$34) => {
+	var __createBinding = this$34 && this$34.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -27267,7 +27294,7 @@ var require_typescript = /* @__PURE__ */ __commonJSMin(((exports, module, this$3
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __exportStar = this$33 && this$33.__exportStar || function(m, exports) {
+	var __exportStar = this$34 && this$34.__exportStar || function(m, exports) {
 		for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 	};
 	Object.defineProperty(exports, "__esModule", { value: true });
@@ -27707,8 +27734,8 @@ var require_typescriptProject = /* @__PURE__ */ __commonJSMin(((exports) => {
 	}
 }));
 // node_modules/@volar/language-server/node.js
-var require_node = /* @__PURE__ */ __commonJSMin(((exports, module, this$32) => {
-	var __createBinding = this$32 && this$32.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_node = /* @__PURE__ */ __commonJSMin(((exports, module, this$33) => {
+	var __createBinding = this$33 && this$33.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -27722,7 +27749,7 @@ var require_node = /* @__PURE__ */ __commonJSMin(((exports, module, this$32) => 
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __exportStar = this$32 && this$32.__exportStar || function(m, exports) {
+	var __exportStar = this$33 && this$33.__exportStar || function(m, exports) {
 		for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 	};
 	Object.defineProperty(exports, "__esModule", { value: true });
@@ -27895,17 +27922,16 @@ var require_names = /* @__PURE__ */ __commonJSMin(((exports) => {
 		slots: "",
 		src: "",
 		template: "",
+		ChildrenProp: "",
 		Elements: "",
 		Emit: "",
 		EmitProps: "",
 		GlobalComponents: "",
 		InheritedAttrs: "",
 		LocalComponents: "",
-		LocalDirectives: "",
 		ModelEmit: "",
 		ModelProps: "",
 		Props: "",
-		PublicProps: "",
 		RootEl: "",
 		SetupResult: "",
 		Slots: "",
@@ -27927,6 +27953,7 @@ var require_names = /* @__PURE__ */ __commonJSMin(((exports) => {
 		unwrap: "",
 		vFor: "",
 		vSlot: "",
+		withDataAttributes: "",
 		withSetProps: "",
 		Constructable: "",
 		ConstructorOverloads: "",
@@ -27963,6 +27990,7 @@ var require_utils$4 = /* @__PURE__ */ __commonJSMin(((exports) => {
 	exports.identifierRE = exports.endOfLine = exports.newLine = void 0;
 	exports.isTsLang = isTsLang;
 	exports.asType = asType;
+	exports.generateSatisfies = generateSatisfies;
 	exports.generateTypedVar = generateTypedVar;
 	exports.generateTypeAlias = generateTypeAlias;
 	exports.typeAliasRef = typeAliasRef;
@@ -27982,6 +28010,11 @@ var require_utils$4 = /* @__PURE__ */ __commonJSMin(((exports) => {
 	}
 	function asType(type, lang) {
 		return isTsLang(lang) ? `{} as ${type}` : `/** @type {${type}} */ ({})`;
+	}
+	function* generateSatisfies(exp, type, lang) {
+		yield isTsLang(lang) ? `(` : `/** @satisfies {${type}} */ (`;
+		yield* exp;
+		yield isTsLang(lang) ? `) satisfies ${type}` : `)`;
 	}
 	function* generateTypedVar(kind, name, lang, type) {
 		if (isTsLang(lang)) {
@@ -32135,2603 +32168,6 @@ var require_lib$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 			if (!this.scopeStack[0].declareFunctions.has(id.name)) super.checkLocalExport(id);
 		}
 	};
-	const reservedTypes = /* @__PURE__ */ new Set([
-		"_",
-		"any",
-		"bool",
-		"boolean",
-		"empty",
-		"extends",
-		"false",
-		"interface",
-		"mixed",
-		"null",
-		"number",
-		"static",
-		"string",
-		"true",
-		"typeof",
-		"void"
-	]);
-	const FlowErrors = ParseErrorEnum`flow`({
-		AmbiguousConditionalArrow: "Ambiguous expression: wrap the arrow functions in parentheses to disambiguate.",
-		AmbiguousDeclareModuleKind: "Found both `declare module.exports` and `declare export` in the same module. Modules can only have 1 since they are either an ES module or they are a CommonJS module.",
-		AssignReservedType: ({ reservedType }) => `Cannot overwrite reserved type ${reservedType}.`,
-		DeclareClassElement: "The `declare` modifier can only appear on class fields.",
-		DeclareClassFieldInitializer: "Initializers are not allowed in fields with the `declare` modifier.",
-		DuplicateDeclareModuleExports: "Duplicate `declare module.exports` statement.",
-		EnumBooleanMemberNotInitialized: ({ memberName, enumName }) => `Boolean enum members need to be initialized. Use either \`${memberName} = true,\` or \`${memberName} = false,\` in enum \`${enumName}\`.`,
-		EnumDuplicateMemberName: ({ memberName, enumName }) => `Enum member names need to be unique, but the name \`${memberName}\` has already been used before in enum \`${enumName}\`.`,
-		EnumInconsistentMemberValues: ({ enumName }) => `Enum \`${enumName}\` has inconsistent member initializers. Either use no initializers, or consistently use literals (either booleans, numbers, or strings) for all member initializers.`,
-		EnumInvalidExplicitType: ({ invalidEnumType, enumName }) => `Enum type \`${invalidEnumType}\` is not valid. Use one of \`boolean\`, \`number\`, \`string\`, or \`symbol\` in enum \`${enumName}\`.`,
-		EnumInvalidExplicitTypeUnknownSupplied: ({ enumName }) => `Supplied enum type is not valid. Use one of \`boolean\`, \`number\`, \`string\`, or \`symbol\` in enum \`${enumName}\`.`,
-		EnumInvalidMemberInitializerPrimaryType: ({ enumName, memberName, explicitType }) => `Enum \`${enumName}\` has type \`${explicitType}\`, so the initializer of \`${memberName}\` needs to be a ${explicitType} literal.`,
-		EnumInvalidMemberInitializerSymbolType: ({ enumName, memberName }) => `Symbol enum members cannot be initialized. Use \`${memberName},\` in enum \`${enumName}\`.`,
-		EnumInvalidMemberInitializerUnknownType: ({ enumName, memberName }) => `The enum member initializer for \`${memberName}\` needs to be a literal (either a boolean, number, or string) in enum \`${enumName}\`.`,
-		EnumInvalidMemberName: ({ enumName, memberName, suggestion }) => `Enum member names cannot start with lowercase 'a' through 'z'. Instead of using \`${memberName}\`, consider using \`${suggestion}\`, in enum \`${enumName}\`.`,
-		EnumNumberMemberNotInitialized: ({ enumName, memberName }) => `Number enum members need to be initialized, e.g. \`${memberName} = 1\` in enum \`${enumName}\`.`,
-		EnumStringMemberInconsistentlyInitialized: ({ enumName }) => `String enum members need to consistently either all use initializers, or use no initializers, in enum \`${enumName}\`.`,
-		GetterMayNotHaveThisParam: "A getter cannot have a `this` parameter.",
-		ImportReflectionHasImportType: "An `import module` declaration can not use `type` or `typeof` keyword.",
-		ImportTypeShorthandOnlyInPureImport: "The `type` and `typeof` keywords on named imports can only be used on regular `import` statements. It cannot be used with `import type` or `import typeof` statements.",
-		InexactInsideExact: "Explicit inexact syntax cannot appear inside an explicit exact object type.",
-		InexactInsideNonObject: "Explicit inexact syntax cannot appear in class or interface definitions.",
-		InexactVariance: "Explicit inexact syntax cannot have variance.",
-		InvalidNonTypeImportInDeclareModule: "Imports within a `declare module` body must always be `import type` or `import typeof`.",
-		MissingTypeParamDefault: "Type parameter declaration needs a default, since a preceding type parameter declaration has a default.",
-		NestedDeclareModule: "`declare module` cannot be used inside another `declare module`.",
-		NestedFlowComment: "Cannot have a flow comment inside another flow comment.",
-		PatternIsOptional: Object.assign({ message: "A binding pattern parameter cannot be optional in an implementation signature." }, { reasonCode: "OptionalBindingPattern" }),
-		SetterMayNotHaveThisParam: "A setter cannot have a `this` parameter.",
-		SpreadVariance: "Spread properties cannot have variance.",
-		ThisParamAnnotationRequired: "A type annotation is required for the `this` parameter.",
-		ThisParamBannedInConstructor: "Constructors cannot have a `this` parameter; constructors don't bind `this` like other functions.",
-		ThisParamMayNotBeOptional: "The `this` parameter cannot be optional.",
-		ThisParamMustBeFirst: "The `this` parameter must be the first function parameter.",
-		ThisParamNoDefault: "The `this` parameter may not have a default value.",
-		TypeBeforeInitializer: "Type annotations must come before default assignments, e.g. instead of `age = 25: number` use `age: number = 25`.",
-		TypeCastInPattern: "The type cast expression is expected to be wrapped with parenthesis.",
-		UnexpectedExplicitInexactInObject: "Explicit inexact syntax must appear at the end of an inexact object.",
-		UnexpectedReservedType: ({ reservedType }) => `Unexpected reserved type ${reservedType}.`,
-		UnexpectedReservedUnderscore: "`_` is only allowed as a type argument to call or new.",
-		UnexpectedSpaceBetweenModuloChecks: "Spaces between `%` and `checks` are not allowed here.",
-		UnexpectedSpreadType: "Spread operator cannot appear in class or interface definitions.",
-		UnexpectedSubtractionOperand: "Unexpected token, expected \"number\" or \"bigint\".",
-		UnexpectedTokenAfterTypeParameter: "Expected an arrow function after this type parameter declaration.",
-		UnexpectedTypeParameterBeforeAsyncArrowFunction: "Type parameters must come after the async keyword, e.g. instead of `<T> async () => {}`, use `async <T>() => {}`.",
-		UnsupportedDeclareExportKind: ({ unsupportedExportKind, suggestion }) => `\`declare export ${unsupportedExportKind}\` is not supported. Use \`${suggestion}\` instead.`,
-		UnsupportedStatementInDeclareModule: "Only declares and type imports are allowed inside declare module.",
-		UnterminatedFlowComment: "Unterminated flow-comment."
-	});
-	function isEsModuleType(bodyElement) {
-		return bodyElement.type === "DeclareExportAllDeclaration" || bodyElement.type === "DeclareExportDeclaration" && (!bodyElement.declaration || bodyElement.declaration.type !== "TypeAlias" && bodyElement.declaration.type !== "InterfaceDeclaration");
-	}
-	function hasTypeImportKind(node) {
-		return node.importKind === "type" || node.importKind === "typeof";
-	}
-	const exportSuggestions = {
-		const: "declare export var",
-		let: "declare export var",
-		type: "export type",
-		interface: "export interface"
-	};
-	function partition(list, test) {
-		const list1 = [];
-		const list2 = [];
-		for (let i = 0; i < list.length; i++) (test(list[i], i, list) ? list1 : list2).push(list[i]);
-		return [list1, list2];
-	}
-	const FLOW_PRAGMA_REGEX = /\*?\s*@((?:no)?flow)\b/;
-	var flow = (superClass) => class FlowParserMixin extends superClass {
-		constructor(...args) {
-			super(...args);
-			this.flowPragma = void 0;
-		}
-		getScopeHandler() {
-			return FlowScopeHandler;
-		}
-		shouldParseTypes() {
-			return this.getPluginOption("flow", "all") || this.flowPragma === "flow";
-		}
-		finishToken(type, val) {
-			if (type !== 135 && type !== 13 && type !== 28) {
-				if (this.flowPragma === void 0) this.flowPragma = null;
-			}
-			super.finishToken(type, val);
-		}
-		addComment(comment) {
-			if (this.flowPragma === void 0) {
-				const matches = FLOW_PRAGMA_REGEX.exec(comment.value);
-				if (!matches);
-				else if (matches[1] === "flow") this.flowPragma = "flow";
-				else if (matches[1] === "noflow") this.flowPragma = "noflow";
-				else throw new Error("Unexpected flow pragma");
-			}
-			super.addComment(comment);
-		}
-		flowParseTypeInitialiser(tok) {
-			const oldInType = this.state.inType;
-			this.state.inType = true;
-			this.expect(tok || 14);
-			const type = this.flowParseType();
-			this.state.inType = oldInType;
-			return type;
-		}
-		flowParsePredicate() {
-			const node = this.startNode();
-			const moduloLoc = this.state.startLoc;
-			this.next();
-			this.expectContextual(111);
-			if (this.state.lastTokStartLoc.index > moduloLoc.index + 1) this.raise(FlowErrors.UnexpectedSpaceBetweenModuloChecks, moduloLoc);
-			if (this.eat(10)) {
-				node.value = super.parseExpression();
-				this.expect(11);
-				return this.finishNode(node, "DeclaredPredicate");
-			} else return this.finishNode(node, "InferredPredicate");
-		}
-		flowParseTypeAndPredicateInitialiser() {
-			const oldInType = this.state.inType;
-			this.state.inType = true;
-			this.expect(14);
-			let type = null;
-			let predicate = null;
-			if (this.match(54)) {
-				this.state.inType = oldInType;
-				predicate = this.flowParsePredicate();
-			} else {
-				type = this.flowParseType();
-				this.state.inType = oldInType;
-				if (this.match(54)) predicate = this.flowParsePredicate();
-			}
-			return [type, predicate];
-		}
-		flowParseDeclareClass(node) {
-			this.next();
-			this.flowParseInterfaceish(node, true);
-			return this.finishNode(node, "DeclareClass");
-		}
-		flowParseDeclareFunction(node) {
-			this.next();
-			const id = node.id = this.parseIdentifier();
-			const typeNode = this.startNode();
-			const typeContainer = this.startNode();
-			if (this.match(47)) typeNode.typeParameters = this.flowParseTypeParameterDeclaration();
-			else typeNode.typeParameters = null;
-			this.expect(10);
-			const tmp = this.flowParseFunctionTypeParams();
-			typeNode.params = tmp.params;
-			typeNode.rest = tmp.rest;
-			typeNode.this = tmp._this;
-			this.expect(11);
-			[typeNode.returnType, node.predicate] = this.flowParseTypeAndPredicateInitialiser();
-			typeContainer.typeAnnotation = this.finishNode(typeNode, "FunctionTypeAnnotation");
-			id.typeAnnotation = this.finishNode(typeContainer, "TypeAnnotation");
-			this.resetEndLocation(id);
-			this.semicolon();
-			this.scope.declareName(node.id.name, 2048, node.id.loc.start);
-			return this.finishNode(node, "DeclareFunction");
-		}
-		flowParseDeclare(node, insideModule) {
-			if (this.match(80)) return this.flowParseDeclareClass(node);
-			else if (this.match(68)) return this.flowParseDeclareFunction(node);
-			else if (this.match(74)) return this.flowParseDeclareVariable(node);
-			else if (this.eatContextual(128)) {
-				if (this.match(16)) return this.flowParseDeclareModuleExports(node);
-				else {
-					if (insideModule) this.raise(FlowErrors.NestedDeclareModule, this.state.lastTokStartLoc);
-					return this.flowParseDeclareModule(node);
-				}
-			} else if (this.isContextual(131)) return this.flowParseDeclareTypeAlias(node);
-			else if (this.isContextual(132)) return this.flowParseDeclareOpaqueType(node);
-			else if (this.isContextual(130)) return this.flowParseDeclareInterface(node);
-			else if (this.match(82)) return this.flowParseDeclareExportDeclaration(node, insideModule);
-			throw this.unexpected();
-		}
-		flowParseDeclareVariable(node) {
-			this.next();
-			node.id = this.flowParseTypeAnnotatableIdentifier();
-			this.scope.declareName(node.id.name, 5, node.id.loc.start);
-			this.semicolon();
-			return this.finishNode(node, "DeclareVariable");
-		}
-		flowParseDeclareModule(node) {
-			this.scope.enter(0);
-			if (this.match(135)) node.id = super.parseExprAtom();
-			else node.id = this.parseIdentifier();
-			const bodyNode = node.body = this.startNode();
-			const body = bodyNode.body = [];
-			this.expect(5);
-			while (!this.match(8)) {
-				const bodyNode = this.startNode();
-				if (this.match(83)) {
-					this.next();
-					if (!this.isContextual(131) && !this.match(87)) this.raise(FlowErrors.InvalidNonTypeImportInDeclareModule, this.state.lastTokStartLoc);
-					body.push(super.parseImport(bodyNode));
-				} else {
-					this.expectContextual(126, FlowErrors.UnsupportedStatementInDeclareModule);
-					body.push(this.flowParseDeclare(bodyNode, true));
-				}
-			}
-			this.scope.exit();
-			this.expect(8);
-			this.finishNode(bodyNode, "BlockStatement");
-			let kind = null;
-			let hasModuleExport = false;
-			body.forEach((bodyElement) => {
-				if (isEsModuleType(bodyElement)) {
-					if (kind === "CommonJS") this.raise(FlowErrors.AmbiguousDeclareModuleKind, bodyElement);
-					kind = "ES";
-				} else if (bodyElement.type === "DeclareModuleExports") {
-					if (hasModuleExport) this.raise(FlowErrors.DuplicateDeclareModuleExports, bodyElement);
-					if (kind === "ES") this.raise(FlowErrors.AmbiguousDeclareModuleKind, bodyElement);
-					kind = "CommonJS";
-					hasModuleExport = true;
-				}
-			});
-			node.kind = kind || "CommonJS";
-			return this.finishNode(node, "DeclareModule");
-		}
-		flowParseDeclareExportDeclaration(node, insideModule) {
-			this.expect(82);
-			if (this.eat(65)) {
-				if (this.match(68) || this.match(80)) node.declaration = this.flowParseDeclare(this.startNode());
-				else {
-					node.declaration = this.flowParseType();
-					this.semicolon();
-				}
-				node.default = true;
-				return this.finishNode(node, "DeclareExportDeclaration");
-			} else {
-				if (this.match(75) || this.isLet() || (this.isContextual(131) || this.isContextual(130)) && !insideModule) {
-					const label = this.state.value;
-					throw this.raise(FlowErrors.UnsupportedDeclareExportKind, this.state.startLoc, {
-						unsupportedExportKind: label,
-						suggestion: exportSuggestions[label]
-					});
-				}
-				if (this.match(74) || this.match(68) || this.match(80) || this.isContextual(132)) {
-					node.declaration = this.flowParseDeclare(this.startNode());
-					node.default = false;
-					return this.finishNode(node, "DeclareExportDeclaration");
-				} else if (this.match(55) || this.match(5) || this.isContextual(130) || this.isContextual(131) || this.isContextual(132)) {
-					node = this.parseExport(node, null);
-					if (node.type === "ExportNamedDeclaration") {
-						node.default = false;
-						delete node.exportKind;
-						return this.castNodeTo(node, "DeclareExportDeclaration");
-					} else return this.castNodeTo(node, "DeclareExportAllDeclaration");
-				}
-			}
-			throw this.unexpected();
-		}
-		flowParseDeclareModuleExports(node) {
-			this.next();
-			this.expectContextual(112);
-			node.typeAnnotation = this.flowParseTypeAnnotation();
-			this.semicolon();
-			return this.finishNode(node, "DeclareModuleExports");
-		}
-		flowParseDeclareTypeAlias(node) {
-			this.next();
-			const finished = this.flowParseTypeAlias(node);
-			this.castNodeTo(finished, "DeclareTypeAlias");
-			return finished;
-		}
-		flowParseDeclareOpaqueType(node) {
-			this.next();
-			const finished = this.flowParseOpaqueType(node, true);
-			this.castNodeTo(finished, "DeclareOpaqueType");
-			return finished;
-		}
-		flowParseDeclareInterface(node) {
-			this.next();
-			this.flowParseInterfaceish(node, false);
-			return this.finishNode(node, "DeclareInterface");
-		}
-		flowParseInterfaceish(node, isClass) {
-			node.id = this.flowParseRestrictedIdentifier(!isClass, true);
-			this.scope.declareName(node.id.name, isClass ? 17 : 8201, node.id.loc.start);
-			if (this.match(47)) node.typeParameters = this.flowParseTypeParameterDeclaration();
-			else node.typeParameters = null;
-			node.extends = [];
-			if (this.eat(81)) do
-				node.extends.push(this.flowParseInterfaceExtends());
-			while (!isClass && this.eat(12));
-			if (isClass) {
-				node.implements = [];
-				node.mixins = [];
-				if (this.eatContextual(118)) do
-					node.mixins.push(this.flowParseInterfaceExtends());
-				while (this.eat(12));
-				if (this.eatContextual(114)) do
-					node.implements.push(this.flowParseInterfaceExtends());
-				while (this.eat(12));
-			}
-			node.body = this.flowParseObjectType({
-				allowStatic: isClass,
-				allowExact: false,
-				allowSpread: false,
-				allowProto: isClass,
-				allowInexact: false
-			});
-		}
-		flowParseInterfaceExtends() {
-			const node = this.startNode();
-			node.id = this.flowParseQualifiedTypeIdentifier();
-			if (this.match(47)) node.typeParameters = this.flowParseTypeParameterInstantiation();
-			else node.typeParameters = null;
-			return this.finishNode(node, "InterfaceExtends");
-		}
-		flowParseInterface(node) {
-			this.flowParseInterfaceish(node, false);
-			return this.finishNode(node, "InterfaceDeclaration");
-		}
-		checkNotUnderscore(word) {
-			if (word === "_") this.raise(FlowErrors.UnexpectedReservedUnderscore, this.state.startLoc);
-		}
-		checkReservedType(word, startLoc, declaration) {
-			if (!reservedTypes.has(word)) return;
-			this.raise(declaration ? FlowErrors.AssignReservedType : FlowErrors.UnexpectedReservedType, startLoc, { reservedType: word });
-		}
-		flowParseRestrictedIdentifierName(liberal, declaration) {
-			this.checkReservedType(this.state.value, this.state.startLoc, declaration);
-			return this.parseIdentifierName(liberal);
-		}
-		flowParseRestrictedIdentifier(liberal, declaration) {
-			const node = this.startNode();
-			const name = this.flowParseRestrictedIdentifierName(liberal, declaration);
-			return this.createIdentifier(node, name);
-		}
-		flowParseTypeAlias(node) {
-			node.id = this.flowParseRestrictedIdentifier(false, true);
-			this.scope.declareName(node.id.name, 8201, node.id.loc.start);
-			if (this.match(47)) node.typeParameters = this.flowParseTypeParameterDeclaration();
-			else node.typeParameters = null;
-			node.right = this.flowParseTypeInitialiser(29);
-			this.semicolon();
-			return this.finishNode(node, "TypeAlias");
-		}
-		flowParseOpaqueType(node, declare) {
-			this.expectContextual(131);
-			node.id = this.flowParseRestrictedIdentifier(true, true);
-			this.scope.declareName(node.id.name, 8201, node.id.loc.start);
-			if (this.match(47)) node.typeParameters = this.flowParseTypeParameterDeclaration();
-			else node.typeParameters = null;
-			node.supertype = null;
-			if (this.match(14)) node.supertype = this.flowParseTypeInitialiser(14);
-			node.impltype = null;
-			if (!declare) node.impltype = this.flowParseTypeInitialiser(29);
-			this.semicolon();
-			return this.finishNode(node, "OpaqueType");
-		}
-		flowParseTypeParameterBound() {
-			if (this.match(14) || this.isContextual(81)) {
-				const node = this.startNode();
-				this.next();
-				node.typeAnnotation = this.flowParseType();
-				return this.finishNode(node, "TypeAnnotation");
-			}
-		}
-		flowParseTypeParameter(requireDefault = false) {
-			const nodeStartLoc = this.state.startLoc;
-			const node = this.startNode();
-			const variance = this.flowParseVariance();
-			node.name = this.flowParseRestrictedIdentifierName();
-			node.variance = variance;
-			node.bound = this.flowParseTypeParameterBound();
-			if (this.match(29)) {
-				this.eat(29);
-				node.default = this.flowParseType();
-			} else if (requireDefault) this.raise(FlowErrors.MissingTypeParamDefault, nodeStartLoc);
-			return this.finishNode(node, "TypeParameter");
-		}
-		flowParseTypeParameterDeclaration() {
-			const oldInType = this.state.inType;
-			const node = this.startNode();
-			node.params = [];
-			this.state.inType = true;
-			if (this.match(47) || this.match(144)) this.next();
-			else this.unexpected();
-			let defaultRequired = false;
-			do {
-				const typeParameter = this.flowParseTypeParameter(defaultRequired);
-				node.params.push(typeParameter);
-				if (typeParameter.default) defaultRequired = true;
-				if (!this.match(48)) this.expect(12);
-			} while (!this.match(48));
-			this.expect(48);
-			this.state.inType = oldInType;
-			return this.finishNode(node, "TypeParameterDeclaration");
-		}
-		flowInTopLevelContext(cb) {
-			if (this.curContext() !== types.brace) {
-				const oldContext = this.state.context;
-				this.state.context = [oldContext[0]];
-				try {
-					return cb();
-				} finally {
-					this.state.context = oldContext;
-				}
-			} else return cb();
-		}
-		flowParseTypeParameterInstantiationInExpression() {
-			if (this.reScan_lt() !== 47) return;
-			return this.flowParseTypeParameterInstantiation();
-		}
-		flowParseTypeParameterInstantiation() {
-			const node = this.startNode();
-			const oldInType = this.state.inType;
-			this.state.inType = true;
-			node.params = [];
-			this.flowInTopLevelContext(() => {
-				this.expect(47);
-				const oldNoAnonFunctionType = this.state.noAnonFunctionType;
-				this.state.noAnonFunctionType = false;
-				while (!this.match(48)) {
-					node.params.push(this.flowParseType());
-					if (!this.match(48)) this.expect(12);
-				}
-				this.state.noAnonFunctionType = oldNoAnonFunctionType;
-			});
-			this.state.inType = oldInType;
-			if (!this.state.inType && this.curContext() === types.brace) this.reScan_lt_gt();
-			this.expect(48);
-			return this.finishNode(node, "TypeParameterInstantiation");
-		}
-		flowParseTypeParameterInstantiationCallOrNew() {
-			if (this.reScan_lt() !== 47) return null;
-			const node = this.startNode();
-			const oldInType = this.state.inType;
-			node.params = [];
-			this.state.inType = true;
-			this.expect(47);
-			while (!this.match(48)) {
-				node.params.push(this.flowParseTypeOrImplicitInstantiation());
-				if (!this.match(48)) this.expect(12);
-			}
-			this.expect(48);
-			this.state.inType = oldInType;
-			return this.finishNode(node, "TypeParameterInstantiation");
-		}
-		flowParseInterfaceType() {
-			const node = this.startNode();
-			this.expectContextual(130);
-			node.extends = [];
-			if (this.eat(81)) do
-				node.extends.push(this.flowParseInterfaceExtends());
-			while (this.eat(12));
-			node.body = this.flowParseObjectType({
-				allowStatic: false,
-				allowExact: false,
-				allowSpread: false,
-				allowProto: false,
-				allowInexact: false
-			});
-			return this.finishNode(node, "InterfaceTypeAnnotation");
-		}
-		flowParseObjectPropertyKey() {
-			return this.match(136) || this.match(135) ? super.parseExprAtom() : this.parseIdentifier(true);
-		}
-		flowParseObjectTypeIndexer(node, isStatic, variance) {
-			node.static = isStatic;
-			if (this.lookahead().type === 14) {
-				node.id = this.flowParseObjectPropertyKey();
-				node.key = this.flowParseTypeInitialiser();
-			} else {
-				node.id = null;
-				node.key = this.flowParseType();
-			}
-			this.expect(3);
-			node.value = this.flowParseTypeInitialiser();
-			node.variance = variance;
-			return this.finishNode(node, "ObjectTypeIndexer");
-		}
-		flowParseObjectTypeInternalSlot(node, isStatic) {
-			node.static = isStatic;
-			node.id = this.flowParseObjectPropertyKey();
-			this.expect(3);
-			this.expect(3);
-			if (this.match(47) || this.match(10)) {
-				node.method = true;
-				node.optional = false;
-				node.value = this.flowParseObjectTypeMethodish(this.startNodeAt(node.loc.start));
-			} else {
-				node.method = false;
-				if (this.eat(17)) node.optional = true;
-				node.value = this.flowParseTypeInitialiser();
-			}
-			return this.finishNode(node, "ObjectTypeInternalSlot");
-		}
-		flowParseObjectTypeMethodish(node) {
-			node.params = [];
-			node.rest = null;
-			node.typeParameters = null;
-			node.this = null;
-			if (this.match(47)) node.typeParameters = this.flowParseTypeParameterDeclaration();
-			this.expect(10);
-			if (this.match(78)) {
-				node.this = this.flowParseFunctionTypeParam(true);
-				node.this.name = null;
-				if (!this.match(11)) this.expect(12);
-			}
-			while (!this.match(11) && !this.match(21)) {
-				node.params.push(this.flowParseFunctionTypeParam(false));
-				if (!this.match(11)) this.expect(12);
-			}
-			if (this.eat(21)) node.rest = this.flowParseFunctionTypeParam(false);
-			this.expect(11);
-			node.returnType = this.flowParseTypeInitialiser();
-			return this.finishNode(node, "FunctionTypeAnnotation");
-		}
-		flowParseObjectTypeCallProperty(node, isStatic) {
-			const valueNode = this.startNode();
-			node.static = isStatic;
-			node.value = this.flowParseObjectTypeMethodish(valueNode);
-			return this.finishNode(node, "ObjectTypeCallProperty");
-		}
-		flowParseObjectType({ allowStatic, allowExact, allowSpread, allowProto, allowInexact }) {
-			const oldInType = this.state.inType;
-			this.state.inType = true;
-			const nodeStart = this.startNode();
-			nodeStart.callProperties = [];
-			nodeStart.properties = [];
-			nodeStart.indexers = [];
-			nodeStart.internalSlots = [];
-			let endDelim;
-			let exact;
-			let inexact = false;
-			if (allowExact && this.match(6)) {
-				this.expect(6);
-				endDelim = 9;
-				exact = true;
-			} else {
-				this.expect(5);
-				endDelim = 8;
-				exact = false;
-			}
-			nodeStart.exact = exact;
-			while (!this.match(endDelim)) {
-				let isStatic = false;
-				let protoStartLoc = null;
-				let inexactStartLoc = null;
-				const node = this.startNode();
-				if (allowProto && this.isContextual(119)) {
-					const lookahead = this.lookahead();
-					if (lookahead.type !== 14 && lookahead.type !== 17) {
-						this.next();
-						protoStartLoc = this.state.startLoc;
-						allowStatic = false;
-					}
-				}
-				if (allowStatic && this.isContextual(107)) {
-					const lookahead = this.lookahead();
-					if (lookahead.type !== 14 && lookahead.type !== 17) {
-						this.next();
-						isStatic = true;
-					}
-				}
-				const variance = this.flowParseVariance();
-				if (this.eat(0)) {
-					if (protoStartLoc != null) this.unexpected(protoStartLoc);
-					if (this.eat(0)) {
-						if (variance) this.unexpected(variance.loc.start);
-						nodeStart.internalSlots.push(this.flowParseObjectTypeInternalSlot(node, isStatic));
-					} else nodeStart.indexers.push(this.flowParseObjectTypeIndexer(node, isStatic, variance));
-				} else if (this.match(10) || this.match(47)) {
-					if (protoStartLoc != null) this.unexpected(protoStartLoc);
-					if (variance) this.unexpected(variance.loc.start);
-					nodeStart.callProperties.push(this.flowParseObjectTypeCallProperty(node, isStatic));
-				} else {
-					let kind = "init";
-					if (this.isContextual(100) || this.isContextual(105)) {
-						if (tokenIsLiteralPropertyName(this.lookahead().type)) {
-							kind = this.state.value;
-							this.next();
-						}
-					}
-					const propOrInexact = this.flowParseObjectTypeProperty(node, isStatic, protoStartLoc, variance, kind, allowSpread, allowInexact != null ? allowInexact : !exact);
-					if (propOrInexact === null) {
-						inexact = true;
-						inexactStartLoc = this.state.lastTokStartLoc;
-					} else nodeStart.properties.push(propOrInexact);
-				}
-				this.flowObjectTypeSemicolon();
-				if (inexactStartLoc && !this.match(8) && !this.match(9)) this.raise(FlowErrors.UnexpectedExplicitInexactInObject, inexactStartLoc);
-			}
-			this.expect(endDelim);
-			if (allowSpread) nodeStart.inexact = inexact;
-			const out = this.finishNode(nodeStart, "ObjectTypeAnnotation");
-			this.state.inType = oldInType;
-			return out;
-		}
-		flowParseObjectTypeProperty(node, isStatic, protoStartLoc, variance, kind, allowSpread, allowInexact) {
-			if (this.eat(21)) {
-				if (this.match(12) || this.match(13) || this.match(8) || this.match(9)) {
-					if (!allowSpread) this.raise(FlowErrors.InexactInsideNonObject, this.state.lastTokStartLoc);
-					else if (!allowInexact) this.raise(FlowErrors.InexactInsideExact, this.state.lastTokStartLoc);
-					if (variance) this.raise(FlowErrors.InexactVariance, variance);
-					return null;
-				}
-				if (!allowSpread) this.raise(FlowErrors.UnexpectedSpreadType, this.state.lastTokStartLoc);
-				if (protoStartLoc != null) this.unexpected(protoStartLoc);
-				if (variance) this.raise(FlowErrors.SpreadVariance, variance);
-				node.argument = this.flowParseType();
-				return this.finishNode(node, "ObjectTypeSpreadProperty");
-			} else {
-				node.key = this.flowParseObjectPropertyKey();
-				node.static = isStatic;
-				node.proto = protoStartLoc != null;
-				node.kind = kind;
-				let optional = false;
-				if (this.match(47) || this.match(10)) {
-					node.method = true;
-					if (protoStartLoc != null) this.unexpected(protoStartLoc);
-					if (variance) this.unexpected(variance.loc.start);
-					node.value = this.flowParseObjectTypeMethodish(this.startNodeAt(node.loc.start));
-					if (kind === "get" || kind === "set") this.flowCheckGetterSetterParams(node);
-					if (!allowSpread && node.key.name === "constructor" && node.value.this) this.raise(FlowErrors.ThisParamBannedInConstructor, node.value.this);
-				} else {
-					if (kind !== "init") this.unexpected();
-					node.method = false;
-					if (this.eat(17)) optional = true;
-					node.value = this.flowParseTypeInitialiser();
-					node.variance = variance;
-				}
-				node.optional = optional;
-				return this.finishNode(node, "ObjectTypeProperty");
-			}
-		}
-		flowCheckGetterSetterParams(property) {
-			const paramCount = property.kind === "get" ? 0 : 1;
-			const length = property.value.params.length + (property.value.rest ? 1 : 0);
-			if (property.value.this) this.raise(property.kind === "get" ? FlowErrors.GetterMayNotHaveThisParam : FlowErrors.SetterMayNotHaveThisParam, property.value.this);
-			if (length !== paramCount) this.raise(property.kind === "get" ? Errors.BadGetterArity : Errors.BadSetterArity, property);
-			if (property.kind === "set" && property.value.rest) this.raise(Errors.BadSetterRestParameter, property);
-		}
-		flowObjectTypeSemicolon() {
-			if (!this.eat(13) && !this.eat(12) && !this.match(8) && !this.match(9)) this.unexpected();
-		}
-		flowParseQualifiedTypeIdentifier(startLoc, id) {
-			startLoc ??= this.state.startLoc;
-			let node = id || this.flowParseRestrictedIdentifier(true);
-			while (this.eat(16)) {
-				const node2 = this.startNodeAt(startLoc);
-				node2.qualification = node;
-				node2.id = this.flowParseRestrictedIdentifier(true);
-				node = this.finishNode(node2, "QualifiedTypeIdentifier");
-			}
-			return node;
-		}
-		flowParseGenericType(startLoc, id) {
-			const node = this.startNodeAt(startLoc);
-			node.typeParameters = null;
-			node.id = this.flowParseQualifiedTypeIdentifier(startLoc, id);
-			if (this.match(47)) node.typeParameters = this.flowParseTypeParameterInstantiation();
-			return this.finishNode(node, "GenericTypeAnnotation");
-		}
-		flowParseTypeofType() {
-			const node = this.startNode();
-			this.expect(87);
-			node.argument = this.flowParsePrimaryType();
-			return this.finishNode(node, "TypeofTypeAnnotation");
-		}
-		flowParseTupleType() {
-			const node = this.startNode();
-			node.types = [];
-			this.expect(0);
-			while (this.state.pos < this.length && !this.match(3)) {
-				node.types.push(this.flowParseType());
-				if (this.match(3)) break;
-				this.expect(12);
-			}
-			this.expect(3);
-			return this.finishNode(node, "TupleTypeAnnotation");
-		}
-		flowParseFunctionTypeParam(first) {
-			let name = null;
-			let optional = false;
-			let typeAnnotation = null;
-			const node = this.startNode();
-			const lh = this.lookahead();
-			const isThis = this.state.type === 78;
-			if (lh.type === 14 || lh.type === 17) {
-				if (isThis && !first) this.raise(FlowErrors.ThisParamMustBeFirst, node);
-				name = this.parseIdentifier(isThis);
-				if (this.eat(17)) {
-					optional = true;
-					if (isThis) this.raise(FlowErrors.ThisParamMayNotBeOptional, node);
-				}
-				typeAnnotation = this.flowParseTypeInitialiser();
-			} else typeAnnotation = this.flowParseType();
-			node.name = name;
-			node.optional = optional;
-			node.typeAnnotation = typeAnnotation;
-			return this.finishNode(node, "FunctionTypeParam");
-		}
-		reinterpretTypeAsFunctionTypeParam(type) {
-			const node = this.startNodeAt(type.loc.start);
-			node.name = null;
-			node.optional = false;
-			node.typeAnnotation = type;
-			return this.finishNode(node, "FunctionTypeParam");
-		}
-		flowParseFunctionTypeParams(params = []) {
-			let rest = null;
-			let _this = null;
-			if (this.match(78)) {
-				_this = this.flowParseFunctionTypeParam(true);
-				_this.name = null;
-				if (!this.match(11)) this.expect(12);
-			}
-			while (!this.match(11) && !this.match(21)) {
-				params.push(this.flowParseFunctionTypeParam(false));
-				if (!this.match(11)) this.expect(12);
-			}
-			if (this.eat(21)) rest = this.flowParseFunctionTypeParam(false);
-			return {
-				params,
-				rest,
-				_this
-			};
-		}
-		flowIdentToTypeAnnotation(startLoc, node, id) {
-			switch (id.name) {
-				case "any": return this.finishNode(node, "AnyTypeAnnotation");
-				case "bool":
-				case "boolean": return this.finishNode(node, "BooleanTypeAnnotation");
-				case "mixed": return this.finishNode(node, "MixedTypeAnnotation");
-				case "empty": return this.finishNode(node, "EmptyTypeAnnotation");
-				case "number": return this.finishNode(node, "NumberTypeAnnotation");
-				case "string": return this.finishNode(node, "StringTypeAnnotation");
-				case "symbol": return this.finishNode(node, "SymbolTypeAnnotation");
-				default:
-					this.checkNotUnderscore(id.name);
-					return this.flowParseGenericType(startLoc, id);
-			}
-		}
-		flowParsePrimaryType() {
-			const startLoc = this.state.startLoc;
-			const node = this.startNode();
-			let tmp;
-			let type;
-			let isGroupedType = false;
-			const oldNoAnonFunctionType = this.state.noAnonFunctionType;
-			switch (this.state.type) {
-				case 5: return this.flowParseObjectType({
-					allowStatic: false,
-					allowExact: false,
-					allowSpread: true,
-					allowProto: false,
-					allowInexact: true
-				});
-				case 6: return this.flowParseObjectType({
-					allowStatic: false,
-					allowExact: true,
-					allowSpread: true,
-					allowProto: false,
-					allowInexact: false
-				});
-				case 0:
-					this.state.noAnonFunctionType = false;
-					type = this.flowParseTupleType();
-					this.state.noAnonFunctionType = oldNoAnonFunctionType;
-					return type;
-				case 47: {
-					const node = this.startNode();
-					node.typeParameters = this.flowParseTypeParameterDeclaration();
-					this.expect(10);
-					tmp = this.flowParseFunctionTypeParams();
-					node.params = tmp.params;
-					node.rest = tmp.rest;
-					node.this = tmp._this;
-					this.expect(11);
-					this.expect(19);
-					node.returnType = this.flowParseType();
-					return this.finishNode(node, "FunctionTypeAnnotation");
-				}
-				case 10: {
-					const node = this.startNode();
-					this.next();
-					if (!this.match(11) && !this.match(21)) {
-						if (tokenIsIdentifier(this.state.type) || this.match(78)) {
-							const token = this.lookahead().type;
-							isGroupedType = token !== 17 && token !== 14;
-						} else isGroupedType = true;
-					}
-					if (isGroupedType) {
-						this.state.noAnonFunctionType = false;
-						type = this.flowParseType();
-						this.state.noAnonFunctionType = oldNoAnonFunctionType;
-						if (this.state.noAnonFunctionType || !(this.match(12) || this.match(11) && this.lookahead().type === 19)) {
-							this.expect(11);
-							return type;
-						} else this.eat(12);
-					}
-					if (type) tmp = this.flowParseFunctionTypeParams([this.reinterpretTypeAsFunctionTypeParam(type)]);
-					else tmp = this.flowParseFunctionTypeParams();
-					node.params = tmp.params;
-					node.rest = tmp.rest;
-					node.this = tmp._this;
-					this.expect(11);
-					this.expect(19);
-					node.returnType = this.flowParseType();
-					node.typeParameters = null;
-					return this.finishNode(node, "FunctionTypeAnnotation");
-				}
-				case 135: return this.parseLiteral(this.state.value, "StringLiteralTypeAnnotation");
-				case 85:
-				case 86:
-					node.value = this.match(85);
-					this.next();
-					return this.finishNode(node, "BooleanLiteralTypeAnnotation");
-				case 53:
-					if (this.state.value === "-") {
-						this.next();
-						if (this.match(136)) return this.parseLiteralAtNode(-this.state.value, "NumberLiteralTypeAnnotation", node);
-						if (this.match(137)) return this.parseLiteralAtNode(-this.state.value, "BigIntLiteralTypeAnnotation", node);
-						throw this.raise(FlowErrors.UnexpectedSubtractionOperand, this.state.startLoc);
-					}
-					throw this.unexpected();
-				case 136: return this.parseLiteral(this.state.value, "NumberLiteralTypeAnnotation");
-				case 137: return this.parseLiteral(this.state.value, "BigIntLiteralTypeAnnotation");
-				case 88:
-					this.next();
-					return this.finishNode(node, "VoidTypeAnnotation");
-				case 84:
-					this.next();
-					return this.finishNode(node, "NullLiteralTypeAnnotation");
-				case 78:
-					this.next();
-					return this.finishNode(node, "ThisTypeAnnotation");
-				case 55:
-					this.next();
-					return this.finishNode(node, "ExistsTypeAnnotation");
-				case 87: return this.flowParseTypeofType();
-				default: if (tokenIsKeyword(this.state.type)) {
-					const label = tokenLabelName(this.state.type);
-					this.next();
-					return super.createIdentifier(node, label);
-				} else if (tokenIsIdentifier(this.state.type)) {
-					if (this.isContextual(130)) return this.flowParseInterfaceType();
-					return this.flowIdentToTypeAnnotation(startLoc, node, this.parseIdentifier());
-				}
-			}
-			throw this.unexpected();
-		}
-		flowParsePostfixType() {
-			const startLoc = this.state.startLoc;
-			let type = this.flowParsePrimaryType();
-			let seenOptionalIndexedAccess = false;
-			while ((this.match(0) || this.match(18)) && !this.canInsertSemicolon()) {
-				const node = this.startNodeAt(startLoc);
-				const optional = this.eat(18);
-				seenOptionalIndexedAccess = seenOptionalIndexedAccess || optional;
-				this.expect(0);
-				if (!optional && this.match(3)) {
-					node.elementType = type;
-					this.next();
-					type = this.finishNode(node, "ArrayTypeAnnotation");
-				} else {
-					node.objectType = type;
-					node.indexType = this.flowParseType();
-					this.expect(3);
-					if (seenOptionalIndexedAccess) {
-						node.optional = optional;
-						type = this.finishNode(node, "OptionalIndexedAccessType");
-					} else type = this.finishNode(node, "IndexedAccessType");
-				}
-			}
-			return type;
-		}
-		flowParsePrefixType() {
-			const node = this.startNode();
-			if (this.eat(17)) {
-				node.typeAnnotation = this.flowParsePrefixType();
-				return this.finishNode(node, "NullableTypeAnnotation");
-			} else return this.flowParsePostfixType();
-		}
-		flowParseAnonFunctionWithoutParens() {
-			const param = this.flowParsePrefixType();
-			if (!this.state.noAnonFunctionType && this.eat(19)) {
-				const node = this.startNodeAt(param.loc.start);
-				node.params = [this.reinterpretTypeAsFunctionTypeParam(param)];
-				node.rest = null;
-				node.this = null;
-				node.returnType = this.flowParseType();
-				node.typeParameters = null;
-				return this.finishNode(node, "FunctionTypeAnnotation");
-			}
-			return param;
-		}
-		flowParseIntersectionType() {
-			const node = this.startNode();
-			this.eat(45);
-			const type = this.flowParseAnonFunctionWithoutParens();
-			node.types = [type];
-			while (this.eat(45)) node.types.push(this.flowParseAnonFunctionWithoutParens());
-			return node.types.length === 1 ? type : this.finishNode(node, "IntersectionTypeAnnotation");
-		}
-		flowParseUnionType() {
-			const node = this.startNode();
-			this.eat(43);
-			const type = this.flowParseIntersectionType();
-			node.types = [type];
-			while (this.eat(43)) node.types.push(this.flowParseIntersectionType());
-			return node.types.length === 1 ? type : this.finishNode(node, "UnionTypeAnnotation");
-		}
-		flowParseType() {
-			const oldInType = this.state.inType;
-			this.state.inType = true;
-			const type = this.flowParseUnionType();
-			this.state.inType = oldInType;
-			return type;
-		}
-		flowParseTypeOrImplicitInstantiation() {
-			if (this.state.type === 133 && this.state.value === "_") {
-				const startLoc = this.state.startLoc;
-				const node = this.parseIdentifier();
-				return this.flowParseGenericType(startLoc, node);
-			} else return this.flowParseType();
-		}
-		flowParseTypeAnnotation() {
-			const node = this.startNode();
-			node.typeAnnotation = this.flowParseTypeInitialiser();
-			return this.finishNode(node, "TypeAnnotation");
-		}
-		flowParseTypeAnnotatableIdentifier() {
-			const node = this.startNode();
-			const name = this.parseIdentifierName();
-			if (this.match(14)) node.typeAnnotation = this.flowParseTypeAnnotation();
-			return this.createIdentifier(node, name);
-		}
-		typeCastToParameter(node) {
-			node.expression.typeAnnotation = node.typeAnnotation;
-			this.resetEndLocation(node.expression, node.typeAnnotation.loc.end);
-			return node.expression;
-		}
-		flowParseVariance() {
-			let variance = null;
-			if (this.match(53)) {
-				variance = this.startNode();
-				if (this.state.value === "+") variance.kind = "plus";
-				else variance.kind = "minus";
-				this.next();
-				return this.finishNode(variance, "Variance");
-			}
-			return variance;
-		}
-		parseFunctionBody(node, allowExpressionBody, isMethod = false) {
-			if (allowExpressionBody) {
-				this.forwardNoArrowParamsConversionAt(node, () => super.parseFunctionBody(node, true, isMethod));
-				return;
-			}
-			super.parseFunctionBody(node, false, isMethod);
-		}
-		parseFunctionBodyAndFinish(node, type, isMethod = false) {
-			if (this.match(14)) {
-				const typeNode = this.startNode();
-				[typeNode.typeAnnotation, node.predicate] = this.flowParseTypeAndPredicateInitialiser();
-				node.returnType = typeNode.typeAnnotation ? this.finishNode(typeNode, "TypeAnnotation") : null;
-			}
-			return super.parseFunctionBodyAndFinish(node, type, isMethod);
-		}
-		parseStatementLike(flags) {
-			if (this.state.strict && this.isContextual(130)) {
-				if (tokenIsKeywordOrIdentifier(this.lookahead().type)) {
-					const node = this.startNode();
-					this.next();
-					return this.flowParseInterface(node);
-				}
-			} else if (this.isContextual(127)) {
-				const node = this.startNode();
-				this.next();
-				return this.flowParseEnumDeclaration(node);
-			}
-			const stmt = super.parseStatementLike(flags);
-			if (this.flowPragma === void 0 && !this.isValidDirective(stmt)) this.flowPragma = null;
-			return stmt;
-		}
-		parseExpressionStatement(node, expr, decorators, flags) {
-			if (expr.type === "Identifier") {
-				if (expr.name === "declare") {
-					if (this.match(80) || tokenIsIdentifier(this.state.type) || this.match(68) || this.match(74) || this.match(82)) return this.flowParseDeclare(node);
-				} else if (tokenIsIdentifier(this.state.type)) {
-					if (expr.name === "interface") return this.flowParseInterface(node);
-					else if (expr.name === "type") return this.flowParseTypeAlias(node);
-					else if (expr.name === "opaque") return this.flowParseOpaqueType(node, false);
-				}
-			}
-			return super.parseExpressionStatement(node, expr, decorators, flags);
-		}
-		shouldParseExportDeclaration() {
-			const { type } = this.state;
-			if (type === 127 || tokenIsFlowInterfaceOrTypeOrOpaque(type)) return !this.state.containsEsc;
-			return super.shouldParseExportDeclaration();
-		}
-		isExportDefaultSpecifier() {
-			const { type } = this.state;
-			if (type === 127 || tokenIsFlowInterfaceOrTypeOrOpaque(type)) return this.state.containsEsc;
-			return super.isExportDefaultSpecifier();
-		}
-		parseExportDefaultExpression() {
-			if (this.isContextual(127)) {
-				const node = this.startNode();
-				this.next();
-				return this.flowParseEnumDeclaration(node);
-			}
-			return super.parseExportDefaultExpression();
-		}
-		parseConditional(expr, startLoc, refExpressionErrors) {
-			if (!this.match(17)) return expr;
-			if (this.state.maybeInArrowParameters) {
-				const nextCh = this.lookaheadCharCode();
-				if (nextCh === 44 || nextCh === 61 || nextCh === 58 || nextCh === 41) {
-					this.setOptionalParametersError(refExpressionErrors);
-					return expr;
-				}
-			}
-			this.expect(17);
-			const state = this.state.clone();
-			const node = this.startNodeAt(startLoc);
-			let { consequent, failed } = this.tryParseConditionalConsequent();
-			let [valid, invalid] = this.getArrowLikeExpressions(consequent);
-			if (failed || invalid.length > 0) {
-				if (invalid.length > 0) {
-					this.state = state;
-					for (let i = 0; i < invalid.length; i++) this.noArrowAt.add(this.offsetToSourcePos(invalid[i].start));
-					({consequent, failed} = this.tryParseConditionalConsequent());
-					[valid, invalid] = this.getArrowLikeExpressions(consequent);
-				}
-				if (failed && valid.length > 1) this.raise(FlowErrors.AmbiguousConditionalArrow, state.startLoc);
-				if (failed && valid.length === 1) {
-					this.state = state;
-					this.noArrowAt.add(this.offsetToSourcePos(valid[0].start));
-					({consequent, failed} = this.tryParseConditionalConsequent());
-				}
-			}
-			this.getArrowLikeExpressions(consequent, true);
-			this.expect(14);
-			node.test = expr;
-			node.consequent = consequent;
-			node.alternate = this.forwardNoArrowParamsConversionAt(node, () => this.parseMaybeAssign(void 0, void 0));
-			return this.finishNode(node, "ConditionalExpression");
-		}
-		tryParseConditionalConsequent() {
-			this.state.noArrowParamsConversionAt.push(this.state.start);
-			const consequent = this.parseMaybeAssignAllowIn();
-			const failed = !this.match(14);
-			this.state.noArrowParamsConversionAt.pop();
-			return {
-				consequent,
-				failed
-			};
-		}
-		getArrowLikeExpressions(node, disallowInvalid) {
-			const stack = [node];
-			const arrows = [];
-			while (stack.length !== 0) {
-				const node = stack.pop();
-				if (node.type === "ArrowFunctionExpression") {
-					if (node.typeParameters || !node.returnType) this.finishArrowValidation(node);
-					else arrows.push(node);
-					if (node.body.type !== "BlockStatement") stack.push(node.body);
-				} else if (node.type === "ConditionalExpression") {
-					stack.push(node.consequent);
-					stack.push(node.alternate);
-				}
-			}
-			if (disallowInvalid) {
-				arrows.forEach((node) => this.finishArrowValidation(node));
-				return [arrows, []];
-			}
-			return partition(arrows, (node) => node.params.every((param) => this.isAssignable(param, true)));
-		}
-		finishArrowValidation(node) {
-			var _node$extra;
-			this.toAssignableList(node.params, (_node$extra = node.extra) == null ? void 0 : _node$extra.trailingCommaLoc, false);
-			this.scope.enter(518);
-			super.checkParams(node, false, true);
-			this.scope.exit();
-		}
-		forwardNoArrowParamsConversionAt(node, parse) {
-			let result;
-			if (this.state.noArrowParamsConversionAt.includes(this.offsetToSourcePos(node.start))) {
-				this.state.noArrowParamsConversionAt.push(this.state.start);
-				result = parse();
-				this.state.noArrowParamsConversionAt.pop();
-			} else result = parse();
-			return result;
-		}
-		parseParenItem(node, startLoc) {
-			const newNode = super.parseParenItem(node, startLoc);
-			if (this.eat(17)) {
-				newNode.optional = true;
-				this.resetEndLocation(node);
-			}
-			if (this.match(14)) {
-				const typeCastNode = this.startNodeAt(startLoc);
-				typeCastNode.expression = newNode;
-				typeCastNode.typeAnnotation = this.flowParseTypeAnnotation();
-				return this.finishNode(typeCastNode, "TypeCastExpression");
-			}
-			return newNode;
-		}
-		assertModuleNodeAllowed(node) {
-			if (node.type === "ImportDeclaration" && (node.importKind === "type" || node.importKind === "typeof") || node.type === "ExportNamedDeclaration" && node.exportKind === "type" || node.type === "ExportAllDeclaration" && node.exportKind === "type") return;
-			super.assertModuleNodeAllowed(node);
-		}
-		parseExportDeclaration(node) {
-			if (this.isContextual(131)) {
-				node.exportKind = "type";
-				const declarationNode = this.startNode();
-				this.next();
-				if (this.match(5)) {
-					node.specifiers = this.parseExportSpecifiers(true);
-					super.parseExportFrom(node);
-					return null;
-				} else return this.flowParseTypeAlias(declarationNode);
-			} else if (this.isContextual(132)) {
-				node.exportKind = "type";
-				const declarationNode = this.startNode();
-				this.next();
-				return this.flowParseOpaqueType(declarationNode, false);
-			} else if (this.isContextual(130)) {
-				node.exportKind = "type";
-				const declarationNode = this.startNode();
-				this.next();
-				return this.flowParseInterface(declarationNode);
-			} else if (this.isContextual(127)) {
-				node.exportKind = "value";
-				const declarationNode = this.startNode();
-				this.next();
-				return this.flowParseEnumDeclaration(declarationNode);
-			} else return super.parseExportDeclaration(node);
-		}
-		eatExportStar(node) {
-			if (super.eatExportStar(node)) return true;
-			if (this.isContextual(131) && this.lookahead().type === 55) {
-				node.exportKind = "type";
-				this.next();
-				this.next();
-				return true;
-			}
-			return false;
-		}
-		maybeParseExportNamespaceSpecifier(node) {
-			const { startLoc } = this.state;
-			const hasNamespace = super.maybeParseExportNamespaceSpecifier(node);
-			if (hasNamespace && node.exportKind === "type") this.unexpected(startLoc);
-			return hasNamespace;
-		}
-		parseClassId(node, isStatement, optionalId) {
-			super.parseClassId(node, isStatement, optionalId);
-			if (this.match(47)) node.typeParameters = this.flowParseTypeParameterDeclaration();
-		}
-		parseClassMember(classBody, member, state) {
-			const { startLoc } = this.state;
-			if (this.isContextual(126)) {
-				if (super.parseClassMemberFromModifier(classBody, member)) return;
-				member.declare = true;
-			}
-			super.parseClassMember(classBody, member, state);
-			if (member.declare) {
-				if (member.type !== "ClassProperty" && member.type !== "ClassPrivateProperty" && member.type !== "PropertyDefinition") this.raise(FlowErrors.DeclareClassElement, startLoc);
-				else if (member.value) this.raise(FlowErrors.DeclareClassFieldInitializer, member.value);
-			}
-		}
-		isIterator(word) {
-			return word === "iterator" || word === "asyncIterator";
-		}
-		readIterator() {
-			const word = super.readWord1();
-			const fullWord = "@@" + word;
-			if (!this.isIterator(word) || !this.state.inType) this.raise(Errors.InvalidIdentifier, this.state.curPosition(), { identifierName: fullWord });
-			this.finishToken(133, fullWord);
-		}
-		getTokenFromCode(code) {
-			const next = this.input.charCodeAt(this.state.pos + 1);
-			if (code === 123 && next === 124) this.finishOp(6, 2);
-			else if (this.state.inType && (code === 62 || code === 60)) this.finishOp(code === 62 ? 48 : 47, 1);
-			else if (this.state.inType && code === 63) {
-				if (next === 46) this.finishOp(18, 2);
-				else this.finishOp(17, 1);
-			} else if (isIteratorStart(code, next, this.input.charCodeAt(this.state.pos + 2))) {
-				this.state.pos += 2;
-				this.readIterator();
-			} else super.getTokenFromCode(code);
-		}
-		isAssignable(node, isBinding) {
-			if (node.type === "TypeCastExpression") return this.isAssignable(node.expression, isBinding);
-			else return super.isAssignable(node, isBinding);
-		}
-		toAssignable(node, isLHS = false) {
-			if (!isLHS && node.type === "AssignmentExpression" && node.left.type === "TypeCastExpression") node.left = this.typeCastToParameter(node.left);
-			super.toAssignable(node, isLHS);
-		}
-		toAssignableList(exprList, trailingCommaLoc, isLHS) {
-			for (let i = 0; i < exprList.length; i++) {
-				const expr = exprList[i];
-				if ((expr == null ? void 0 : expr.type) === "TypeCastExpression") exprList[i] = this.typeCastToParameter(expr);
-			}
-			super.toAssignableList(exprList, trailingCommaLoc, isLHS);
-		}
-		toReferencedList(exprList, isParenthesizedExpr) {
-			for (let i = 0; i < exprList.length; i++) {
-				var _expr$extra;
-				const expr = exprList[i];
-				if (expr && expr.type === "TypeCastExpression" && !((_expr$extra = expr.extra) != null && _expr$extra.parenthesized) && (exprList.length > 1 || !isParenthesizedExpr)) this.raise(FlowErrors.TypeCastInPattern, expr.typeAnnotation);
-			}
-			return exprList;
-		}
-		parseArrayLike(close, isTuple, refExpressionErrors) {
-			const node = super.parseArrayLike(close, isTuple, refExpressionErrors);
-			if (refExpressionErrors != null && !this.state.maybeInArrowParameters) this.toReferencedList(node.elements);
-			return node;
-		}
-		isValidLVal(type, disallowCallExpression, isParenthesized, binding) {
-			return type === "TypeCastExpression" || super.isValidLVal(type, disallowCallExpression, isParenthesized, binding);
-		}
-		parseClassProperty(node) {
-			if (this.match(14)) node.typeAnnotation = this.flowParseTypeAnnotation();
-			return super.parseClassProperty(node);
-		}
-		parseClassPrivateProperty(node) {
-			if (this.match(14)) node.typeAnnotation = this.flowParseTypeAnnotation();
-			return super.parseClassPrivateProperty(node);
-		}
-		isClassMethod() {
-			return this.match(47) || super.isClassMethod();
-		}
-		isClassProperty() {
-			return this.match(14) || super.isClassProperty();
-		}
-		isNonstaticConstructor(method) {
-			return !this.match(14) && super.isNonstaticConstructor(method);
-		}
-		pushClassMethod(classBody, method, isGenerator, isAsync, isConstructor, allowsDirectSuper) {
-			if (method.variance) this.unexpected(method.variance.loc.start);
-			delete method.variance;
-			if (this.match(47)) method.typeParameters = this.flowParseTypeParameterDeclaration();
-			super.pushClassMethod(classBody, method, isGenerator, isAsync, isConstructor, allowsDirectSuper);
-			if (method.params && isConstructor) {
-				const params = method.params;
-				if (params.length > 0 && this.isThisParam(params[0])) this.raise(FlowErrors.ThisParamBannedInConstructor, method);
-			} else if (method.type === "MethodDefinition" && isConstructor && method.value.params) {
-				const params = method.value.params;
-				if (params.length > 0 && this.isThisParam(params[0])) this.raise(FlowErrors.ThisParamBannedInConstructor, method);
-			}
-		}
-		pushClassPrivateMethod(classBody, method, isGenerator, isAsync) {
-			if (method.variance) this.unexpected(method.variance.loc.start);
-			delete method.variance;
-			if (this.match(47)) method.typeParameters = this.flowParseTypeParameterDeclaration();
-			super.pushClassPrivateMethod(classBody, method, isGenerator, isAsync);
-		}
-		parseClassSuper(node) {
-			super.parseClassSuper(node);
-			if (node.superClass && (this.match(47) || this.match(51))) node.superTypeParameters = this.flowParseTypeParameterInstantiationInExpression();
-			if (this.isContextual(114)) {
-				this.next();
-				const implemented = node.implements = [];
-				do {
-					const node = this.startNode();
-					node.id = this.flowParseRestrictedIdentifier(true);
-					if (this.match(47)) node.typeParameters = this.flowParseTypeParameterInstantiation();
-					else node.typeParameters = null;
-					implemented.push(this.finishNode(node, "ClassImplements"));
-				} while (this.eat(12));
-			}
-		}
-		checkGetterSetterParams(method) {
-			super.checkGetterSetterParams(method);
-			const params = this.getObjectOrClassMethodParams(method);
-			if (params.length > 0) {
-				const param = params[0];
-				if (this.isThisParam(param) && method.kind === "get") this.raise(FlowErrors.GetterMayNotHaveThisParam, param);
-				else if (this.isThisParam(param)) this.raise(FlowErrors.SetterMayNotHaveThisParam, param);
-			}
-		}
-		parsePropertyNamePrefixOperator(node) {
-			node.variance = this.flowParseVariance();
-		}
-		parseObjPropValue(prop, startLoc, isGenerator, isAsync, isPattern, isAccessor, refExpressionErrors) {
-			if (prop.variance) this.unexpected(prop.variance.loc.start);
-			delete prop.variance;
-			let typeParameters;
-			if (this.match(47) && !isAccessor) {
-				typeParameters = this.flowParseTypeParameterDeclaration();
-				if (!this.match(10)) this.unexpected();
-			}
-			const result = super.parseObjPropValue(prop, startLoc, isGenerator, isAsync, isPattern, isAccessor, refExpressionErrors);
-			if (typeParameters) (result.value || result).typeParameters = typeParameters;
-			return result;
-		}
-		parseFunctionParamType(param) {
-			if (this.eat(17)) {
-				if (param.type !== "Identifier") this.raise(FlowErrors.PatternIsOptional, param);
-				if (this.isThisParam(param)) this.raise(FlowErrors.ThisParamMayNotBeOptional, param);
-				param.optional = true;
-			}
-			if (this.match(14)) param.typeAnnotation = this.flowParseTypeAnnotation();
-			else if (this.isThisParam(param)) this.raise(FlowErrors.ThisParamAnnotationRequired, param);
-			if (this.match(29) && this.isThisParam(param)) this.raise(FlowErrors.ThisParamNoDefault, param);
-			this.resetEndLocation(param);
-			return param;
-		}
-		parseMaybeDefault(startLoc, left) {
-			const node = super.parseMaybeDefault(startLoc, left);
-			if (node.type === "AssignmentPattern" && node.typeAnnotation && node.right.start < node.typeAnnotation.start) this.raise(FlowErrors.TypeBeforeInitializer, node.typeAnnotation);
-			return node;
-		}
-		checkImportReflection(node) {
-			super.checkImportReflection(node);
-			if (node.module && node.importKind !== "value") this.raise(FlowErrors.ImportReflectionHasImportType, node.specifiers[0].loc.start);
-		}
-		parseImportSpecifierLocal(node, specifier, type) {
-			specifier.local = hasTypeImportKind(node) ? this.flowParseRestrictedIdentifier(true, true) : this.parseIdentifier();
-			node.specifiers.push(this.finishImportSpecifier(specifier, type));
-		}
-		isPotentialImportPhase(isExport) {
-			if (super.isPotentialImportPhase(isExport)) return true;
-			if (this.isContextual(131)) {
-				if (!isExport) return true;
-				const ch = this.lookaheadCharCode();
-				return ch === 123 || ch === 42;
-			}
-			return !isExport && this.isContextual(87);
-		}
-		applyImportPhase(node, isExport, phase, loc) {
-			super.applyImportPhase(node, isExport, phase, loc);
-			if (isExport) {
-				if (!phase && this.match(65)) return;
-				node.exportKind = phase === "type" ? phase : "value";
-			} else {
-				if (phase === "type" && this.match(55)) this.unexpected();
-				node.importKind = phase === "type" || phase === "typeof" ? phase : "value";
-			}
-		}
-		parseImportSpecifier(specifier, importedIsString, isInTypeOnlyImport, isMaybeTypeOnly, bindingType) {
-			const firstIdent = specifier.imported;
-			let specifierTypeKind = null;
-			if (firstIdent.type === "Identifier") {
-				if (firstIdent.name === "type") specifierTypeKind = "type";
-				else if (firstIdent.name === "typeof") specifierTypeKind = "typeof";
-			}
-			let isBinding = false;
-			if (this.isContextual(94) && !this.isLookaheadContextual("as")) {
-				const as_ident = this.parseIdentifier(true);
-				if (specifierTypeKind !== null && !tokenIsKeywordOrIdentifier(this.state.type)) {
-					specifier.imported = as_ident;
-					specifier.importKind = specifierTypeKind;
-					specifier.local = this.cloneIdentifier(as_ident);
-				} else {
-					specifier.imported = firstIdent;
-					specifier.importKind = null;
-					specifier.local = this.parseIdentifier();
-				}
-			} else {
-				if (specifierTypeKind !== null && tokenIsKeywordOrIdentifier(this.state.type)) {
-					specifier.imported = this.parseIdentifier(true);
-					specifier.importKind = specifierTypeKind;
-				} else {
-					if (importedIsString) throw this.raise(Errors.ImportBindingIsString, specifier, { importName: firstIdent.value });
-					specifier.imported = firstIdent;
-					specifier.importKind = null;
-				}
-				if (this.eatContextual(94)) specifier.local = this.parseIdentifier();
-				else {
-					isBinding = true;
-					specifier.local = this.cloneIdentifier(specifier.imported);
-				}
-			}
-			const specifierIsTypeImport = hasTypeImportKind(specifier);
-			if (isInTypeOnlyImport && specifierIsTypeImport) this.raise(FlowErrors.ImportTypeShorthandOnlyInPureImport, specifier);
-			if (isInTypeOnlyImport || specifierIsTypeImport) this.checkReservedType(specifier.local.name, specifier.local.loc.start, true);
-			if (isBinding && !isInTypeOnlyImport && !specifierIsTypeImport) this.checkReservedWord(specifier.local.name, specifier.loc.start, true, true);
-			return this.finishImportSpecifier(specifier, "ImportSpecifier");
-		}
-		parseBindingAtom() {
-			switch (this.state.type) {
-				case 78: return this.parseIdentifier(true);
-				default: return super.parseBindingAtom();
-			}
-		}
-		parseFunctionParams(node, isConstructor) {
-			const kind = node.kind;
-			if (kind !== "get" && kind !== "set" && this.match(47)) node.typeParameters = this.flowParseTypeParameterDeclaration();
-			super.parseFunctionParams(node, isConstructor);
-		}
-		parseVarId(decl, kind) {
-			super.parseVarId(decl, kind);
-			if (this.match(14)) {
-				decl.id.typeAnnotation = this.flowParseTypeAnnotation();
-				this.resetEndLocation(decl.id);
-			}
-		}
-		parseAsyncArrowFromCallExpression(node, call) {
-			if (this.match(14)) {
-				const oldNoAnonFunctionType = this.state.noAnonFunctionType;
-				this.state.noAnonFunctionType = true;
-				node.returnType = this.flowParseTypeAnnotation();
-				this.state.noAnonFunctionType = oldNoAnonFunctionType;
-			}
-			return super.parseAsyncArrowFromCallExpression(node, call);
-		}
-		parseAsyncArrowHead(startLoc) {
-			return this.match(14) ? this.startNodeAt(startLoc) : super.parseAsyncArrowHead(startLoc);
-		}
-		parseMaybeAssign(refExpressionErrors, afterLeftParse) {
-			var _jsx;
-			let state = null;
-			let jsx;
-			if (this.hasPlugin("jsx") && (this.match(144) || this.match(47))) {
-				state = this.state.clone();
-				jsx = this.tryParse(() => super.parseMaybeAssign(refExpressionErrors, afterLeftParse), state);
-				if (!jsx.error) return jsx.node;
-				const { context } = this.state;
-				const currentContext = context[context.length - 1];
-				if (currentContext === types.j_oTag || currentContext === types.j_expr) context.pop();
-			}
-			if ((_jsx = jsx) != null && _jsx.error || this.match(47)) {
-				var _jsx2, _jsx3;
-				state = state || this.state.clone();
-				let typeParameters;
-				const arrow = this.tryParse((abort) => {
-					var _arrowExpression$extr;
-					typeParameters = this.flowParseTypeParameterDeclaration();
-					const arrowExpression = this.forwardNoArrowParamsConversionAt(typeParameters, () => {
-						const result = super.parseMaybeAssign(refExpressionErrors, afterLeftParse);
-						this.resetStartLocationFromNode(result, typeParameters);
-						return result;
-					});
-					if ((_arrowExpression$extr = arrowExpression.extra) != null && _arrowExpression$extr.parenthesized) abort();
-					const expr = this.maybeUnwrapTypeCastExpression(arrowExpression);
-					if (expr.type !== "ArrowFunctionExpression") abort();
-					expr.typeParameters = typeParameters;
-					this.resetStartLocationFromNode(expr, typeParameters);
-					return arrowExpression;
-				}, state);
-				let arrowExpression = null;
-				if (arrow.node && this.maybeUnwrapTypeCastExpression(arrow.node).type === "ArrowFunctionExpression") {
-					if (!arrow.error && !arrow.aborted) {
-						if (arrow.node.async) this.raise(FlowErrors.UnexpectedTypeParameterBeforeAsyncArrowFunction, typeParameters);
-						return arrow.node;
-					}
-					arrowExpression = arrow.node;
-				}
-				if ((_jsx2 = jsx) != null && _jsx2.node) {
-					this.state = jsx.failState;
-					return jsx.node;
-				}
-				if (arrowExpression) {
-					this.state = arrow.failState;
-					return arrowExpression;
-				}
-				if ((_jsx3 = jsx) != null && _jsx3.thrown) throw jsx.error;
-				if (arrow.thrown) throw arrow.error;
-				throw this.raise(FlowErrors.UnexpectedTokenAfterTypeParameter, typeParameters);
-			}
-			return super.parseMaybeAssign(refExpressionErrors, afterLeftParse);
-		}
-		parseArrow(node) {
-			if (this.match(14)) {
-				const result = this.tryParse(() => {
-					const oldNoAnonFunctionType = this.state.noAnonFunctionType;
-					this.state.noAnonFunctionType = true;
-					const typeNode = this.startNode();
-					[typeNode.typeAnnotation, node.predicate] = this.flowParseTypeAndPredicateInitialiser();
-					this.state.noAnonFunctionType = oldNoAnonFunctionType;
-					if (this.canInsertSemicolon()) this.unexpected();
-					if (!this.match(19)) this.unexpected();
-					return typeNode;
-				});
-				if (result.thrown) return null;
-				if (result.error) this.state = result.failState;
-				node.returnType = result.node.typeAnnotation ? this.finishNode(result.node, "TypeAnnotation") : null;
-			}
-			return super.parseArrow(node);
-		}
-		shouldParseArrow(params) {
-			return this.match(14) || super.shouldParseArrow(params);
-		}
-		setArrowFunctionParameters(node, params) {
-			if (this.state.noArrowParamsConversionAt.includes(this.offsetToSourcePos(node.start))) node.params = params;
-			else super.setArrowFunctionParameters(node, params);
-		}
-		checkParams(node, allowDuplicates, isArrowFunction, strictModeChanged = true) {
-			if (isArrowFunction && this.state.noArrowParamsConversionAt.includes(this.offsetToSourcePos(node.start))) return;
-			for (let i = 0; i < node.params.length; i++) if (this.isThisParam(node.params[i]) && i > 0) this.raise(FlowErrors.ThisParamMustBeFirst, node.params[i]);
-			super.checkParams(node, allowDuplicates, isArrowFunction, strictModeChanged);
-		}
-		parseParenAndDistinguishExpression(canBeArrow) {
-			return super.parseParenAndDistinguishExpression(canBeArrow && !this.noArrowAt.has(this.state.start));
-		}
-		parseSubscripts(base, startLoc, noCalls) {
-			if (base.type === "Identifier" && base.name === "async" && this.noArrowAt.has(this.offsetToSourcePos(startLoc.index))) {
-				this.next();
-				const node = this.startNodeAt(startLoc);
-				node.callee = base;
-				node.arguments = super.parseCallExpressionArguments();
-				base = this.finishNode(node, "CallExpression");
-			} else if (this.match(47) && this.atPossibleAsyncArrow(base)) {
-				const state = this.state.clone();
-				const arrow = this.tryParse((abort) => this.parseAsyncArrowWithTypeParameters(startLoc) || abort(), state);
-				if (!arrow.error && !arrow.aborted) return arrow.node;
-				const result = this.tryParse(() => super.parseSubscripts(base, startLoc, noCalls), state);
-				if (result.node && !result.error) return result.node;
-				if (arrow.node) {
-					this.state = arrow.failState;
-					return arrow.node;
-				}
-				if (result.node) {
-					this.state = result.failState;
-					return result.node;
-				}
-				throw arrow.error || result.error;
-			}
-			return super.parseSubscripts(base, startLoc, noCalls);
-		}
-		parseSubscript(base, startLoc, noCalls, subscriptState) {
-			if (this.match(18) && this.isLookaheadToken_lt()) {
-				subscriptState.optionalChainMember = true;
-				if (noCalls) {
-					subscriptState.stop = true;
-					return base;
-				}
-				this.next();
-				const node = this.startNodeAt(startLoc);
-				node.callee = base;
-				node.typeArguments = this.flowParseTypeParameterInstantiationInExpression();
-				this.expect(10);
-				node.arguments = this.parseCallExpressionArguments();
-				node.optional = true;
-				return this.finishCallExpression(node, true);
-			} else if (!noCalls && this.shouldParseTypes() && (this.match(47) || this.match(51))) {
-				const node = this.startNodeAt(startLoc);
-				node.callee = base;
-				const result = this.tryParse(() => {
-					node.typeArguments = this.flowParseTypeParameterInstantiationCallOrNew();
-					this.expect(10);
-					node.arguments = super.parseCallExpressionArguments();
-					if (subscriptState.optionalChainMember) node.optional = false;
-					return this.finishCallExpression(node, subscriptState.optionalChainMember);
-				});
-				if (result.node) {
-					if (result.error) this.state = result.failState;
-					return result.node;
-				}
-			}
-			return super.parseSubscript(base, startLoc, noCalls, subscriptState);
-		}
-		parseNewCallee(node) {
-			super.parseNewCallee(node);
-			let targs = null;
-			if (this.shouldParseTypes() && this.match(47)) targs = this.tryParse(() => this.flowParseTypeParameterInstantiationCallOrNew()).node;
-			node.typeArguments = targs;
-		}
-		parseAsyncArrowWithTypeParameters(startLoc) {
-			const node = this.startNodeAt(startLoc);
-			this.parseFunctionParams(node, false);
-			if (!this.parseArrow(node)) return;
-			return super.parseArrowExpression(node, void 0, true);
-		}
-		readToken_mult_modulo(code) {
-			const next = this.input.charCodeAt(this.state.pos + 1);
-			if (code === 42 && next === 47 && this.state.hasFlowComment) {
-				this.state.hasFlowComment = false;
-				this.state.pos += 2;
-				this.nextToken();
-				return;
-			}
-			super.readToken_mult_modulo(code);
-		}
-		readToken_pipe_amp(code) {
-			const next = this.input.charCodeAt(this.state.pos + 1);
-			if (code === 124 && next === 125) {
-				this.finishOp(9, 2);
-				return;
-			}
-			super.readToken_pipe_amp(code);
-		}
-		parseTopLevel(file, program) {
-			const fileNode = super.parseTopLevel(file, program);
-			if (this.state.hasFlowComment) this.raise(FlowErrors.UnterminatedFlowComment, this.state.curPosition());
-			return fileNode;
-		}
-		skipBlockComment() {
-			if (this.hasPlugin("flowComments") && this.skipFlowComment()) {
-				if (this.state.hasFlowComment) throw this.raise(FlowErrors.NestedFlowComment, this.state.startLoc);
-				this.hasFlowCommentCompletion();
-				const commentSkip = this.skipFlowComment();
-				if (commentSkip) {
-					this.state.pos += commentSkip;
-					this.state.hasFlowComment = true;
-				}
-				return;
-			}
-			return super.skipBlockComment(this.state.hasFlowComment ? "*-/" : "*/");
-		}
-		skipFlowComment() {
-			const { pos } = this.state;
-			let shiftToFirstNonWhiteSpace = 2;
-			while ([32, 9].includes(this.input.charCodeAt(pos + shiftToFirstNonWhiteSpace))) shiftToFirstNonWhiteSpace++;
-			const ch2 = this.input.charCodeAt(shiftToFirstNonWhiteSpace + pos);
-			const ch3 = this.input.charCodeAt(shiftToFirstNonWhiteSpace + pos + 1);
-			if (ch2 === 58 && ch3 === 58) return shiftToFirstNonWhiteSpace + 2;
-			if (this.input.slice(shiftToFirstNonWhiteSpace + pos, shiftToFirstNonWhiteSpace + pos + 12) === "flow-include") return shiftToFirstNonWhiteSpace + 12;
-			if (ch2 === 58 && ch3 !== 58) return shiftToFirstNonWhiteSpace;
-			return false;
-		}
-		hasFlowCommentCompletion() {
-			if (this.input.indexOf("*/", this.state.pos) === -1) throw this.raise(Errors.UnterminatedComment, this.state.curPosition());
-		}
-		flowEnumErrorBooleanMemberNotInitialized(loc, { enumName, memberName }) {
-			this.raise(FlowErrors.EnumBooleanMemberNotInitialized, loc, {
-				memberName,
-				enumName
-			});
-		}
-		flowEnumErrorInvalidMemberInitializer(loc, enumContext) {
-			return this.raise(!enumContext.explicitType ? FlowErrors.EnumInvalidMemberInitializerUnknownType : enumContext.explicitType === "symbol" ? FlowErrors.EnumInvalidMemberInitializerSymbolType : FlowErrors.EnumInvalidMemberInitializerPrimaryType, loc, enumContext);
-		}
-		flowEnumErrorNumberMemberNotInitialized(loc, details) {
-			this.raise(FlowErrors.EnumNumberMemberNotInitialized, loc, details);
-		}
-		flowEnumErrorStringMemberInconsistentlyInitialized(node, details) {
-			this.raise(FlowErrors.EnumStringMemberInconsistentlyInitialized, node, details);
-		}
-		flowEnumMemberInit() {
-			const startLoc = this.state.startLoc;
-			const endOfInit = () => this.match(12) || this.match(8);
-			switch (this.state.type) {
-				case 136: {
-					const literal = this.parseNumericLiteral(this.state.value);
-					if (endOfInit()) return {
-						type: "number",
-						loc: literal.loc.start,
-						value: literal
-					};
-					return {
-						type: "invalid",
-						loc: startLoc
-					};
-				}
-				case 135: {
-					const literal = this.parseStringLiteral(this.state.value);
-					if (endOfInit()) return {
-						type: "string",
-						loc: literal.loc.start,
-						value: literal
-					};
-					return {
-						type: "invalid",
-						loc: startLoc
-					};
-				}
-				case 85:
-				case 86: {
-					const literal = this.parseBooleanLiteral(this.match(85));
-					if (endOfInit()) return {
-						type: "boolean",
-						loc: literal.loc.start,
-						value: literal
-					};
-					return {
-						type: "invalid",
-						loc: startLoc
-					};
-				}
-				default: return {
-					type: "invalid",
-					loc: startLoc
-				};
-			}
-		}
-		flowEnumMemberRaw() {
-			const loc = this.state.startLoc;
-			return {
-				id: this.parseIdentifier(true),
-				init: this.eat(29) ? this.flowEnumMemberInit() : {
-					type: "none",
-					loc
-				}
-			};
-		}
-		flowEnumCheckExplicitTypeMismatch(loc, context, expectedType) {
-			const { explicitType } = context;
-			if (explicitType === null) return;
-			if (explicitType !== expectedType) this.flowEnumErrorInvalidMemberInitializer(loc, context);
-		}
-		flowEnumMembers({ enumName, explicitType }) {
-			const seenNames = /* @__PURE__ */ new Set();
-			const members = {
-				booleanMembers: [],
-				numberMembers: [],
-				stringMembers: [],
-				defaultedMembers: []
-			};
-			let hasUnknownMembers = false;
-			while (!this.match(8)) {
-				if (this.eat(21)) {
-					hasUnknownMembers = true;
-					break;
-				}
-				const memberNode = this.startNode();
-				const { id, init } = this.flowEnumMemberRaw();
-				const memberName = id.name;
-				if (memberName === "") continue;
-				if (/^[a-z]/.test(memberName)) this.raise(FlowErrors.EnumInvalidMemberName, id, {
-					memberName,
-					suggestion: memberName[0].toUpperCase() + memberName.slice(1),
-					enumName
-				});
-				if (seenNames.has(memberName)) this.raise(FlowErrors.EnumDuplicateMemberName, id, {
-					memberName,
-					enumName
-				});
-				seenNames.add(memberName);
-				const context = {
-					enumName,
-					explicitType,
-					memberName
-				};
-				memberNode.id = id;
-				switch (init.type) {
-					case "boolean":
-						this.flowEnumCheckExplicitTypeMismatch(init.loc, context, "boolean");
-						memberNode.init = init.value;
-						members.booleanMembers.push(this.finishNode(memberNode, "EnumBooleanMember"));
-						break;
-					case "number":
-						this.flowEnumCheckExplicitTypeMismatch(init.loc, context, "number");
-						memberNode.init = init.value;
-						members.numberMembers.push(this.finishNode(memberNode, "EnumNumberMember"));
-						break;
-					case "string":
-						this.flowEnumCheckExplicitTypeMismatch(init.loc, context, "string");
-						memberNode.init = init.value;
-						members.stringMembers.push(this.finishNode(memberNode, "EnumStringMember"));
-						break;
-					case "invalid": throw this.flowEnumErrorInvalidMemberInitializer(init.loc, context);
-					case "none": switch (explicitType) {
-						case "boolean":
-							this.flowEnumErrorBooleanMemberNotInitialized(init.loc, context);
-							break;
-						case "number":
-							this.flowEnumErrorNumberMemberNotInitialized(init.loc, context);
-							break;
-						default: members.defaultedMembers.push(this.finishNode(memberNode, "EnumDefaultedMember"));
-					}
-				}
-				if (!this.match(8)) this.expect(12);
-			}
-			return {
-				members,
-				hasUnknownMembers
-			};
-		}
-		flowEnumStringMembers(initializedMembers, defaultedMembers, { enumName }) {
-			if (initializedMembers.length === 0) return defaultedMembers;
-			else if (defaultedMembers.length === 0) return initializedMembers;
-			else if (defaultedMembers.length > initializedMembers.length) {
-				for (const member of initializedMembers) this.flowEnumErrorStringMemberInconsistentlyInitialized(member, { enumName });
-				return defaultedMembers;
-			} else {
-				for (const member of defaultedMembers) this.flowEnumErrorStringMemberInconsistentlyInitialized(member, { enumName });
-				return initializedMembers;
-			}
-		}
-		flowEnumParseExplicitType({ enumName }) {
-			if (!this.eatContextual(103)) return null;
-			if (!tokenIsIdentifier(this.state.type)) throw this.raise(FlowErrors.EnumInvalidExplicitTypeUnknownSupplied, this.state.startLoc, { enumName });
-			const { value } = this.state;
-			this.next();
-			if (value !== "boolean" && value !== "number" && value !== "string" && value !== "symbol") this.raise(FlowErrors.EnumInvalidExplicitType, this.state.startLoc, {
-				enumName,
-				invalidEnumType: value
-			});
-			return value;
-		}
-		flowEnumBody(node, id) {
-			const enumName = id.name;
-			const nameLoc = id.loc.start;
-			const explicitType = this.flowEnumParseExplicitType({ enumName });
-			this.expect(5);
-			const { members, hasUnknownMembers } = this.flowEnumMembers({
-				enumName,
-				explicitType
-			});
-			node.hasUnknownMembers = hasUnknownMembers;
-			switch (explicitType) {
-				case "boolean":
-					node.explicitType = true;
-					node.members = members.booleanMembers;
-					this.expect(8);
-					return this.finishNode(node, "EnumBooleanBody");
-				case "number":
-					node.explicitType = true;
-					node.members = members.numberMembers;
-					this.expect(8);
-					return this.finishNode(node, "EnumNumberBody");
-				case "string":
-					node.explicitType = true;
-					node.members = this.flowEnumStringMembers(members.stringMembers, members.defaultedMembers, { enumName });
-					this.expect(8);
-					return this.finishNode(node, "EnumStringBody");
-				case "symbol":
-					node.members = members.defaultedMembers;
-					this.expect(8);
-					return this.finishNode(node, "EnumSymbolBody");
-				default: {
-					const empty = () => {
-						node.members = [];
-						this.expect(8);
-						return this.finishNode(node, "EnumStringBody");
-					};
-					node.explicitType = false;
-					const boolsLen = members.booleanMembers.length;
-					const numsLen = members.numberMembers.length;
-					const strsLen = members.stringMembers.length;
-					const defaultedLen = members.defaultedMembers.length;
-					if (!boolsLen && !numsLen && !strsLen && !defaultedLen) return empty();
-					else if (!boolsLen && !numsLen) {
-						node.members = this.flowEnumStringMembers(members.stringMembers, members.defaultedMembers, { enumName });
-						this.expect(8);
-						return this.finishNode(node, "EnumStringBody");
-					} else if (!numsLen && !strsLen && boolsLen >= defaultedLen) {
-						for (const member of members.defaultedMembers) this.flowEnumErrorBooleanMemberNotInitialized(member.loc.start, {
-							enumName,
-							memberName: member.id.name
-						});
-						node.members = members.booleanMembers;
-						this.expect(8);
-						return this.finishNode(node, "EnumBooleanBody");
-					} else if (!boolsLen && !strsLen && numsLen >= defaultedLen) {
-						for (const member of members.defaultedMembers) this.flowEnumErrorNumberMemberNotInitialized(member.loc.start, {
-							enumName,
-							memberName: member.id.name
-						});
-						node.members = members.numberMembers;
-						this.expect(8);
-						return this.finishNode(node, "EnumNumberBody");
-					} else {
-						this.raise(FlowErrors.EnumInconsistentMemberValues, nameLoc, { enumName });
-						return empty();
-					}
-				}
-			}
-		}
-		flowParseEnumDeclaration(node) {
-			const id = this.parseIdentifier();
-			node.id = id;
-			node.body = this.flowEnumBody(this.startNode(), id);
-			return this.finishNode(node, "EnumDeclaration");
-		}
-		jsxParseOpeningElementAfterName(node) {
-			if (this.shouldParseTypes()) {
-				if (this.match(47) || this.match(51)) node.typeArguments = this.flowParseTypeParameterInstantiationInExpression();
-			}
-			return super.jsxParseOpeningElementAfterName(node);
-		}
-		isLookaheadToken_lt() {
-			const next = this.nextTokenStart();
-			if (this.input.charCodeAt(next) === 60) {
-				const afterNext = this.input.charCodeAt(next + 1);
-				return afterNext !== 60 && afterNext !== 61;
-			}
-			return false;
-		}
-		reScan_lt_gt() {
-			const { type } = this.state;
-			if (type === 47) {
-				this.state.pos -= 1;
-				this.readToken_lt();
-			} else if (type === 48) {
-				this.state.pos -= 1;
-				this.readToken_gt();
-			}
-		}
-		reScan_lt() {
-			const { type } = this.state;
-			if (type === 51) {
-				this.state.pos -= 2;
-				this.finishOp(47, 1);
-				return 47;
-			}
-			return type;
-		}
-		maybeUnwrapTypeCastExpression(node) {
-			return node.type === "TypeCastExpression" ? node.expression : node;
-		}
-	};
-	const entities = {
-		__proto__: null,
-		quot: "\"",
-		amp: "&",
-		apos: "'",
-		lt: "<",
-		gt: ">",
-		nbsp: "\xA0",
-		iexcl: "¡",
-		cent: "¢",
-		pound: "£",
-		curren: "¤",
-		yen: "¥",
-		brvbar: "¦",
-		sect: "§",
-		uml: "¨",
-		copy: "©",
-		ordf: "ª",
-		laquo: "«",
-		not: "¬",
-		shy: "­",
-		reg: "®",
-		macr: "¯",
-		deg: "°",
-		plusmn: "±",
-		sup2: "²",
-		sup3: "³",
-		acute: "´",
-		micro: "µ",
-		para: "¶",
-		middot: "·",
-		cedil: "¸",
-		sup1: "¹",
-		ordm: "º",
-		raquo: "»",
-		frac14: "¼",
-		frac12: "½",
-		frac34: "¾",
-		iquest: "¿",
-		Agrave: "À",
-		Aacute: "Á",
-		Acirc: "Â",
-		Atilde: "Ã",
-		Auml: "Ä",
-		Aring: "Å",
-		AElig: "Æ",
-		Ccedil: "Ç",
-		Egrave: "È",
-		Eacute: "É",
-		Ecirc: "Ê",
-		Euml: "Ë",
-		Igrave: "Ì",
-		Iacute: "Í",
-		Icirc: "Î",
-		Iuml: "Ï",
-		ETH: "Ð",
-		Ntilde: "Ñ",
-		Ograve: "Ò",
-		Oacute: "Ó",
-		Ocirc: "Ô",
-		Otilde: "Õ",
-		Ouml: "Ö",
-		times: "×",
-		Oslash: "Ø",
-		Ugrave: "Ù",
-		Uacute: "Ú",
-		Ucirc: "Û",
-		Uuml: "Ü",
-		Yacute: "Ý",
-		THORN: "Þ",
-		szlig: "ß",
-		agrave: "à",
-		aacute: "á",
-		acirc: "â",
-		atilde: "ã",
-		auml: "ä",
-		aring: "å",
-		aelig: "æ",
-		ccedil: "ç",
-		egrave: "è",
-		eacute: "é",
-		ecirc: "ê",
-		euml: "ë",
-		igrave: "ì",
-		iacute: "í",
-		icirc: "î",
-		iuml: "ï",
-		eth: "ð",
-		ntilde: "ñ",
-		ograve: "ò",
-		oacute: "ó",
-		ocirc: "ô",
-		otilde: "õ",
-		ouml: "ö",
-		divide: "÷",
-		oslash: "ø",
-		ugrave: "ù",
-		uacute: "ú",
-		ucirc: "û",
-		uuml: "ü",
-		yacute: "ý",
-		thorn: "þ",
-		yuml: "ÿ",
-		OElig: "Œ",
-		oelig: "œ",
-		Scaron: "Š",
-		scaron: "š",
-		Yuml: "Ÿ",
-		fnof: "ƒ",
-		circ: "ˆ",
-		tilde: "˜",
-		Alpha: "Α",
-		Beta: "Β",
-		Gamma: "Γ",
-		Delta: "Δ",
-		Epsilon: "Ε",
-		Zeta: "Ζ",
-		Eta: "Η",
-		Theta: "Θ",
-		Iota: "Ι",
-		Kappa: "Κ",
-		Lambda: "Λ",
-		Mu: "Μ",
-		Nu: "Ν",
-		Xi: "Ξ",
-		Omicron: "Ο",
-		Pi: "Π",
-		Rho: "Ρ",
-		Sigma: "Σ",
-		Tau: "Τ",
-		Upsilon: "Υ",
-		Phi: "Φ",
-		Chi: "Χ",
-		Psi: "Ψ",
-		Omega: "Ω",
-		alpha: "α",
-		beta: "β",
-		gamma: "γ",
-		delta: "δ",
-		epsilon: "ε",
-		zeta: "ζ",
-		eta: "η",
-		theta: "θ",
-		iota: "ι",
-		kappa: "κ",
-		lambda: "λ",
-		mu: "μ",
-		nu: "ν",
-		xi: "ξ",
-		omicron: "ο",
-		pi: "π",
-		rho: "ρ",
-		sigmaf: "ς",
-		sigma: "σ",
-		tau: "τ",
-		upsilon: "υ",
-		phi: "φ",
-		chi: "χ",
-		psi: "ψ",
-		omega: "ω",
-		thetasym: "ϑ",
-		upsih: "ϒ",
-		piv: "ϖ",
-		ensp: " ",
-		emsp: " ",
-		thinsp: " ",
-		zwnj: "‌",
-		zwj: "‍",
-		lrm: "‎",
-		rlm: "‏",
-		ndash: "–",
-		mdash: "—",
-		lsquo: "‘",
-		rsquo: "’",
-		sbquo: "‚",
-		ldquo: "“",
-		rdquo: "”",
-		bdquo: "„",
-		dagger: "†",
-		Dagger: "‡",
-		bull: "•",
-		hellip: "…",
-		permil: "‰",
-		prime: "′",
-		Prime: "″",
-		lsaquo: "‹",
-		rsaquo: "›",
-		oline: "‾",
-		frasl: "⁄",
-		euro: "€",
-		image: "ℑ",
-		weierp: "℘",
-		real: "ℜ",
-		trade: "™",
-		alefsym: "ℵ",
-		larr: "←",
-		uarr: "↑",
-		rarr: "→",
-		darr: "↓",
-		harr: "↔",
-		crarr: "↵",
-		lArr: "⇐",
-		uArr: "⇑",
-		rArr: "⇒",
-		dArr: "⇓",
-		hArr: "⇔",
-		forall: "∀",
-		part: "∂",
-		exist: "∃",
-		empty: "∅",
-		nabla: "∇",
-		isin: "∈",
-		notin: "∉",
-		ni: "∋",
-		prod: "∏",
-		sum: "∑",
-		minus: "−",
-		lowast: "∗",
-		radic: "√",
-		prop: "∝",
-		infin: "∞",
-		ang: "∠",
-		and: "∧",
-		or: "∨",
-		cap: "∩",
-		cup: "∪",
-		int: "∫",
-		there4: "∴",
-		sim: "∼",
-		cong: "≅",
-		asymp: "≈",
-		ne: "≠",
-		equiv: "≡",
-		le: "≤",
-		ge: "≥",
-		sub: "⊂",
-		sup: "⊃",
-		nsub: "⊄",
-		sube: "⊆",
-		supe: "⊇",
-		oplus: "⊕",
-		otimes: "⊗",
-		perp: "⊥",
-		sdot: "⋅",
-		lceil: "⌈",
-		rceil: "⌉",
-		lfloor: "⌊",
-		rfloor: "⌋",
-		lang: "〈",
-		rang: "〉",
-		loz: "◊",
-		spades: "♠",
-		clubs: "♣",
-		hearts: "♥",
-		diams: "♦"
-	};
-	const lineBreakG = new RegExp(/\r\n|[\r\n\u2028\u2029]/.source, "g");
-	function isNewLine(code) {
-		switch (code) {
-			case 10:
-			case 13:
-			case 8232:
-			case 8233: return true;
-			default: return false;
-		}
-	}
-	function hasNewLine(input, start, end) {
-		for (let i = start; i < end; i++) if (isNewLine(input.charCodeAt(i))) return true;
-		return false;
-	}
-	const skipWhiteSpace = /(?:\s|\/\/.*|\/\*[^]*?\*\/)*/g;
-	const skipWhiteSpaceAnnexB = /(?:[^\S\n\r\u2028\u2029]|\/\*.*?\*\/)*(?:(?!-->)(?:\s|\/\/.*|\/\*[^]*?\*\/|<!--.*|-->.*)*)?/g;
-	const skipWhiteSpaceInLine = /(?:[^\S\n\r\u2028\u2029]|\/\/.*|\/\*.*?\*\/)*/g;
-	function isWhitespace(code) {
-		switch (code) {
-			case 9:
-			case 11:
-			case 12:
-			case 32:
-			case 160:
-			case 5760:
-			case 8192:
-			case 8193:
-			case 8194:
-			case 8195:
-			case 8196:
-			case 8197:
-			case 8198:
-			case 8199:
-			case 8200:
-			case 8201:
-			case 8202:
-			case 8239:
-			case 8287:
-			case 12288:
-			case 65279: return true;
-			default: return false;
-		}
-	}
-	const JsxErrors = ParseErrorEnum`jsx`({
-		AttributeIsEmpty: "JSX attributes must only be assigned a non-empty expression.",
-		MissingClosingTagElement: ({ openingTagName }) => `Expected corresponding JSX closing tag for <${openingTagName}>.`,
-		MissingClosingTagFragment: "Expected corresponding JSX closing tag for <>.",
-		UnexpectedSequenceExpression: "Sequence expressions cannot be directly nested inside JSX. Did you mean to wrap it in parentheses (...)?",
-		UnexpectedToken: ({ unexpected, HTMLEntity }) => `Unexpected token \`${unexpected}\`. Did you mean \`${HTMLEntity}\` or \`{'${unexpected}'}\`?`,
-		UnsupportedJsxValue: "JSX value should be either an expression or a quoted JSX text.",
-		UnterminatedJsxContent: "Unterminated JSX contents.",
-		UnwrappedAdjacentJSXElements: "Adjacent JSX elements must be wrapped in an enclosing tag. Did you want a JSX fragment <>...</>?"
-	});
-	function isFragment(object) {
-		return object ? object.type === "JSXOpeningFragment" || object.type === "JSXClosingFragment" : false;
-	}
-	function getQualifiedJSXName(object) {
-		if (object.type === "JSXIdentifier") return object.name;
-		if (object.type === "JSXNamespacedName") return object.namespace.name + ":" + object.name.name;
-		if (object.type === "JSXMemberExpression") return getQualifiedJSXName(object.object) + "." + getQualifiedJSXName(object.property);
-		throw new Error("Node had unexpected type: " + object.type);
-	}
-	var jsx = (superClass) => class JSXParserMixin extends superClass {
-		jsxReadToken() {
-			let out = "";
-			let chunkStart = this.state.pos;
-			for (;;) {
-				if (this.state.pos >= this.length) throw this.raise(JsxErrors.UnterminatedJsxContent, this.state.startLoc);
-				const ch = this.input.charCodeAt(this.state.pos);
-				switch (ch) {
-					case 60:
-					case 123:
-						if (this.state.pos === this.state.start) {
-							if (ch === 60 && this.state.canStartJSXElement) {
-								++this.state.pos;
-								this.finishToken(144);
-							} else super.getTokenFromCode(ch);
-							return;
-						}
-						out += this.input.slice(chunkStart, this.state.pos);
-						this.finishToken(143, out);
-						return;
-					case 38:
-						out += this.input.slice(chunkStart, this.state.pos);
-						out += this.jsxReadEntity();
-						chunkStart = this.state.pos;
-						break;
-					default: if (isNewLine(ch)) {
-						out += this.input.slice(chunkStart, this.state.pos);
-						out += this.jsxReadNewLine(true);
-						chunkStart = this.state.pos;
-					} else ++this.state.pos;
-				}
-			}
-		}
-		jsxReadNewLine(normalizeCRLF) {
-			const ch = this.input.charCodeAt(this.state.pos);
-			let out;
-			++this.state.pos;
-			if (ch === 13 && this.input.charCodeAt(this.state.pos) === 10) {
-				++this.state.pos;
-				out = normalizeCRLF ? "\n" : "\r\n";
-			} else out = String.fromCharCode(ch);
-			++this.state.curLine;
-			this.state.lineStart = this.state.pos;
-			return out;
-		}
-		jsxReadString(quote) {
-			let out = "";
-			let chunkStart = ++this.state.pos;
-			for (;;) {
-				if (this.state.pos >= this.length) throw this.raise(Errors.UnterminatedString, this.state.startLoc);
-				const ch = this.input.charCodeAt(this.state.pos);
-				if (ch === quote) break;
-				if (ch === 38) {
-					out += this.input.slice(chunkStart, this.state.pos);
-					out += this.jsxReadEntity();
-					chunkStart = this.state.pos;
-				} else if (isNewLine(ch)) {
-					out += this.input.slice(chunkStart, this.state.pos);
-					out += this.jsxReadNewLine(false);
-					chunkStart = this.state.pos;
-				} else ++this.state.pos;
-			}
-			out += this.input.slice(chunkStart, this.state.pos++);
-			this.finishToken(135, out);
-		}
-		jsxReadEntity() {
-			const startPos = ++this.state.pos;
-			if (this.codePointAtPos(this.state.pos) === 35) {
-				++this.state.pos;
-				let radix = 10;
-				if (this.codePointAtPos(this.state.pos) === 120) {
-					radix = 16;
-					++this.state.pos;
-				}
-				const codePoint = this.readInt(radix, void 0, false, "bail");
-				if (codePoint !== null && this.codePointAtPos(this.state.pos) === 59) {
-					++this.state.pos;
-					return String.fromCodePoint(codePoint);
-				}
-			} else {
-				let count = 0;
-				let semi = false;
-				while (count++ < 10 && this.state.pos < this.length && !(semi = this.codePointAtPos(this.state.pos) === 59)) ++this.state.pos;
-				if (semi) {
-					const desc = this.input.slice(startPos, this.state.pos);
-					const entity = entities[desc];
-					++this.state.pos;
-					if (entity) return entity;
-				}
-			}
-			this.state.pos = startPos;
-			return "&";
-		}
-		jsxReadWord() {
-			let ch;
-			const start = this.state.pos;
-			do
-				ch = this.input.charCodeAt(++this.state.pos);
-			while (isIdentifierChar(ch) || ch === 45);
-			this.finishToken(142, this.input.slice(start, this.state.pos));
-		}
-		jsxParseIdentifier() {
-			const node = this.startNode();
-			if (this.match(142)) node.name = this.state.value;
-			else if (tokenIsKeyword(this.state.type)) node.name = tokenLabelName(this.state.type);
-			else this.unexpected();
-			this.next();
-			return this.finishNode(node, "JSXIdentifier");
-		}
-		jsxParseNamespacedName() {
-			const startLoc = this.state.startLoc;
-			const name = this.jsxParseIdentifier();
-			if (!this.eat(14)) return name;
-			const node = this.startNodeAt(startLoc);
-			node.namespace = name;
-			node.name = this.jsxParseIdentifier();
-			return this.finishNode(node, "JSXNamespacedName");
-		}
-		jsxParseElementName() {
-			const startLoc = this.state.startLoc;
-			let node = this.jsxParseNamespacedName();
-			if (node.type === "JSXNamespacedName") return node;
-			while (this.eat(16)) {
-				const newNode = this.startNodeAt(startLoc);
-				newNode.object = node;
-				newNode.property = this.jsxParseIdentifier();
-				node = this.finishNode(newNode, "JSXMemberExpression");
-			}
-			return node;
-		}
-		jsxParseAttributeValue() {
-			let node;
-			switch (this.state.type) {
-				case 5:
-					node = this.startNode();
-					this.setContext(types.brace);
-					this.next();
-					node = this.jsxParseExpressionContainer(node, types.j_oTag);
-					if (node.expression.type === "JSXEmptyExpression") this.raise(JsxErrors.AttributeIsEmpty, node);
-					return node;
-				case 144:
-				case 135: return this.parseExprAtom();
-				default: throw this.raise(JsxErrors.UnsupportedJsxValue, this.state.startLoc);
-			}
-		}
-		jsxParseEmptyExpression() {
-			const node = this.startNodeAt(this.state.lastTokEndLoc);
-			return this.finishNodeAt(node, "JSXEmptyExpression", this.state.startLoc);
-		}
-		jsxParseSpreadChild(node) {
-			this.next();
-			node.expression = this.parseExpression();
-			this.setContext(types.j_expr);
-			this.state.canStartJSXElement = true;
-			this.expect(8);
-			return this.finishNode(node, "JSXSpreadChild");
-		}
-		jsxParseExpressionContainer(node, previousContext) {
-			if (this.match(8)) node.expression = this.jsxParseEmptyExpression();
-			else node.expression = this.parseExpression();
-			this.setContext(previousContext);
-			this.state.canStartJSXElement = true;
-			this.expect(8);
-			return this.finishNode(node, "JSXExpressionContainer");
-		}
-		jsxParseAttribute() {
-			const node = this.startNode();
-			if (this.match(5)) {
-				this.setContext(types.brace);
-				this.next();
-				this.expect(21);
-				node.argument = this.parseMaybeAssignAllowIn();
-				this.setContext(types.j_oTag);
-				this.state.canStartJSXElement = true;
-				this.expect(8);
-				return this.finishNode(node, "JSXSpreadAttribute");
-			}
-			node.name = this.jsxParseNamespacedName();
-			node.value = this.eat(29) ? this.jsxParseAttributeValue() : null;
-			return this.finishNode(node, "JSXAttribute");
-		}
-		jsxParseOpeningElementAt(startLoc) {
-			const node = this.startNodeAt(startLoc);
-			if (this.eat(145)) return this.finishNode(node, "JSXOpeningFragment");
-			node.name = this.jsxParseElementName();
-			return this.jsxParseOpeningElementAfterName(node);
-		}
-		jsxParseOpeningElementAfterName(node) {
-			const attributes = [];
-			while (!this.match(56) && !this.match(145)) attributes.push(this.jsxParseAttribute());
-			node.attributes = attributes;
-			node.selfClosing = this.eat(56);
-			this.expect(145);
-			return this.finishNode(node, "JSXOpeningElement");
-		}
-		jsxParseClosingElementAt(startLoc) {
-			const node = this.startNodeAt(startLoc);
-			if (this.eat(145)) return this.finishNode(node, "JSXClosingFragment");
-			node.name = this.jsxParseElementName();
-			this.expect(145);
-			return this.finishNode(node, "JSXClosingElement");
-		}
-		jsxParseElementAt(startLoc) {
-			const node = this.startNodeAt(startLoc);
-			const children = [];
-			const openingElement = this.jsxParseOpeningElementAt(startLoc);
-			let closingElement = null;
-			if (!openingElement.selfClosing) {
-				contents: for (;;) switch (this.state.type) {
-					case 144:
-						startLoc = this.state.startLoc;
-						this.next();
-						if (this.eat(56)) {
-							closingElement = this.jsxParseClosingElementAt(startLoc);
-							break contents;
-						}
-						children.push(this.jsxParseElementAt(startLoc));
-						break;
-					case 143:
-						children.push(this.parseLiteral(this.state.value, "JSXText"));
-						break;
-					case 5: {
-						const node = this.startNode();
-						this.setContext(types.brace);
-						this.next();
-						if (this.match(21)) children.push(this.jsxParseSpreadChild(node));
-						else children.push(this.jsxParseExpressionContainer(node, types.j_expr));
-						break;
-					}
-					default: this.unexpected();
-				}
-				if (isFragment(openingElement) && !isFragment(closingElement) && closingElement !== null) this.raise(JsxErrors.MissingClosingTagFragment, closingElement);
-				else if (!isFragment(openingElement) && isFragment(closingElement)) this.raise(JsxErrors.MissingClosingTagElement, closingElement, { openingTagName: getQualifiedJSXName(openingElement.name) });
-				else if (!isFragment(openingElement) && !isFragment(closingElement)) {
-					if (getQualifiedJSXName(closingElement.name) !== getQualifiedJSXName(openingElement.name)) this.raise(JsxErrors.MissingClosingTagElement, closingElement, { openingTagName: getQualifiedJSXName(openingElement.name) });
-				}
-			}
-			if (isFragment(openingElement)) {
-				node.openingFragment = openingElement;
-				node.closingFragment = closingElement;
-			} else {
-				node.openingElement = openingElement;
-				node.closingElement = closingElement;
-			}
-			node.children = children;
-			if (this.match(47)) throw this.raise(JsxErrors.UnwrappedAdjacentJSXElements, this.state.startLoc);
-			return isFragment(openingElement) ? this.finishNode(node, "JSXFragment") : this.finishNode(node, "JSXElement");
-		}
-		jsxParseElement() {
-			const startLoc = this.state.startLoc;
-			this.next();
-			return this.jsxParseElementAt(startLoc);
-		}
-		setContext(newContext) {
-			const { context } = this.state;
-			context[context.length - 1] = newContext;
-		}
-		parseExprAtom(refExpressionErrors) {
-			if (this.match(144)) return this.jsxParseElement();
-			else if (this.match(47) && this.input.charCodeAt(this.state.pos) !== 33) {
-				this.replaceToken(144);
-				return this.jsxParseElement();
-			} else return super.parseExprAtom(refExpressionErrors);
-		}
-		skipSpace() {
-			if (!this.curContext().preserveSpace) super.skipSpace();
-		}
-		getTokenFromCode(code) {
-			const context = this.curContext();
-			if (context === types.j_expr) {
-				this.jsxReadToken();
-				return;
-			}
-			if (context === types.j_oTag || context === types.j_cTag) {
-				if (isIdentifierStart(code)) {
-					this.jsxReadWord();
-					return;
-				}
-				if (code === 62) {
-					++this.state.pos;
-					this.finishToken(145);
-					return;
-				}
-				if ((code === 34 || code === 39) && context === types.j_oTag) {
-					this.jsxReadString(code);
-					return;
-				}
-			}
-			if (code === 60 && this.state.canStartJSXElement && this.input.charCodeAt(this.state.pos + 1) !== 33) {
-				++this.state.pos;
-				this.finishToken(144);
-				return;
-			}
-			super.getTokenFromCode(code);
-		}
-		updateContext(prevType) {
-			const { context, type } = this.state;
-			if (type === 56 && prevType === 144) {
-				context.splice(-2, 2, types.j_cTag);
-				this.state.canStartJSXElement = false;
-			} else if (type === 144) context.push(types.j_oTag);
-			else if (type === 145) {
-				const out = context[context.length - 1];
-				if (out === types.j_oTag && prevType === 56 || out === types.j_cTag) {
-					context.pop();
-					this.state.canStartJSXElement = context[context.length - 1] === types.j_expr;
-				} else {
-					this.setContext(types.j_expr);
-					this.state.canStartJSXElement = true;
-				}
-			} else this.state.canStartJSXElement = tokenComesBeforeExpression(type);
-		}
-	};
-	var TypeScriptScope = class extends Scope {
-		constructor(...args) {
-			super(...args);
-			this.tsNames = /* @__PURE__ */ new Map();
-		}
-	};
-	var TypeScriptScopeHandler = class extends ScopeHandler {
-		createScope(flags) {
-			return new TypeScriptScope(flags);
-		}
-		declareName(name, bindingType, loc) {
-			const scope = this.currentScope();
-			let type = scope.tsNames.get(name) || 0;
-			if (bindingType & 4096) {
-				if (type & 32) this.parser.raise(Errors.VarRedeclaration, loc, { identifierName: name });
-				scope.tsNames.set(name, type | 32);
-				this.maybeExportDefined(scope, name);
-				return;
-			}
-			if (bindingType & 1024) {
-				this.maybeExportDefined(scope, name);
-				scope.tsNames.set(name, type | 16);
-				return;
-			}
-			super.declareName(name, bindingType, loc);
-			if (bindingType & 2) {
-				if (!(bindingType & 1)) {
-					this.checkRedeclarationInScope(scope, name, bindingType, loc);
-					this.maybeExportDefined(scope, name);
-				}
-				type = type | 1;
-			}
-			if (bindingType & 256) type = type | 2;
-			if (bindingType & 512) type = type | 4;
-			if (bindingType & 128) type = type | 8;
-			if (type) scope.tsNames.set(name, type);
-		}
-		isRedeclaredInScope(scope, name, bindingType) {
-			const type = scope.tsNames.get(name);
-			if ((type & 2) > 0) {
-				if (bindingType & 256) return !!(bindingType & 512) !== (type & 4) > 0;
-				return true;
-			}
-			if (bindingType & 128 && (type & 8) > 0) {
-				if (scope.names.get(name) & 2) return !!(bindingType & 1);
-				else return false;
-			}
-			if (bindingType & 2 && (type & 1) > 0) return true;
-			return super.isRedeclaredInScope(scope, name, bindingType);
-		}
-		checkLocalExport(id) {
-			const { name } = id;
-			const len = this.scopeStack.length;
-			for (let i = len - 1; i >= 0; i--) if (this.scopeStack[i].tsNames.get(name) & 49) return;
-			super.checkLocalExport(id);
-		}
-	};
 	var BaseParser = class {
 		constructor() {
 			this.sawUnambiguousESM = false;
@@ -34899,6 +32335,49 @@ var require_lib$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 			}
 		}
 	};
+	const lineBreakG = new RegExp(/\r\n|[\r\n\u2028\u2029]/.source, "g");
+	function isNewLine(code) {
+		switch (code) {
+			case 10:
+			case 13:
+			case 8232:
+			case 8233: return true;
+			default: return false;
+		}
+	}
+	function hasNewLine(input, start, end) {
+		for (let i = start; i < end; i++) if (isNewLine(input.charCodeAt(i))) return true;
+		return false;
+	}
+	const skipWhiteSpace = /(?:\s|\/\/.*|\/\*[^]*?\*\/)*/g;
+	const skipWhiteSpaceAnnexB = /(?:[^\S\n\r\u2028\u2029]|\/\*.*?\*\/)*(?:(?!-->)(?:\s|\/\/.*|\/\*[^]*?\*\/|<!--.*|-->.*)*)?/g;
+	const skipWhiteSpaceInLine = /(?:[^\S\n\r\u2028\u2029]|\/\/.*|\/\*.*?\*\/)*/g;
+	function isWhitespace(code) {
+		switch (code) {
+			case 9:
+			case 11:
+			case 12:
+			case 32:
+			case 160:
+			case 5760:
+			case 8192:
+			case 8193:
+			case 8194:
+			case 8195:
+			case 8196:
+			case 8197:
+			case 8198:
+			case 8199:
+			case 8200:
+			case 8201:
+			case 8202:
+			case 8239:
+			case 8287:
+			case 12288:
+			case 65279: return true;
+			default: return false;
+		}
+	}
 	var State = class State {
 		constructor() {
 			this.flags = 512;
@@ -35477,15 +32956,16 @@ var require_lib$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 			const end = this.input.indexOf(commentEnd, start + 2);
 			if (end === -1) throw this.raise(Errors.UnterminatedComment, this.state.curPosition());
 			this.state.pos = end + commentEnd.length;
-			lineBreakG.lastIndex = start + 2;
-			while (lineBreakG.test(this.input) && lineBreakG.lastIndex <= end) {
+			const value = this.input.slice(start + 2, end);
+			lineBreakG.lastIndex = 0;
+			while (lineBreakG.test(value)) {
 				++this.state.curLine;
-				this.state.lineStart = lineBreakG.lastIndex;
+				this.state.lineStart = start + 2 + lineBreakG.lastIndex;
 			}
 			if (this.isLookahead) return;
 			const comment = {
 				type: "CommentBlock",
-				value: this.input.slice(start + 2, end),
+				value,
 				start: this.sourceToOffsetPos(start),
 				end: this.sourceToOffsetPos(end + commentEnd.length),
 				loc: new SourceLocation(startLoc, this.state.curPosition())
@@ -36758,14 +34238,14 @@ var require_lib$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 				case "ObjectExpression": {
 					const last = node.properties.length - 1;
 					return node.properties.every((prop, i) => {
-						return prop.type !== "ObjectMethod" && (i === last || prop.type !== "SpreadElement") && this.isAssignable(prop);
+						return prop.type !== "ObjectMethod" && (i === last || prop.type !== "SpreadElement") && this.isAssignable(prop, isBinding);
 					});
 				}
-				case "ObjectProperty": return this.isAssignable(node.value);
-				case "SpreadElement": return this.isAssignable(node.argument);
-				case "ArrayExpression": return node.elements.every((element) => element === null || this.isAssignable(element));
-				case "AssignmentExpression": return node.operator === "=";
-				case "ParenthesizedExpression": return this.isAssignable(node.expression);
+				case "ObjectProperty": return this.isAssignable(node.value, isBinding);
+				case "SpreadElement": return this.isAssignable(node.argument, isBinding);
+				case "ArrayExpression": return node.elements.every((element) => element === null || this.isAssignable(element, isBinding));
+				case "AssignmentExpression": return node.operator === "=" && (!isBinding || this.isAssignable(node.left, isBinding));
+				case "ParenthesizedExpression": return this.isAssignable(node.expression, isBinding);
 				case "MemberExpression":
 				case "OptionalMemberExpression": return !isBinding;
 				default: return false;
@@ -36966,6 +34446,2584 @@ var require_lib$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 			return true;
 		}
 	};
+	const reservedTypes = /* @__PURE__ */ new Set([
+		"_",
+		"any",
+		"bool",
+		"boolean",
+		"empty",
+		"extends",
+		"false",
+		"interface",
+		"mixed",
+		"null",
+		"number",
+		"static",
+		"string",
+		"true",
+		"typeof",
+		"void"
+	]);
+	const FlowErrors = ParseErrorEnum`flow`({
+		AmbiguousConditionalArrow: "Ambiguous expression: wrap the arrow functions in parentheses to disambiguate.",
+		AmbiguousDeclareModuleKind: "Found both `declare module.exports` and `declare export` in the same module. Modules can only have 1 since they are either an ES module or they are a CommonJS module.",
+		AssignReservedType: ({ reservedType }) => `Cannot overwrite reserved type ${reservedType}.`,
+		DeclareClassElement: "The `declare` modifier can only appear on class fields.",
+		DeclareClassFieldInitializer: "Initializers are not allowed in fields with the `declare` modifier.",
+		DuplicateDeclareModuleExports: "Duplicate `declare module.exports` statement.",
+		EnumBooleanMemberNotInitialized: ({ memberName, enumName }) => `Boolean enum members need to be initialized. Use either \`${memberName} = true,\` or \`${memberName} = false,\` in enum \`${enumName}\`.`,
+		EnumDuplicateMemberName: ({ memberName, enumName }) => `Enum member names need to be unique, but the name \`${memberName}\` has already been used before in enum \`${enumName}\`.`,
+		EnumInconsistentMemberValues: ({ enumName }) => `Enum \`${enumName}\` has inconsistent member initializers. Either use no initializers, or consistently use literals (either booleans, numbers, or strings) for all member initializers.`,
+		EnumInvalidExplicitType: ({ invalidEnumType, enumName }) => `Enum type \`${invalidEnumType}\` is not valid. Use one of \`boolean\`, \`number\`, \`string\`, or \`symbol\` in enum \`${enumName}\`.`,
+		EnumInvalidExplicitTypeUnknownSupplied: ({ enumName }) => `Supplied enum type is not valid. Use one of \`boolean\`, \`number\`, \`string\`, or \`symbol\` in enum \`${enumName}\`.`,
+		EnumInvalidMemberInitializerPrimaryType: ({ enumName, memberName, explicitType }) => `Enum \`${enumName}\` has type \`${explicitType}\`, so the initializer of \`${memberName}\` needs to be a ${explicitType} literal.`,
+		EnumInvalidMemberInitializerSymbolType: ({ enumName, memberName }) => `Symbol enum members cannot be initialized. Use \`${memberName},\` in enum \`${enumName}\`.`,
+		EnumInvalidMemberInitializerUnknownType: ({ enumName, memberName }) => `The enum member initializer for \`${memberName}\` needs to be a literal (either a boolean, number, or string) in enum \`${enumName}\`.`,
+		EnumInvalidMemberName: ({ enumName, memberName, suggestion }) => `Enum member names cannot start with lowercase 'a' through 'z'. Instead of using \`${memberName}\`, consider using \`${suggestion}\`, in enum \`${enumName}\`.`,
+		EnumNumberMemberNotInitialized: ({ enumName, memberName }) => `Number enum members need to be initialized, e.g. \`${memberName} = 1\` in enum \`${enumName}\`.`,
+		EnumStringMemberInconsistentlyInitialized: ({ enumName }) => `String enum members need to consistently either all use initializers, or use no initializers, in enum \`${enumName}\`.`,
+		GetterMayNotHaveThisParam: "A getter cannot have a `this` parameter.",
+		ImportReflectionHasImportType: "An `import module` declaration can not use `type` or `typeof` keyword.",
+		ImportTypeShorthandOnlyInPureImport: "The `type` and `typeof` keywords on named imports can only be used on regular `import` statements. It cannot be used with `import type` or `import typeof` statements.",
+		InexactInsideExact: "Explicit inexact syntax cannot appear inside an explicit exact object type.",
+		InexactInsideNonObject: "Explicit inexact syntax cannot appear in class or interface definitions.",
+		InexactVariance: "Explicit inexact syntax cannot have variance.",
+		InvalidNonTypeImportInDeclareModule: "Imports within a `declare module` body must always be `import type` or `import typeof`.",
+		MissingTypeParamDefault: "Type parameter declaration needs a default, since a preceding type parameter declaration has a default.",
+		NestedDeclareModule: "`declare module` cannot be used inside another `declare module`.",
+		NestedFlowComment: "Cannot have a flow comment inside another flow comment.",
+		PatternIsOptional: Object.assign({ message: "A binding pattern parameter cannot be optional in an implementation signature." }, { reasonCode: "OptionalBindingPattern" }),
+		SetterMayNotHaveThisParam: "A setter cannot have a `this` parameter.",
+		SpreadVariance: "Spread properties cannot have variance.",
+		ThisParamAnnotationRequired: "A type annotation is required for the `this` parameter.",
+		ThisParamBannedInConstructor: "Constructors cannot have a `this` parameter; constructors don't bind `this` like other functions.",
+		ThisParamMayNotBeOptional: "The `this` parameter cannot be optional.",
+		ThisParamMustBeFirst: "The `this` parameter must be the first function parameter.",
+		ThisParamNoDefault: "The `this` parameter may not have a default value.",
+		TypeBeforeInitializer: "Type annotations must come before default assignments, e.g. instead of `age = 25: number` use `age: number = 25`.",
+		TypeCastInPattern: "The type cast expression is expected to be wrapped with parenthesis.",
+		UnexpectedExplicitInexactInObject: "Explicit inexact syntax must appear at the end of an inexact object.",
+		UnexpectedReservedType: ({ reservedType }) => `Unexpected reserved type ${reservedType}.`,
+		UnexpectedReservedUnderscore: "`_` is only allowed as a type argument to call or new.",
+		UnexpectedSpaceBetweenModuloChecks: "Spaces between `%` and `checks` are not allowed here.",
+		UnexpectedSpreadType: "Spread operator cannot appear in class or interface definitions.",
+		UnexpectedSubtractionOperand: "Unexpected token, expected \"number\" or \"bigint\".",
+		UnexpectedTokenAfterTypeParameter: "Expected an arrow function after this type parameter declaration.",
+		UnexpectedTypeParameterBeforeAsyncArrowFunction: "Type parameters must come after the async keyword, e.g. instead of `<T> async () => {}`, use `async <T>() => {}`.",
+		UnsupportedDeclareExportKind: ({ unsupportedExportKind, suggestion }) => `\`declare export ${unsupportedExportKind}\` is not supported. Use \`${suggestion}\` instead.`,
+		UnsupportedStatementInDeclareModule: "Only declares and type imports are allowed inside declare module.",
+		UnterminatedFlowComment: "Unterminated flow-comment."
+	});
+	function isEsModuleType(bodyElement) {
+		return bodyElement.type === "DeclareExportAllDeclaration" || bodyElement.type === "DeclareExportDeclaration" && (!bodyElement.declaration || bodyElement.declaration.type !== "TypeAlias" && bodyElement.declaration.type !== "InterfaceDeclaration");
+	}
+	function hasTypeImportKind(node) {
+		return node.importKind === "type" || node.importKind === "typeof";
+	}
+	const exportSuggestions = {
+		const: "declare export var",
+		let: "declare export var",
+		type: "export type",
+		interface: "export interface"
+	};
+	function partition(list, test) {
+		const list1 = [];
+		const list2 = [];
+		for (let i = 0; i < list.length; i++) (test(list[i], i, list) ? list1 : list2).push(list[i]);
+		return [list1, list2];
+	}
+	const FLOW_PRAGMA_REGEX = /\*?\s*@((?:no)?flow)\b/;
+	var flow = (superClass) => class FlowParserMixin extends superClass {
+		constructor(...args) {
+			super(...args);
+			this.flowPragma = void 0;
+		}
+		getScopeHandler() {
+			return FlowScopeHandler;
+		}
+		shouldParseTypes() {
+			return this.getPluginOption("flow", "all") || this.flowPragma === "flow";
+		}
+		finishToken(type, val) {
+			if (type !== 135 && type !== 13 && type !== 28) {
+				if (this.flowPragma === void 0) this.flowPragma = null;
+			}
+			super.finishToken(type, val);
+		}
+		addComment(comment) {
+			if (this.flowPragma === void 0) {
+				const matches = FLOW_PRAGMA_REGEX.exec(comment.value);
+				if (!matches);
+				else if (matches[1] === "flow") this.flowPragma = "flow";
+				else if (matches[1] === "noflow") this.flowPragma = "noflow";
+				else throw new Error("Unexpected flow pragma");
+			}
+			super.addComment(comment);
+		}
+		flowParseTypeInitialiser(tok) {
+			const oldInType = this.state.inType;
+			this.state.inType = true;
+			this.expect(tok || 14);
+			const type = this.flowParseType();
+			this.state.inType = oldInType;
+			return type;
+		}
+		flowParsePredicate() {
+			const node = this.startNode();
+			const moduloLoc = this.state.startLoc;
+			this.next();
+			this.expectContextual(111);
+			if (this.state.lastTokStartLoc.index > moduloLoc.index + 1) this.raise(FlowErrors.UnexpectedSpaceBetweenModuloChecks, moduloLoc);
+			if (this.eat(10)) {
+				node.value = super.parseExpression();
+				this.expect(11);
+				return this.finishNode(node, "DeclaredPredicate");
+			} else return this.finishNode(node, "InferredPredicate");
+		}
+		flowParseTypeAndPredicateInitialiser() {
+			const oldInType = this.state.inType;
+			this.state.inType = true;
+			this.expect(14);
+			let type = null;
+			let predicate = null;
+			if (this.match(54)) {
+				this.state.inType = oldInType;
+				predicate = this.flowParsePredicate();
+			} else {
+				type = this.flowParseType();
+				this.state.inType = oldInType;
+				if (this.match(54)) predicate = this.flowParsePredicate();
+			}
+			return [type, predicate];
+		}
+		flowParseDeclareClass(node) {
+			this.next();
+			this.flowParseInterfaceish(node, true);
+			return this.finishNode(node, "DeclareClass");
+		}
+		flowParseDeclareFunction(node) {
+			this.next();
+			const id = node.id = this.parseIdentifier();
+			const typeNode = this.startNode();
+			const typeContainer = this.startNode();
+			if (this.match(47)) typeNode.typeParameters = this.flowParseTypeParameterDeclaration();
+			else typeNode.typeParameters = null;
+			this.expect(10);
+			const tmp = this.flowParseFunctionTypeParams();
+			typeNode.params = tmp.params;
+			typeNode.rest = tmp.rest;
+			typeNode.this = tmp._this;
+			this.expect(11);
+			[typeNode.returnType, node.predicate] = this.flowParseTypeAndPredicateInitialiser();
+			typeContainer.typeAnnotation = this.finishNode(typeNode, "FunctionTypeAnnotation");
+			id.typeAnnotation = this.finishNode(typeContainer, "TypeAnnotation");
+			this.resetEndLocation(id);
+			this.semicolon();
+			this.scope.declareName(node.id.name, 2048, node.id.loc.start);
+			return this.finishNode(node, "DeclareFunction");
+		}
+		flowParseDeclare(node, insideModule) {
+			if (this.match(80)) return this.flowParseDeclareClass(node);
+			else if (this.match(68)) return this.flowParseDeclareFunction(node);
+			else if (this.match(74)) return this.flowParseDeclareVariable(node);
+			else if (this.eatContextual(128)) {
+				if (this.match(16)) return this.flowParseDeclareModuleExports(node);
+				else {
+					if (insideModule) this.raise(FlowErrors.NestedDeclareModule, this.state.lastTokStartLoc);
+					return this.flowParseDeclareModule(node);
+				}
+			} else if (this.isContextual(131)) return this.flowParseDeclareTypeAlias(node);
+			else if (this.isContextual(132)) return this.flowParseDeclareOpaqueType(node);
+			else if (this.isContextual(130)) return this.flowParseDeclareInterface(node);
+			else if (this.match(82)) return this.flowParseDeclareExportDeclaration(node, insideModule);
+			throw this.unexpected();
+		}
+		flowParseDeclareVariable(node) {
+			this.next();
+			node.id = this.flowParseTypeAnnotatableIdentifier();
+			this.scope.declareName(node.id.name, 5, node.id.loc.start);
+			this.semicolon();
+			return this.finishNode(node, "DeclareVariable");
+		}
+		flowParseDeclareModule(node) {
+			this.scope.enter(0);
+			if (this.match(135)) node.id = super.parseExprAtom();
+			else node.id = this.parseIdentifier();
+			const bodyNode = node.body = this.startNode();
+			const body = bodyNode.body = [];
+			this.expect(5);
+			while (!this.match(8)) {
+				const bodyNode = this.startNode();
+				if (this.match(83)) {
+					this.next();
+					if (!this.isContextual(131) && !this.match(87)) this.raise(FlowErrors.InvalidNonTypeImportInDeclareModule, this.state.lastTokStartLoc);
+					body.push(super.parseImport(bodyNode));
+				} else {
+					this.expectContextual(126, FlowErrors.UnsupportedStatementInDeclareModule);
+					body.push(this.flowParseDeclare(bodyNode, true));
+				}
+			}
+			this.scope.exit();
+			this.expect(8);
+			this.finishNode(bodyNode, "BlockStatement");
+			let kind = null;
+			let hasModuleExport = false;
+			body.forEach((bodyElement) => {
+				if (isEsModuleType(bodyElement)) {
+					if (kind === "CommonJS") this.raise(FlowErrors.AmbiguousDeclareModuleKind, bodyElement);
+					kind = "ES";
+				} else if (bodyElement.type === "DeclareModuleExports") {
+					if (hasModuleExport) this.raise(FlowErrors.DuplicateDeclareModuleExports, bodyElement);
+					if (kind === "ES") this.raise(FlowErrors.AmbiguousDeclareModuleKind, bodyElement);
+					kind = "CommonJS";
+					hasModuleExport = true;
+				}
+			});
+			node.kind = kind || "CommonJS";
+			return this.finishNode(node, "DeclareModule");
+		}
+		flowParseDeclareExportDeclaration(node, insideModule) {
+			this.expect(82);
+			if (this.eat(65)) {
+				if (this.match(68) || this.match(80)) node.declaration = this.flowParseDeclare(this.startNode());
+				else {
+					node.declaration = this.flowParseType();
+					this.semicolon();
+				}
+				node.default = true;
+				return this.finishNode(node, "DeclareExportDeclaration");
+			} else {
+				if (this.match(75) || this.isLet() || (this.isContextual(131) || this.isContextual(130)) && !insideModule) {
+					const label = this.state.value;
+					throw this.raise(FlowErrors.UnsupportedDeclareExportKind, this.state.startLoc, {
+						unsupportedExportKind: label,
+						suggestion: exportSuggestions[label]
+					});
+				}
+				if (this.match(74) || this.match(68) || this.match(80) || this.isContextual(132)) {
+					node.declaration = this.flowParseDeclare(this.startNode());
+					node.default = false;
+					return this.finishNode(node, "DeclareExportDeclaration");
+				} else if (this.match(55) || this.match(5) || this.isContextual(130) || this.isContextual(131) || this.isContextual(132)) {
+					node = this.parseExport(node, null);
+					if (node.type === "ExportNamedDeclaration") {
+						node.default = false;
+						delete node.exportKind;
+						return this.castNodeTo(node, "DeclareExportDeclaration");
+					} else return this.castNodeTo(node, "DeclareExportAllDeclaration");
+				}
+			}
+			throw this.unexpected();
+		}
+		flowParseDeclareModuleExports(node) {
+			this.next();
+			this.expectContextual(112);
+			node.typeAnnotation = this.flowParseTypeAnnotation();
+			this.semicolon();
+			return this.finishNode(node, "DeclareModuleExports");
+		}
+		flowParseDeclareTypeAlias(node) {
+			this.next();
+			const finished = this.flowParseTypeAlias(node);
+			this.castNodeTo(finished, "DeclareTypeAlias");
+			return finished;
+		}
+		flowParseDeclareOpaqueType(node) {
+			this.next();
+			const finished = this.flowParseOpaqueType(node, true);
+			this.castNodeTo(finished, "DeclareOpaqueType");
+			return finished;
+		}
+		flowParseDeclareInterface(node) {
+			this.next();
+			this.flowParseInterfaceish(node, false);
+			return this.finishNode(node, "DeclareInterface");
+		}
+		flowParseInterfaceish(node, isClass) {
+			node.id = this.flowParseRestrictedIdentifier(!isClass, true);
+			this.scope.declareName(node.id.name, isClass ? 17 : 8201, node.id.loc.start);
+			if (this.match(47)) node.typeParameters = this.flowParseTypeParameterDeclaration();
+			else node.typeParameters = null;
+			node.extends = [];
+			if (this.eat(81)) do
+				node.extends.push(this.flowParseInterfaceExtends());
+			while (!isClass && this.eat(12));
+			if (isClass) {
+				node.implements = [];
+				node.mixins = [];
+				if (this.eatContextual(118)) do
+					node.mixins.push(this.flowParseInterfaceExtends());
+				while (this.eat(12));
+				if (this.eatContextual(114)) do
+					node.implements.push(this.flowParseInterfaceExtends());
+				while (this.eat(12));
+			}
+			node.body = this.flowParseObjectType({
+				allowStatic: isClass,
+				allowExact: false,
+				allowSpread: false,
+				allowProto: isClass,
+				allowInexact: false
+			});
+		}
+		flowParseInterfaceExtends() {
+			const node = this.startNode();
+			node.id = this.flowParseQualifiedTypeIdentifier();
+			if (this.match(47)) node.typeParameters = this.flowParseTypeParameterInstantiation();
+			else node.typeParameters = null;
+			return this.finishNode(node, "InterfaceExtends");
+		}
+		flowParseInterface(node) {
+			this.flowParseInterfaceish(node, false);
+			return this.finishNode(node, "InterfaceDeclaration");
+		}
+		checkNotUnderscore(word) {
+			if (word === "_") this.raise(FlowErrors.UnexpectedReservedUnderscore, this.state.startLoc);
+		}
+		checkReservedType(word, startLoc, declaration) {
+			if (!reservedTypes.has(word)) return;
+			this.raise(declaration ? FlowErrors.AssignReservedType : FlowErrors.UnexpectedReservedType, startLoc, { reservedType: word });
+		}
+		flowParseRestrictedIdentifierName(liberal, declaration) {
+			this.checkReservedType(this.state.value, this.state.startLoc, declaration);
+			return this.parseIdentifierName(liberal);
+		}
+		flowParseRestrictedIdentifier(liberal, declaration) {
+			const node = this.startNode();
+			const name = this.flowParseRestrictedIdentifierName(liberal, declaration);
+			return this.createIdentifier(node, name);
+		}
+		flowParseTypeAlias(node) {
+			node.id = this.flowParseRestrictedIdentifier(false, true);
+			this.scope.declareName(node.id.name, 8201, node.id.loc.start);
+			if (this.match(47)) node.typeParameters = this.flowParseTypeParameterDeclaration();
+			else node.typeParameters = null;
+			node.right = this.flowParseTypeInitialiser(29);
+			this.semicolon();
+			return this.finishNode(node, "TypeAlias");
+		}
+		flowParseOpaqueType(node, declare) {
+			this.expectContextual(131);
+			node.id = this.flowParseRestrictedIdentifier(true, true);
+			this.scope.declareName(node.id.name, 8201, node.id.loc.start);
+			if (this.match(47)) node.typeParameters = this.flowParseTypeParameterDeclaration();
+			else node.typeParameters = null;
+			node.supertype = null;
+			if (this.match(14)) node.supertype = this.flowParseTypeInitialiser(14);
+			node.impltype = null;
+			if (!declare) node.impltype = this.flowParseTypeInitialiser(29);
+			this.semicolon();
+			return this.finishNode(node, "OpaqueType");
+		}
+		flowParseTypeParameterBound() {
+			if (this.match(14) || this.isContextual(81)) {
+				const node = this.startNode();
+				this.next();
+				node.typeAnnotation = this.flowParseType();
+				return this.finishNode(node, "TypeAnnotation");
+			}
+		}
+		flowParseTypeParameter(requireDefault = false) {
+			const nodeStartLoc = this.state.startLoc;
+			const node = this.startNode();
+			const variance = this.flowParseVariance();
+			node.name = this.flowParseRestrictedIdentifierName();
+			node.variance = variance;
+			node.bound = this.flowParseTypeParameterBound();
+			if (this.match(29)) {
+				this.eat(29);
+				node.default = this.flowParseType();
+			} else if (requireDefault) this.raise(FlowErrors.MissingTypeParamDefault, nodeStartLoc);
+			return this.finishNode(node, "TypeParameter");
+		}
+		flowParseTypeParameterDeclaration() {
+			const oldInType = this.state.inType;
+			const node = this.startNode();
+			node.params = [];
+			this.state.inType = true;
+			if (this.match(47) || this.match(144)) this.next();
+			else this.unexpected();
+			let defaultRequired = false;
+			do {
+				const typeParameter = this.flowParseTypeParameter(defaultRequired);
+				node.params.push(typeParameter);
+				if (typeParameter.default) defaultRequired = true;
+				if (!this.match(48)) this.expect(12);
+			} while (!this.match(48));
+			this.expect(48);
+			this.state.inType = oldInType;
+			return this.finishNode(node, "TypeParameterDeclaration");
+		}
+		flowInTopLevelContext(cb) {
+			if (this.curContext() !== types.brace) {
+				const oldContext = this.state.context;
+				this.state.context = [oldContext[0]];
+				try {
+					return cb();
+				} finally {
+					this.state.context = oldContext;
+				}
+			} else return cb();
+		}
+		flowParseTypeParameterInstantiationInExpression() {
+			if (this.reScan_lt() !== 47) return;
+			return this.flowParseTypeParameterInstantiation();
+		}
+		flowParseTypeParameterInstantiation() {
+			const node = this.startNode();
+			const oldInType = this.state.inType;
+			this.state.inType = true;
+			node.params = [];
+			this.flowInTopLevelContext(() => {
+				this.expect(47);
+				const oldNoAnonFunctionType = this.state.noAnonFunctionType;
+				this.state.noAnonFunctionType = false;
+				while (!this.match(48)) {
+					node.params.push(this.flowParseType());
+					if (!this.match(48)) this.expect(12);
+				}
+				this.state.noAnonFunctionType = oldNoAnonFunctionType;
+			});
+			this.state.inType = oldInType;
+			if (!this.state.inType && this.curContext() === types.brace) this.reScan_lt_gt();
+			this.expect(48);
+			return this.finishNode(node, "TypeParameterInstantiation");
+		}
+		flowParseTypeParameterInstantiationCallOrNew() {
+			if (this.reScan_lt() !== 47) return null;
+			const node = this.startNode();
+			const oldInType = this.state.inType;
+			node.params = [];
+			this.state.inType = true;
+			this.expect(47);
+			while (!this.match(48)) {
+				node.params.push(this.flowParseTypeOrImplicitInstantiation());
+				if (!this.match(48)) this.expect(12);
+			}
+			this.expect(48);
+			this.state.inType = oldInType;
+			return this.finishNode(node, "TypeParameterInstantiation");
+		}
+		flowParseInterfaceType() {
+			const node = this.startNode();
+			this.expectContextual(130);
+			node.extends = [];
+			if (this.eat(81)) do
+				node.extends.push(this.flowParseInterfaceExtends());
+			while (this.eat(12));
+			node.body = this.flowParseObjectType({
+				allowStatic: false,
+				allowExact: false,
+				allowSpread: false,
+				allowProto: false,
+				allowInexact: false
+			});
+			return this.finishNode(node, "InterfaceTypeAnnotation");
+		}
+		flowParseObjectPropertyKey() {
+			return this.match(136) || this.match(135) ? super.parseExprAtom() : this.parseIdentifier(true);
+		}
+		flowParseObjectTypeIndexer(node, isStatic, variance) {
+			node.static = isStatic;
+			if (this.lookahead().type === 14) {
+				node.id = this.flowParseObjectPropertyKey();
+				node.key = this.flowParseTypeInitialiser();
+			} else {
+				node.id = null;
+				node.key = this.flowParseType();
+			}
+			this.expect(3);
+			node.value = this.flowParseTypeInitialiser();
+			node.variance = variance;
+			return this.finishNode(node, "ObjectTypeIndexer");
+		}
+		flowParseObjectTypeInternalSlot(node, isStatic) {
+			node.static = isStatic;
+			node.id = this.flowParseObjectPropertyKey();
+			this.expect(3);
+			this.expect(3);
+			if (this.match(47) || this.match(10)) {
+				node.method = true;
+				node.optional = false;
+				node.value = this.flowParseObjectTypeMethodish(this.startNodeAt(node.loc.start));
+			} else {
+				node.method = false;
+				if (this.eat(17)) node.optional = true;
+				node.value = this.flowParseTypeInitialiser();
+			}
+			return this.finishNode(node, "ObjectTypeInternalSlot");
+		}
+		flowParseObjectTypeMethodish(node) {
+			node.params = [];
+			node.rest = null;
+			node.typeParameters = null;
+			node.this = null;
+			if (this.match(47)) node.typeParameters = this.flowParseTypeParameterDeclaration();
+			this.expect(10);
+			if (this.match(78)) {
+				node.this = this.flowParseFunctionTypeParam(true);
+				node.this.name = null;
+				if (!this.match(11)) this.expect(12);
+			}
+			while (!this.match(11) && !this.match(21)) {
+				node.params.push(this.flowParseFunctionTypeParam(false));
+				if (!this.match(11)) this.expect(12);
+			}
+			if (this.eat(21)) node.rest = this.flowParseFunctionTypeParam(false);
+			this.expect(11);
+			node.returnType = this.flowParseTypeInitialiser();
+			return this.finishNode(node, "FunctionTypeAnnotation");
+		}
+		flowParseObjectTypeCallProperty(node, isStatic) {
+			const valueNode = this.startNode();
+			node.static = isStatic;
+			node.value = this.flowParseObjectTypeMethodish(valueNode);
+			return this.finishNode(node, "ObjectTypeCallProperty");
+		}
+		flowParseObjectType({ allowStatic, allowExact, allowSpread, allowProto, allowInexact }) {
+			const oldInType = this.state.inType;
+			this.state.inType = true;
+			const nodeStart = this.startNode();
+			nodeStart.callProperties = [];
+			nodeStart.properties = [];
+			nodeStart.indexers = [];
+			nodeStart.internalSlots = [];
+			let endDelim;
+			let exact;
+			let inexact = false;
+			if (allowExact && this.match(6)) {
+				this.expect(6);
+				endDelim = 9;
+				exact = true;
+			} else {
+				this.expect(5);
+				endDelim = 8;
+				exact = false;
+			}
+			nodeStart.exact = exact;
+			while (!this.match(endDelim)) {
+				let isStatic = false;
+				let protoStartLoc = null;
+				let inexactStartLoc = null;
+				const node = this.startNode();
+				if (allowProto && this.isContextual(119)) {
+					const lookahead = this.lookahead();
+					if (lookahead.type !== 14 && lookahead.type !== 17) {
+						this.next();
+						protoStartLoc = this.state.startLoc;
+						allowStatic = false;
+					}
+				}
+				if (allowStatic && this.isContextual(107)) {
+					const lookahead = this.lookahead();
+					if (lookahead.type !== 14 && lookahead.type !== 17) {
+						this.next();
+						isStatic = true;
+					}
+				}
+				const variance = this.flowParseVariance();
+				if (this.eat(0)) {
+					if (protoStartLoc != null) this.unexpected(protoStartLoc);
+					if (this.eat(0)) {
+						if (variance) this.unexpected(variance.loc.start);
+						nodeStart.internalSlots.push(this.flowParseObjectTypeInternalSlot(node, isStatic));
+					} else nodeStart.indexers.push(this.flowParseObjectTypeIndexer(node, isStatic, variance));
+				} else if (this.match(10) || this.match(47)) {
+					if (protoStartLoc != null) this.unexpected(protoStartLoc);
+					if (variance) this.unexpected(variance.loc.start);
+					nodeStart.callProperties.push(this.flowParseObjectTypeCallProperty(node, isStatic));
+				} else {
+					let kind = "init";
+					if (this.isContextual(100) || this.isContextual(105)) {
+						if (tokenIsLiteralPropertyName(this.lookahead().type)) {
+							kind = this.state.value;
+							this.next();
+						}
+					}
+					const propOrInexact = this.flowParseObjectTypeProperty(node, isStatic, protoStartLoc, variance, kind, allowSpread, allowInexact != null ? allowInexact : !exact);
+					if (propOrInexact === null) {
+						inexact = true;
+						inexactStartLoc = this.state.lastTokStartLoc;
+					} else nodeStart.properties.push(propOrInexact);
+				}
+				this.flowObjectTypeSemicolon();
+				if (inexactStartLoc && !this.match(8) && !this.match(9)) this.raise(FlowErrors.UnexpectedExplicitInexactInObject, inexactStartLoc);
+			}
+			this.expect(endDelim);
+			if (allowSpread) nodeStart.inexact = inexact;
+			const out = this.finishNode(nodeStart, "ObjectTypeAnnotation");
+			this.state.inType = oldInType;
+			return out;
+		}
+		flowParseObjectTypeProperty(node, isStatic, protoStartLoc, variance, kind, allowSpread, allowInexact) {
+			if (this.eat(21)) {
+				if (this.match(12) || this.match(13) || this.match(8) || this.match(9)) {
+					if (!allowSpread) this.raise(FlowErrors.InexactInsideNonObject, this.state.lastTokStartLoc);
+					else if (!allowInexact) this.raise(FlowErrors.InexactInsideExact, this.state.lastTokStartLoc);
+					if (variance) this.raise(FlowErrors.InexactVariance, variance);
+					return null;
+				}
+				if (!allowSpread) this.raise(FlowErrors.UnexpectedSpreadType, this.state.lastTokStartLoc);
+				if (protoStartLoc != null) this.unexpected(protoStartLoc);
+				if (variance) this.raise(FlowErrors.SpreadVariance, variance);
+				node.argument = this.flowParseType();
+				return this.finishNode(node, "ObjectTypeSpreadProperty");
+			} else {
+				node.key = this.flowParseObjectPropertyKey();
+				node.static = isStatic;
+				node.proto = protoStartLoc != null;
+				node.kind = kind;
+				let optional = false;
+				if (this.match(47) || this.match(10)) {
+					node.method = true;
+					if (protoStartLoc != null) this.unexpected(protoStartLoc);
+					if (variance) this.unexpected(variance.loc.start);
+					node.value = this.flowParseObjectTypeMethodish(this.startNodeAt(node.loc.start));
+					if (kind === "get" || kind === "set") this.flowCheckGetterSetterParams(node);
+					if (!allowSpread && node.key.name === "constructor" && node.value.this) this.raise(FlowErrors.ThisParamBannedInConstructor, node.value.this);
+				} else {
+					if (kind !== "init") this.unexpected();
+					node.method = false;
+					if (this.eat(17)) optional = true;
+					node.value = this.flowParseTypeInitialiser();
+					node.variance = variance;
+				}
+				node.optional = optional;
+				return this.finishNode(node, "ObjectTypeProperty");
+			}
+		}
+		flowCheckGetterSetterParams(property) {
+			const paramCount = property.kind === "get" ? 0 : 1;
+			const length = property.value.params.length + (property.value.rest ? 1 : 0);
+			if (property.value.this) this.raise(property.kind === "get" ? FlowErrors.GetterMayNotHaveThisParam : FlowErrors.SetterMayNotHaveThisParam, property.value.this);
+			if (length !== paramCount) this.raise(property.kind === "get" ? Errors.BadGetterArity : Errors.BadSetterArity, property);
+			if (property.kind === "set" && property.value.rest) this.raise(Errors.BadSetterRestParameter, property);
+		}
+		flowObjectTypeSemicolon() {
+			if (!this.eat(13) && !this.eat(12) && !this.match(8) && !this.match(9)) this.unexpected();
+		}
+		flowParseQualifiedTypeIdentifier(startLoc, id) {
+			startLoc ??= this.state.startLoc;
+			let node = id || this.flowParseRestrictedIdentifier(true);
+			while (this.eat(16)) {
+				const node2 = this.startNodeAt(startLoc);
+				node2.qualification = node;
+				node2.id = this.flowParseRestrictedIdentifier(true);
+				node = this.finishNode(node2, "QualifiedTypeIdentifier");
+			}
+			return node;
+		}
+		flowParseGenericType(startLoc, id) {
+			const node = this.startNodeAt(startLoc);
+			node.typeParameters = null;
+			node.id = this.flowParseQualifiedTypeIdentifier(startLoc, id);
+			if (this.match(47)) node.typeParameters = this.flowParseTypeParameterInstantiation();
+			return this.finishNode(node, "GenericTypeAnnotation");
+		}
+		flowParseTypeofType() {
+			const node = this.startNode();
+			this.expect(87);
+			node.argument = this.flowParsePrimaryType();
+			return this.finishNode(node, "TypeofTypeAnnotation");
+		}
+		flowParseTupleType() {
+			const node = this.startNode();
+			node.types = [];
+			this.expect(0);
+			while (this.state.pos < this.length && !this.match(3)) {
+				node.types.push(this.flowParseType());
+				if (this.match(3)) break;
+				this.expect(12);
+			}
+			this.expect(3);
+			return this.finishNode(node, "TupleTypeAnnotation");
+		}
+		flowParseFunctionTypeParam(first) {
+			let name = null;
+			let optional = false;
+			let typeAnnotation = null;
+			const node = this.startNode();
+			const lh = this.lookahead();
+			const isThis = this.state.type === 78;
+			if (lh.type === 14 || lh.type === 17) {
+				if (isThis && !first) this.raise(FlowErrors.ThisParamMustBeFirst, node);
+				name = this.parseIdentifier(isThis);
+				if (this.eat(17)) {
+					optional = true;
+					if (isThis) this.raise(FlowErrors.ThisParamMayNotBeOptional, node);
+				}
+				typeAnnotation = this.flowParseTypeInitialiser();
+			} else typeAnnotation = this.flowParseType();
+			node.name = name;
+			node.optional = optional;
+			node.typeAnnotation = typeAnnotation;
+			return this.finishNode(node, "FunctionTypeParam");
+		}
+		reinterpretTypeAsFunctionTypeParam(type) {
+			const node = this.startNodeAt(type.loc.start);
+			node.name = null;
+			node.optional = false;
+			node.typeAnnotation = type;
+			return this.finishNode(node, "FunctionTypeParam");
+		}
+		flowParseFunctionTypeParams(params = []) {
+			let rest = null;
+			let _this = null;
+			if (this.match(78)) {
+				_this = this.flowParseFunctionTypeParam(true);
+				_this.name = null;
+				if (!this.match(11)) this.expect(12);
+			}
+			while (!this.match(11) && !this.match(21)) {
+				params.push(this.flowParseFunctionTypeParam(false));
+				if (!this.match(11)) this.expect(12);
+			}
+			if (this.eat(21)) rest = this.flowParseFunctionTypeParam(false);
+			return {
+				params,
+				rest,
+				_this
+			};
+		}
+		flowIdentToTypeAnnotation(startLoc, node, id) {
+			switch (id.name) {
+				case "any": return this.finishNode(node, "AnyTypeAnnotation");
+				case "bool":
+				case "boolean": return this.finishNode(node, "BooleanTypeAnnotation");
+				case "mixed": return this.finishNode(node, "MixedTypeAnnotation");
+				case "empty": return this.finishNode(node, "EmptyTypeAnnotation");
+				case "number": return this.finishNode(node, "NumberTypeAnnotation");
+				case "string": return this.finishNode(node, "StringTypeAnnotation");
+				case "symbol": return this.finishNode(node, "SymbolTypeAnnotation");
+				default:
+					this.checkNotUnderscore(id.name);
+					return this.flowParseGenericType(startLoc, id);
+			}
+		}
+		flowParsePrimaryType() {
+			const startLoc = this.state.startLoc;
+			const node = this.startNode();
+			let tmp;
+			let type;
+			let isGroupedType = false;
+			const oldNoAnonFunctionType = this.state.noAnonFunctionType;
+			switch (this.state.type) {
+				case 5: return this.flowParseObjectType({
+					allowStatic: false,
+					allowExact: false,
+					allowSpread: true,
+					allowProto: false,
+					allowInexact: true
+				});
+				case 6: return this.flowParseObjectType({
+					allowStatic: false,
+					allowExact: true,
+					allowSpread: true,
+					allowProto: false,
+					allowInexact: false
+				});
+				case 0:
+					this.state.noAnonFunctionType = false;
+					type = this.flowParseTupleType();
+					this.state.noAnonFunctionType = oldNoAnonFunctionType;
+					return type;
+				case 47: {
+					const node = this.startNode();
+					node.typeParameters = this.flowParseTypeParameterDeclaration();
+					this.expect(10);
+					tmp = this.flowParseFunctionTypeParams();
+					node.params = tmp.params;
+					node.rest = tmp.rest;
+					node.this = tmp._this;
+					this.expect(11);
+					this.expect(19);
+					node.returnType = this.flowParseType();
+					return this.finishNode(node, "FunctionTypeAnnotation");
+				}
+				case 10: {
+					const node = this.startNode();
+					this.next();
+					if (!this.match(11) && !this.match(21)) {
+						if (tokenIsIdentifier(this.state.type) || this.match(78)) {
+							const token = this.lookahead().type;
+							isGroupedType = token !== 17 && token !== 14;
+						} else isGroupedType = true;
+					}
+					if (isGroupedType) {
+						this.state.noAnonFunctionType = false;
+						type = this.flowParseType();
+						this.state.noAnonFunctionType = oldNoAnonFunctionType;
+						if (this.state.noAnonFunctionType || !(this.match(12) || this.match(11) && this.lookahead().type === 19)) {
+							this.expect(11);
+							return type;
+						} else this.eat(12);
+					}
+					if (type) tmp = this.flowParseFunctionTypeParams([this.reinterpretTypeAsFunctionTypeParam(type)]);
+					else tmp = this.flowParseFunctionTypeParams();
+					node.params = tmp.params;
+					node.rest = tmp.rest;
+					node.this = tmp._this;
+					this.expect(11);
+					this.expect(19);
+					node.returnType = this.flowParseType();
+					node.typeParameters = null;
+					return this.finishNode(node, "FunctionTypeAnnotation");
+				}
+				case 135: return this.parseLiteral(this.state.value, "StringLiteralTypeAnnotation");
+				case 85:
+				case 86:
+					node.value = this.match(85);
+					this.next();
+					return this.finishNode(node, "BooleanLiteralTypeAnnotation");
+				case 53:
+					if (this.state.value === "-") {
+						this.next();
+						if (this.match(136)) return this.parseLiteralAtNode(-this.state.value, "NumberLiteralTypeAnnotation", node);
+						if (this.match(137)) return this.parseLiteralAtNode(-this.state.value, "BigIntLiteralTypeAnnotation", node);
+						throw this.raise(FlowErrors.UnexpectedSubtractionOperand, this.state.startLoc);
+					}
+					throw this.unexpected();
+				case 136: return this.parseLiteral(this.state.value, "NumberLiteralTypeAnnotation");
+				case 137: return this.parseLiteral(this.state.value, "BigIntLiteralTypeAnnotation");
+				case 88:
+					this.next();
+					return this.finishNode(node, "VoidTypeAnnotation");
+				case 84:
+					this.next();
+					return this.finishNode(node, "NullLiteralTypeAnnotation");
+				case 78:
+					this.next();
+					return this.finishNode(node, "ThisTypeAnnotation");
+				case 55:
+					this.next();
+					return this.finishNode(node, "ExistsTypeAnnotation");
+				case 87: return this.flowParseTypeofType();
+				default: if (tokenIsKeyword(this.state.type)) {
+					const label = tokenLabelName(this.state.type);
+					this.next();
+					return super.createIdentifier(node, label);
+				} else if (tokenIsIdentifier(this.state.type)) {
+					if (this.isContextual(130)) return this.flowParseInterfaceType();
+					return this.flowIdentToTypeAnnotation(startLoc, node, this.parseIdentifier());
+				}
+			}
+			throw this.unexpected();
+		}
+		flowParsePostfixType() {
+			const startLoc = this.state.startLoc;
+			let type = this.flowParsePrimaryType();
+			let seenOptionalIndexedAccess = false;
+			while ((this.match(0) || this.match(18)) && !this.canInsertSemicolon()) {
+				const node = this.startNodeAt(startLoc);
+				const optional = this.eat(18);
+				seenOptionalIndexedAccess = seenOptionalIndexedAccess || optional;
+				this.expect(0);
+				if (!optional && this.match(3)) {
+					node.elementType = type;
+					this.next();
+					type = this.finishNode(node, "ArrayTypeAnnotation");
+				} else {
+					node.objectType = type;
+					node.indexType = this.flowParseType();
+					this.expect(3);
+					if (seenOptionalIndexedAccess) {
+						node.optional = optional;
+						type = this.finishNode(node, "OptionalIndexedAccessType");
+					} else type = this.finishNode(node, "IndexedAccessType");
+				}
+			}
+			return type;
+		}
+		flowParsePrefixType() {
+			const node = this.startNode();
+			if (this.eat(17)) {
+				node.typeAnnotation = this.flowParsePrefixType();
+				return this.finishNode(node, "NullableTypeAnnotation");
+			} else return this.flowParsePostfixType();
+		}
+		flowParseAnonFunctionWithoutParens() {
+			const param = this.flowParsePrefixType();
+			if (!this.state.noAnonFunctionType && this.eat(19)) {
+				const node = this.startNodeAt(param.loc.start);
+				node.params = [this.reinterpretTypeAsFunctionTypeParam(param)];
+				node.rest = null;
+				node.this = null;
+				node.returnType = this.flowParseType();
+				node.typeParameters = null;
+				return this.finishNode(node, "FunctionTypeAnnotation");
+			}
+			return param;
+		}
+		flowParseIntersectionType() {
+			const node = this.startNode();
+			this.eat(45);
+			const type = this.flowParseAnonFunctionWithoutParens();
+			node.types = [type];
+			while (this.eat(45)) node.types.push(this.flowParseAnonFunctionWithoutParens());
+			return node.types.length === 1 ? type : this.finishNode(node, "IntersectionTypeAnnotation");
+		}
+		flowParseUnionType() {
+			const node = this.startNode();
+			this.eat(43);
+			const type = this.flowParseIntersectionType();
+			node.types = [type];
+			while (this.eat(43)) node.types.push(this.flowParseIntersectionType());
+			return node.types.length === 1 ? type : this.finishNode(node, "UnionTypeAnnotation");
+		}
+		flowParseType() {
+			const oldInType = this.state.inType;
+			this.state.inType = true;
+			const type = this.flowParseUnionType();
+			this.state.inType = oldInType;
+			return type;
+		}
+		flowParseTypeOrImplicitInstantiation() {
+			if (this.state.type === 133 && this.state.value === "_") {
+				const startLoc = this.state.startLoc;
+				const node = this.parseIdentifier();
+				return this.flowParseGenericType(startLoc, node);
+			} else return this.flowParseType();
+		}
+		flowParseTypeAnnotation() {
+			const node = this.startNode();
+			node.typeAnnotation = this.flowParseTypeInitialiser();
+			return this.finishNode(node, "TypeAnnotation");
+		}
+		flowParseTypeAnnotatableIdentifier() {
+			const node = this.startNode();
+			const name = this.parseIdentifierName();
+			if (this.match(14)) node.typeAnnotation = this.flowParseTypeAnnotation();
+			return this.createIdentifier(node, name);
+		}
+		typeCastToParameter(node) {
+			node.expression.typeAnnotation = node.typeAnnotation;
+			this.resetEndLocation(node.expression, node.typeAnnotation.loc.end);
+			return node.expression;
+		}
+		flowParseVariance() {
+			let variance = null;
+			if (this.match(53)) {
+				variance = this.startNode();
+				if (this.state.value === "+") variance.kind = "plus";
+				else variance.kind = "minus";
+				this.next();
+				return this.finishNode(variance, "Variance");
+			}
+			return variance;
+		}
+		parseFunctionBody(node, allowExpressionBody, isMethod = false) {
+			if (allowExpressionBody) {
+				this.forwardNoArrowParamsConversionAt(node, () => super.parseFunctionBody(node, true, isMethod));
+				return;
+			}
+			super.parseFunctionBody(node, false, isMethod);
+		}
+		parseFunctionBodyAndFinish(node, type, isMethod = false) {
+			if (this.match(14)) {
+				const typeNode = this.startNode();
+				[typeNode.typeAnnotation, node.predicate] = this.flowParseTypeAndPredicateInitialiser();
+				node.returnType = typeNode.typeAnnotation ? this.finishNode(typeNode, "TypeAnnotation") : null;
+			}
+			return super.parseFunctionBodyAndFinish(node, type, isMethod);
+		}
+		parseStatementLike(flags) {
+			if (this.state.strict && this.isContextual(130)) {
+				if (tokenIsKeywordOrIdentifier(this.lookahead().type)) {
+					const node = this.startNode();
+					this.next();
+					return this.flowParseInterface(node);
+				}
+			} else if (this.isContextual(127)) {
+				const node = this.startNode();
+				this.next();
+				return this.flowParseEnumDeclaration(node);
+			}
+			const stmt = super.parseStatementLike(flags);
+			if (this.flowPragma === void 0 && !this.isValidDirective(stmt)) this.flowPragma = null;
+			return stmt;
+		}
+		parseExpressionStatement(node, expr, decorators, flags) {
+			if (expr.type === "Identifier") {
+				if (expr.name === "declare") {
+					if (this.match(80) || tokenIsIdentifier(this.state.type) || this.match(68) || this.match(74) || this.match(82)) return this.flowParseDeclare(node);
+				} else if (tokenIsIdentifier(this.state.type)) {
+					if (expr.name === "interface") return this.flowParseInterface(node);
+					else if (expr.name === "type") return this.flowParseTypeAlias(node);
+					else if (expr.name === "opaque") return this.flowParseOpaqueType(node, false);
+				}
+			}
+			return super.parseExpressionStatement(node, expr, decorators, flags);
+		}
+		shouldParseExportDeclaration() {
+			const { type } = this.state;
+			if (type === 127 || tokenIsFlowInterfaceOrTypeOrOpaque(type)) return !this.state.containsEsc;
+			return super.shouldParseExportDeclaration();
+		}
+		isExportDefaultSpecifier() {
+			const { type } = this.state;
+			if (type === 127 || tokenIsFlowInterfaceOrTypeOrOpaque(type)) return this.state.containsEsc;
+			return super.isExportDefaultSpecifier();
+		}
+		parseExportDefaultExpression() {
+			if (this.isContextual(127)) {
+				const node = this.startNode();
+				this.next();
+				return this.flowParseEnumDeclaration(node);
+			}
+			return super.parseExportDefaultExpression();
+		}
+		parseConditional(expr, startLoc, refExpressionErrors) {
+			if (!this.match(17)) return expr;
+			if (this.state.maybeInArrowParameters) {
+				const nextCh = this.lookaheadCharCode();
+				if (nextCh === 44 || nextCh === 61 || nextCh === 58 || nextCh === 41) {
+					this.setOptionalParametersError(refExpressionErrors);
+					return expr;
+				}
+			}
+			this.expect(17);
+			const state = this.state.clone();
+			const node = this.startNodeAt(startLoc);
+			let { consequent, failed } = this.tryParseConditionalConsequent();
+			let [valid, invalid] = this.getArrowLikeExpressions(consequent);
+			if (failed || invalid.length > 0) {
+				if (invalid.length > 0) {
+					this.state = state;
+					for (let i = 0; i < invalid.length; i++) this.noArrowAt.add(this.offsetToSourcePos(invalid[i].start));
+					({consequent, failed} = this.tryParseConditionalConsequent());
+					[valid, invalid] = this.getArrowLikeExpressions(consequent);
+				}
+				if (failed && valid.length > 1) this.raise(FlowErrors.AmbiguousConditionalArrow, state.startLoc);
+				if (failed && valid.length === 1) {
+					this.state = state;
+					this.noArrowAt.add(this.offsetToSourcePos(valid[0].start));
+					({consequent, failed} = this.tryParseConditionalConsequent());
+				}
+			}
+			this.getArrowLikeExpressions(consequent, true);
+			this.expect(14);
+			node.test = expr;
+			node.consequent = consequent;
+			node.alternate = this.forwardNoArrowParamsConversionAt(node, () => this.parseMaybeAssign(void 0, void 0));
+			return this.finishNode(node, "ConditionalExpression");
+		}
+		tryParseConditionalConsequent() {
+			this.state.noArrowParamsConversionAt.push(this.state.start);
+			const consequent = this.parseMaybeAssignAllowIn();
+			const failed = !this.match(14);
+			this.state.noArrowParamsConversionAt.pop();
+			return {
+				consequent,
+				failed
+			};
+		}
+		getArrowLikeExpressions(node, disallowInvalid) {
+			const stack = [node];
+			const arrows = [];
+			while (stack.length !== 0) {
+				const node = stack.pop();
+				if (node.type === "ArrowFunctionExpression") {
+					if (node.typeParameters || !node.returnType) this.finishArrowValidation(node);
+					else arrows.push(node);
+					if (node.body.type !== "BlockStatement") stack.push(node.body);
+				} else if (node.type === "ConditionalExpression") {
+					stack.push(node.consequent);
+					stack.push(node.alternate);
+				}
+			}
+			if (disallowInvalid) {
+				arrows.forEach((node) => this.finishArrowValidation(node));
+				return [arrows, []];
+			}
+			return partition(arrows, (node) => node.params.every((param) => this.isAssignable(param, true)));
+		}
+		finishArrowValidation(node) {
+			var _node$extra;
+			this.toAssignableList(node.params, (_node$extra = node.extra) == null ? void 0 : _node$extra.trailingCommaLoc, false);
+			this.scope.enter(518);
+			super.checkParams(node, false, true);
+			this.scope.exit();
+		}
+		forwardNoArrowParamsConversionAt(node, parse) {
+			let result;
+			if (this.state.noArrowParamsConversionAt.includes(this.offsetToSourcePos(node.start))) {
+				this.state.noArrowParamsConversionAt.push(this.state.start);
+				result = parse();
+				this.state.noArrowParamsConversionAt.pop();
+			} else result = parse();
+			return result;
+		}
+		parseParenItem(node, startLoc) {
+			const newNode = super.parseParenItem(node, startLoc);
+			if (this.eat(17)) {
+				newNode.optional = true;
+				this.resetEndLocation(node);
+			}
+			if (this.match(14)) {
+				const typeCastNode = this.startNodeAt(startLoc);
+				typeCastNode.expression = newNode;
+				typeCastNode.typeAnnotation = this.flowParseTypeAnnotation();
+				return this.finishNode(typeCastNode, "TypeCastExpression");
+			}
+			return newNode;
+		}
+		assertModuleNodeAllowed(node) {
+			if (node.type === "ImportDeclaration" && (node.importKind === "type" || node.importKind === "typeof") || node.type === "ExportNamedDeclaration" && node.exportKind === "type" || node.type === "ExportAllDeclaration" && node.exportKind === "type") return;
+			super.assertModuleNodeAllowed(node);
+		}
+		parseExportDeclaration(node) {
+			if (this.isContextual(131)) {
+				node.exportKind = "type";
+				const declarationNode = this.startNode();
+				this.next();
+				if (this.match(5)) {
+					node.specifiers = this.parseExportSpecifiers(true);
+					super.parseExportFrom(node);
+					return null;
+				} else return this.flowParseTypeAlias(declarationNode);
+			} else if (this.isContextual(132)) {
+				node.exportKind = "type";
+				const declarationNode = this.startNode();
+				this.next();
+				return this.flowParseOpaqueType(declarationNode, false);
+			} else if (this.isContextual(130)) {
+				node.exportKind = "type";
+				const declarationNode = this.startNode();
+				this.next();
+				return this.flowParseInterface(declarationNode);
+			} else if (this.isContextual(127)) {
+				node.exportKind = "value";
+				const declarationNode = this.startNode();
+				this.next();
+				return this.flowParseEnumDeclaration(declarationNode);
+			} else return super.parseExportDeclaration(node);
+		}
+		eatExportStar(node) {
+			if (super.eatExportStar(node)) return true;
+			if (this.isContextual(131) && this.lookahead().type === 55) {
+				node.exportKind = "type";
+				this.next();
+				this.next();
+				return true;
+			}
+			return false;
+		}
+		maybeParseExportNamespaceSpecifier(node) {
+			const { startLoc } = this.state;
+			const hasNamespace = super.maybeParseExportNamespaceSpecifier(node);
+			if (hasNamespace && node.exportKind === "type") this.unexpected(startLoc);
+			return hasNamespace;
+		}
+		parseClassId(node, isStatement, optionalId) {
+			super.parseClassId(node, isStatement, optionalId);
+			if (this.match(47)) node.typeParameters = this.flowParseTypeParameterDeclaration();
+		}
+		parseClassMember(classBody, member, state) {
+			const { startLoc } = this.state;
+			if (this.isContextual(126)) {
+				if (super.parseClassMemberFromModifier(classBody, member)) return;
+				member.declare = true;
+			}
+			super.parseClassMember(classBody, member, state);
+			if (member.declare) {
+				if (member.type !== "ClassProperty" && member.type !== "ClassPrivateProperty" && member.type !== "PropertyDefinition") this.raise(FlowErrors.DeclareClassElement, startLoc);
+				else if (member.value) this.raise(FlowErrors.DeclareClassFieldInitializer, member.value);
+			}
+		}
+		isIterator(word) {
+			return word === "iterator" || word === "asyncIterator";
+		}
+		readIterator() {
+			const word = super.readWord1();
+			const fullWord = "@@" + word;
+			if (!this.isIterator(word) || !this.state.inType) this.raise(Errors.InvalidIdentifier, this.state.curPosition(), { identifierName: fullWord });
+			this.finishToken(133, fullWord);
+		}
+		getTokenFromCode(code) {
+			const next = this.input.charCodeAt(this.state.pos + 1);
+			if (code === 123 && next === 124) this.finishOp(6, 2);
+			else if (this.state.inType && (code === 62 || code === 60)) this.finishOp(code === 62 ? 48 : 47, 1);
+			else if (this.state.inType && code === 63) {
+				if (next === 46) this.finishOp(18, 2);
+				else this.finishOp(17, 1);
+			} else if (isIteratorStart(code, next, this.input.charCodeAt(this.state.pos + 2))) {
+				this.state.pos += 2;
+				this.readIterator();
+			} else super.getTokenFromCode(code);
+		}
+		isAssignable(node, isBinding) {
+			var _node$extra2;
+			if (isBinding && ((_node$extra2 = node.extra) != null && _node$extra2.parenthesized || node.type === "ParenthesizedExpression")) return false;
+			if (node.type === "TypeCastExpression") return this.isAssignable(node.expression, isBinding);
+			else return super.isAssignable(node, isBinding);
+		}
+		toAssignable(node, isLHS = false) {
+			if (!isLHS && node.type === "AssignmentExpression" && node.left.type === "TypeCastExpression") node.left = this.typeCastToParameter(node.left);
+			super.toAssignable(node, isLHS);
+		}
+		toAssignableList(exprList, trailingCommaLoc, isLHS) {
+			for (let i = 0; i < exprList.length; i++) {
+				const expr = exprList[i];
+				if ((expr == null ? void 0 : expr.type) === "TypeCastExpression") {
+					var _expr$extra;
+					if ((_expr$extra = expr.extra) != null && _expr$extra.parenthesized) this.raiseOnce(Errors.InvalidParenthesizedAssignment, expr);
+					exprList[i] = this.typeCastToParameter(expr);
+				}
+			}
+			super.toAssignableList(exprList, trailingCommaLoc, isLHS);
+		}
+		toReferencedList(exprList, isParenthesizedExpr) {
+			for (let i = 0; i < exprList.length; i++) {
+				var _expr$extra2, _expr$extra3;
+				const expr = exprList[i];
+				if (expr && expr.type === "TypeCastExpression" && !((_expr$extra2 = expr.extra) != null && _expr$extra2.parenthesized) && (exprList.length > 1 || !isParenthesizedExpr)) this.raise(FlowErrors.TypeCastInPattern, expr.typeAnnotation);
+				else if ((expr == null ? void 0 : expr.type) === "AssignmentExpression" && !((_expr$extra3 = expr.extra) != null && _expr$extra3.parenthesized)) {
+					var _left$extra;
+					const left = expr.left;
+					if (left.type === "TypeCastExpression" && !((_left$extra = left.extra) != null && _left$extra.parenthesized)) this.raise(FlowErrors.TypeCastInPattern, left.typeAnnotation);
+				}
+			}
+			return exprList;
+		}
+		parseArrayLike(close, isTuple, refExpressionErrors) {
+			const node = super.parseArrayLike(close, isTuple, refExpressionErrors);
+			if (refExpressionErrors != null && !this.state.maybeInArrowParameters) this.toReferencedList(node.elements);
+			return node;
+		}
+		isValidLVal(type, disallowCallExpression, isParenthesized, binding) {
+			return type === "TypeCastExpression" || super.isValidLVal(type, disallowCallExpression, isParenthesized, binding);
+		}
+		checkLVal(expression, ancestor, binding = 64, checkClashes, strictModeChanged = false, hasParenthesizedAncestor = false, disallowCallExpression = false) {
+			if (ancestor.type === "UpdateExpression" || ancestor.type === "AssignmentExpression" && ancestor.operator !== "=") {
+				var _inner$extra;
+				const inner = unwrapParenthesizedExpression(expression);
+				if (inner.type === "TypeCastExpression" && (inner !== expression || (_inner$extra = inner.extra) != null && _inner$extra.parenthesized)) {
+					this.raise(Errors.InvalidLhs, inner, { ancestor });
+					return;
+				}
+			}
+			super.checkLVal(expression, ancestor, binding, checkClashes, strictModeChanged, hasParenthesizedAncestor, disallowCallExpression);
+		}
+		parseClassProperty(node) {
+			if (this.match(14)) node.typeAnnotation = this.flowParseTypeAnnotation();
+			return super.parseClassProperty(node);
+		}
+		parseClassPrivateProperty(node) {
+			if (this.match(14)) node.typeAnnotation = this.flowParseTypeAnnotation();
+			return super.parseClassPrivateProperty(node);
+		}
+		isClassMethod() {
+			return this.match(47) || super.isClassMethod();
+		}
+		isClassProperty() {
+			return this.match(14) || super.isClassProperty();
+		}
+		isNonstaticConstructor(method) {
+			return !this.match(14) && super.isNonstaticConstructor(method);
+		}
+		pushClassMethod(classBody, method, isGenerator, isAsync, isConstructor, allowsDirectSuper) {
+			if (method.variance) this.unexpected(method.variance.loc.start);
+			delete method.variance;
+			if (this.match(47)) method.typeParameters = this.flowParseTypeParameterDeclaration();
+			super.pushClassMethod(classBody, method, isGenerator, isAsync, isConstructor, allowsDirectSuper);
+			if (method.params && isConstructor) {
+				const params = method.params;
+				if (params.length > 0 && this.isThisParam(params[0])) this.raise(FlowErrors.ThisParamBannedInConstructor, method);
+			} else if (method.type === "MethodDefinition" && isConstructor && method.value.params) {
+				const params = method.value.params;
+				if (params.length > 0 && this.isThisParam(params[0])) this.raise(FlowErrors.ThisParamBannedInConstructor, method);
+			}
+		}
+		pushClassPrivateMethod(classBody, method, isGenerator, isAsync) {
+			if (method.variance) this.unexpected(method.variance.loc.start);
+			delete method.variance;
+			if (this.match(47)) method.typeParameters = this.flowParseTypeParameterDeclaration();
+			super.pushClassPrivateMethod(classBody, method, isGenerator, isAsync);
+		}
+		parseClassSuper(node) {
+			super.parseClassSuper(node);
+			if (node.superClass && (this.match(47) || this.match(51))) node.superTypeParameters = this.flowParseTypeParameterInstantiationInExpression();
+			if (this.isContextual(114)) {
+				this.next();
+				const implemented = node.implements = [];
+				do {
+					const node = this.startNode();
+					node.id = this.flowParseRestrictedIdentifier(true);
+					if (this.match(47)) node.typeParameters = this.flowParseTypeParameterInstantiation();
+					else node.typeParameters = null;
+					implemented.push(this.finishNode(node, "ClassImplements"));
+				} while (this.eat(12));
+			}
+		}
+		checkGetterSetterParams(method) {
+			super.checkGetterSetterParams(method);
+			const params = this.getObjectOrClassMethodParams(method);
+			if (params.length > 0) {
+				const param = params[0];
+				if (this.isThisParam(param) && method.kind === "get") this.raise(FlowErrors.GetterMayNotHaveThisParam, param);
+				else if (this.isThisParam(param)) this.raise(FlowErrors.SetterMayNotHaveThisParam, param);
+			}
+		}
+		parsePropertyNamePrefixOperator(node) {
+			node.variance = this.flowParseVariance();
+		}
+		parseObjPropValue(prop, startLoc, isGenerator, isAsync, isPattern, isAccessor, refExpressionErrors) {
+			if (prop.variance) this.unexpected(prop.variance.loc.start);
+			delete prop.variance;
+			let typeParameters;
+			if (this.match(47) && !isAccessor) {
+				typeParameters = this.flowParseTypeParameterDeclaration();
+				if (!this.match(10)) this.unexpected();
+			}
+			const result = super.parseObjPropValue(prop, startLoc, isGenerator, isAsync, isPattern, isAccessor, refExpressionErrors);
+			if (typeParameters) (result.value || result).typeParameters = typeParameters;
+			return result;
+		}
+		parseFunctionParamType(param) {
+			if (this.eat(17)) {
+				if (param.type !== "Identifier") this.raise(FlowErrors.PatternIsOptional, param);
+				if (this.isThisParam(param)) this.raise(FlowErrors.ThisParamMayNotBeOptional, param);
+				param.optional = true;
+			}
+			if (this.match(14)) param.typeAnnotation = this.flowParseTypeAnnotation();
+			else if (this.isThisParam(param)) this.raise(FlowErrors.ThisParamAnnotationRequired, param);
+			if (this.match(29) && this.isThisParam(param)) this.raise(FlowErrors.ThisParamNoDefault, param);
+			this.resetEndLocation(param);
+			return param;
+		}
+		parseMaybeDefault(startLoc, left) {
+			const node = super.parseMaybeDefault(startLoc, left);
+			if (node.type === "AssignmentPattern" && node.typeAnnotation && node.right.start < node.typeAnnotation.start) this.raise(FlowErrors.TypeBeforeInitializer, node.typeAnnotation);
+			return node;
+		}
+		checkImportReflection(node) {
+			super.checkImportReflection(node);
+			if (node.module && node.importKind !== "value") this.raise(FlowErrors.ImportReflectionHasImportType, node.specifiers[0].loc.start);
+		}
+		parseImportSpecifierLocal(node, specifier, type) {
+			specifier.local = hasTypeImportKind(node) ? this.flowParseRestrictedIdentifier(true, true) : this.parseIdentifier();
+			node.specifiers.push(this.finishImportSpecifier(specifier, type));
+		}
+		isPotentialImportPhase(isExport) {
+			if (super.isPotentialImportPhase(isExport)) return true;
+			if (this.isContextual(131)) {
+				if (!isExport) return true;
+				const ch = this.lookaheadCharCode();
+				return ch === 123 || ch === 42;
+			}
+			return !isExport && this.isContextual(87);
+		}
+		applyImportPhase(node, isExport, phase, loc) {
+			super.applyImportPhase(node, isExport, phase, loc);
+			if (isExport) {
+				if (!phase && this.match(65)) return;
+				node.exportKind = phase === "type" ? phase : "value";
+			} else {
+				if (phase === "type" && this.match(55)) this.unexpected();
+				node.importKind = phase === "type" || phase === "typeof" ? phase : "value";
+			}
+		}
+		parseImportSpecifier(specifier, importedIsString, isInTypeOnlyImport, isMaybeTypeOnly, bindingType) {
+			const firstIdent = specifier.imported;
+			let specifierTypeKind = null;
+			if (firstIdent.type === "Identifier") {
+				if (firstIdent.name === "type") specifierTypeKind = "type";
+				else if (firstIdent.name === "typeof") specifierTypeKind = "typeof";
+			}
+			let isBinding = false;
+			if (this.isContextual(94) && !this.isLookaheadContextual("as")) {
+				const as_ident = this.parseIdentifier(true);
+				if (specifierTypeKind !== null && !tokenIsKeywordOrIdentifier(this.state.type)) {
+					specifier.imported = as_ident;
+					specifier.importKind = specifierTypeKind;
+					specifier.local = this.cloneIdentifier(as_ident);
+				} else {
+					specifier.imported = firstIdent;
+					specifier.importKind = null;
+					specifier.local = this.parseIdentifier();
+				}
+			} else {
+				if (specifierTypeKind !== null && tokenIsKeywordOrIdentifier(this.state.type)) {
+					specifier.imported = this.parseIdentifier(true);
+					specifier.importKind = specifierTypeKind;
+				} else {
+					if (importedIsString) throw this.raise(Errors.ImportBindingIsString, specifier, { importName: firstIdent.value });
+					specifier.imported = firstIdent;
+					specifier.importKind = null;
+				}
+				if (this.eatContextual(94)) specifier.local = this.parseIdentifier();
+				else {
+					isBinding = true;
+					specifier.local = this.cloneIdentifier(specifier.imported);
+				}
+			}
+			const specifierIsTypeImport = hasTypeImportKind(specifier);
+			if (isInTypeOnlyImport && specifierIsTypeImport) this.raise(FlowErrors.ImportTypeShorthandOnlyInPureImport, specifier);
+			if (isInTypeOnlyImport || specifierIsTypeImport) this.checkReservedType(specifier.local.name, specifier.local.loc.start, true);
+			if (isBinding && !isInTypeOnlyImport && !specifierIsTypeImport) this.checkReservedWord(specifier.local.name, specifier.loc.start, true, true);
+			return this.finishImportSpecifier(specifier, "ImportSpecifier");
+		}
+		parseBindingAtom() {
+			switch (this.state.type) {
+				case 78: return this.parseIdentifier(true);
+				default: return super.parseBindingAtom();
+			}
+		}
+		parseFunctionParams(node, isConstructor) {
+			const kind = node.kind;
+			if (kind !== "get" && kind !== "set" && this.match(47)) node.typeParameters = this.flowParseTypeParameterDeclaration();
+			super.parseFunctionParams(node, isConstructor);
+		}
+		parseVarId(decl, kind) {
+			super.parseVarId(decl, kind);
+			if (this.match(14)) {
+				decl.id.typeAnnotation = this.flowParseTypeAnnotation();
+				this.resetEndLocation(decl.id);
+			}
+		}
+		parseAsyncArrowFromCallExpression(node, call) {
+			if (this.match(14)) {
+				const oldNoAnonFunctionType = this.state.noAnonFunctionType;
+				this.state.noAnonFunctionType = true;
+				node.returnType = this.flowParseTypeAnnotation();
+				this.state.noAnonFunctionType = oldNoAnonFunctionType;
+			}
+			return super.parseAsyncArrowFromCallExpression(node, call);
+		}
+		parseAsyncArrowHead(startLoc) {
+			return this.match(14) ? this.startNodeAt(startLoc) : super.parseAsyncArrowHead(startLoc);
+		}
+		parseMaybeAssign(refExpressionErrors, afterLeftParse) {
+			var _jsx;
+			let state = null;
+			let jsx;
+			if (this.hasPlugin("jsx") && (this.match(144) || this.match(47))) {
+				state = this.state.clone();
+				jsx = this.tryParse(() => super.parseMaybeAssign(refExpressionErrors, afterLeftParse), state);
+				if (!jsx.error) return jsx.node;
+				const { context } = this.state;
+				const currentContext = context[context.length - 1];
+				if (currentContext === types.j_oTag || currentContext === types.j_expr) context.pop();
+			}
+			if ((_jsx = jsx) != null && _jsx.error || this.match(47)) {
+				var _jsx2, _jsx3;
+				state = state || this.state.clone();
+				let typeParameters;
+				const arrow = this.tryParse((abort) => {
+					var _arrowExpression$extr;
+					typeParameters = this.flowParseTypeParameterDeclaration();
+					const arrowExpression = this.forwardNoArrowParamsConversionAt(typeParameters, () => {
+						const result = super.parseMaybeAssign(refExpressionErrors, afterLeftParse);
+						this.resetStartLocationFromNode(result, typeParameters);
+						return result;
+					});
+					if ((_arrowExpression$extr = arrowExpression.extra) != null && _arrowExpression$extr.parenthesized) abort();
+					const expr = this.maybeUnwrapTypeCastExpression(arrowExpression);
+					if (expr.type !== "ArrowFunctionExpression") abort();
+					expr.typeParameters = typeParameters;
+					this.resetStartLocationFromNode(expr, typeParameters);
+					return arrowExpression;
+				}, state);
+				let arrowExpression = null;
+				if (arrow.node && this.maybeUnwrapTypeCastExpression(arrow.node).type === "ArrowFunctionExpression") {
+					if (!arrow.error && !arrow.aborted) {
+						if (arrow.node.async) this.raise(FlowErrors.UnexpectedTypeParameterBeforeAsyncArrowFunction, typeParameters);
+						return arrow.node;
+					}
+					arrowExpression = arrow.node;
+				}
+				if ((_jsx2 = jsx) != null && _jsx2.node) {
+					this.state = jsx.failState;
+					return jsx.node;
+				}
+				if (arrowExpression) {
+					this.state = arrow.failState;
+					return arrowExpression;
+				}
+				if ((_jsx3 = jsx) != null && _jsx3.thrown) throw jsx.error;
+				if (arrow.thrown) throw arrow.error;
+				throw this.raise(FlowErrors.UnexpectedTokenAfterTypeParameter, typeParameters);
+			}
+			return super.parseMaybeAssign(refExpressionErrors, afterLeftParse);
+		}
+		parseArrow(node) {
+			if (this.match(14)) {
+				const result = this.tryParse(() => {
+					const oldNoAnonFunctionType = this.state.noAnonFunctionType;
+					this.state.noAnonFunctionType = true;
+					const typeNode = this.startNode();
+					[typeNode.typeAnnotation, node.predicate] = this.flowParseTypeAndPredicateInitialiser();
+					this.state.noAnonFunctionType = oldNoAnonFunctionType;
+					if (this.canInsertSemicolon()) this.unexpected();
+					if (!this.match(19)) this.unexpected();
+					return typeNode;
+				});
+				if (result.thrown) return null;
+				if (result.error) this.state = result.failState;
+				node.returnType = result.node.typeAnnotation ? this.finishNode(result.node, "TypeAnnotation") : null;
+			}
+			return super.parseArrow(node);
+		}
+		shouldParseArrow(params) {
+			return this.match(14) || super.shouldParseArrow(params);
+		}
+		setArrowFunctionParameters(node, params) {
+			if (this.state.noArrowParamsConversionAt.includes(this.offsetToSourcePos(node.start))) node.params = params;
+			else super.setArrowFunctionParameters(node, params);
+		}
+		checkParams(node, allowDuplicates, isArrowFunction, strictModeChanged = true) {
+			if (isArrowFunction && this.state.noArrowParamsConversionAt.includes(this.offsetToSourcePos(node.start))) return;
+			for (let i = 0; i < node.params.length; i++) if (this.isThisParam(node.params[i]) && i > 0) this.raise(FlowErrors.ThisParamMustBeFirst, node.params[i]);
+			super.checkParams(node, allowDuplicates, isArrowFunction, strictModeChanged);
+		}
+		parseParenAndDistinguishExpression(canBeArrow) {
+			return super.parseParenAndDistinguishExpression(canBeArrow && !this.noArrowAt.has(this.state.start));
+		}
+		parseSubscripts(base, startLoc, noCalls) {
+			if (base.type === "Identifier" && base.name === "async" && this.noArrowAt.has(this.offsetToSourcePos(startLoc.index))) {
+				this.next();
+				const node = this.startNodeAt(startLoc);
+				node.callee = base;
+				node.arguments = super.parseCallExpressionArguments();
+				base = this.finishNode(node, "CallExpression");
+			} else if (this.match(47) && this.atPossibleAsyncArrow(base)) {
+				const state = this.state.clone();
+				const arrow = this.tryParse((abort) => this.parseAsyncArrowWithTypeParameters(startLoc) || abort(), state);
+				if (!arrow.error && !arrow.aborted) return arrow.node;
+				const result = this.tryParse(() => super.parseSubscripts(base, startLoc, noCalls), state);
+				if (result.node && !result.error) return result.node;
+				if (arrow.node) {
+					this.state = arrow.failState;
+					return arrow.node;
+				}
+				if (result.node) {
+					this.state = result.failState;
+					return result.node;
+				}
+				throw arrow.error || result.error;
+			}
+			return super.parseSubscripts(base, startLoc, noCalls);
+		}
+		parseSubscript(base, startLoc, noCalls, subscriptState) {
+			if (this.match(18) && this.isLookaheadToken_lt()) {
+				subscriptState.optionalChainMember = true;
+				if (noCalls) {
+					subscriptState.stop = true;
+					return base;
+				}
+				this.next();
+				const node = this.startNodeAt(startLoc);
+				node.callee = base;
+				node.typeArguments = this.flowParseTypeParameterInstantiationInExpression();
+				this.expect(10);
+				node.arguments = this.parseCallExpressionArguments();
+				this.toReferencedList(node.arguments);
+				node.optional = true;
+				return this.finishCallExpression(node, true);
+			} else if (!noCalls && this.shouldParseTypes() && (this.match(47) || this.match(51))) {
+				const node = this.startNodeAt(startLoc);
+				node.callee = base;
+				const result = this.tryParse(() => {
+					node.typeArguments = this.flowParseTypeParameterInstantiationCallOrNew();
+					this.expect(10);
+					node.arguments = super.parseCallExpressionArguments();
+					if (subscriptState.optionalChainMember) node.optional = false;
+					return this.finishCallExpression(node, subscriptState.optionalChainMember);
+				});
+				if (result.node) {
+					if (result.error) this.state = result.failState;
+					this.toReferencedList(result.node.arguments);
+					return result.node;
+				}
+			}
+			return super.parseSubscript(base, startLoc, noCalls, subscriptState);
+		}
+		parseNewCallee(node) {
+			super.parseNewCallee(node);
+			let targs = null;
+			if (this.shouldParseTypes() && this.match(47)) targs = this.tryParse(() => this.flowParseTypeParameterInstantiationCallOrNew()).node;
+			node.typeArguments = targs;
+		}
+		parseAsyncArrowWithTypeParameters(startLoc) {
+			const node = this.startNodeAt(startLoc);
+			this.parseFunctionParams(node, false);
+			if (!this.parseArrow(node)) return;
+			return super.parseArrowExpression(node, void 0, true);
+		}
+		readToken_mult_modulo(code) {
+			const next = this.input.charCodeAt(this.state.pos + 1);
+			if (code === 42 && next === 47 && this.state.hasFlowComment) {
+				this.state.hasFlowComment = false;
+				this.state.pos += 2;
+				this.nextToken();
+				return;
+			}
+			super.readToken_mult_modulo(code);
+		}
+		readToken_pipe_amp(code) {
+			const next = this.input.charCodeAt(this.state.pos + 1);
+			if (code === 124 && next === 125) {
+				this.finishOp(9, 2);
+				return;
+			}
+			super.readToken_pipe_amp(code);
+		}
+		parseTopLevel(file, program) {
+			const fileNode = super.parseTopLevel(file, program);
+			if (this.state.hasFlowComment) this.raise(FlowErrors.UnterminatedFlowComment, this.state.curPosition());
+			return fileNode;
+		}
+		skipBlockComment() {
+			if (this.hasPlugin("flowComments") && this.skipFlowComment()) {
+				if (this.state.hasFlowComment) throw this.raise(FlowErrors.NestedFlowComment, this.state.startLoc);
+				this.hasFlowCommentCompletion();
+				const commentSkip = this.skipFlowComment();
+				if (commentSkip) {
+					this.state.pos += commentSkip;
+					this.state.hasFlowComment = true;
+				}
+				return;
+			}
+			return super.skipBlockComment(this.state.hasFlowComment ? "*-/" : "*/");
+		}
+		skipFlowComment() {
+			const { pos } = this.state;
+			let shiftToFirstNonWhiteSpace = 2;
+			while ([32, 9].includes(this.input.charCodeAt(pos + shiftToFirstNonWhiteSpace))) shiftToFirstNonWhiteSpace++;
+			const ch2 = this.input.charCodeAt(shiftToFirstNonWhiteSpace + pos);
+			const ch3 = this.input.charCodeAt(shiftToFirstNonWhiteSpace + pos + 1);
+			if (ch2 === 58 && ch3 === 58) return shiftToFirstNonWhiteSpace + 2;
+			if (this.input.slice(shiftToFirstNonWhiteSpace + pos, shiftToFirstNonWhiteSpace + pos + 12) === "flow-include") return shiftToFirstNonWhiteSpace + 12;
+			if (ch2 === 58 && ch3 !== 58) return shiftToFirstNonWhiteSpace;
+			return false;
+		}
+		hasFlowCommentCompletion() {
+			if (this.input.indexOf("*/", this.state.pos) === -1) throw this.raise(Errors.UnterminatedComment, this.state.curPosition());
+		}
+		flowEnumErrorBooleanMemberNotInitialized(loc, { enumName, memberName }) {
+			this.raise(FlowErrors.EnumBooleanMemberNotInitialized, loc, {
+				memberName,
+				enumName
+			});
+		}
+		flowEnumErrorInvalidMemberInitializer(loc, enumContext) {
+			return this.raise(!enumContext.explicitType ? FlowErrors.EnumInvalidMemberInitializerUnknownType : enumContext.explicitType === "symbol" ? FlowErrors.EnumInvalidMemberInitializerSymbolType : FlowErrors.EnumInvalidMemberInitializerPrimaryType, loc, enumContext);
+		}
+		flowEnumErrorNumberMemberNotInitialized(loc, details) {
+			this.raise(FlowErrors.EnumNumberMemberNotInitialized, loc, details);
+		}
+		flowEnumErrorStringMemberInconsistentlyInitialized(node, details) {
+			this.raise(FlowErrors.EnumStringMemberInconsistentlyInitialized, node, details);
+		}
+		flowEnumMemberInit() {
+			const startLoc = this.state.startLoc;
+			const endOfInit = () => this.match(12) || this.match(8);
+			switch (this.state.type) {
+				case 136: {
+					const literal = this.parseNumericLiteral(this.state.value);
+					if (endOfInit()) return {
+						type: "number",
+						loc: literal.loc.start,
+						value: literal
+					};
+					return {
+						type: "invalid",
+						loc: startLoc
+					};
+				}
+				case 135: {
+					const literal = this.parseStringLiteral(this.state.value);
+					if (endOfInit()) return {
+						type: "string",
+						loc: literal.loc.start,
+						value: literal
+					};
+					return {
+						type: "invalid",
+						loc: startLoc
+					};
+				}
+				case 85:
+				case 86: {
+					const literal = this.parseBooleanLiteral(this.match(85));
+					if (endOfInit()) return {
+						type: "boolean",
+						loc: literal.loc.start,
+						value: literal
+					};
+					return {
+						type: "invalid",
+						loc: startLoc
+					};
+				}
+				default: return {
+					type: "invalid",
+					loc: startLoc
+				};
+			}
+		}
+		flowEnumMemberRaw() {
+			const loc = this.state.startLoc;
+			return {
+				id: this.parseIdentifier(true),
+				init: this.eat(29) ? this.flowEnumMemberInit() : {
+					type: "none",
+					loc
+				}
+			};
+		}
+		flowEnumCheckExplicitTypeMismatch(loc, context, expectedType) {
+			const { explicitType } = context;
+			if (explicitType === null) return;
+			if (explicitType !== expectedType) this.flowEnumErrorInvalidMemberInitializer(loc, context);
+		}
+		flowEnumMembers({ enumName, explicitType }) {
+			const seenNames = /* @__PURE__ */ new Set();
+			const members = {
+				booleanMembers: [],
+				numberMembers: [],
+				stringMembers: [],
+				defaultedMembers: []
+			};
+			let hasUnknownMembers = false;
+			while (!this.match(8)) {
+				if (this.eat(21)) {
+					hasUnknownMembers = true;
+					break;
+				}
+				const memberNode = this.startNode();
+				const { id, init } = this.flowEnumMemberRaw();
+				const memberName = id.name;
+				if (memberName === "") continue;
+				if (/^[a-z]/.test(memberName)) this.raise(FlowErrors.EnumInvalidMemberName, id, {
+					memberName,
+					suggestion: memberName[0].toUpperCase() + memberName.slice(1),
+					enumName
+				});
+				if (seenNames.has(memberName)) this.raise(FlowErrors.EnumDuplicateMemberName, id, {
+					memberName,
+					enumName
+				});
+				seenNames.add(memberName);
+				const context = {
+					enumName,
+					explicitType,
+					memberName
+				};
+				memberNode.id = id;
+				switch (init.type) {
+					case "boolean":
+						this.flowEnumCheckExplicitTypeMismatch(init.loc, context, "boolean");
+						memberNode.init = init.value;
+						members.booleanMembers.push(this.finishNode(memberNode, "EnumBooleanMember"));
+						break;
+					case "number":
+						this.flowEnumCheckExplicitTypeMismatch(init.loc, context, "number");
+						memberNode.init = init.value;
+						members.numberMembers.push(this.finishNode(memberNode, "EnumNumberMember"));
+						break;
+					case "string":
+						this.flowEnumCheckExplicitTypeMismatch(init.loc, context, "string");
+						memberNode.init = init.value;
+						members.stringMembers.push(this.finishNode(memberNode, "EnumStringMember"));
+						break;
+					case "invalid": throw this.flowEnumErrorInvalidMemberInitializer(init.loc, context);
+					case "none": switch (explicitType) {
+						case "boolean":
+							this.flowEnumErrorBooleanMemberNotInitialized(init.loc, context);
+							break;
+						case "number":
+							this.flowEnumErrorNumberMemberNotInitialized(init.loc, context);
+							break;
+						default: members.defaultedMembers.push(this.finishNode(memberNode, "EnumDefaultedMember"));
+					}
+				}
+				if (!this.match(8)) this.expect(12);
+			}
+			return {
+				members,
+				hasUnknownMembers
+			};
+		}
+		flowEnumStringMembers(initializedMembers, defaultedMembers, { enumName }) {
+			if (initializedMembers.length === 0) return defaultedMembers;
+			else if (defaultedMembers.length === 0) return initializedMembers;
+			else if (defaultedMembers.length > initializedMembers.length) {
+				for (const member of initializedMembers) this.flowEnumErrorStringMemberInconsistentlyInitialized(member, { enumName });
+				return defaultedMembers;
+			} else {
+				for (const member of defaultedMembers) this.flowEnumErrorStringMemberInconsistentlyInitialized(member, { enumName });
+				return initializedMembers;
+			}
+		}
+		flowEnumParseExplicitType({ enumName }) {
+			if (!this.eatContextual(103)) return null;
+			if (!tokenIsIdentifier(this.state.type)) throw this.raise(FlowErrors.EnumInvalidExplicitTypeUnknownSupplied, this.state.startLoc, { enumName });
+			const { value } = this.state;
+			this.next();
+			if (value !== "boolean" && value !== "number" && value !== "string" && value !== "symbol") this.raise(FlowErrors.EnumInvalidExplicitType, this.state.startLoc, {
+				enumName,
+				invalidEnumType: value
+			});
+			return value;
+		}
+		flowEnumBody(node, id) {
+			const enumName = id.name;
+			const nameLoc = id.loc.start;
+			const explicitType = this.flowEnumParseExplicitType({ enumName });
+			this.expect(5);
+			const { members, hasUnknownMembers } = this.flowEnumMembers({
+				enumName,
+				explicitType
+			});
+			node.hasUnknownMembers = hasUnknownMembers;
+			switch (explicitType) {
+				case "boolean":
+					node.explicitType = true;
+					node.members = members.booleanMembers;
+					this.expect(8);
+					return this.finishNode(node, "EnumBooleanBody");
+				case "number":
+					node.explicitType = true;
+					node.members = members.numberMembers;
+					this.expect(8);
+					return this.finishNode(node, "EnumNumberBody");
+				case "string":
+					node.explicitType = true;
+					node.members = this.flowEnumStringMembers(members.stringMembers, members.defaultedMembers, { enumName });
+					this.expect(8);
+					return this.finishNode(node, "EnumStringBody");
+				case "symbol":
+					node.members = members.defaultedMembers;
+					this.expect(8);
+					return this.finishNode(node, "EnumSymbolBody");
+				default: {
+					const empty = () => {
+						node.members = [];
+						this.expect(8);
+						return this.finishNode(node, "EnumStringBody");
+					};
+					node.explicitType = false;
+					const boolsLen = members.booleanMembers.length;
+					const numsLen = members.numberMembers.length;
+					const strsLen = members.stringMembers.length;
+					const defaultedLen = members.defaultedMembers.length;
+					if (!boolsLen && !numsLen && !strsLen && !defaultedLen) return empty();
+					else if (!boolsLen && !numsLen) {
+						node.members = this.flowEnumStringMembers(members.stringMembers, members.defaultedMembers, { enumName });
+						this.expect(8);
+						return this.finishNode(node, "EnumStringBody");
+					} else if (!numsLen && !strsLen && boolsLen >= defaultedLen) {
+						for (const member of members.defaultedMembers) this.flowEnumErrorBooleanMemberNotInitialized(member.loc.start, {
+							enumName,
+							memberName: member.id.name
+						});
+						node.members = members.booleanMembers;
+						this.expect(8);
+						return this.finishNode(node, "EnumBooleanBody");
+					} else if (!boolsLen && !strsLen && numsLen >= defaultedLen) {
+						for (const member of members.defaultedMembers) this.flowEnumErrorNumberMemberNotInitialized(member.loc.start, {
+							enumName,
+							memberName: member.id.name
+						});
+						node.members = members.numberMembers;
+						this.expect(8);
+						return this.finishNode(node, "EnumNumberBody");
+					} else {
+						this.raise(FlowErrors.EnumInconsistentMemberValues, nameLoc, { enumName });
+						return empty();
+					}
+				}
+			}
+		}
+		flowParseEnumDeclaration(node) {
+			const id = this.parseIdentifier();
+			node.id = id;
+			node.body = this.flowEnumBody(this.startNode(), id);
+			return this.finishNode(node, "EnumDeclaration");
+		}
+		jsxParseOpeningElementAfterName(node) {
+			if (this.shouldParseTypes()) {
+				if (this.match(47) || this.match(51)) node.typeArguments = this.flowParseTypeParameterInstantiationInExpression();
+			}
+			return super.jsxParseOpeningElementAfterName(node);
+		}
+		isLookaheadToken_lt() {
+			const next = this.nextTokenStart();
+			if (this.input.charCodeAt(next) === 60) {
+				const afterNext = this.input.charCodeAt(next + 1);
+				return afterNext !== 60 && afterNext !== 61;
+			}
+			return false;
+		}
+		reScan_lt_gt() {
+			const { type } = this.state;
+			if (type === 47) {
+				this.state.pos -= 1;
+				this.readToken_lt();
+			} else if (type === 48) {
+				this.state.pos -= 1;
+				this.readToken_gt();
+			}
+		}
+		reScan_lt() {
+			const { type } = this.state;
+			if (type === 51) {
+				this.state.pos -= 2;
+				this.finishOp(47, 1);
+				return 47;
+			}
+			return type;
+		}
+		maybeUnwrapTypeCastExpression(node) {
+			return node.type === "TypeCastExpression" ? node.expression : node;
+		}
+	};
+	const entities = {
+		__proto__: null,
+		quot: "\"",
+		amp: "&",
+		apos: "'",
+		lt: "<",
+		gt: ">",
+		nbsp: "\xA0",
+		iexcl: "¡",
+		cent: "¢",
+		pound: "£",
+		curren: "¤",
+		yen: "¥",
+		brvbar: "¦",
+		sect: "§",
+		uml: "¨",
+		copy: "©",
+		ordf: "ª",
+		laquo: "«",
+		not: "¬",
+		shy: "­",
+		reg: "®",
+		macr: "¯",
+		deg: "°",
+		plusmn: "±",
+		sup2: "²",
+		sup3: "³",
+		acute: "´",
+		micro: "µ",
+		para: "¶",
+		middot: "·",
+		cedil: "¸",
+		sup1: "¹",
+		ordm: "º",
+		raquo: "»",
+		frac14: "¼",
+		frac12: "½",
+		frac34: "¾",
+		iquest: "¿",
+		Agrave: "À",
+		Aacute: "Á",
+		Acirc: "Â",
+		Atilde: "Ã",
+		Auml: "Ä",
+		Aring: "Å",
+		AElig: "Æ",
+		Ccedil: "Ç",
+		Egrave: "È",
+		Eacute: "É",
+		Ecirc: "Ê",
+		Euml: "Ë",
+		Igrave: "Ì",
+		Iacute: "Í",
+		Icirc: "Î",
+		Iuml: "Ï",
+		ETH: "Ð",
+		Ntilde: "Ñ",
+		Ograve: "Ò",
+		Oacute: "Ó",
+		Ocirc: "Ô",
+		Otilde: "Õ",
+		Ouml: "Ö",
+		times: "×",
+		Oslash: "Ø",
+		Ugrave: "Ù",
+		Uacute: "Ú",
+		Ucirc: "Û",
+		Uuml: "Ü",
+		Yacute: "Ý",
+		THORN: "Þ",
+		szlig: "ß",
+		agrave: "à",
+		aacute: "á",
+		acirc: "â",
+		atilde: "ã",
+		auml: "ä",
+		aring: "å",
+		aelig: "æ",
+		ccedil: "ç",
+		egrave: "è",
+		eacute: "é",
+		ecirc: "ê",
+		euml: "ë",
+		igrave: "ì",
+		iacute: "í",
+		icirc: "î",
+		iuml: "ï",
+		eth: "ð",
+		ntilde: "ñ",
+		ograve: "ò",
+		oacute: "ó",
+		ocirc: "ô",
+		otilde: "õ",
+		ouml: "ö",
+		divide: "÷",
+		oslash: "ø",
+		ugrave: "ù",
+		uacute: "ú",
+		ucirc: "û",
+		uuml: "ü",
+		yacute: "ý",
+		thorn: "þ",
+		yuml: "ÿ",
+		OElig: "Œ",
+		oelig: "œ",
+		Scaron: "Š",
+		scaron: "š",
+		Yuml: "Ÿ",
+		fnof: "ƒ",
+		circ: "ˆ",
+		tilde: "˜",
+		Alpha: "Α",
+		Beta: "Β",
+		Gamma: "Γ",
+		Delta: "Δ",
+		Epsilon: "Ε",
+		Zeta: "Ζ",
+		Eta: "Η",
+		Theta: "Θ",
+		Iota: "Ι",
+		Kappa: "Κ",
+		Lambda: "Λ",
+		Mu: "Μ",
+		Nu: "Ν",
+		Xi: "Ξ",
+		Omicron: "Ο",
+		Pi: "Π",
+		Rho: "Ρ",
+		Sigma: "Σ",
+		Tau: "Τ",
+		Upsilon: "Υ",
+		Phi: "Φ",
+		Chi: "Χ",
+		Psi: "Ψ",
+		Omega: "Ω",
+		alpha: "α",
+		beta: "β",
+		gamma: "γ",
+		delta: "δ",
+		epsilon: "ε",
+		zeta: "ζ",
+		eta: "η",
+		theta: "θ",
+		iota: "ι",
+		kappa: "κ",
+		lambda: "λ",
+		mu: "μ",
+		nu: "ν",
+		xi: "ξ",
+		omicron: "ο",
+		pi: "π",
+		rho: "ρ",
+		sigmaf: "ς",
+		sigma: "σ",
+		tau: "τ",
+		upsilon: "υ",
+		phi: "φ",
+		chi: "χ",
+		psi: "ψ",
+		omega: "ω",
+		thetasym: "ϑ",
+		upsih: "ϒ",
+		piv: "ϖ",
+		ensp: " ",
+		emsp: " ",
+		thinsp: " ",
+		zwnj: "‌",
+		zwj: "‍",
+		lrm: "‎",
+		rlm: "‏",
+		ndash: "–",
+		mdash: "—",
+		lsquo: "‘",
+		rsquo: "’",
+		sbquo: "‚",
+		ldquo: "“",
+		rdquo: "”",
+		bdquo: "„",
+		dagger: "†",
+		Dagger: "‡",
+		bull: "•",
+		hellip: "…",
+		permil: "‰",
+		prime: "′",
+		Prime: "″",
+		lsaquo: "‹",
+		rsaquo: "›",
+		oline: "‾",
+		frasl: "⁄",
+		euro: "€",
+		image: "ℑ",
+		weierp: "℘",
+		real: "ℜ",
+		trade: "™",
+		alefsym: "ℵ",
+		larr: "←",
+		uarr: "↑",
+		rarr: "→",
+		darr: "↓",
+		harr: "↔",
+		crarr: "↵",
+		lArr: "⇐",
+		uArr: "⇑",
+		rArr: "⇒",
+		dArr: "⇓",
+		hArr: "⇔",
+		forall: "∀",
+		part: "∂",
+		exist: "∃",
+		empty: "∅",
+		nabla: "∇",
+		isin: "∈",
+		notin: "∉",
+		ni: "∋",
+		prod: "∏",
+		sum: "∑",
+		minus: "−",
+		lowast: "∗",
+		radic: "√",
+		prop: "∝",
+		infin: "∞",
+		ang: "∠",
+		and: "∧",
+		or: "∨",
+		cap: "∩",
+		cup: "∪",
+		int: "∫",
+		there4: "∴",
+		sim: "∼",
+		cong: "≅",
+		asymp: "≈",
+		ne: "≠",
+		equiv: "≡",
+		le: "≤",
+		ge: "≥",
+		sub: "⊂",
+		sup: "⊃",
+		nsub: "⊄",
+		sube: "⊆",
+		supe: "⊇",
+		oplus: "⊕",
+		otimes: "⊗",
+		perp: "⊥",
+		sdot: "⋅",
+		lceil: "⌈",
+		rceil: "⌉",
+		lfloor: "⌊",
+		rfloor: "⌋",
+		lang: "〈",
+		rang: "〉",
+		loz: "◊",
+		spades: "♠",
+		clubs: "♣",
+		hearts: "♥",
+		diams: "♦"
+	};
+	const JsxErrors = ParseErrorEnum`jsx`({
+		AttributeIsEmpty: "JSX attributes must only be assigned a non-empty expression.",
+		MissingClosingTagElement: ({ openingTagName }) => `Expected corresponding JSX closing tag for <${openingTagName}>.`,
+		MissingClosingTagFragment: "Expected corresponding JSX closing tag for <>.",
+		UnexpectedSequenceExpression: "Sequence expressions cannot be directly nested inside JSX. Did you mean to wrap it in parentheses (...)?",
+		UnexpectedToken: ({ unexpected, HTMLEntity }) => `Unexpected token \`${unexpected}\`. Did you mean \`${HTMLEntity}\` or \`{'${unexpected}'}\`?`,
+		UnsupportedJsxValue: "JSX value should be either an expression or a quoted JSX text.",
+		UnterminatedJsxContent: "Unterminated JSX contents.",
+		UnwrappedAdjacentJSXElements: "Adjacent JSX elements must be wrapped in an enclosing tag. Did you want a JSX fragment <>...</>?"
+	});
+	function isFragment(object) {
+		return object ? object.type === "JSXOpeningFragment" || object.type === "JSXClosingFragment" : false;
+	}
+	function getQualifiedJSXName(object) {
+		if (object.type === "JSXIdentifier") return object.name;
+		if (object.type === "JSXNamespacedName") return object.namespace.name + ":" + object.name.name;
+		if (object.type === "JSXMemberExpression") return getQualifiedJSXName(object.object) + "." + getQualifiedJSXName(object.property);
+		throw new Error("Node had unexpected type: " + object.type);
+	}
+	var jsx = (superClass) => class JSXParserMixin extends superClass {
+		jsxReadToken() {
+			let out = "";
+			let chunkStart = this.state.pos;
+			for (;;) {
+				if (this.state.pos >= this.length) throw this.raise(JsxErrors.UnterminatedJsxContent, this.state.startLoc);
+				const ch = this.input.charCodeAt(this.state.pos);
+				switch (ch) {
+					case 60:
+					case 123:
+						if (this.state.pos === this.state.start) {
+							if (ch === 60 && this.state.canStartJSXElement) {
+								++this.state.pos;
+								this.finishToken(144);
+							} else super.getTokenFromCode(ch);
+							return;
+						}
+						out += this.input.slice(chunkStart, this.state.pos);
+						this.finishToken(143, out);
+						return;
+					case 38:
+						out += this.input.slice(chunkStart, this.state.pos);
+						out += this.jsxReadEntity();
+						chunkStart = this.state.pos;
+						break;
+					default: if (isNewLine(ch)) {
+						out += this.input.slice(chunkStart, this.state.pos);
+						out += this.jsxReadNewLine(true);
+						chunkStart = this.state.pos;
+					} else ++this.state.pos;
+				}
+			}
+		}
+		jsxReadNewLine(normalizeCRLF) {
+			const ch = this.input.charCodeAt(this.state.pos);
+			let out;
+			++this.state.pos;
+			if (ch === 13 && this.input.charCodeAt(this.state.pos) === 10) {
+				++this.state.pos;
+				out = normalizeCRLF ? "\n" : "\r\n";
+			} else out = String.fromCharCode(ch);
+			++this.state.curLine;
+			this.state.lineStart = this.state.pos;
+			return out;
+		}
+		jsxReadString(quote) {
+			let out = "";
+			let chunkStart = ++this.state.pos;
+			for (;;) {
+				if (this.state.pos >= this.length) throw this.raise(Errors.UnterminatedString, this.state.startLoc);
+				const ch = this.input.charCodeAt(this.state.pos);
+				if (ch === quote) break;
+				if (ch === 38) {
+					out += this.input.slice(chunkStart, this.state.pos);
+					out += this.jsxReadEntity();
+					chunkStart = this.state.pos;
+				} else if (isNewLine(ch)) {
+					out += this.input.slice(chunkStart, this.state.pos);
+					out += this.jsxReadNewLine(false);
+					chunkStart = this.state.pos;
+				} else ++this.state.pos;
+			}
+			out += this.input.slice(chunkStart, this.state.pos++);
+			this.finishToken(135, out);
+		}
+		jsxReadEntity() {
+			const startPos = ++this.state.pos;
+			if (this.codePointAtPos(this.state.pos) === 35) {
+				++this.state.pos;
+				let radix = 10;
+				if (this.codePointAtPos(this.state.pos) === 120) {
+					radix = 16;
+					++this.state.pos;
+				}
+				const codePoint = this.readInt(radix, void 0, false, "bail");
+				if (codePoint !== null && this.codePointAtPos(this.state.pos) === 59) {
+					++this.state.pos;
+					return String.fromCodePoint(codePoint);
+				}
+			} else {
+				let count = 0;
+				let semi = false;
+				while (count++ < 10 && this.state.pos < this.length && !(semi = this.codePointAtPos(this.state.pos) === 59)) ++this.state.pos;
+				if (semi) {
+					const desc = this.input.slice(startPos, this.state.pos);
+					const entity = entities[desc];
+					++this.state.pos;
+					if (entity) return entity;
+				}
+			}
+			this.state.pos = startPos;
+			return "&";
+		}
+		jsxReadWord() {
+			let ch;
+			const start = this.state.pos;
+			do
+				ch = this.input.charCodeAt(++this.state.pos);
+			while (isIdentifierChar(ch) || ch === 45);
+			this.finishToken(142, this.input.slice(start, this.state.pos));
+		}
+		jsxParseIdentifier() {
+			const node = this.startNode();
+			if (this.match(142)) node.name = this.state.value;
+			else if (tokenIsKeyword(this.state.type)) node.name = tokenLabelName(this.state.type);
+			else this.unexpected();
+			this.next();
+			return this.finishNode(node, "JSXIdentifier");
+		}
+		jsxParseNamespacedName() {
+			const startLoc = this.state.startLoc;
+			const name = this.jsxParseIdentifier();
+			if (!this.eat(14)) return name;
+			const node = this.startNodeAt(startLoc);
+			node.namespace = name;
+			node.name = this.jsxParseIdentifier();
+			return this.finishNode(node, "JSXNamespacedName");
+		}
+		jsxParseElementName() {
+			const startLoc = this.state.startLoc;
+			let node = this.jsxParseNamespacedName();
+			if (node.type === "JSXNamespacedName") return node;
+			while (this.eat(16)) {
+				const newNode = this.startNodeAt(startLoc);
+				newNode.object = node;
+				newNode.property = this.jsxParseIdentifier();
+				node = this.finishNode(newNode, "JSXMemberExpression");
+			}
+			return node;
+		}
+		jsxParseAttributeValue() {
+			let node;
+			switch (this.state.type) {
+				case 5:
+					node = this.startNode();
+					this.setContext(types.brace);
+					this.next();
+					node = this.jsxParseExpressionContainer(node, types.j_oTag);
+					if (node.expression.type === "JSXEmptyExpression") this.raise(JsxErrors.AttributeIsEmpty, node);
+					return node;
+				case 144:
+				case 135: return this.parseExprAtom();
+				default: throw this.raise(JsxErrors.UnsupportedJsxValue, this.state.startLoc);
+			}
+		}
+		jsxParseEmptyExpression() {
+			const node = this.startNodeAt(this.state.lastTokEndLoc);
+			return this.finishNodeAt(node, "JSXEmptyExpression", this.state.startLoc);
+		}
+		jsxParseSpreadChild(node) {
+			this.next();
+			node.expression = this.parseExpression();
+			this.setContext(types.j_expr);
+			this.state.canStartJSXElement = true;
+			this.expect(8);
+			return this.finishNode(node, "JSXSpreadChild");
+		}
+		jsxParseExpressionContainer(node, previousContext) {
+			if (this.match(8)) node.expression = this.jsxParseEmptyExpression();
+			else node.expression = this.parseExpression();
+			this.setContext(previousContext);
+			this.state.canStartJSXElement = true;
+			this.expect(8);
+			return this.finishNode(node, "JSXExpressionContainer");
+		}
+		jsxParseAttribute() {
+			const node = this.startNode();
+			if (this.match(5)) {
+				this.setContext(types.brace);
+				this.next();
+				this.expect(21);
+				node.argument = this.parseMaybeAssignAllowIn();
+				this.setContext(types.j_oTag);
+				this.state.canStartJSXElement = true;
+				this.expect(8);
+				return this.finishNode(node, "JSXSpreadAttribute");
+			}
+			node.name = this.jsxParseNamespacedName();
+			node.value = this.eat(29) ? this.jsxParseAttributeValue() : null;
+			return this.finishNode(node, "JSXAttribute");
+		}
+		jsxParseOpeningElementAt(startLoc) {
+			const node = this.startNodeAt(startLoc);
+			if (this.eat(145)) return this.finishNode(node, "JSXOpeningFragment");
+			node.name = this.jsxParseElementName();
+			return this.jsxParseOpeningElementAfterName(node);
+		}
+		jsxParseOpeningElementAfterName(node) {
+			const attributes = [];
+			while (!this.match(56) && !this.match(145)) attributes.push(this.jsxParseAttribute());
+			node.attributes = attributes;
+			node.selfClosing = this.eat(56);
+			this.expect(145);
+			return this.finishNode(node, "JSXOpeningElement");
+		}
+		jsxParseClosingElementAt(startLoc) {
+			const node = this.startNodeAt(startLoc);
+			if (this.eat(145)) return this.finishNode(node, "JSXClosingFragment");
+			node.name = this.jsxParseElementName();
+			this.expect(145);
+			return this.finishNode(node, "JSXClosingElement");
+		}
+		jsxParseElementAt(startLoc) {
+			const node = this.startNodeAt(startLoc);
+			const children = [];
+			const openingElement = this.jsxParseOpeningElementAt(startLoc);
+			let closingElement = null;
+			if (!openingElement.selfClosing) {
+				contents: for (;;) switch (this.state.type) {
+					case 144:
+						startLoc = this.state.startLoc;
+						this.next();
+						if (this.eat(56)) {
+							closingElement = this.jsxParseClosingElementAt(startLoc);
+							break contents;
+						}
+						children.push(this.jsxParseElementAt(startLoc));
+						break;
+					case 143:
+						children.push(this.parseLiteral(this.state.value, "JSXText"));
+						break;
+					case 5: {
+						const node = this.startNode();
+						this.setContext(types.brace);
+						this.next();
+						if (this.match(21)) children.push(this.jsxParseSpreadChild(node));
+						else children.push(this.jsxParseExpressionContainer(node, types.j_expr));
+						break;
+					}
+					default: this.unexpected();
+				}
+				if (isFragment(openingElement) && !isFragment(closingElement) && closingElement !== null) this.raise(JsxErrors.MissingClosingTagFragment, closingElement);
+				else if (!isFragment(openingElement) && isFragment(closingElement)) this.raise(JsxErrors.MissingClosingTagElement, closingElement, { openingTagName: getQualifiedJSXName(openingElement.name) });
+				else if (!isFragment(openingElement) && !isFragment(closingElement)) {
+					if (getQualifiedJSXName(closingElement.name) !== getQualifiedJSXName(openingElement.name)) this.raise(JsxErrors.MissingClosingTagElement, closingElement, { openingTagName: getQualifiedJSXName(openingElement.name) });
+				}
+			}
+			if (isFragment(openingElement)) {
+				node.openingFragment = openingElement;
+				node.closingFragment = closingElement;
+			} else {
+				node.openingElement = openingElement;
+				node.closingElement = closingElement;
+			}
+			node.children = children;
+			if (this.match(47)) throw this.raise(JsxErrors.UnwrappedAdjacentJSXElements, this.state.startLoc);
+			return isFragment(openingElement) ? this.finishNode(node, "JSXFragment") : this.finishNode(node, "JSXElement");
+		}
+		jsxParseElement() {
+			const startLoc = this.state.startLoc;
+			this.next();
+			return this.jsxParseElementAt(startLoc);
+		}
+		setContext(newContext) {
+			const { context } = this.state;
+			context[context.length - 1] = newContext;
+		}
+		parseExprAtom(refExpressionErrors) {
+			if (this.match(144)) return this.jsxParseElement();
+			else if (this.match(47) && this.input.charCodeAt(this.state.pos) !== 33) {
+				this.replaceToken(144);
+				return this.jsxParseElement();
+			} else return super.parseExprAtom(refExpressionErrors);
+		}
+		skipSpace() {
+			if (!this.curContext().preserveSpace) super.skipSpace();
+		}
+		getTokenFromCode(code) {
+			const context = this.curContext();
+			if (context === types.j_expr) {
+				this.jsxReadToken();
+				return;
+			}
+			if (context === types.j_oTag || context === types.j_cTag) {
+				if (isIdentifierStart(code)) {
+					this.jsxReadWord();
+					return;
+				}
+				if (code === 62) {
+					++this.state.pos;
+					this.finishToken(145);
+					return;
+				}
+				if ((code === 34 || code === 39) && context === types.j_oTag) {
+					this.jsxReadString(code);
+					return;
+				}
+			}
+			if (code === 60 && this.state.canStartJSXElement && this.input.charCodeAt(this.state.pos + 1) !== 33) {
+				++this.state.pos;
+				this.finishToken(144);
+				return;
+			}
+			super.getTokenFromCode(code);
+		}
+		updateContext(prevType) {
+			const { context, type } = this.state;
+			if (type === 56 && prevType === 144) {
+				context.splice(-2, 2, types.j_cTag);
+				this.state.canStartJSXElement = false;
+			} else if (type === 144) context.push(types.j_oTag);
+			else if (type === 145) {
+				const out = context[context.length - 1];
+				if (out === types.j_oTag && prevType === 56 || out === types.j_cTag) {
+					context.pop();
+					this.state.canStartJSXElement = context[context.length - 1] === types.j_expr;
+				} else {
+					this.setContext(types.j_expr);
+					this.state.canStartJSXElement = true;
+				}
+			} else this.state.canStartJSXElement = tokenComesBeforeExpression(type);
+		}
+	};
+	var TypeScriptScope = class extends Scope {
+		constructor(...args) {
+			super(...args);
+			this.tsNames = /* @__PURE__ */ new Map();
+		}
+	};
+	var TypeScriptScopeHandler = class extends ScopeHandler {
+		createScope(flags) {
+			return new TypeScriptScope(flags);
+		}
+		declareName(name, bindingType, loc) {
+			const scope = this.currentScope();
+			let type = scope.tsNames.get(name) || 0;
+			if (bindingType & 4096) {
+				if (type & 32) this.parser.raise(Errors.VarRedeclaration, loc, { identifierName: name });
+				scope.tsNames.set(name, type | 32);
+				this.maybeExportDefined(scope, name);
+				return;
+			}
+			if (bindingType & 1024) {
+				this.maybeExportDefined(scope, name);
+				scope.tsNames.set(name, type | 16);
+				return;
+			}
+			super.declareName(name, bindingType, loc);
+			if (bindingType & 2) {
+				if (!(bindingType & 1)) {
+					this.checkRedeclarationInScope(scope, name, bindingType, loc);
+					this.maybeExportDefined(scope, name);
+				}
+				type = type | 1;
+			}
+			if (bindingType & 256) type = type | 2;
+			if (bindingType & 512) type = type | 4;
+			if (bindingType & 128) type = type | 8;
+			if (type) scope.tsNames.set(name, type);
+		}
+		isRedeclaredInScope(scope, name, bindingType) {
+			const type = scope.tsNames.get(name);
+			if ((type & 2) > 0) {
+				if (bindingType & 256) return !!(bindingType & 512) !== (type & 4) > 0;
+				return true;
+			}
+			if (bindingType & 128 && (type & 8) > 0) {
+				if (scope.names.get(name) & 2) return !!(bindingType & 1);
+				else return false;
+			}
+			if (bindingType & 2 && (type & 1) > 0) return true;
+			return super.isRedeclaredInScope(scope, name, bindingType);
+		}
+		checkLocalExport(id) {
+			const { name } = id;
+			const len = this.scopeStack.length;
+			for (let i = len - 1; i >= 0; i--) if (this.scopeStack[i].tsNames.get(name) & 49) return;
+			super.checkLocalExport(id);
+		}
+	};
 	var ExpressionParser = class extends LValParser {
 		checkProto(prop, isRecord, sawProto, refExpressionErrors) {
 			if (prop.type === "SpreadElement" || this.isObjectMethod(prop) || prop.computed || prop.shorthand) return sawProto;
@@ -37119,14 +37177,20 @@ var require_lib$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 			return tokenIsOperator(op) && (this.prodParam.hasIn || op !== 58) && !this.isEscapedKeywordOperatorAfterLineBreak();
 		}
 		parseExprOp(left, leftStartLoc, minPrec) {
-			const op = this.state.type;
-			const isOperator = this.isBinaryOperator(op);
 			if (this.isPrivateName(left)) {
 				const value = this.getPrivateNameSV(left);
-				if (minPrec >= tokenOperatorPrecedence(58) || op !== 58 || !isOperator) this.raise(Errors.PrivateInExpectedIn, left, { identifierName: value });
-				this.classScope.usePrivateName(value, left.loc.start);
+				const op = this.state.type;
+				if (minPrec >= tokenOperatorPrecedence(58) || op !== 58 || !this.isBinaryOperator(op)) this.raise(Errors.PrivateInExpectedIn, leftStartLoc, { identifierName: value });
+				this.classScope.usePrivateName(value, leftStartLoc);
 			}
-			if (isOperator) {
+			for (;;) {
+				const suffixed = this.parseExprOpSuffix(left, leftStartLoc, minPrec);
+				if (suffixed) {
+					left = suffixed;
+					continue;
+				}
+				const op = this.state.type;
+				if (!this.isBinaryOperator(op)) return left;
 				let prec = tokenOperatorPrecedence(op);
 				if (prec > minPrec) {
 					if (op === 39) {
@@ -37145,13 +37209,14 @@ var require_lib$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 						if (this.state.type === 97 && this.prodParam.hasAwait) throw this.raise(Errors.UnexpectedAwaitAfterPipelineBody, this.state.startLoc);
 					}
 					node.right = this.parseExprOpRightExpr(op, prec);
-					const finishedNode = this.finishNode(node, logical || coalesce ? "LogicalExpression" : "BinaryExpression");
+					left = this.finishNode(node, logical || coalesce ? "LogicalExpression" : "BinaryExpression");
 					const nextOp = this.state.type;
 					if (coalesce && (nextOp === 41 || nextOp === 42) || logical && nextOp === 40) throw this.raise(Errors.MixingCoalesceWithLogical, this.state.startLoc);
-					return this.parseExprOp(finishedNode, leftStartLoc, minPrec);
-				}
+				} else return left;
 			}
-			return left;
+		}
+		parseExprOpSuffix(_left, _leftStartLoc, _minPrec) {
+			return null;
 		}
 		parseExprOpRightExpr(op, prec) {
 			const startLoc = this.state.startLoc;
@@ -41324,7 +41389,7 @@ var require_lib$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 				node.callee = callee.expression;
 			}
 		}
-		parseExprOp(left, leftStartLoc, minPrec) {
+		parseExprOpSuffix(left, leftStartLoc, minPrec) {
 			let isSatisfies;
 			if (tokenOperatorPrecedence(58) > minPrec && !this.hasPrecedingLineBreak() && (this.isContextual(94) || (isSatisfies = this.isContextual(121)))) {
 				const node = this.startNodeAt(leftStartLoc);
@@ -41339,9 +41404,9 @@ var require_lib$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 				});
 				this.finishNode(node, isSatisfies ? "TSSatisfiesExpression" : "TSAsExpression");
 				this.reScan_lt_gt();
-				return this.parseExprOp(node, leftStartLoc, minPrec);
+				return node;
 			}
-			return super.parseExprOp(left, leftStartLoc, minPrec);
+			return super.parseExprOpSuffix(left, leftStartLoc, minPrec);
 		}
 		checkReservedWord(word, startLoc, checkKeywords, isBinding) {
 			if (!this.state.isAmbientContext) super.checkReservedWord(word, startLoc, checkKeywords, isBinding);
@@ -42721,11 +42786,11 @@ var require_lib$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 	exports.tokTypes = tokTypes;
 }));
 // node_modules/estree-walker/dist/umd/estree-walker.js
-var require_estree_walker = /* @__PURE__ */ __commonJSMin(((exports, module, this$31) => {
+var require_estree_walker = /* @__PURE__ */ __commonJSMin(((exports, module, this$32) => {
 	var define;
 	(function(global, factory) {
 		typeof exports === "object" && typeof module !== "undefined" ? factory(exports) : typeof define === "function" && define.amd ? define(["exports"], factory) : (global = global || self, factory(global.estreeWalker = {}));
-	})(this$31, (function(exports) {
+	})(this$32, (function(exports) {
 		"use strict";
 		/** @typedef { import('estree').BaseNode} BaseNode */
 		/** @typedef {{
@@ -56185,8 +56250,8 @@ var require_camelized = /* @__PURE__ */ __commonJSMin(((exports) => {
 	}
 }));
 // node_modules/@vue/language-core/lib/codegen/template/context.js
-var require_context$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$30) => {
-	var __createBinding = this$30 && this$30.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_context$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$31) => {
+	var __createBinding = this$31 && this$31.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -56200,7 +56265,7 @@ var require_context$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$30
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$30 && this$30.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = this$31 && this$31.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -56208,7 +56273,7 @@ var require_context$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$30
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$30 && this$30.__importStar || (function() {
+	var __importStar = this$31 && this$31.__importStar || (function() {
 		var ownKeys = function(o) {
 			ownKeys = Object.getOwnPropertyNames || function(o) {
 				var ar = [];
@@ -56534,6 +56599,7 @@ var require_shared$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 		if (source.startsWith("\"") && source.endsWith("\"") || source.startsWith("'") && source.endsWith("'")) return [source.slice(1, -1), start.offset + 1];
 		return [source, start.offset];
 	}
+	const endTagRE = /^(\s*<\/\s*)([^\s>]+)[^>]*>$/;
 	/**
 	* The offsets in the content of `template` of the tag of `node` where the source writes it: of its start tag, and of
 	* its end tag if it has one. None when the source does not write the tag, as the `div` that Pug adds to `.foo`.
@@ -56541,9 +56607,10 @@ var require_shared$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 	function getElementTagOffsets(node, template) {
 		const startTagOffset = template.content.indexOf(node.tag, node.loc.start.offset);
 		if (startTagOffset < 0) return [];
-		if (!node.isSelfClosing && template.lang === "html") {
-			const endTagOffset = node.loc.start.offset + node.loc.source.lastIndexOf(node.tag);
-			if (endTagOffset > startTagOffset) return [startTagOffset, endTagOffset];
+		if (template.lang === "html" && node.innerLoc) {
+			const contentEnd = node.innerLoc.end.offset;
+			const match = endTagRE.exec(template.content.slice(contentEnd, node.loc.end.offset));
+			if (match && match[2].toLowerCase() === node.tag.toLowerCase()) return [startTagOffset, contentEnd + match[1].length];
 		}
 		return [startTagOffset];
 	}
@@ -57058,6 +57125,8 @@ var require_interpolation = /* @__PURE__ */ __commonJSMin(((exports) => {
 var require_objectProperty = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.generateObjectProperty = generateObjectProperty;
+	exports.generateDynamicObjectProperty = generateDynamicObjectProperty;
+	exports.getDynamicArgExpression = getDynamicArgExpression;
 	const shared_1 = require_shared$2();
 	const names_1 = require_names();
 	const utils_1 = require_utils$4();
@@ -57065,11 +57134,9 @@ var require_objectProperty = /* @__PURE__ */ __commonJSMin(((exports) => {
 	const camelized_1 = require_camelized();
 	const stringLiteralKey_1 = require_stringLiteralKey();
 	const interpolation_1 = require_interpolation();
-	function* generateObjectProperty(options, ctx, code, offset, features, shouldCamelize = false, shouldBeConstant = false) {
-		if (code.startsWith("[") && code.endsWith("]")) {
-			if (shouldBeConstant) yield* (0, interpolation_1.generateInterpolation)(options, ctx, options.template, features, code.slice(1, -1), offset + 1, `[${names_1.names.tryAsConstant}(`, `)]`);
-			else yield* (0, interpolation_1.generateInterpolation)(options, ctx, options.template, features, code, offset);
-		} else if (shouldCamelize) {
+	/** The key of a property whose name the template writes, like an attribute, a static argument or a modifier. */
+	function* generateObjectProperty(code, offset, features, shouldCamelize = false) {
+		if (shouldCamelize) {
 			if (utils_1.identifierRE.test((0, shared_1.camelize)(code))) yield* (0, camelized_1.generateCamelized)(code, "template", offset, features);
 			else {
 				const boundary = yield* boundary_1.Boundary.start("template", offset, offset + code.length, features);
@@ -57085,6 +57152,19 @@ var require_objectProperty = /* @__PURE__ */ __commonJSMin(((exports) => {
 			features
 		];
 		else yield* (0, stringLiteralKey_1.generateStringLiteralKey)(code, offset, features);
+	}
+	/** The computed key of a property named by a dynamic argument, like `:[name]` or `#[name]`. */
+	function* generateDynamicObjectProperty(options, ctx, arg, features, shouldBeConstant = false) {
+		if (shouldBeConstant) yield* (0, interpolation_1.generateInterpolation)(options, ctx, options.template, features, getDynamicArgExpression(arg), arg.loc.start.offset + 1, `[${names_1.names.tryAsConstant}(`, `)]`);
+		else yield* (0, interpolation_1.generateInterpolation)(options, ctx, options.template, features, `[${getDynamicArgExpression(arg)}]`, arg.loc.start.offset);
+	}
+	/**
+	* The expression of a dynamic argument like `:[name]`, at the offset after its `[`. It is read from the source as the
+	* parser reads it, from inside the brackets, a closing one missing too, as while it is typed: the transforms rewrite
+	* `content` (`v-bind` appends `|| ""`).
+	*/
+	function getDynamicArgExpression(arg) {
+		return arg.loc.source.slice(1, -1);
 	}
 }));
 // node_modules/@vue/language-core/lib/codegen/utils/escaped.js
@@ -57113,8 +57193,8 @@ var require_escaped = /* @__PURE__ */ __commonJSMin(((exports) => {
 	}
 }));
 // node_modules/@vue/language-core/lib/codegen/template/styleScopedClasses.js
-var require_styleScopedClasses = /* @__PURE__ */ __commonJSMin(((exports, module, this$29) => {
-	var __createBinding = this$29 && this$29.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_styleScopedClasses = /* @__PURE__ */ __commonJSMin(((exports, module, this$30) => {
+	var __createBinding = this$30 && this$30.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -57128,7 +57208,7 @@ var require_styleScopedClasses = /* @__PURE__ */ __commonJSMin(((exports, module
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$29 && this$29.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = this$30 && this$30.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -57136,7 +57216,7 @@ var require_styleScopedClasses = /* @__PURE__ */ __commonJSMin(((exports, module
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$29 && this$29.__importStar || (function() {
+	var __importStar = this$30 && this$30.__importStar || (function() {
 		var ownKeys = function(o) {
 			ownKeys = Object.getOwnPropertyNames || function(o) {
 				var ar = [];
@@ -57393,8 +57473,8 @@ var require_types$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 }));
 // node_modules/muggle-string/out/index.js
-var require_out = /* @__PURE__ */ __commonJSMin(((exports, module, this$28) => {
-	var __createBinding = this$28 && this$28.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_out = /* @__PURE__ */ __commonJSMin(((exports, module, this$29) => {
+	var __createBinding = this$29 && this$29.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -57408,7 +57488,7 @@ var require_out = /* @__PURE__ */ __commonJSMin(((exports, module, this$28) => {
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __exportStar = this$28 && this$28.__exportStar || function(m, exports) {
+	var __exportStar = this$29 && this$29.__exportStar || function(m, exports) {
 		for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 	};
 	Object.defineProperty(exports, "__esModule", { value: true });
@@ -57718,8 +57798,8 @@ var require_utils$3 = /* @__PURE__ */ __commonJSMin(((exports) => {
 	}
 }));
 // node_modules/@vue/language-core/lib/codegen/template/elementEvents.js
-var require_elementEvents = /* @__PURE__ */ __commonJSMin(((exports, module, this$27) => {
-	var __createBinding = this$27 && this$27.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_elementEvents = /* @__PURE__ */ __commonJSMin(((exports, module, this$28) => {
+	var __createBinding = this$28 && this$28.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -57733,7 +57813,7 @@ var require_elementEvents = /* @__PURE__ */ __commonJSMin(((exports, module, thi
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$27 && this$27.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = this$28 && this$28.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -57741,7 +57821,7 @@ var require_elementEvents = /* @__PURE__ */ __commonJSMin(((exports, module, thi
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$27 && this$27.__importStar || (function() {
+	var __importStar = this$28 && this$28.__importStar || (function() {
 		var ownKeys = function(o) {
 			ownKeys = Object.getOwnPropertyNames || function(o) {
 				var ar = [];
@@ -57854,7 +57934,10 @@ var require_elementEvents = /* @__PURE__ */ __commonJSMin(((exports, module, thi
 					yield `: `;
 					yield* generateEventExpression(options, ctx, prop, (0, utils_2.isTsLang)(options.scriptLang) ? argsType : utils_2.identifierRE.test(emitArgName) ? `${names_1.names.EventArgs}<typeof ${emitsVar}, '${emitArgName}'>` : `any[]`);
 				} else {
-					yield `'${propName}': `;
+					const boundary = yield* boundary_1.Boundary.start("template", offset ?? prop.loc.start.offset, prop.arg?.loc.end.offset ?? prop.loc.start.offset + 7, codeFeatures_1.codeFeatures.verification);
+					yield `'${propName}'`;
+					yield boundary.end();
+					yield ": ";
 					yield* generateModelEventExpression(options, ctx, prop, argsType);
 				}
 				yield `,${utils_2.newLine}`;
@@ -57959,8 +58042,8 @@ var require_elementEvents = /* @__PURE__ */ __commonJSMin(((exports, module, thi
 	}
 }));
 // node_modules/@vue/language-core/lib/codegen/template/elementProps.js
-var require_elementProps = /* @__PURE__ */ __commonJSMin(((exports, module, this$26) => {
-	var __createBinding = this$26 && this$26.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_elementProps = /* @__PURE__ */ __commonJSMin(((exports, module, this$27) => {
+	var __createBinding = this$27 && this$27.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -57974,7 +58057,7 @@ var require_elementProps = /* @__PURE__ */ __commonJSMin(((exports, module, this
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$26 && this$26.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = this$27 && this$27.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -57982,7 +58065,7 @@ var require_elementProps = /* @__PURE__ */ __commonJSMin(((exports, module, this
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$26 && this$26.__importStar || (function() {
+	var __importStar = this$27 && this$27.__importStar || (function() {
 		var ownKeys = function(o) {
 			ownKeys = Object.getOwnPropertyNames || function(o) {
 				var ar = [];
@@ -58019,10 +58102,12 @@ var require_elementProps = /* @__PURE__ */ __commonJSMin(((exports, module, this
 	const elementEvents_1 = require_elementEvents();
 	const interpolation_1 = require_interpolation();
 	const objectProperty_1 = require_objectProperty();
+	const starGlobRE = /^[-\w:.*]+$/;
+	const starsRE = /\*+/g;
 	function* generateElementProps(options, ctx, node, props, checkUnknownProps, failedPropExps, attrsType, isDom = false) {
 		const isComponent = node.tagType === CompilerDOM.ElementTypes.COMPONENT;
 		for (const prop of props) if (prop.type === CompilerDOM.NodeTypes.DIRECTIVE && prop.name === "on") {
-			if (prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && !prop.arg.loc.source.startsWith("[") && !prop.arg.loc.source.endsWith("]")) {
+			if (prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && prop.arg.isStatic) {
 				if (!isComponent) {
 					yield `...{ `;
 					yield* (0, elementEvents_1.generateEventArg)(options, prop.arg.loc.source, prop.arg.loc.start.offset);
@@ -58031,19 +58116,22 @@ var require_elementProps = /* @__PURE__ */ __commonJSMin(((exports, module, this
 					yield `},`;
 				} else yield `...{ '${(0, shared_1.camelize)("on-" + prop.arg.loc.source)}': ${(0, utils_1.asType)("any", options.scriptLang)} },`;
 				yield utils_1.newLine;
-			} else if (prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && prop.arg.loc.source.startsWith("[") && prop.arg.loc.source.endsWith("]")) {
+			} else if (prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && !prop.arg.isStatic) {
 				failedPropExps?.push({
-					node: prop.arg,
+					code: `[${(0, objectProperty_1.getDynamicArgExpression)(prop.arg)}]`,
+					offset: prop.arg.loc.start.offset,
 					prefix: `(`,
 					suffix: `)`
 				});
 				failedPropExps?.push({
-					node: prop.exp,
+					code: prop.exp.loc.source,
+					offset: prop.exp.loc.start.offset,
 					prefix: `() => {`,
 					suffix: `}`
 				});
 			} else if (!prop.arg && prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) failedPropExps?.push({
-				node: prop.exp,
+				code: prop.exp.loc.source,
+				offset: prop.exp.loc.start.offset,
 				prefix: `(`,
 				suffix: `)`
 			});
@@ -58054,7 +58142,8 @@ var require_elementProps = /* @__PURE__ */ __commonJSMin(((exports, module, this
 			else propName = getModelPropName(node, options.vueCompilerOptions).prop;
 			if (propName === void 0 || options.vueCompilerOptions.isDataAttribute(propName)) {
 				if (prop.exp && prop.exp.constType !== CompilerDOM.ConstantTypes.CAN_STRINGIFY) failedPropExps?.push({
-					node: prop.exp,
+					code: prop.exp.loc.source,
+					offset: prop.exp.loc.start.offset,
 					prefix: `(`,
 					suffix: `)`
 				});
@@ -58068,7 +58157,8 @@ var require_elementProps = /* @__PURE__ */ __commonJSMin(((exports, module, this
 			const features = getPropsCodeFeatures(checkUnknownProps && !isFallthroughAttribute(propName));
 			if (shouldSpread) yield `...{ `;
 			const boundary = yield* boundary_1.Boundary.start("template", prop.loc.start.offset, prop.loc.end.offset, codeFeatures_1.codeFeatures.verification);
-			if (prop.arg) yield* (0, objectProperty_1.generateObjectProperty)(options, ctx, shouldCamelizeDomProp ? staticArg.loc.source : propName, prop.arg.loc.start.offset, features, shouldCamelize);
+			if (prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && !prop.arg.isStatic) yield* (0, objectProperty_1.generateDynamicObjectProperty)(options, ctx, prop.arg, features);
+			else if (prop.arg) yield* (0, objectProperty_1.generateObjectProperty)(shouldCamelizeDomProp ? staticArg.loc.source : propName, prop.arg.loc.start.offset, features, shouldCamelize);
 			else {
 				const boundary2 = yield* boundary_1.Boundary.start("template", prop.loc.start.offset, prop.loc.start.offset + 7, codeFeatures_1.codeFeatures.withoutHighlightAndCompletion);
 				yield propName;
@@ -58084,7 +58174,7 @@ var require_elementProps = /* @__PURE__ */ __commonJSMin(((exports, module, this
 			yield `,${utils_1.newLine}`;
 			if (isComponent && prop.name === "model" && prop.modifiers.length) {
 				const propertyName = prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION ? !prop.arg.isStatic ? `[${names_1.names.tryAsConstant}(\`\${${prop.arg.content}}Modifiers\`)]` : (0, shared_1.camelize)(propName) + `Modifiers` : `modelModifiers`;
-				yield* (0, elementDirectives_1.generateModifiers)(options, ctx, prop, propertyName);
+				yield* (0, elementDirectives_1.generateModifiers)(prop, propertyName);
 				yield utils_1.newLine;
 			}
 		} else if (prop.type === CompilerDOM.NodeTypes.ATTRIBUTE) {
@@ -58101,7 +58191,7 @@ var require_elementProps = /* @__PURE__ */ __commonJSMin(((exports, module, this
 				prop.loc.start.offset,
 				features
 			];
-			else yield* (0, objectProperty_1.generateObjectProperty)(options, ctx, prop.name, prop.loc.start.offset, features, shouldCamelize);
+			else yield* (0, objectProperty_1.generateObjectProperty)(prop.name, prop.loc.start.offset, features, shouldCamelize);
 			yield `: `;
 			if (prop.name === "style") yield `{}`;
 			else if (prop.value) yield* generateAttrValue(prop.value, codeFeatures_1.codeFeatures.withoutNavigation);
@@ -58111,14 +58201,17 @@ var require_elementProps = /* @__PURE__ */ __commonJSMin(((exports, module, this
 			yield `,${utils_1.newLine}`;
 		} else if (prop.name === "bind" && !prop.arg && prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 			if (prop.exp.loc.source === "$attrs") failedPropExps?.push({
-				node: prop.exp,
+				code: prop.exp.loc.source,
+				offset: prop.exp.loc.start.offset,
 				prefix: `(`,
 				suffix: `)`
 			});
 			else {
 				const boundary = yield* boundary_1.Boundary.start("template", prop.exp.loc.start.offset, prop.exp.loc.end.offset, codeFeatures_1.codeFeatures.verification);
 				yield `...`;
-				yield* generatePropExp(options, ctx, prop, prop.exp);
+				const exp = generatePropExp(options, ctx, prop, prop.exp);
+				if (checkUnknownProps && attrsType && node.tagType === CompilerDOM.ElementTypes.ELEMENT && options.vueCompilerOptions.dataAttributes.length) yield* generateWithDataAttributes(options, exp, attrsType);
+				else yield* exp;
 				yield boundary.end();
 				yield `,${utils_1.newLine}`;
 			}
@@ -58126,6 +58219,20 @@ var require_elementProps = /* @__PURE__ */ __commonJSMin(((exports, module, this
 		function isFallthroughAttribute(name) {
 			return isComponent && options.vueCompilerOptions.isHtmlAttribute(name);
 		}
+	}
+	/**
+	* The object of a `v-bind`, whose names of `dataAttributes` count as attributes of the element. The attributes stay its
+	* contextual type, from which the editor reads the keys of an object literal.
+	*/
+	function* generateWithDataAttributes({ vueCompilerOptions, scriptLang }, exp, attrsType) {
+		const dataAttributes = vueCompilerOptions.dataAttributes.map((glob) => starGlobRE.test(glob) ? `\`${glob.replace(starsRE, "${string}")}\`` : "string").join(" | ");
+		yield `${names_1.names.withDataAttributes}(${(0, utils_1.asType)(dataAttributes, scriptLang)}, `;
+		yield* (0, utils_1.generateSatisfies)([
+			`{ ...`,
+			...exp,
+			` }`
+		], `{} | ${attrsType}`, scriptLang);
+		yield `)`;
 	}
 	function* generatePropExp(options, ctx, prop, exp) {
 		if (!exp) yield `{}`;
@@ -58206,8 +58313,8 @@ var require_elementProps = /* @__PURE__ */ __commonJSMin(((exports, module, this
 	}
 }));
 // node_modules/@vue/language-core/lib/codegen/template/elementDirectives.js
-var require_elementDirectives = /* @__PURE__ */ __commonJSMin(((exports, module, this$25) => {
-	var __createBinding = this$25 && this$25.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_elementDirectives = /* @__PURE__ */ __commonJSMin(((exports, module, this$26) => {
+	var __createBinding = this$26 && this$26.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -58221,7 +58328,7 @@ var require_elementDirectives = /* @__PURE__ */ __commonJSMin(((exports, module,
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$25 && this$25.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = this$26 && this$26.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -58229,7 +58336,7 @@ var require_elementDirectives = /* @__PURE__ */ __commonJSMin(((exports, module,
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$25 && this$25.__importStar || (function() {
+	var __importStar = this$26 && this$26.__importStar || (function() {
 		var ownKeys = function(o) {
 			ownKeys = Object.getOwnPropertyNames || function(o) {
 				var ar = [];
@@ -58272,7 +58379,7 @@ var require_elementDirectives = /* @__PURE__ */ __commonJSMin(((exports, module,
 				yield `(${names_1.names.nonNull}(null), `;
 				yield* generateValue(options, ctx, prop, false);
 				yield* generateArg(options, ctx, prop, false);
-				yield* generateModifiers(options, ctx, prop, "modifiers", false);
+				yield* generateModifiers(prop, "modifiers", false);
 				yield `)`;
 				yield boundary.end();
 				yield utils_1.endOfLine;
@@ -58284,7 +58391,7 @@ var require_elementDirectives = /* @__PURE__ */ __commonJSMin(((exports, module,
 				const boundary = yield* boundary_1.Boundary.start("template", prop.loc.start.offset, prop.loc.end.offset, codeFeatures_1.codeFeatures.verification);
 				yield `${hookVar}(${names_1.names.nonNull}(null), { ...${names_1.names.directiveBindingRestFields}, `;
 				yield* generateArg(options, ctx, prop);
-				yield* generateModifiers(options, ctx, prop);
+				yield* generateModifiers(prop);
 				yield* generateValue(options, ctx, prop);
 				yield `},${utils_1.newLine}...${names_1.names.directiveHookArgsRest}(${hookVar}))`;
 				yield boundary.end();
@@ -58347,18 +58454,20 @@ var require_elementDirectives = /* @__PURE__ */ __commonJSMin(((exports, module,
 		const { arg } = prop;
 		if (arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 			const startOffset = arg.loc.start.offset + arg.loc.source.indexOf(arg.content);
+			const getter = asBindingProperty ? void 0 : yield* boundary_1.Boundary.start("template", startOffset, startOffset + arg.content.length, codeFeatures_1.codeFeatures.verification);
 			if (asBindingProperty) {
 				const boundary = yield* boundary_1.Boundary.start("template", startOffset, startOffset + arg.content.length, codeFeatures_1.codeFeatures.verification);
 				yield `arg`;
 				yield boundary.end();
 				yield `: `;
-			}
+			} else yield `() => `;
 			if (arg.isStatic) yield* (0, stringLiteralKey_1.generateStringLiteralKey)(arg.content, startOffset, codeFeatures_1.codeFeatures.all);
 			else yield* (0, interpolation_1.generateInterpolation)(options, ctx, options.template, codeFeatures_1.codeFeatures.all, arg.content, startOffset, `(`, `)`);
+			if (getter) yield getter.end();
 			yield `, `;
 		} else if (!asBindingProperty) yield `undefined, `;
 	}
-	function* generateModifiers(options, ctx, prop, propertyName = "modifiers", asBindingProperty = true) {
+	function* generateModifiers(prop, propertyName = "modifiers", asBindingProperty = true) {
 		const { modifiers } = prop;
 		if (modifiers.length) {
 			if (asBindingProperty) {
@@ -58369,7 +58478,7 @@ var require_elementDirectives = /* @__PURE__ */ __commonJSMin(((exports, module,
 			}
 			yield `{ `;
 			for (const mod of modifiers) {
-				yield* (0, objectProperty_1.generateObjectProperty)(options, ctx, mod.content, mod.loc.start.offset, codeFeatures_1.codeFeatures.withoutHighlight);
+				yield* (0, objectProperty_1.generateObjectProperty)(mod.content, mod.loc.start.offset, codeFeatures_1.codeFeatures.withoutHighlight);
 				yield `: true, `;
 			}
 			yield `}, `;
@@ -58400,10 +58509,9 @@ var require_propertyAccess = /* @__PURE__ */ __commonJSMin(((exports) => {
 	const language_core_1 = require_language_core$1();
 	const utils_1 = require_utils$4();
 	const stringLiteralKey_1 = require_stringLiteralKey();
-	const interpolation_1 = require_interpolation();
-	function* generatePropertyAccess(options, ctx, code, offset, features) {
-		if (code.startsWith("[") && code.endsWith("]")) yield* (0, interpolation_1.generateInterpolation)(options, ctx, options.template, features, code, offset);
-		else if (utils_1.identifierRE.test(code)) {
+	/** The access of a property whose name the template writes, like a tag name or a static slot name. */
+	function* generatePropertyAccess(code, offset, features) {
+		if (utils_1.identifierRE.test(code)) {
 			yield `.`;
 			yield [
 				code,
@@ -58422,8 +58530,8 @@ var require_propertyAccess = /* @__PURE__ */ __commonJSMin(((exports) => {
 	}
 }));
 // node_modules/@vue/language-core/lib/codegen/template/vSlot.js
-var require_vSlot = /* @__PURE__ */ __commonJSMin(((exports, module, this$24) => {
-	var __createBinding = this$24 && this$24.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_vSlot = /* @__PURE__ */ __commonJSMin(((exports, module, this$25) => {
+	var __createBinding = this$25 && this$25.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -58437,7 +58545,7 @@ var require_vSlot = /* @__PURE__ */ __commonJSMin(((exports, module, this$24) =>
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$24 && this$24.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = this$25 && this$25.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -58445,7 +58553,7 @@ var require_vSlot = /* @__PURE__ */ __commonJSMin(((exports, module, this$24) =>
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$24 && this$24.__importStar || (function() {
+	var __importStar = this$25 && this$25.__importStar || (function() {
 		var ownKeys = function(o) {
 			ownKeys = Object.getOwnPropertyNames || function(o) {
 				var ar = [];
@@ -58480,8 +58588,10 @@ var require_vSlot = /* @__PURE__ */ __commonJSMin(((exports, module, this$24) =>
 		if (slotDir) {
 			yield `{${utils_1.newLine}`;
 			yield `const { `;
-			if (slotDir.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && slotDir.arg.content) yield* (0, objectProperty_1.generateObjectProperty)(options, ctx, slotDir.arg.loc.source, slotDir.arg.loc.start.offset, slotDir.arg.isStatic ? codeFeatures_1.codeFeatures.withoutHighlight : codeFeatures_1.codeFeatures.all, false, true);
-			else {
+			if (slotDir.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && slotDir.arg.content) {
+				if (slotDir.arg.isStatic) yield* (0, objectProperty_1.generateObjectProperty)(slotDir.arg.content, slotDir.arg.loc.start.offset, codeFeatures_1.codeFeatures.withoutHighlight);
+				else yield* (0, objectProperty_1.generateDynamicObjectProperty)(options, ctx, slotDir.arg, codeFeatures_1.codeFeatures.all, true);
+			} else {
 				const boundary = yield* boundary_1.Boundary.start("template", slotDir.loc.start.offset, slotDir.loc.start.offset + (slotDir.rawName?.length ?? 0), codeFeatures_1.codeFeatures.withoutHighlightAndCompletion);
 				yield `default`;
 				yield boundary.end();
@@ -58551,8 +58661,8 @@ var require_vSlot = /* @__PURE__ */ __commonJSMin(((exports, module, this$24) =>
 	}
 }));
 // node_modules/@vue/language-core/lib/codegen/template/element.js
-var require_element = /* @__PURE__ */ __commonJSMin(((exports, module, this$23) => {
-	var __createBinding = this$23 && this$23.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_element = /* @__PURE__ */ __commonJSMin(((exports, module, this$24) => {
+	var __createBinding = this$24 && this$24.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -58566,7 +58676,7 @@ var require_element = /* @__PURE__ */ __commonJSMin(((exports, module, this$23) 
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$23 && this$23.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = this$24 && this$24.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -58574,7 +58684,7 @@ var require_element = /* @__PURE__ */ __commonJSMin(((exports, module, this$23) 
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$23 && this$23.__importStar || (function() {
+	var __importStar = this$24 && this$24.__importStar || (function() {
 		var ownKeys = function(o) {
 			ownKeys = Object.getOwnPropertyNames || function(o) {
 				var ar = [];
@@ -58795,11 +58905,11 @@ var require_element = /* @__PURE__ */ __commonJSMin(((exports, module, this$23) 
 		const domProps = (0, shared_1.isHTMLTag)(node.tag) || (0, shared_1.isSVGTag)(node.tag) || (0, shared_1.isMathMLTag)(node.tag) ? node.props.filter(isDomPropBinding) : [];
 		yield `${asFunctionalElement}(${names_1.names.intrinsics}`;
 		if (tagOffset === void 0) yield utils_1.identifierRE.test(node.tag) ? `.${node.tag}` : `[${JSON.stringify(node.tag)}]`;
-		else yield* (0, propertyAccess_1.generatePropertyAccess)(options, ctx, node.tag, tagOffset, codeFeatures_1.codeFeatures.withoutHighlightAndCompletion);
+		else yield* (0, propertyAccess_1.generatePropertyAccess)(node.tag, tagOffset, codeFeatures_1.codeFeatures.withoutHighlightAndCompletion);
 		if (endTagOffset !== void 0) {
 			yield `, `;
 			yield names_1.names.intrinsics;
-			yield* (0, propertyAccess_1.generatePropertyAccess)(options, ctx, node.tag, endTagOffset, codeFeatures_1.codeFeatures.withoutHighlightAndCompletion);
+			yield* (0, propertyAccess_1.generatePropertyAccess)(node.tag, endTagOffset, codeFeatures_1.codeFeatures.withoutHighlightAndCompletion);
 		}
 		yield `)(`;
 		const boundary = yield* boundary_1.Boundary.start("template", startTagOffset, startTagEndOffset, codeFeatures_1.codeFeatures.verification);
@@ -58847,8 +58957,8 @@ var require_element = /* @__PURE__ */ __commonJSMin(((exports, module, this$23) 
 		return prop.type === CompilerDOM.NodeTypes.DIRECTIVE && prop.name === "bind" && prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && prop.modifiers.some((modifier) => modifier.content === "prop") && !prop.modifiers.some((modifier) => modifier.content === "attr");
 	}
 	function* generateFailedExpressions(options, ctx, failedPropExps) {
-		for (const { node, prefix, suffix } of failedPropExps) {
-			yield* (0, interpolation_1.generateInterpolation)(options, ctx, options.template, codeFeatures_1.codeFeatures.all, node.loc.source, node.loc.start.offset, prefix, suffix);
+		for (const { code, offset, prefix, suffix } of failedPropExps) {
+			yield* (0, interpolation_1.generateInterpolation)(options, ctx, options.template, codeFeatures_1.codeFeatures.all, code, offset, prefix, suffix);
 			yield utils_1.endOfLine;
 		}
 	}
@@ -58860,8 +58970,8 @@ var require_element = /* @__PURE__ */ __commonJSMin(((exports, module, this$23) 
 	}
 }));
 // node_modules/@vue/language-core/lib/codegen/template/slotOutlet.js
-var require_slotOutlet = /* @__PURE__ */ __commonJSMin(((exports, module, this$22) => {
-	var __createBinding = this$22 && this$22.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_slotOutlet = /* @__PURE__ */ __commonJSMin(((exports, module, this$23) => {
+	var __createBinding = this$23 && this$23.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -58875,7 +58985,7 @@ var require_slotOutlet = /* @__PURE__ */ __commonJSMin(((exports, module, this$2
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$22 && this$22.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = this$23 && this$23.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -58883,7 +58993,7 @@ var require_slotOutlet = /* @__PURE__ */ __commonJSMin(((exports, module, this$2
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$22 && this$22.__importStar || (function() {
+	var __importStar = this$23 && this$23.__importStar || (function() {
 		var ownKeys = function(o) {
 			ownKeys = Object.getOwnPropertyNames || function(o) {
 				var ar = [];
@@ -58930,7 +59040,7 @@ var require_slotOutlet = /* @__PURE__ */ __commonJSMin(((exports, module, this$2
 				let codes;
 				if (nameProp.type === CompilerDOM.NodeTypes.ATTRIBUTE && nameProp.value) {
 					const [content, offset] = (0, shared_1.normalizeAttributeValue)(nameProp.value);
-					codes = (0, propertyAccess_1.generatePropertyAccess)(options, ctx, content, offset, codeFeatures_1.codeFeatures.navigationAndVerification);
+					codes = (0, propertyAccess_1.generatePropertyAccess)(content, offset, codeFeatures_1.codeFeatures.navigationAndVerification);
 				} else if (nameProp.type === CompilerDOM.NodeTypes.DIRECTIVE && nameProp.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) codes = [
 					`[`,
 					...(0, elementProps_1.generatePropExp)(options, ctx, nameProp, nameProp.exp),
@@ -58964,7 +59074,7 @@ var require_slotOutlet = /* @__PURE__ */ __commonJSMin(((exports, module, this$2
 			yield `}${utils_1.endOfLine}`;
 			if (nameProp?.type === CompilerDOM.NodeTypes.ATTRIBUTE && nameProp.value) ctx.slots.push({
 				name: nameProp.value.content,
-				offset: nameProp.loc.start.offset + nameProp.loc.source.indexOf(nameProp.value.content, nameProp.name.length),
+				offset: (0, shared_1.normalizeAttributeValue)(nameProp.value)[1],
 				tagRange: [startTagOffset, startTagOffset + node.tag.length],
 				propsVar: ctx.getHoistVariable(propsVar)
 			});
@@ -58989,8 +59099,8 @@ var require_slotOutlet = /* @__PURE__ */ __commonJSMin(((exports, module, this$2
 	}
 }));
 // node_modules/@vue/language-core/lib/codegen/template/vFor.js
-var require_vFor$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$21) => {
-	var __createBinding = this$21 && this$21.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_vFor$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$22) => {
+	var __createBinding = this$22 && this$22.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -59004,7 +59114,7 @@ var require_vFor$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$21) =
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$21 && this$21.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = this$22 && this$22.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -59012,7 +59122,7 @@ var require_vFor$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$21) =
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$21 && this$21.__importStar || (function() {
+	var __importStar = this$22 && this$22.__importStar || (function() {
 		var ownKeys = function(o) {
 			ownKeys = Object.getOwnPropertyNames || function(o) {
 				var ar = [];
@@ -59125,8 +59235,8 @@ var require_vFor$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$21) =
 	}
 }));
 // node_modules/@vue/language-core/lib/codegen/template/vIf.js
-var require_vIf$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$20) => {
-	var __createBinding = this$20 && this$20.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_vIf$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$21) => {
+	var __createBinding = this$21 && this$21.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -59140,7 +59250,7 @@ var require_vIf$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$20) =>
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$20 && this$20.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = this$21 && this$21.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -59148,7 +59258,7 @@ var require_vIf$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$20) =>
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$20 && this$20.__importStar || (function() {
+	var __importStar = this$21 && this$21.__importStar || (function() {
 		var ownKeys = function(o) {
 			ownKeys = Object.getOwnPropertyNames || function(o) {
 				var ar = [];
@@ -59236,8 +59346,8 @@ var require_vIf$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$20) =>
 	}
 }));
 // node_modules/@vue/language-core/lib/codegen/template/templateChild.js
-var require_templateChild = /* @__PURE__ */ __commonJSMin(((exports, module, this$19) => {
-	var __createBinding = this$19 && this$19.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_templateChild = /* @__PURE__ */ __commonJSMin(((exports, module, this$20) => {
+	var __createBinding = this$20 && this$20.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -59251,7 +59361,7 @@ var require_templateChild = /* @__PURE__ */ __commonJSMin(((exports, module, thi
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$19 && this$19.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = this$20 && this$20.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -59259,7 +59369,7 @@ var require_templateChild = /* @__PURE__ */ __commonJSMin(((exports, module, thi
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$19 && this$19.__importStar || (function() {
+	var __importStar = this$20 && this$20.__importStar || (function() {
 		var ownKeys = function(o) {
 			ownKeys = Object.getOwnPropertyNames || function(o) {
 				var ar = [];
@@ -59412,7 +59522,7 @@ var require_template$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 			for (const { expVar, propsVar } of ctx.dynamicSlots) yield `${utils_1.newLine}& { [K in NonNullable<typeof ${expVar}>]?: (props: typeof ${propsVar}) => any }`;
 			for (const slot of ctx.slots) {
 				yield `${utils_1.newLine}& { `;
-				if (slot.name && slot.offset !== void 0) yield* (0, objectProperty_1.generateObjectProperty)(options, ctx, slot.name, slot.offset, codeFeatures_1.codeFeatures.navigation);
+				if (slot.name && slot.offset !== void 0) yield* (0, objectProperty_1.generateObjectProperty)(slot.name, slot.offset, codeFeatures_1.codeFeatures.navigation);
 				else {
 					const boundary = yield* boundary_1.Boundary.start("template", ...slot.tagRange, codeFeatures_1.codeFeatures.navigation);
 					yield `default`;
@@ -59442,7 +59552,7 @@ var require_template$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 					const { typeExp, offset } = refs[i];
 					if (i) yield ` | `;
 					yield `{ `;
-					yield* (0, objectProperty_1.generateObjectProperty)(options, ctx, name, offset, codeFeatures_1.codeFeatures.navigation);
+					yield* (0, objectProperty_1.generateObjectProperty)(name, offset, codeFeatures_1.codeFeatures.navigation);
 					yield `: ${typeExp} }`;
 				}
 				if (refs.length >= 2) yield `)`;
@@ -61381,8 +61491,8 @@ var require_picomatch = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	module.exports = picomatch;
 }));
 // node_modules/@vue/language-core/lib/compilerOptions.js
-var require_compilerOptions = /* @__PURE__ */ __commonJSMin(((exports, module, this$18) => {
-	var __importDefault = this$18 && this$18.__importDefault || function(mod) {
+var require_compilerOptions = /* @__PURE__ */ __commonJSMin(((exports, module, this$19) => {
+	var __importDefault = this$19 && this$19.__importDefault || function(mod) {
 		return mod && mod.__esModule ? mod : { "default": mod };
 	};
 	Object.defineProperty(exports, "__esModule", { value: true });
@@ -61676,11 +61786,184 @@ var require_compilerOptions = /* @__PURE__ */ __commonJSMin(((exports, module, t
 		};
 	}
 }));
-// node_modules/@vue/language-core/lib/plugins/file-html.js
-var require_file_html = /* @__PURE__ */ __commonJSMin(((exports) => {
+// node_modules/@vue/language-core/lib/template/utils.js
+var require_utils$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	const sfcBlockRE = /<(script|style)\b([\s\S]*?)>([\s\S]*?)<\/\1>/g;
-	const langRE = /\blang\s*=\s*(['"]?)(\S*)\b\1/;
+	exports.createStructuralDirectiveTransform = createStructuralDirectiveTransform;
+	exports.cloneLoc = cloneLoc;
+	exports.setInnerLocs = setInnerLocs;
+	const compiler_dom_1 = require_compiler_dom();
+	const shared_1 = require_shared$2();
+	function createStructuralDirectiveTransform(name, fn) {
+		const matches = (0, shared_1.isString)(name) ? (n) => n === name : (n) => name.test(n);
+		return (node, context) => {
+			if (node.type === compiler_dom_1.NodeTypes.ELEMENT) {
+				const { props } = node;
+				const exitFns = [];
+				for (let i = 0; i < props.length; i++) {
+					const prop = props[i];
+					if (prop.type === compiler_dom_1.NodeTypes.DIRECTIVE && matches(prop.name)) {
+						props.splice(i, 1);
+						i--;
+						const onExit = fn(node, prop, context);
+						if (onExit) exitFns.push(onExit);
+					}
+				}
+				return exitFns;
+			}
+		};
+	}
+	function cloneLoc(loc) {
+		return {
+			start: { ...loc.start },
+			end: { ...loc.end },
+			source: loc.source
+		};
+	}
+	/**
+	* Gives every element the location of its content, from the end of its start tag to the end of its last child, as the
+	* parser does for the root blocks of an SFC only. It is taken before the transforms, which remove `v-if` and `v-for`
+	* from the props and replace children by nodes whose locations no longer show where the content ends.
+	*/
+	function setInnerLocs(parent, source) {
+		for (const node of parent.children) {
+			if (node.type !== compiler_dom_1.NodeTypes.ELEMENT) continue;
+			const { loc, props, children } = node;
+			const startTagEnd = source.indexOf(">", Math.max(loc.start.offset + 1 + node.tag.length, ...props.map((prop) => prop.loc.end.offset))) + 1;
+			const start = (0, compiler_dom_1.advancePositionWithClone)(loc.start, source.slice(loc.start.offset, startTagEnd));
+			const end = children.length ? { ...children[children.length - 1].loc.end } : { ...start };
+			node.innerLoc = {
+				start,
+				end,
+				source: source.slice(start.offset, end.offset)
+			};
+			setInnerLocs(node, source);
+		}
+	}
+}));
+// node_modules/@vue/language-core/lib/utils/forEachTemplateNode.js
+var require_forEachTemplateNode = /* @__PURE__ */ __commonJSMin(((exports, module, this$18) => {
+	var __createBinding = this$18 && this$18.__createBinding || (Object.create ? (function(o, m, k, k2) {
+		if (k2 === void 0) k2 = k;
+		var desc = Object.getOwnPropertyDescriptor(m, k);
+		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
+			enumerable: true,
+			get: function() {
+				return m[k];
+			}
+		};
+		Object.defineProperty(o, k2, desc);
+	}) : (function(o, m, k, k2) {
+		if (k2 === void 0) k2 = k;
+		o[k2] = m[k];
+	}));
+	var __setModuleDefault = this$18 && this$18.__setModuleDefault || (Object.create ? (function(o, v) {
+		Object.defineProperty(o, "default", {
+			enumerable: true,
+			value: v
+		});
+	}) : function(o, v) {
+		o["default"] = v;
+	});
+	var __importStar = this$18 && this$18.__importStar || (function() {
+		var ownKeys = function(o) {
+			ownKeys = Object.getOwnPropertyNames || function(o) {
+				var ar = [];
+				for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+				return ar;
+			};
+			return ownKeys(o);
+		};
+		return function(mod) {
+			if (mod && mod.__esModule) return mod;
+			var result = {};
+			if (mod != null) {
+				for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+			}
+			__setModuleDefault(result, mod);
+			return result;
+		};
+	})();
+	Object.defineProperty(exports, "__esModule", { value: true });
+	exports.forEachElementNode = forEachElementNode;
+	exports.forEachInterpolationNode = forEachInterpolationNode;
+	const CompilerDOM = __importStar(require_compiler_dom());
+	function* forEachElementNode(node) {
+		switch (node.type) {
+			case CompilerDOM.NodeTypes.ELEMENT: yield node;
+			case CompilerDOM.NodeTypes.IF_BRANCH:
+			case CompilerDOM.NodeTypes.FOR:
+			case CompilerDOM.NodeTypes.ROOT:
+				for (const child of node.children) yield* forEachElementNode(child);
+				break;
+			case CompilerDOM.NodeTypes.IF: for (const branch of node.branches) yield* forEachElementNode(branch);
+		}
+	}
+	function* forEachInterpolationNode(node) {
+		switch (node.type) {
+			case CompilerDOM.NodeTypes.ELEMENT:
+			case CompilerDOM.NodeTypes.IF_BRANCH:
+			case CompilerDOM.NodeTypes.FOR:
+			case CompilerDOM.NodeTypes.ROOT:
+				for (const child of node.children) yield* forEachInterpolationNode(child);
+				break;
+			case CompilerDOM.NodeTypes.IF:
+				for (const branch of node.branches) yield* forEachInterpolationNode(branch);
+				break;
+			case CompilerDOM.NodeTypes.COMPOUND_EXPRESSION:
+				for (const child of node.children) if (typeof child === "object") yield* forEachInterpolationNode(child);
+				break;
+			case CompilerDOM.NodeTypes.INTERPOLATION: yield node;
+		}
+	}
+}));
+// node_modules/@vue/language-core/lib/plugins/file-html.js
+var require_file_html = /* @__PURE__ */ __commonJSMin(((exports, module, this$17) => {
+	var __createBinding = this$17 && this$17.__createBinding || (Object.create ? (function(o, m, k, k2) {
+		if (k2 === void 0) k2 = k;
+		var desc = Object.getOwnPropertyDescriptor(m, k);
+		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
+			enumerable: true,
+			get: function() {
+				return m[k];
+			}
+		};
+		Object.defineProperty(o, k2, desc);
+	}) : (function(o, m, k, k2) {
+		if (k2 === void 0) k2 = k;
+		o[k2] = m[k];
+	}));
+	var __setModuleDefault = this$17 && this$17.__setModuleDefault || (Object.create ? (function(o, v) {
+		Object.defineProperty(o, "default", {
+			enumerable: true,
+			value: v
+		});
+	}) : function(o, v) {
+		o["default"] = v;
+	});
+	var __importStar = this$17 && this$17.__importStar || (function() {
+		var ownKeys = function(o) {
+			ownKeys = Object.getOwnPropertyNames || function(o) {
+				var ar = [];
+				for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+				return ar;
+			};
+			return ownKeys(o);
+		};
+		return function(mod) {
+			if (mod && mod.__esModule) return mod;
+			var result = {};
+			if (mod != null) {
+				for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+			}
+			__setModuleDefault(result, mod);
+			return result;
+		};
+	})();
+	Object.defineProperty(exports, "__esModule", { value: true });
+	const CompilerDOM = __importStar(require_compiler_dom());
+	const utils_1 = require_utils$1();
+	const forEachTemplateNode_1 = require_forEachTemplateNode();
 	const plugin = ({ vueCompilerOptions }) => {
 		return {
 			version: 2.2,
@@ -61709,55 +61992,47 @@ var require_file_html = /* @__PURE__ */ __commonJSMin(((exports) => {
 					errors: []
 				};
 				let templateContent = content;
-				for (const match of content.matchAll(sfcBlockRE)) {
-					const matchText = match[0];
-					const tag = match[1];
-					const attrs = match[2];
-					const lang = attrs.match(langRE)?.[2];
-					const content = match[3];
-					const contentStart = match.index + matchText.indexOf(content);
-					if (tag === "style") sfc.descriptor.styles.push({
-						attrs: {},
-						content,
-						loc: {
-							start: {
-								column: -1,
-								line: -1,
-								offset: contentStart
-							},
-							end: {
-								column: -1,
-								line: -1,
-								offset: contentStart + content.length
-							},
-							source: content
+				const ast = CompilerDOM.parse(content, {
+					comments: true,
+					onError() {}
+				});
+				(0, utils_1.setInnerLocs)(ast, content);
+				for (const node of (0, forEachTemplateNode_1.forEachElementNode)(ast)) {
+					if (node.tag !== "script" && node.tag !== "style") continue;
+					const attrs = new Map(node.props.filter((prop) => prop.type === CompilerDOM.NodeTypes.ATTRIBUTE).map((prop) => [prop.name, prop.value?.content]));
+					const lang = attrs.get("lang");
+					const { loc, innerLoc } = node;
+					const blockLoc = {
+						start: {
+							column: -1,
+							line: -1,
+							offset: innerLoc.start.offset
 						},
+						end: {
+							column: -1,
+							line: -1,
+							offset: innerLoc.end.offset
+						},
+						source: innerLoc.source
+					};
+					if (node.tag === "style") sfc.descriptor.styles.push({
+						attrs: {},
+						content: innerLoc.source,
+						loc: blockLoc,
 						type: "style",
 						lang
 					});
-					else if (tag === "script" && !attrs.includes("src=")) {
-						let type = attrs.includes("type=") ? "scriptSetup" : "script";
+					else if (!attrs.has("src")) {
+						const type = attrs.has("type") ? "scriptSetup" : "script";
 						sfc.descriptor[type] = {
 							attrs: {},
-							content,
-							loc: {
-								start: {
-									column: -1,
-									line: -1,
-									offset: contentStart
-								},
-								end: {
-									column: -1,
-									line: -1,
-									offset: contentStart + content.length
-								},
-								source: content
-							},
+							content: innerLoc.source,
+							loc: blockLoc,
 							type: "script",
 							lang
 						};
 					}
-					templateContent = templateContent.slice(0, match.index) + " ".repeat(matchText.length) + templateContent.slice(match.index + matchText.length);
+					templateContent = templateContent.slice(0, loc.start.offset) + " ".repeat(loc.end.offset - loc.start.offset) + templateContent.slice(loc.end.offset);
 				}
 				sfc.descriptor.template = {
 					attrs: {},
@@ -61805,8 +62080,8 @@ var require_buildMappings$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 	}
 }));
 // node_modules/@vue/language-core/lib/utils/parseSfc.js
-var require_parseSfc = /* @__PURE__ */ __commonJSMin(((exports, module, this$17) => {
-	var __createBinding = this$17 && this$17.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_parseSfc = /* @__PURE__ */ __commonJSMin(((exports, module, this$16) => {
+	var __createBinding = this$16 && this$16.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -61820,7 +62095,7 @@ var require_parseSfc = /* @__PURE__ */ __commonJSMin(((exports, module, this$17)
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$17 && this$17.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = this$16 && this$16.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -61828,7 +62103,7 @@ var require_parseSfc = /* @__PURE__ */ __commonJSMin(((exports, module, this$17)
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$17 && this$17.__importStar || (function() {
+	var __importStar = this$16 && this$16.__importStar || (function() {
 		var ownKeys = function(o) {
 			ownKeys = Object.getOwnPropertyNames || function(o) {
 				var ar = [];
@@ -61888,6 +62163,10 @@ var require_parseSfc = /* @__PURE__ */ __commonJSMin(((exports, module, this$17)
 			}
 			switch (node.tag) {
 				case "template":
+					if (descriptor.template) {
+						errors.push(createRepeatedBlockError(node, "template"));
+						break;
+					}
 					descriptor.template = block;
 					descriptor.vapor ||= !!block.attrs.vapor;
 					break;
@@ -61903,6 +62182,7 @@ var require_parseSfc = /* @__PURE__ */ __commonJSMin(((exports, module, this$17)
 						descriptor.script = scriptBlock;
 						break;
 					}
+					errors.push(createRepeatedBlockError(node, isSetup ? "script setup" : "script"));
 					break;
 				case "style":
 					descriptor.styles.push(block);
@@ -61922,23 +62202,22 @@ var require_parseSfc = /* @__PURE__ */ __commonJSMin(((exports, module, this$17)
 	function isIgnoredEmptyBlock(block) {
 		return block.type !== "template" && !block.content.trim() && !("src" in block.attrs);
 	}
+	/** The error of `@vue/compiler-sfc`, which reads the first block of a kind, for another one, at its start tag. */
+	function createRepeatedBlockError(node, name) {
+		return Object.assign(/* @__PURE__ */ new SyntaxError(`Single file component can contain only one <${name}> element`), {
+			code: "repeated-block",
+			loc: {
+				start: node.loc.start,
+				end: node.innerLoc.start,
+				source: ""
+			}
+		});
+	}
 	function createBlock(node, source) {
 		const type = node.tag;
-		let { start, end } = node.loc;
-		let content = "";
-		if (node.children.length) {
-			start = node.children[0].loc.start;
-			end = node.children[node.children.length - 1].loc.end;
-			content = source.slice(start.offset, end.offset);
-		} else {
-			const offset = node.loc.source.indexOf(`</`);
-			if (offset > -1) start = {
-				line: start.line,
-				column: start.column + offset,
-				offset: start.offset + offset
-			};
-			end = Object.assign({}, start);
-		}
+		const start = node.innerLoc.start;
+		const end = node.children.at(-1)?.loc.end ?? { ...start };
+		const content = source.slice(start.offset, end.offset);
 		const loc = {
 			source: content,
 			start,
@@ -61957,10 +62236,8 @@ var require_parseSfc = /* @__PURE__ */ __commonJSMin(((exports, module, this$17)
 				if (p.name === "lang") block.lang = p.value?.content;
 				else if (p.name === "src") block.__src = parseAttr(p, node);
 				else if (isScriptBlock(block)) {
-					if (p.name === "vapor") {
-						block.setup ??= attrs[p.name];
-						block.__generic ??= true;
-					} else if (p.name === "setup") block.setup = attrs[p.name];
+					if (p.name === "vapor") block.setup ??= attrs[p.name];
+					else if (p.name === "setup") block.setup = attrs[p.name];
 					else if (p.name === "generic") block.__generic = parseAttr(p, node);
 				} else if (isStyleBlock(block)) {
 					if (p.name === "scoped") block.scoped = true;
@@ -62058,6 +62335,10 @@ var require_file_md = /* @__PURE__ */ __commonJSMin(((exports) => {
 					...sfc.descriptor.styles,
 					...sfc.descriptor.customBlocks
 				]) if (block) transformRange(block);
+				for (const error of sfc.errors) if ("code" in error && error.loc) for (const position of [error.loc.start, error.loc.end]) for (const [offset] of mapper.toSourceLocation(position.offset)) {
+					position.offset = offset;
+					break;
+				}
 				return sfc;
 				function transformRange(block) {
 					const { start, end } = block.loc;
@@ -62331,26 +62612,32 @@ var require_vue_style_css = /* @__PURE__ */ __commonJSMin(((exports) => {
 	const plugin = () => {
 		return {
 			version: 2.2,
-			compileSFCStyle(_lang, style) {
+			compileSFCStyle(lang, style) {
+				const source = blankComments(style, lineCommentLangs.has(lang));
 				return {
-					imports: [...parseCssImports(style)],
-					bindings: [...parseCssBindings(style)],
-					classNames: [...parseCssClassNames(style)]
+					imports: [...parseCssImports(source)],
+					bindings: [...parseCssBindings(blankComments(style, true))],
+					classNames: [...parseCssClassNames(source)]
 				};
 			}
 		};
 	};
 	exports.default = plugin;
+	const lineCommentLangs = /* @__PURE__ */ new Set([
+		"scss",
+		"sass",
+		"less",
+		"stylus",
+		"styl"
+	]);
 	const cssImportRE = /(?<=@import\s+url\()(["']?).*?\1(?=\))|(?<=@import\b\s*)(["']).*?\2/g;
 	const cssBindingRE = /\bv-bind\s*\(/g;
-	const cssClassNameRE = /\.[a-z_][-\w]*(?=[\s.,+~>:#)[{])/gi;
-	const commentRE = /(?<=\/\*)[\s\S]*?(?=\*\/)|(?<=\/\/)[\s\S]*?(?=\n)/g;
+	const cssClassNameRE = /\.(?:[a-z_]|-[-a-z_])[-\w]*(?=[\s.,+~>:#)[{])/gi;
 	const fragmentRE = /(?<={)[^{]*(?=(?<!\\);)/g;
 	function* parseCssImports(css) {
 		for (const match of css.matchAll(cssImportRE)) yield trimQuotes(match[0], match.index);
 	}
 	function* parseCssBindings(css) {
-		css = fillBlank(css, commentRE);
 		for (const match of css.matchAll(cssBindingRE)) {
 			const start = match.index + match[0].length;
 			const end = lexBinding(css, start);
@@ -62387,11 +62674,53 @@ var require_vue_style_css = /* @__PURE__ */ __commonJSMin(((exports) => {
 		return null;
 	}
 	function* parseCssClassNames(css) {
-		css = fillBlank(css, commentRE, fragmentRE);
+		css = fillBlank(css, fragmentRE);
 		for (const match of css.matchAll(cssClassNameRE)) yield {
 			text: match[0],
 			offset: match.index
 		};
+	}
+	function blankComments(css, lineComments) {
+		let out = "";
+		let last = 0;
+		let i = 0;
+		while (i < css.length) {
+			const char = css[i];
+			if (char === "/" && (css[i + 1] === "*" || lineComments && css[i + 1] === "/")) {
+				let end;
+				if (css[i + 1] === "*") {
+					end = css.indexOf("*/", i + 2);
+					end = end === -1 ? css.length : end + 2;
+				} else {
+					end = i + 2;
+					while (end < css.length && css[end] !== "\n" && css[end] !== "\r") end++;
+				}
+				out += css.slice(last, i) + css.slice(i, end).replace(/[^\r\n]/g, " ");
+				i = last = end;
+			} else if (char === "\"" || char === "'") i = skipString(css, i + 1, char);
+			else if (char === "\\") i += 2;
+			else if (char === "(" && /(?<![\w\\-])url$/i.test(css.slice(Math.max(0, i - 4), i))) i = skipUrl(css, i + 1);
+			else i++;
+		}
+		return out + css.slice(last);
+	}
+	function skipString(css, i, quote) {
+		while (i < css.length) {
+			const char = css[i];
+			if (char === quote) return i + 1;
+			if (char === "\n" || char === "\r") return i;
+			i += char === "\\" ? 2 : 1;
+		}
+		return i;
+	}
+	function skipUrl(css, i) {
+		while (css[i] === " " || css[i] === "	" || css[i] === "\n" || css[i] === "\r" || css[i] === "\f") i++;
+		if (css[i] === "\"" || css[i] === "'") return i;
+		while (i < css.length) {
+			if (css[i] === ")") return i + 1;
+			i += css[i] === "\\" ? 2 : 1;
+		}
+		return i;
 	}
 	function fillBlank(css, ...patterns) {
 		for (const pattern of patterns) css = css.replace(pattern, (match) => " ".repeat(match.length));
@@ -62506,40 +62835,6 @@ var require_transformText = /* @__PURE__ */ __commonJSMin(((exports) => {
 		};
 	};
 	exports.transformText = transformText;
-}));
-// node_modules/@vue/language-core/lib/template/utils.js
-var require_utils$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: true });
-	exports.createStructuralDirectiveTransform = createStructuralDirectiveTransform;
-	exports.cloneLoc = cloneLoc;
-	const compiler_dom_1 = require_compiler_dom();
-	const shared_1 = require_shared$2();
-	function createStructuralDirectiveTransform(name, fn) {
-		const matches = (0, shared_1.isString)(name) ? (n) => n === name : (n) => name.test(n);
-		return (node, context) => {
-			if (node.type === compiler_dom_1.NodeTypes.ELEMENT) {
-				const { props } = node;
-				const exitFns = [];
-				for (let i = 0; i < props.length; i++) {
-					const prop = props[i];
-					if (prop.type === compiler_dom_1.NodeTypes.DIRECTIVE && matches(prop.name)) {
-						props.splice(i, 1);
-						i--;
-						const onExit = fn(node, prop, context);
-						if (onExit) exitFns.push(onExit);
-					}
-				}
-				return exitFns;
-			}
-		};
-	}
-	function cloneLoc(loc) {
-		return {
-			start: { ...loc.start },
-			end: { ...loc.end },
-			source: loc.source
-		};
-	}
 }));
 // node_modules/@vue/language-core/lib/template/transforms/vFor.js
 var require_vFor = /* @__PURE__ */ __commonJSMin(((exports) => {
@@ -62658,6 +62953,7 @@ var require_compile = /* @__PURE__ */ __commonJSMin(((exports) => {
 	const transformText_1 = require_transformText();
 	const vFor_1 = require_vFor();
 	const vIf_1 = require_vIf();
+	const utils_1 = require_utils$1();
 	function compileTemplate(source, options) {
 		const [nodeTransforms, directiveTransforms] = (0, compiler_dom_1.getBaseTransformPreset)();
 		const resolvedOptions = {
@@ -62677,13 +62973,14 @@ var require_compile = /* @__PURE__ */ __commonJSMin(((exports) => {
 			}
 		};
 		const ast = (0, compiler_dom_1.parse)(source, resolvedOptions);
+		(0, utils_1.setInnerLocs)(ast, source);
 		(0, compiler_dom_1.transform)(ast, resolvedOptions);
 		return ast;
 	}
 }));
 // node_modules/@vue/language-core/lib/plugins/vue-template-html.js
-var require_vue_template_html = /* @__PURE__ */ __commonJSMin(((exports, module, this$16) => {
-	var __createBinding = this$16 && this$16.__createBinding || (Object.create ? (function(o, m, k, k2) {
+var require_vue_template_html = /* @__PURE__ */ __commonJSMin(((exports, module, this$15) => {
+	var __createBinding = this$15 && this$15.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -62697,7 +62994,7 @@ var require_vue_template_html = /* @__PURE__ */ __commonJSMin(((exports, module,
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$16 && this$16.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = this$15 && this$15.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -62705,7 +63002,7 @@ var require_vue_template_html = /* @__PURE__ */ __commonJSMin(((exports, module,
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$16 && this$16.__importStar || (function() {
+	var __importStar = this$15 && this$15.__importStar || (function() {
 		var ownKeys = function(o) {
 			ownKeys = Object.getOwnPropertyNames || function(o) {
 				var ar = [];
@@ -62727,19 +63024,31 @@ var require_vue_template_html = /* @__PURE__ */ __commonJSMin(((exports, module,
 	Object.defineProperty(exports, "__esModule", { value: true });
 	const CompilerDOM = __importStar(require_compiler_dom());
 	const compile_1 = require_compile();
-	const shouldAddSuffixRE = /(?<=<[^>/]+)$/;
 	const plugin = () => {
 		return {
 			version: 2.2,
 			compileSFCTemplate(lang, template, options) {
 				if (lang === "html" || lang === "md") {
+					const errors = [];
+					const warnings = [];
+					let ast = (0, compile_1.compileTemplate)(template, {
+						...options,
+						onError: (error) => errors.push(error),
+						onWarn: (warning) => warnings.push(warning)
+					});
 					let addedSuffix = false;
-					if (shouldAddSuffixRE.test(template)) {
-						template += ">";
+					if (errors.some((error) => error.code === CompilerDOM.ErrorCodes.EOF_IN_TAG)) {
+						ast = (0, compile_1.compileTemplate)(template + ">", options);
 						addedSuffix = true;
+					} else {
+						const onError = options.onError ?? ((error) => {
+							throw error;
+						});
+						errors.forEach(onError);
+						warnings.forEach((warning) => options.onWarn?.(warning));
 					}
 					return {
-						ast: (0, compile_1.compileTemplate)(template, options),
+						ast,
 						code: "",
 						preamble: "",
 						__addedSuffix: addedSuffix
@@ -62747,11 +63056,7 @@ var require_vue_template_html = /* @__PURE__ */ __commonJSMin(((exports, module,
 				}
 			},
 			updateSFCTemplate(oldResult, change) {
-				const newSource = oldResult.ast.source.slice(0, change.start) + change.newText + oldResult.ast.source.slice(change.end);
-				if (oldResult.__addedSuffix) {
-					const originalTemplate = newSource.slice(0, -1);
-					if (!shouldAddSuffixRE.test(originalTemplate)) return;
-				}
+				if (oldResult.__addedSuffix) return;
 				const lengthDiff = change.newText.length - (change.end - change.start);
 				let hitNodes = [];
 				if (tryUpdateNode(oldResult.ast) && hitNodes.length) {
@@ -62773,6 +63078,7 @@ var require_vue_template_html = /* @__PURE__ */ __commonJSMin(((exports, module,
 									source: ""
 								})) return false;
 							}
+							if (!tryUpdateNodeLoc(node.innerLoc)) return false;
 							for (const prop of node.props) if (!tryUpdateNode(prop)) return false;
 							for (const child of node.children) if (!tryUpdateNode(child)) return false;
 						} else if (node.type === CompilerDOM.NodeTypes.ATTRIBUTE) {
@@ -62844,82 +63150,6 @@ var require_vue_template_html = /* @__PURE__ */ __commonJSMin(((exports, module,
 		};
 	};
 	exports.default = plugin;
-}));
-// node_modules/@vue/language-core/lib/utils/forEachTemplateNode.js
-var require_forEachTemplateNode = /* @__PURE__ */ __commonJSMin(((exports, module, this$15) => {
-	var __createBinding = this$15 && this$15.__createBinding || (Object.create ? (function(o, m, k, k2) {
-		if (k2 === void 0) k2 = k;
-		var desc = Object.getOwnPropertyDescriptor(m, k);
-		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
-			enumerable: true,
-			get: function() {
-				return m[k];
-			}
-		};
-		Object.defineProperty(o, k2, desc);
-	}) : (function(o, m, k, k2) {
-		if (k2 === void 0) k2 = k;
-		o[k2] = m[k];
-	}));
-	var __setModuleDefault = this$15 && this$15.__setModuleDefault || (Object.create ? (function(o, v) {
-		Object.defineProperty(o, "default", {
-			enumerable: true,
-			value: v
-		});
-	}) : function(o, v) {
-		o["default"] = v;
-	});
-	var __importStar = this$15 && this$15.__importStar || (function() {
-		var ownKeys = function(o) {
-			ownKeys = Object.getOwnPropertyNames || function(o) {
-				var ar = [];
-				for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
-				return ar;
-			};
-			return ownKeys(o);
-		};
-		return function(mod) {
-			if (mod && mod.__esModule) return mod;
-			var result = {};
-			if (mod != null) {
-				for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
-			}
-			__setModuleDefault(result, mod);
-			return result;
-		};
-	})();
-	Object.defineProperty(exports, "__esModule", { value: true });
-	exports.forEachElementNode = forEachElementNode;
-	exports.forEachInterpolationNode = forEachInterpolationNode;
-	const CompilerDOM = __importStar(require_compiler_dom());
-	function* forEachElementNode(node) {
-		switch (node.type) {
-			case CompilerDOM.NodeTypes.ELEMENT: yield node;
-			case CompilerDOM.NodeTypes.IF_BRANCH:
-			case CompilerDOM.NodeTypes.FOR:
-			case CompilerDOM.NodeTypes.ROOT:
-				for (const child of node.children) yield* forEachElementNode(child);
-				break;
-			case CompilerDOM.NodeTypes.IF: for (const branch of node.branches) yield* forEachElementNode(branch);
-		}
-	}
-	function* forEachInterpolationNode(node) {
-		switch (node.type) {
-			case CompilerDOM.NodeTypes.ELEMENT:
-			case CompilerDOM.NodeTypes.IF_BRANCH:
-			case CompilerDOM.NodeTypes.FOR:
-			case CompilerDOM.NodeTypes.ROOT:
-				for (const child of node.children) yield* forEachInterpolationNode(child);
-				break;
-			case CompilerDOM.NodeTypes.IF:
-				for (const branch of node.branches) yield* forEachInterpolationNode(branch);
-				break;
-			case CompilerDOM.NodeTypes.COMPOUND_EXPRESSION:
-				for (const child of node.children) if (typeof child === "object") yield* forEachInterpolationNode(child);
-				break;
-			case CompilerDOM.NodeTypes.INTERPOLATION: yield node;
-		}
-	}
 }));
 // node_modules/@vue/language-core/lib/plugins/vue-template-inline-css.js
 var require_vue_template_inline_css = /* @__PURE__ */ __commonJSMin(((exports, module, this$14) => {
@@ -63680,6 +63910,148 @@ var require_cjs = /* @__PURE__ */ __commonJSMin(((exports) => {
 		while (dep !== void 0) dep = unlink(dep, sub);
 	}
 }));
+// node_modules/@vue/language-core/lib/codegen/utils/merge.js
+var require_merge = /* @__PURE__ */ __commonJSMin(((exports) => {
+	Object.defineProperty(exports, "__esModule", { value: true });
+	exports.generateIntersectMerge = generateIntersectMerge;
+	exports.generateSpreadMerge = generateSpreadMerge;
+	const index_1 = require_utils$4();
+	function* generateIntersectMerge(...codes) {
+		yield codes[0];
+		for (let i = 1; i < codes.length; i++) {
+			yield ` & `;
+			yield codes[i];
+		}
+	}
+	function* generateSpreadMerge(...codes) {
+		if (codes.length <= 1) yield* codes;
+		else {
+			yield `{${index_1.newLine}`;
+			for (const code of codes) {
+				yield `...`;
+				yield code;
+				yield `,${index_1.newLine}`;
+			}
+			yield `}`;
+		}
+	}
+}));
+// node_modules/@vue/language-core/lib/codegen/script/component.js
+var require_component = /* @__PURE__ */ __commonJSMin(((exports) => {
+	Object.defineProperty(exports, "__esModule", { value: true });
+	exports.getGeneric = getGeneric;
+	exports.isVaporComponent = isVaporComponent;
+	exports.generateComponent = generateComponent;
+	exports.getPublicPropTypes = getPublicPropTypes;
+	exports.hasSlotsType = hasSlotsType;
+	const codeFeatures_1 = require_codeFeatures();
+	const names_1 = require_names();
+	const utils_1 = require_utils$4();
+	const merge_1 = require_merge();
+	function getGeneric({ vueCompilerOptions }, scriptSetup) {
+		return scriptSetup.generic ?? (vueCompilerOptions.target < 3.6 && scriptSetup.attrs.vapor ? true : void 0);
+	}
+	function isVaporComponent({ isVapor, vueCompilerOptions }) {
+		return isVapor && vueCompilerOptions.target >= 3.6;
+	}
+	function* generateComponent(options, ctx, scriptSetup, scriptSetupRanges) {
+		const isVapor = isVaporComponent(options);
+		yield `(await import('${options.vueCompilerOptions.lib}')).${isVapor ? `defineVaporComponent` : `defineComponent`}({${utils_1.newLine}`;
+		if (scriptSetupRanges.defineExpose) yield `setup: () => ${names_1.names.exposed},${utils_1.newLine}`;
+		else if (isVapor) yield `setup: () => ({}),${utils_1.newLine}`;
+		const emitOptionCodes = [...generateEmitsOption(options, scriptSetupRanges)];
+		yield* emitOptionCodes;
+		yield* generatePropsOption(options, ctx, scriptSetup, scriptSetupRanges, !!emitOptionCodes.length);
+		if (isVapor) {
+			const slotsType = hasSlotsType(options) ? getVaporSlotsType(options) : `{}`;
+			yield `slots: ${(0, utils_1.asType)(slotsType, options.scriptLang)},${utils_1.newLine}`;
+		}
+		if (options.vueCompilerOptions.target >= 3.5 && options.vueCompilerOptions.inferComponentDollarRefs && options.templateAndStyleTypes.has(names_1.names.TemplateRefs)) yield `__typeRefs: ${(0, utils_1.asType)((0, utils_1.typeAliasRef)(names_1.names.TemplateRefs, options.scriptLang), options.scriptLang)},${utils_1.newLine}`;
+		if (options.vueCompilerOptions.target >= 3.5 && options.vueCompilerOptions.inferComponentDollarEl && options.templateAndStyleTypes.has(names_1.names.RootEl)) yield `__typeEl: ${(0, utils_1.asType)((0, utils_1.typeAliasRef)(names_1.names.RootEl, options.scriptLang), options.scriptLang)},${utils_1.newLine}`;
+		yield `})`;
+	}
+	function* generateEmitsOption(options, scriptSetupRanges) {
+		const typeCodes = options.vueCompilerOptions.target >= 3.5 && !scriptSetupRanges.defineEmits?.arg && !scriptSetupRanges.defineEmits?.hasUnionTypeArg ? [...generateTypeEmitsOption(options, scriptSetupRanges)] : [];
+		const runtimeCodes = !typeCodes.length ? [...generateRuntimeEmitsOption(options, scriptSetupRanges)] : [];
+		if (typeCodes.length) yield `__typeEmits: ${(0, utils_1.asType)(typeCodes.join(` & `), options.scriptLang)},${utils_1.newLine}`;
+		else if (runtimeCodes.length) {
+			yield `emits: `;
+			yield* (0, merge_1.generateSpreadMerge)(...runtimeCodes);
+			yield `,${utils_1.newLine}`;
+		}
+	}
+	function* generateTypeEmitsOption(options, scriptSetupRanges) {
+		if (scriptSetupRanges.defineModel.length) yield (0, utils_1.typeAliasRef)(names_1.names.ModelEmit, options.scriptLang);
+		if (scriptSetupRanges.defineEmits?.typeArg) yield names_1.names.Emit;
+	}
+	function* generateRuntimeEmitsOption(options, scriptSetupRanges) {
+		if (scriptSetupRanges.defineModel.length) yield (0, utils_1.asType)(`${names_1.names.NormalizeEmits}<typeof ${names_1.names.modelEmit}>`, options.scriptLang);
+		if (scriptSetupRanges.defineEmits) yield (0, utils_1.asType)(`${names_1.names.NormalizeEmits}<typeof ${scriptSetupRanges.defineEmits.name ?? names_1.names.emit}>`, options.scriptLang);
+	}
+	function* generatePropsOption(options, ctx, scriptSetup, scriptSetupRanges, hasEmitsOption) {
+		const typeCodes = options.vueCompilerOptions.target >= 3.5 && !scriptSetupRanges.defineProps?.arg ? [...generateTypePropsOption(options, scriptSetup, scriptSetupRanges, hasEmitsOption)] : [];
+		const runtimeCodes = ctx.propDefaults || !typeCodes.length ? [...generateRuntimePropsOption(options, ctx, scriptSetup, scriptSetupRanges, hasEmitsOption, !!typeCodes.length)] : [];
+		if (typeCodes.length) {
+			yield `__typeProps: `;
+			yield* (0, merge_1.generateSpreadMerge)(...typeCodes);
+			yield `,${utils_1.newLine}`;
+		}
+		if (runtimeCodes.length) {
+			yield `props: `;
+			yield* (0, merge_1.generateSpreadMerge)(...runtimeCodes);
+			yield `,${utils_1.newLine}`;
+		}
+	}
+	function* generateTypePropsOption(options, scriptSetup, scriptSetupRanges, hasEmitsOption) {
+		if (options.templateAndStyleTypes.has(names_1.names.InheritedAttrs)) yield (0, utils_1.asType)(getInheritedAttrsType(options, scriptSetup, scriptSetupRanges, hasEmitsOption), options.scriptLang);
+		const publicTypes = getPublicPropTypes(options, scriptSetup, scriptSetupRanges);
+		if (publicTypes.length) yield (0, utils_1.asType)(publicTypes.join(` & `), options.scriptLang);
+	}
+	function* generateRuntimePropsOption(options, ctx, scriptSetup, scriptSetupRanges, hasEmitsOption, hasTypeProps) {
+		if (!hasTypeProps && options.templateAndStyleTypes.has(names_1.names.InheritedAttrs)) {
+			const attrsType = getInheritedAttrsType(options, scriptSetup, scriptSetupRanges, hasEmitsOption);
+			const propsType = ctx.localTypes.TypePropsToOption(`${names_1.names.PickNotAny}<${ctx.localTypes.OmitIndexSignature(attrsType)}, {}>`);
+			yield (0, utils_1.asType)(propsType, options.scriptLang);
+		}
+		const publicTypes = !hasTypeProps && (options.vueCompilerOptions.target < 3.6 || scriptSetupRanges.defineModel.length && scriptSetupRanges.defineProps?.arg) ? getPublicPropTypes(options, scriptSetup, scriptSetupRanges) : [];
+		if (publicTypes.length) yield (0, utils_1.asType)(ctx.localTypes.TypePropsToOption(publicTypes.join(` & `)), options.scriptLang);
+		if (scriptSetupRanges.defineProps?.arg) {
+			const { arg } = scriptSetupRanges.defineProps;
+			yield* (0, utils_1.generateSfcBlockSection)(scriptSetup, arg.start, arg.end, codeFeatures_1.codeFeatures.navigation);
+		}
+		if (ctx.propDefaults) {
+			const { props, defaults } = ctx.propDefaults;
+			yield (0, utils_1.asType)(ctx.localTypes.WithDefaults(props.join(" & "), defaults.join(" & ")), options.scriptLang);
+		}
+	}
+	function getInheritedAttrsType(options, scriptSetup, scriptSetupRanges, hasEmitsOption) {
+		const inheritedAttrs = (0, utils_1.typeAliasRef)(names_1.names.InheritedAttrs, options.scriptLang);
+		const declared = [...hasEmitsOption ? [(0, utils_1.typeAliasRef)(names_1.names.EmitProps, options.scriptLang)] : [], ...getPublicPropTypes(options, scriptSetup, scriptSetupRanges)].map((type) => `keyof ${type}`);
+		return declared.length ? `Omit<${inheritedAttrs}, ${declared.join(` | `)}>` : inheritedAttrs;
+	}
+	function getVaporSlotsType({ vueCompilerOptions, scriptLang }) {
+		const slots = (0, utils_1.typeAliasRef)(names_1.names.Slots, scriptLang);
+		const lib = vueCompilerOptions.lib;
+		return `${slots} extends Record<string, import('${lib}').VaporSlot> ? ${slots} : { [K in keyof ${slots}]: ${slots}[K] extends ((...args: infer A) => any) | undefined ? (...args: A) => import('${lib}').Block : ${slots}[K] }`;
+	}
+	/**
+	* The types of the public props of a script setup component, each a name, which its props option or, when it is
+	* generic, the result of its setup intersects. None when its runtime `defineProps` argument alone types the props.
+	*/
+	function getPublicPropTypes(options, scriptSetup, scriptSetupRanges) {
+		const { vueCompilerOptions, scriptLang } = options;
+		const { defineProps, defineModel } = scriptSetupRanges;
+		if (vueCompilerOptions.target >= 3.6 && defineProps?.arg && !defineModel.length && !getGeneric(options, scriptSetup)) return [];
+		return [
+			...vueCompilerOptions.jsxSlots && hasSlotsType(options) ? [(0, utils_1.typeAliasRef)(names_1.names.ChildrenProp, scriptLang)] : [],
+			...defineProps?.typeArg ? [names_1.names.Props] : [],
+			...defineModel.length ? [(0, utils_1.typeAliasRef)(names_1.names.ModelProps, scriptLang)] : []
+		];
+	}
+	function hasSlotsType(options) {
+		return !!(options.scriptSetupRanges?.defineSlots || options.templateAndStyleTypes.has(names_1.names.Slots));
+	}
+}));
 // node_modules/@vue/language-core/lib/codegen/localTypes.js
 var require_localTypes = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
@@ -63713,12 +64085,12 @@ type __VLS_PropsChildren<S> = {
 				? true
 				: false
 		)
-			? never
+			? {}
 			// @ts-ignore
 			: JSX.ElementChildrenAttribute
 	)]?: S;
 };
-`.trimStart() : `// @ts-ignore${utils_1.newLine}var __VLS_PropsChildren = /** @type {<S>() => { [K in keyof (boolean extends (JSX.ElementChildrenAttribute extends never ? true : false) ? never : JSX.ElementChildrenAttribute)]?: S; }} */ ({})${utils_1.endOfLine}`);
+`.trimStart() : `// @ts-ignore${utils_1.newLine}var __VLS_PropsChildren = /** @type {<S>() => { [K in keyof (boolean extends (JSX.ElementChildrenAttribute extends never ? true : false) ? {} : JSX.ElementChildrenAttribute)]?: S; }} */ ({})${utils_1.endOfLine}`);
 		const TypePropsToOption = defineHelper(`__VLS_TypePropsToOption`, () => isTs ? `
 type __VLS_TypePropsToOption<T> = {
 	[K in keyof T & string]-?: {} extends Pick<T, K>
@@ -63829,108 +64201,6 @@ var require_transform = /* @__PURE__ */ __commonJSMin(((exports) => {
 		yield* lastSection(start, end);
 	}
 }));
-// node_modules/@vue/language-core/lib/codegen/utils/merge.js
-var require_merge = /* @__PURE__ */ __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: true });
-	exports.generateIntersectMerge = generateIntersectMerge;
-	exports.generateSpreadMerge = generateSpreadMerge;
-	const index_1 = require_utils$4();
-	function* generateIntersectMerge(...codes) {
-		yield codes[0];
-		for (let i = 1; i < codes.length; i++) {
-			yield ` & `;
-			yield codes[i];
-		}
-	}
-	function* generateSpreadMerge(...codes) {
-		if (codes.length <= 1) yield* codes;
-		else {
-			yield `{${index_1.newLine}`;
-			for (const code of codes) {
-				yield `...`;
-				yield code;
-				yield `,${index_1.newLine}`;
-			}
-			yield `}`;
-		}
-	}
-}));
-// node_modules/@vue/language-core/lib/codegen/script/component.js
-var require_component = /* @__PURE__ */ __commonJSMin(((exports) => {
-	Object.defineProperty(exports, "__esModule", { value: true });
-	exports.generateComponent = generateComponent;
-	const codeFeatures_1 = require_codeFeatures();
-	const names_1 = require_names();
-	const utils_1 = require_utils$4();
-	const merge_1 = require_merge();
-	function* generateComponent(options, ctx, scriptSetup, scriptSetupRanges) {
-		yield `(await import('${options.vueCompilerOptions.lib}')).defineComponent({${utils_1.newLine}`;
-		if (scriptSetupRanges.defineExpose) yield `setup: () => ${names_1.names.exposed},${utils_1.newLine}`;
-		const emitOptionCodes = [...generateEmitsOption(options, scriptSetupRanges)];
-		yield* emitOptionCodes;
-		yield* generatePropsOption(options, ctx, scriptSetup, scriptSetupRanges, !!emitOptionCodes.length);
-		if (options.vueCompilerOptions.target >= 3.5 && options.vueCompilerOptions.inferComponentDollarRefs && options.templateAndStyleTypes.has(names_1.names.TemplateRefs)) yield `__typeRefs: ${(0, utils_1.asType)((0, utils_1.typeAliasRef)(names_1.names.TemplateRefs, options.scriptLang), options.scriptLang)},${utils_1.newLine}`;
-		if (options.vueCompilerOptions.target >= 3.5 && options.vueCompilerOptions.inferComponentDollarEl && options.templateAndStyleTypes.has(names_1.names.RootEl)) yield `__typeEl: ${(0, utils_1.asType)((0, utils_1.typeAliasRef)(names_1.names.RootEl, options.scriptLang), options.scriptLang)},${utils_1.newLine}`;
-		yield `})`;
-	}
-	function* generateEmitsOption(options, scriptSetupRanges) {
-		const typeCodes = options.vueCompilerOptions.target >= 3.5 && !scriptSetupRanges.defineEmits?.arg && !scriptSetupRanges.defineEmits?.hasUnionTypeArg ? [...generateTypeEmitsOption(options, scriptSetupRanges)] : [];
-		const runtimeCodes = !typeCodes.length ? [...generateRuntimeEmitsOption(options, scriptSetupRanges)] : [];
-		if (typeCodes.length) yield `__typeEmits: ${(0, utils_1.asType)(typeCodes.join(` & `), options.scriptLang)},${utils_1.newLine}`;
-		else if (runtimeCodes.length) {
-			yield `emits: `;
-			yield* (0, merge_1.generateSpreadMerge)(...runtimeCodes);
-			yield `,${utils_1.newLine}`;
-		}
-	}
-	function* generateTypeEmitsOption(options, scriptSetupRanges) {
-		if (scriptSetupRanges.defineModel.length) yield (0, utils_1.typeAliasRef)(names_1.names.ModelEmit, options.scriptLang);
-		if (scriptSetupRanges.defineEmits?.typeArg) yield names_1.names.Emit;
-	}
-	function* generateRuntimeEmitsOption(options, scriptSetupRanges) {
-		if (scriptSetupRanges.defineModel.length) yield (0, utils_1.asType)(`${names_1.names.NormalizeEmits}<typeof ${names_1.names.modelEmit}>`, options.scriptLang);
-		if (scriptSetupRanges.defineEmits) yield (0, utils_1.asType)(`${names_1.names.NormalizeEmits}<typeof ${scriptSetupRanges.defineEmits.name ?? names_1.names.emit}>`, options.scriptLang);
-	}
-	function* generatePropsOption(options, ctx, scriptSetup, scriptSetupRanges, hasEmitsOption) {
-		const typeCodes = options.vueCompilerOptions.target >= 3.5 && !scriptSetupRanges.defineProps?.arg ? [...generateTypePropsOption(options, ctx, hasEmitsOption)] : [];
-		const runtimeCodes = ctx.propDefaults || !typeCodes.length ? [...generateRuntimePropsOption(options, ctx, scriptSetup, scriptSetupRanges, hasEmitsOption, !!typeCodes.length)] : [];
-		if (typeCodes.length) {
-			yield `__typeProps: `;
-			yield* (0, merge_1.generateSpreadMerge)(...typeCodes);
-			yield `,${utils_1.newLine}`;
-		}
-		if (runtimeCodes.length) {
-			yield `props: `;
-			yield* (0, merge_1.generateSpreadMerge)(...runtimeCodes);
-			yield `,${utils_1.newLine}`;
-		}
-	}
-	function* generateTypePropsOption(options, ctx, hasEmitsOption) {
-		if (options.templateAndStyleTypes.has(names_1.names.InheritedAttrs)) yield (0, utils_1.asType)(getInheritedAttrsType(options, ctx, hasEmitsOption), options.scriptLang);
-		if (ctx.generatedTypes.has(names_1.names.PublicProps)) yield (0, utils_1.asType)((0, utils_1.typeAliasRef)(names_1.names.PublicProps, options.scriptLang), options.scriptLang);
-	}
-	function* generateRuntimePropsOption(options, ctx, scriptSetup, scriptSetupRanges, hasEmitsOption, hasTypeProps) {
-		if (!hasTypeProps && options.templateAndStyleTypes.has(names_1.names.InheritedAttrs)) {
-			const attrsType = getInheritedAttrsType(options, ctx, hasEmitsOption);
-			const propsType = ctx.localTypes.TypePropsToOption(`${names_1.names.PickNotAny}<${ctx.localTypes.OmitIndexSignature(attrsType)}, {}>`);
-			yield (0, utils_1.asType)(propsType, options.scriptLang);
-		}
-		if (!hasTypeProps && ctx.generatedTypes.has(names_1.names.PublicProps) && (options.vueCompilerOptions.target < 3.6 || scriptSetupRanges.defineModel.length && scriptSetupRanges.defineProps?.arg)) yield (0, utils_1.asType)(ctx.localTypes.TypePropsToOption((0, utils_1.typeAliasRef)(names_1.names.PublicProps, options.scriptLang)), options.scriptLang);
-		if (scriptSetupRanges.defineProps?.arg) {
-			const { arg } = scriptSetupRanges.defineProps;
-			yield* (0, utils_1.generateSfcBlockSection)(scriptSetup, arg.start, arg.end, codeFeatures_1.codeFeatures.navigation);
-		}
-		if (ctx.propDefaults) {
-			const { props, defaults } = ctx.propDefaults;
-			yield (0, utils_1.asType)(ctx.localTypes.WithDefaults(props.join(" & "), defaults.join(" & ")), options.scriptLang);
-		}
-	}
-	function getInheritedAttrsType(options, ctx, hasEmitsOption) {
-		const inheritedAttrs = (0, utils_1.typeAliasRef)(names_1.names.InheritedAttrs, options.scriptLang);
-		const declared = [...hasEmitsOption ? [names_1.names.EmitProps] : [], ...ctx.generatedTypes.has(names_1.names.PublicProps) ? [names_1.names.PublicProps] : []].map((name) => `keyof ${(0, utils_1.typeAliasRef)(name, options.scriptLang)}`);
-		return declared.length ? `Omit<${inheritedAttrs}, ${declared.join(` | `)}>` : inheritedAttrs;
-	}
-}));
 // node_modules/@vue/language-core/lib/codegen/script/scriptSetup.js
 var require_scriptSetup = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
@@ -63957,6 +64227,12 @@ var require_scriptSetup = /* @__PURE__ */ __commonJSMin(((exports) => {
 		yield `(`;
 		if (typeof generic === "object") {
 			const boundary = yield* boundary_1.Boundary.start("main", generic.offset, generic.offset + generic.text.length, codeFeatures_1.codeFeatures.verification);
+			const endOfAttr = [
+				"",
+				"main",
+				generic.offset + generic.text.length,
+				boundary.features
+			];
 			yield `<`;
 			yield [
 				generic.text,
@@ -63964,16 +64240,22 @@ var require_scriptSetup = /* @__PURE__ */ __commonJSMin(((exports) => {
 				generic.offset,
 				codeFeatures_1.codeFeatures.all
 			];
-			if (!generic.text.trimEnd().endsWith(`,`)) yield `,`;
+			yield utils_1.newLine;
+			yield endOfAttr;
+			if (!endsWithComma(options.typescript, generic.text)) {
+				yield `,`;
+				yield endOfAttr;
+			}
 			yield `>`;
 			yield boundary.end();
-		}
-		yield `(${utils_1.newLine}	${names_1.names.props}: NonNullable<Awaited<typeof ${names_1.names.setup}>>['props'],${utils_1.newLine}	${names_1.names.ctx}?: ${ctx.localTypes.PrettifyLocal(`Pick<NonNullable<Awaited<typeof ${names_1.names.setup}>>, 'attrs' | 'emit' | 'slots'>`)},${utils_1.newLine}	${names_1.names.exposed}?: NonNullable<Awaited<typeof ${names_1.names.setup}>>['expose'],${utils_1.newLine}	${names_1.names.setup} = (async () => {${utils_1.newLine}`;
+			yield `(`;
+			yield endOfAttr;
+		} else yield `(`;
+		yield utils_1.newLine + `	${names_1.names.props}: NonNullable<Awaited<typeof ${names_1.names.setup}>>['props'],${utils_1.newLine}	${names_1.names.ctx}?: ${ctx.localTypes.PrettifyLocal(`Pick<NonNullable<Awaited<typeof ${names_1.names.setup}>>, 'attrs' | 'emit' | 'slots'>`)},${utils_1.newLine}	${names_1.names.exposed}?: NonNullable<Awaited<typeof ${names_1.names.setup}>>['expose'],${utils_1.newLine}	${names_1.names.setup} = (async () => {${utils_1.newLine}`;
 		yield* body;
-		const propTypes = [];
+		const propTypes = (0, component_1.getPublicPropTypes)(options, scriptSetup, scriptSetupRanges);
 		const emitTypes = [];
 		const { vueCompilerOptions, scriptLang } = options;
-		if (ctx.generatedTypes.has(names_1.names.PublicProps)) propTypes.push((0, utils_1.typeAliasRef)(names_1.names.PublicProps, scriptLang));
 		if (scriptSetupRanges.defineProps?.arg) {
 			yield `const ${names_1.names.propsOption} = `;
 			yield* (0, utils_1.generateSfcBlockSection)(scriptSetup, scriptSetupRanges.defineProps.arg.start, scriptSetupRanges.defineProps.arg.end, codeFeatures_1.codeFeatures.navigation);
@@ -63998,12 +64280,12 @@ var require_scriptSetup = /* @__PURE__ */ __commonJSMin(((exports) => {
 		if (options.vueCompilerOptions.inferComponentDollarEl && options.templateAndStyleTypes.has(names_1.names.RootEl)) yield ` & { $el: ${(0, utils_1.typeAliasRef)(names_1.names.RootEl, scriptLang)}; }`;
 		yield `) => void${utils_1.endOfLine}`;
 		yield `	attrs: any${utils_1.endOfLine}`;
-		yield `	slots: ${hasSlotsType(options) ? (0, utils_1.typeAliasRef)(names_1.names.Slots, scriptLang) : `{}`}${utils_1.endOfLine}`;
+		yield `	slots: ${(0, component_1.hasSlotsType)(options) ? (0, utils_1.typeAliasRef)(names_1.names.Slots, scriptLang) : `{}`}${utils_1.endOfLine}`;
 		yield `	emit: ${emitTypes.length ? emitTypes.join(` & `) : `{}`}${utils_1.endOfLine}`;
 		yield `}${utils_1.endOfLine}`;
 		yield `return {} as ${names_1.names.SetupResult}${utils_1.endOfLine}`;
 		yield `})(),${utils_1.newLine}`;
-		yield `) => ({} as import('${vueCompilerOptions.lib}').VNode & { __ctx?: NonNullable<Awaited<typeof ${names_1.names.setup}>> }))${utils_1.endOfLine}`;
+		yield `) => ({} as import('${vueCompilerOptions.lib}').VNode & { __ctx?: ${ctx.localTypes.PrettifyLocal(`NonNullable<Awaited<typeof ${names_1.names.setup}>>`)} }))${utils_1.endOfLine}`;
 	}
 	function* generateSetupFunction(options, ctx, scriptSetup, scriptSetupRanges, body, output) {
 		const transforms = [];
@@ -64136,10 +64418,11 @@ var require_scriptSetup = /* @__PURE__ */ __commonJSMin(((exports) => {
 		const contentStart = Math.max(scriptSetupRanges.importSectionEndOffset, scriptSetupRanges.leadingCommentEndOffset);
 		yield* (0, transform_1.generateCodeWithTransforms)(contentStart, scriptSetup.content.length, transforms, (start, end) => (0, utils_1.generateSfcBlockSection)(scriptSetup, start, end, codeFeatures_1.codeFeatures.all), (start, end) => (0, utils_1.generateSfcBlockSectionEnd)(scriptSetup, start, end, codeFeatures_1.codeFeatures.all, contentStart));
 		yield* generateModels(options, scriptSetup, scriptSetupRanges);
-		yield* generatePublicProps(options, ctx, scriptSetup, scriptSetupRanges);
+		yield* generatePropDefaults(options, ctx, scriptSetup, scriptSetupRanges);
+		yield* generateChildrenProp(options, ctx, scriptSetup, scriptSetupRanges);
 		yield* body;
 		if (output) {
-			if (hasSlotsType(options)) {
+			if ((0, component_1.hasSlotsType)(options) && !(0, component_1.isVaporComponent)(options)) {
 				yield `const ${names_1.names.base} = `;
 				yield* (0, component_1.generateComponent)(options, ctx, scriptSetup, scriptSetupRanges);
 				yield utils_1.endOfLine;
@@ -64232,7 +64515,7 @@ var require_scriptSetup = /* @__PURE__ */ __commonJSMin(((exports) => {
 			});
 		}
 	}
-	function* generatePublicProps(options, ctx, scriptSetup, scriptSetupRanges) {
+	function* generatePropDefaults(options, ctx, scriptSetup, scriptSetupRanges) {
 		const { defineProps, withDefaults, defineModel } = scriptSetupRanges;
 		const defaults = [];
 		if (defineProps?.typeArg && withDefaults?.arg) {
@@ -64248,7 +64531,7 @@ var require_scriptSetup = /* @__PURE__ */ __commonJSMin(((exports) => {
 			yield `void ${names_1.names.defaults}${utils_1.endOfLine}`;
 			defaults.push(`typeof ${names_1.names.defaults}`);
 		}
-		if (defineModel.some((model) => model.defaultValue)) defaults.push(`typeof ${names_1.names.defaultModels}`);
+		if (defineModel.some((model) => model.defaultValue || model.defaultMethod)) defaults.push(`typeof ${names_1.names.defaultModels}`);
 		if (defaults.length) {
 			const props = [];
 			if (defineProps) props.push(defineProps.typeArg ? names_1.names.Props : `typeof ${defineProps.name && utils_1.identifierRE.test(defineProps.name) ? defineProps.name : names_1.names.props}`);
@@ -64258,21 +64541,12 @@ var require_scriptSetup = /* @__PURE__ */ __commonJSMin(((exports) => {
 				defaults
 			};
 		}
-		const propTypes = [];
-		if (options.vueCompilerOptions.jsxSlots && hasSlotsType(options)) propTypes.push(ctx.localTypes.PropsChildren((0, utils_1.typeAliasRef)(names_1.names.Slots, options.scriptLang)));
-		if (scriptSetupRanges.defineProps?.typeArg) propTypes.push(names_1.names.Props);
-		if (scriptSetupRanges.defineModel.length) propTypes.push((0, utils_1.typeAliasRef)(names_1.names.ModelProps, options.scriptLang));
-		const target = options.vueCompilerOptions.target;
-		const used = !!scriptSetup.generic || target < 3.6 || target >= 3.5 && !scriptSetupRanges.defineProps?.arg || !!scriptSetupRanges.defineModel.length;
-		if (propTypes.length && used) {
-			yield* (0, utils_1.generateTypeAlias)(names_1.names.PublicProps, options.scriptLang, function* () {
-				yield propTypes.join(` & `);
-			});
-			ctx.generatedTypes.add(names_1.names.PublicProps);
-		}
 	}
-	function hasSlotsType(options) {
-		return !!(options.scriptSetupRanges?.defineSlots || options.templateAndStyleTypes.has(names_1.names.Slots));
+	function* generateChildrenProp(options, ctx, scriptSetup, scriptSetupRanges) {
+		const childrenProp = (0, utils_1.typeAliasRef)(names_1.names.ChildrenProp, options.scriptLang);
+		if ((0, component_1.getPublicPropTypes)(options, scriptSetup, scriptSetupRanges).includes(childrenProp)) yield* (0, utils_1.generateTypeAlias)(names_1.names.ChildrenProp, options.scriptLang, function* () {
+			yield ctx.localTypes.PropsChildren((0, utils_1.typeAliasRef)(names_1.names.Slots, options.scriptLang));
+		});
 	}
 	function* generateModels(options, scriptSetup, scriptSetupRanges) {
 		if (!scriptSetupRanges.defineModel.length) return;
@@ -64290,7 +64564,7 @@ var require_scriptSetup = /* @__PURE__ */ __commonJSMin(((exports) => {
 				const defaultText = getRangeText(scriptSetup, defineModel.defaultValue);
 				const { defineProps } = scriptSetupRanges;
 				defaultCodes.push(`'${propName}': ${defineProps ? `${names_1.names.asDefaultFactory}(${defaultText}, () => ${defineProps.name && utils_1.identifierRE.test(defineProps.name) ? defineProps.name : names_1.names.props})` : defaultText},${utils_1.newLine}`);
-			}
+			} else if (defineModel.defaultMethod) defaultCodes.push(`'${propName}': {},${utils_1.newLine}`);
 			propCodes.push(generateModelProp(options, scriptSetup, defineModel, propName, modelType));
 			emitCodes.push(generateModelEmit(defineModel, propName, modelType));
 		}
@@ -64329,11 +64603,31 @@ var require_scriptSetup = /* @__PURE__ */ __commonJSMin(((exports) => {
 	function* generateModelEmit(defineModel, propName, modelType) {
 		yield `'update:${propName}': [value: `;
 		yield modelType;
-		if (!defineModel.required && !defineModel.defaultValue) yield ` | undefined`;
+		if (!defineModel.required && !defineModel.defaultValue && !defineModel.defaultMethod) yield ` | undefined`;
 		yield `]${utils_1.endOfLine}`;
 	}
 	function getRangeText(scriptSetup, range) {
 		return scriptSetup.content.slice(range.start, range.end);
+	}
+	/**
+	* Whether the last token of `list`, a type parameter list without its brackets, is a comma: a comma in a comment or
+	* in a string or template literal is not one.
+	*/
+	function endsWithComma(ts, list) {
+		const scanner = ts.createScanner(99, true, 0, list);
+		const templates = [];
+		let depth = 0;
+		let last = ts.SyntaxKind.Unknown;
+		for (let token = scanner.scan(); token !== ts.SyntaxKind.EndOfFileToken; token = scanner.scan()) {
+			if (token === ts.SyntaxKind.CloseBraceToken && templates.at(-1) === depth) {
+				token = scanner.reScanTemplateToken(false);
+				if (token === ts.SyntaxKind.TemplateTail) templates.pop();
+			} else if (token === ts.SyntaxKind.TemplateHead) templates.push(depth);
+			else if (token === ts.SyntaxKind.OpenBraceToken) depth++;
+			else if (token === ts.SyntaxKind.CloseBraceToken) depth--;
+			last = token;
+		}
+		return last === ts.SyntaxKind.CommaToken;
 	}
 }));
 // node_modules/@vue/language-core/lib/codegen/script/template.js
@@ -64458,11 +64752,8 @@ var require_template = /* @__PURE__ */ __commonJSMin(((exports) => {
 				types.push(`${names_1.names.ResolveDirectives}<typeof ${names_1.names.directivesOption}, { ${searched.join(`, `)} }>`);
 			}
 		}
-		yield* (0, utils_1.generateTypeAlias)(names_1.names.LocalDirectives, scriptLang, function* () {
-			yield types.length ? types.join(` & `) : `{}`;
-		});
 		yield* (0, utils_1.generateTypedVar)("let", names_1.names.directives, scriptLang, function* () {
-			yield `${(0, utils_1.typeAliasRef)(names_1.names.LocalDirectives, scriptLang)} & import('${vueCompilerOptions.lib}').GlobalDirectives`;
+			yield [...types, `import('${vueCompilerOptions.lib}').GlobalDirectives`].join(` & `);
 		});
 	}
 	function generateExposedType(lib, bindings) {
@@ -64520,6 +64811,7 @@ var require_script = /* @__PURE__ */ __commonJSMin(((exports, module, this$12) =
 	const utils_1 = require_utils$4();
 	const boundary_1 = require_boundary();
 	const ignore_1 = require_ignore();
+	const component_1 = require_component();
 	const context_1 = require_context();
 	const scriptSetup_1 = require_scriptSetup();
 	const template_1 = require_template();
@@ -64533,7 +64825,8 @@ var require_script = /* @__PURE__ */ __commonJSMin(((exports, module, this$12) =
 	}
 	function* generateWorker(options, ctx) {
 		const { script, scriptRanges, scriptSetup, scriptSetupRanges, vueCompilerOptions, fileName } = options;
-		const exportExpression = (0, utils_1.asType)(`typeof ${names_1.names.export}`, options.scriptLang);
+		const isGenericVapor = !!scriptSetup && !!(0, component_1.getGeneric)(options, scriptSetup) && (0, component_1.isVaporComponent)(options);
+		const exportExpression = (0, utils_1.asType)(`typeof ${names_1.names.export}${isGenericVapor ? ` & { __vapor: true }` : ``}`, options.scriptLang);
 		yield* generateGlobalTypesReference(vueCompilerOptions, fileName);
 		if (typeof script?.src === "object") {
 			let src = script.src.text;
@@ -64570,7 +64863,8 @@ var require_script = /* @__PURE__ */ __commonJSMin(((exports, module, this$12) =
 			}
 			yield* (0, scriptSetup_1.generateMacros)(options);
 			yield* generateExportDeclareEqual(scriptSetup, names_1.names.export);
-			if (scriptSetup.generic) yield* (0, scriptSetup_1.generateGeneric)(options, ctx, scriptSetup, scriptSetupRanges, scriptSetup.generic, (0, scriptSetup_1.generateSetupFunction)(options, ctx, scriptSetup, scriptSetupRanges, (0, template_1.generateTemplate)(options, selfType)));
+			const generic = (0, component_1.getGeneric)(options, scriptSetup);
+			if (generic) yield* (0, scriptSetup_1.generateGeneric)(options, ctx, scriptSetup, scriptSetupRanges, generic, (0, scriptSetup_1.generateSetupFunction)(options, ctx, scriptSetup, scriptSetupRanges, (0, template_1.generateTemplate)(options, selfType)));
 			else {
 				yield `await (async () => {${utils_1.newLine}`;
 				yield* (0, scriptSetup_1.generateSetupFunction)(options, ctx, scriptSetup, scriptSetupRanges, (0, template_1.generateTemplate)(options, selfType), [`return `]);
@@ -64579,9 +64873,10 @@ var require_script = /* @__PURE__ */ __commonJSMin(((exports, module, this$12) =
 		} else if (scriptSetup && scriptSetupRanges) {
 			yield* (0, scriptSetup_1.generateScriptSetupImports)(scriptSetup, scriptSetupRanges);
 			yield* (0, scriptSetup_1.generateMacros)(options);
-			if (scriptSetup.generic) {
+			const generic = (0, component_1.getGeneric)(options, scriptSetup);
+			if (generic) {
 				yield* generateExportDeclareEqual(scriptSetup, names_1.names.export);
-				yield* (0, scriptSetup_1.generateGeneric)(options, ctx, scriptSetup, scriptSetupRanges, scriptSetup.generic, (0, scriptSetup_1.generateSetupFunction)(options, ctx, scriptSetup, scriptSetupRanges, (0, template_1.generateTemplate)(options)));
+				yield* (0, scriptSetup_1.generateGeneric)(options, ctx, scriptSetup, scriptSetupRanges, generic, (0, scriptSetup_1.generateSetupFunction)(options, ctx, scriptSetup, scriptSetupRanges, (0, template_1.generateTemplate)(options)));
 			} else yield* (0, scriptSetup_1.generateSetupFunction)(options, ctx, scriptSetup, scriptSetupRanges, (0, template_1.generateTemplate)(options), generateExportDeclareEqual(scriptSetup, names_1.names.export));
 			yield `export default ${exportExpression}${utils_1.endOfLine}`;
 		} else if (script && scriptRanges) {
@@ -65464,6 +65759,7 @@ var require_vue_tsx = /* @__PURE__ */ __commonJSMin(((exports, module, this$11) 
 					fileName,
 					script: ir.script,
 					scriptSetup: ir.scriptSetup,
+					isVapor: getIsVapor(),
 					scriptLang: computeLang(ir),
 					setupBindings: getScriptSetupBindings(),
 					localComponents: getLocalComponents(),
@@ -66221,13 +66517,17 @@ var require_languagePlugin = /* @__PURE__ */ __commonJSMin(((exports, module, th
 			createVirtualCode(scriptId, languageId, snapshot) {
 				const fileName = asFileName(scriptId);
 				if (plugins.some((plugin) => plugin.isValidFile?.(fileName, languageId))) {
-					const code = fileRegistry.get(String(scriptId));
-					if (code) {
-						code.update(snapshot);
-						return code;
+					const shared = fileRegistry.get(String(scriptId));
+					if (shared) {
+						shared.users++;
+						shared.code.update(snapshot);
+						return shared.code;
 					} else {
 						const code = new virtualCode_1.VueVirtualCode(fileName, languageId, snapshot, vueCompilerOptions, plugins, ts);
-						fileRegistry.set(String(scriptId), code);
+						fileRegistry.set(String(scriptId), {
+							code,
+							users: 1
+						});
 						return code;
 					}
 				}
@@ -66236,8 +66536,9 @@ var require_languagePlugin = /* @__PURE__ */ __commonJSMin(((exports, module, th
 				code.update(snapshot);
 				return code;
 			},
-			disposeVirtualCode(scriptId) {
-				fileRegistry.delete(String(scriptId));
+			disposeVirtualCode(scriptId, code) {
+				const shared = fileRegistry.get(String(scriptId));
+				if (shared?.code === code && --shared.users === 0) fileRegistry.delete(String(scriptId));
 			},
 			typescript: {
 				extraFileExtensions: getAllExtensions(vueCompilerOptions).map((ext) => ({
@@ -86842,7 +87143,6 @@ var init_cssScanner = __esmMin((() => {
 	_a$1 = "a".charCodeAt(0);
 	_f = "f".charCodeAt(0);
 	_z$1 = "z".charCodeAt(0);
-	"u".charCodeAt(0);
 	_A$1 = "A".charCodeAt(0);
 	_F = "F".charCodeAt(0);
 	_Z$1 = "Z".charCodeAt(0);
@@ -92243,7 +92543,7 @@ var init_cssParser = __esmMin((() => {
 			const pos = this.mark();
 			this.acceptIdent("not");
 			if (!this.peek(TokenType$1.ParenthesisL)) {
-				if (this.acceptIdent("only")) {}
+				this.acceptIdent("only");
 				if (!node.addChild(this._parseIdent())) return null;
 				if (this.acceptIdent("and")) node.addChild(this._parseMediaCondition());
 			} else {
@@ -92622,7 +92922,7 @@ var init_cssParser = __esmMin((() => {
 		_parseNamespacePrefix() {
 			const pos = this.mark();
 			const node = this.createNode(NodeType.NamespacePrefix);
-			if (!node.addChild(this._parseIdent()) && !this.acceptDelim("*")) {}
+			!node.addChild(this._parseIdent()) && this.acceptDelim("*");
 			if (!this.acceptDelim("|")) {
 				this.restoreAtMark(pos);
 				return null;
@@ -95833,7 +96133,6 @@ var init_scssScanner = __esmMin((() => {
 	_LAN$1 = "<".charCodeAt(0);
 	_RAN$1 = ">".charCodeAt(0);
 	_DOT$1 = ".".charCodeAt(0);
-	"@".charCodeAt(0);
 	customTokenValue$1 = TokenType$1.CustomToken;
 	VariableName = customTokenValue$1++;
 	InterpolationFunction = customTokenValue$1++;
@@ -96206,7 +96505,7 @@ var init_scssParser = __esmMin((() => {
 		_parseParameterDeclaration() {
 			const node = this.create(FunctionParameter);
 			if (!node.setIdentifier(this._parseVariable())) return null;
-			if (this.accept(Ellipsis$1)) {}
+			this.accept(Ellipsis$1);
 			if (this.accept(TokenType$1.Colon)) {
 				if (!node.setDefaultValue(this._parseExpr(true))) return this.finish(node, ParseError.VariableValueExpected, [], [TokenType$1.Comma, TokenType$1.ParenthesisR]);
 			}
@@ -97506,7 +97805,7 @@ var init_lessParser = __esmMin((() => {
 				if (node.isNegated) return this.finish(node, ParseError.LeftParenthesisExpected);
 				return null;
 			}
-			if (!node.addChild(this._parseExpr())) {}
+			node.addChild(this._parseExpr());
 			if (!this.accept(TokenType$1.ParenthesisR)) return this.finish(node, ParseError.RightParenthesisExpected);
 			return this.finish(node);
 		}
@@ -138649,7 +138948,7 @@ var require_css = /* @__PURE__ */ __commonJSMin(((exports) => {
 			create(context) {
 				const baseServiceInstance = baseService.create(context);
 				const { "css/languageService": getCssLs, "css/stylesheet": getStylesheet } = baseServiceInstance.provide;
-				return {
+				return gateProviders({
 					...baseServiceInstance,
 					async provideDiagnostics(document, token) {
 						let diagnostics = await baseServiceInstance.provideDiagnostics?.(document, token) ?? [];
@@ -138683,7 +138982,22 @@ var require_css = /* @__PURE__ */ __commonJSMin(((exports) => {
 							else throw e;
 						}
 					}
-				};
+				});
+				/**
+				* The one answer to "does the built-in CSS service serve this document":
+				* `vue.server.excludeStyleLanguages` lists the style languages it does not serve.
+				* Every provider of the instance, Vue's own above included, goes through it;
+				* `resolve*` methods act only on what a provider returned.
+				*/
+				function gateProviders(instance) {
+					const gated = { ...instance };
+					for (const [key, provider] of Object.entries(instance)) if (key.startsWith("provide") && typeof provider === "function") gated[key] = async (document, ...args) => {
+						const excluded = await context.env.getConfiguration?.("vue.server.excludeStyleLanguages");
+						if (Array.isArray(excluded) && excluded.includes(document.languageId)) return;
+						return provider.call(instance, document, ...args);
+					};
+					return gated;
+				}
 				function isWithinNavigationVirtualCode(document, position) {
 					const info = (0, utils_1.resolveEmbeddedCode)(context, document.uri);
 					if (!info?.code.id.startsWith("style_")) return false;
@@ -139047,18 +139361,10 @@ var require_vue_component_semantic_tokens = /* @__PURE__ */ __commonJSMin(((expo
 					const components = /* @__PURE__ */ new Set([...validComponentNames, ...validComponentNames.map(language_core_1.hyphenateTag)]);
 					for (const node of (0, language_core_1.forEachElementNode)(template.ast)) {
 						if (node.loc.end.offset <= start || node.loc.start.offset >= end) continue;
-						if (components.has(node.tag) && !elements.has(node.tag)) {
-							let start = node.loc.start.offset;
-							if (template.lang === "html") start += 1;
-							componentSpans.push({
-								start,
-								length: node.tag.length
-							});
-							if (template.lang === "html" && !node.isSelfClosing) componentSpans.push({
-								start: node.loc.start.offset + node.loc.source.lastIndexOf(node.tag),
-								length: node.tag.length
-							});
-						}
+						if (components.has(node.tag) && !elements.has(node.tag)) for (const tagOffset of (0, language_core_1.getElementTagOffsets)(node, template)) componentSpans.push({
+							start: tagOffset,
+							length: node.tag.length
+						});
 					}
 					const result = [];
 					const tokenType = legend.tokenTypes.indexOf("component");
@@ -175101,7 +175407,7 @@ var require_language_service = /* @__PURE__ */ __commonJSMin(((exports, module, 
 var require_package = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	module.exports = {
 		"name": "@vue/language-server",
-		"version": "3.4.1",
+		"version": "3.4.3",
 		"license": "MIT",
 		"files": [
 			"bin",
@@ -175119,15 +175425,15 @@ var require_package = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		},
 		"peerDependencies": { "typescript": "*" },
 		"dependencies": {
-			"@volar/language-server": "2.4.33",
+			"@volar/language-server": "2.4.34",
 			"vscode-uri": "^3.1.0",
-			"@vue/language-core": "3.4.1",
-			"@vue/language-service": "3.4.1",
-			"@vue/typescript-plugin": "3.4.1"
+			"@vue/language-core": "3.4.3",
+			"@vue/typescript-plugin": "3.4.3",
+			"@vue/language-service": "3.4.3"
 		},
 		"devDependencies": {
 			"@typescript/server-harness": "latest",
-			"@volar/test-utils": "2.4.33",
+			"@volar/test-utils": "2.4.34",
 			"typescript": "latest"
 		}
 	};
