@@ -117,6 +117,42 @@ class Angular2RenameTest(serviceKind: TypeScriptServiceKind) {
     angular.doSymbolRenameTest("highlight.ts", "Emphasis", testDialog = TestDialog.OK)
 
   @Test
+  fun testComponentFolder() =
+    angular.doSymbolRenameTest("src/app/filter-menu/filter-menu.ts", "FilterMenuPanel", testDialog = TestDialog.OK)
+
+  @Test
+  fun testComponentFolderFromFileRename() =
+    angular.doFileRenameTest("filter-menu-panel.ts", "src/app/filter-menu/filter-menu.ts", testDialog = TestDialog.OK)
+
+  @Test
+  fun testComponentFolderWithTypeSuffix() =
+    angular.doSymbolRenameTest("src/app/user-list/user-list.component.ts", "UserCardComponent", testDialog = TestDialog.OK)
+
+  @Test
+  fun testComponentFolderWithOtherName() =
+    angular.doSymbolRenameTest("src/app/widgets/filter-menu.ts", "FilterMenuPanel", testDialog = TestDialog.OK)
+
+  @Test
+  fun testModuleFolderWithHyphenSeparator() =
+    angular.doSymbolRenameTest("src/app/shared/shared-module.ts", "CommonUiModule", testDialog = TestDialog.OK)
+
+  @Test
+  fun testComponentFolderFromFileRenameWithType() =
+    angular.doFileRenameTest("filter-menu.component.ts", "src/app/filter-menu/filter-menu.ts", testDialog = TestDialog.OK)
+
+  @Test
+  fun testServiceFolderNotRenamed() =
+    angular.doSymbolRenameTest("src/app/auth/auth.service.ts", "SessionService", testDialog = TestDialog.OK)
+
+  @Test
+  fun testComponentFolderWithPackageJson() =
+    angular.doSymbolRenameTest("libs/user-card/user-card.ts", "ProfileCard", testDialog = TestDialog.OK)
+
+  @Test
+  fun testRootComponentKeepsSourceFolder() =
+    angular.doSymbolRenameTest("src/app/app.ts", "Root", testDialog = TestDialog.OK)
+
+  @Test
   fun testPipeWithHyphenSeparator() =
     angular.doSymbolRenameTest("date-format-pipe.ts", "timeFormat")
 

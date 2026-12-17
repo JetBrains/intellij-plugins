@@ -20,17 +20,19 @@ import org.angular2.lang.Angular2LangUtil.AngularVersion
  * The CLI names the file of the class `<name><separator><type>.ts`, like `user-profile.component.ts`.
  * For a kind with [hasTypeSeparatorOption], the `typeSeparator` option sets the separator, and the type is always [type].
  * For each other kind, the `type` option sets the type, and the separator is always a dot.
+ * The CLI puts the file of a kind with [hasOwnFolder] into a new folder, and each other file into the current folder.
  */
 internal enum class Angular2EntityKind(
   val decorator: String,
   val type: String,
   val hasTypeSeparatorOption: Boolean,
+  val hasOwnFolder: Boolean,
 ) {
-  COMPONENT(COMPONENT_DEC, "component", false),
-  DIRECTIVE(DIRECTIVE_DEC, "directive", false),
-  SERVICE("Injectable", "service", false),
-  MODULE(MODULE_DEC, "module", true),
-  PIPE(PIPE_DEC, "pipe", true);
+  COMPONENT(COMPONENT_DEC, "component", false, true),
+  DIRECTIVE(DIRECTIVE_DEC, "directive", false, false),
+  SERVICE("Injectable", "service", false, false),
+  MODULE(MODULE_DEC, "module", true, true),
+  PIPE(PIPE_DEC, "pipe", true, false);
 
   val schematic: String get() = "@schematics/angular:$type"
 
@@ -135,6 +137,28 @@ internal data class Angular2FileNameConvention(
         Angular2FileNameConvention(dasherize(type), ".")
       }
     }
+
+    /**
+     * Gives the new name of the folder of a class file, when the folder has the name of the class file without its type.
+     * The Angular CLI puts a component or a module into such a folder, like `user-profile/user-profile.component.ts`
+     * or `shared/shared-module.ts`.
+     * Gives `null` for a folder with another name, and for a kind without [Angular2EntityKind.hasOwnFolder].
+     * The new folder name has no type, also when the new file name gets a type, like `filter-menu.component`.
+     *
+     * @param oldFileName the old name of the class file, without the extension
+     * @param newFileName the new name of the class file, without the extension
+     */
+    fun newFolderName(folderName: String, oldFileName: String, newFileName: String, kind: Angular2EntityKind): String? {
+      if (!kind.hasOwnFolder) return null
+      if (oldFileName == folderName) {
+        return NAME_WITH_TYPE.matchEntire(newFileName)?.groupValues?.get(1) ?: newFileName.removeSuffix("-${kind.type}").ifEmpty { null }
+      }
+      val typeSuffix = oldFileName.removePrefix(folderName).takeIf { it != oldFileName } ?: return null
+      if (typeSuffix != "-${kind.type}" && !TYPE_SUFFIX.matches(typeSuffix)) return null
+      return newFileName.removeSuffix(typeSuffix).takeIf { it.isNotEmpty() }
+    }
+
+    private val TYPE_SUFFIX = Regex("\\.[a-z][a-z\\d-]*")
 
     /** The `dasherize` function of the Angular CLI: `UserProfile` gives `user-profile`. */
     private fun dasherize(name: String): String =
