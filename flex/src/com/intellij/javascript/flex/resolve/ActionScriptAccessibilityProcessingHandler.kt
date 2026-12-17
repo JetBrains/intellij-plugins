@@ -114,7 +114,7 @@ class ActionScriptAccessibilityProcessingHandler(_place: PsiElement?, skipNsReso
       }
     }
 
-    val elt = JSResolveUtil.findParent(element)
+    val elt = ActionScriptResolveUtil.findParent(element)
 
     if (isProcessStatics) {
       if ((attributeList == null || !attributeList.hasModifier(JSAttributeList.ModifierType.STATIC))) {

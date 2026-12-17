@@ -10,7 +10,7 @@ import com.intellij.lang.javascript.psi.JSReferenceExpression;
 import com.intellij.lang.javascript.psi.JSVariable;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.impl.JSLiteralExpressionImpl;
-import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.util.JSUtils;
 import com.intellij.openapi.util.TextRange;
 import com.intellij.psi.PsiElement;
@@ -69,7 +69,7 @@ public final class FlexPropertyReferenceProvider extends PsiReferenceProvider {
           PsiElement resolved = invokedMethod.resolve();
 
           if (resolved instanceof JSFunction) {
-            PsiElement parentClass = JSResolveUtil.findParent(resolved);
+            PsiElement parentClass = ActionScriptResolveUtil.findParent(resolved);
             if (parentClass instanceof JSClass) {
               String name = ((JSClass)parentClass).getName();
               isSoft = name == null || (!name.contains("ResourceManager") && !name.contains("ResourceBundle"));

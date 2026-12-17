@@ -16,6 +16,7 @@ import com.intellij.lang.javascript.psi.ecmal4.JSAttribute;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeListOwner;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSImportHandlingUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.openapi.module.Module;
@@ -54,7 +55,7 @@ public final class FlexImplicitUsageProvider implements ImplicitUsageProvider, C
     else if (element instanceof JSVariable) {
       if (isAnnotatedByUnknownAttribute((JSAttributeListOwner)element)) return true;
 
-      if (JSResolveUtil.findParent(element) instanceof JSClass) {
+      if (ActionScriptResolveUtil.findParent(element) instanceof JSClass) {
         final JSAttributeList varAttrList = ((JSVariable)element).getAttributeList();
         if (varAttrList != null && varAttrList.findAttributeByName(FlexAnnotationNames.EMBED) != null) {
           return true;

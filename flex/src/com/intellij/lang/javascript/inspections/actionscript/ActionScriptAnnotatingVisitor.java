@@ -62,6 +62,7 @@ import com.intellij.lang.javascript.psi.ecmal4.JSSuperExpression;
 import com.intellij.lang.javascript.psi.ecmal4.impl.JSAttributeImpl;
 import com.intellij.lang.javascript.psi.ecmal4.impl.JSAttributeListImpl;
 import com.intellij.lang.javascript.psi.ecmal4.impl.JSPackageStatementImpl;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.ImplicitJSVariableImpl;
 import com.intellij.lang.javascript.psi.resolve.JSCollectMembersToImplementProcessor;
 import com.intellij.lang.javascript.psi.resolve.JSImportHandlingUtil;
@@ -666,7 +667,7 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor {
                            function.isSetProperty());
         String message = JavaScriptBundle.message(messageId,
                                                   function.getName(),
-                                                  ((JSClass)JSResolveUtil.findParent(function)).getQualifiedName());
+                                                  ((JSClass)ActionScriptResolveUtil.findParent(function)).getQualifiedName());
         reportingClient.reportError(node, message,
                                     ErrorReportingClient.ProblemKind.ERROR,
                                     implementMethodsFix);
@@ -687,7 +688,7 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor {
         final SignatureMatchResult incompatibleSignature = checkCompatibleSignature(implementationFunction, interfaceFunction);
 
         if (incompatibleSignature != SignatureMatchResult.COMPATIBLE_SIGNATURE) {
-          PsiElement parent = JSResolveUtil.findParent(implementationFunction);
+          PsiElement parent = ActionScriptResolveUtil.findParent(implementationFunction);
           if (parent instanceof JSFile) {
             parent = JSResolveUtil.getClassReferenceForXmlFromContext(parent);
           }
@@ -890,7 +891,7 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor {
     }
 
     PsiElement element = attributeList.getParent();
-    PsiElement parentForCheckingNsOrAccessModifier = JSResolveUtil.findParent(element);
+    PsiElement parentForCheckingNsOrAccessModifier = ActionScriptResolveUtil.findParent(element);
 
     if (namespaceOrAccessModifierElement != null) {
       if (!(parentForCheckingNsOrAccessModifier instanceof JSClass)) {
@@ -1245,7 +1246,7 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor {
 
       if(element == null ||
          !(element instanceof JSClass) &&
-         !(JSResolveUtil.findParent(element) instanceof JSClass)
+         !(ActionScriptResolveUtil.findParent(element) instanceof JSClass)
         ) {
         final String message = JavaScriptBundle.message("javascript.validation.message.super.referenced.without.class.instance.context");
         myHolder.newAnnotation(HighlightSeverity.ERROR, message).create();
@@ -1267,7 +1268,7 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor {
 
     if (element instanceof JSFunction) {
       JSExpression returnedExpr = node.getExpression();
-       if (returnedExpr != null && ((JSFunction)element).isConstructor() && JSResolveUtil.findParent(element) instanceof JSClass) {
+       if (returnedExpr != null && ((JSFunction)element).isConstructor() && ActionScriptResolveUtil.findParent(element) instanceof JSClass) {
          final String message = FlexBundle.message("javascript.validation.message.no.return.value.required.for.constructor");
          myHolder.newAnnotation(HighlightSeverity.ERROR, message).range(returnedExpr).create();
        }

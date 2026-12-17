@@ -20,6 +20,7 @@ import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeListOwner;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.JSPackageStatement;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.refactoring.JSChangeVisibilityUtil;
 import com.intellij.openapi.project.Project;
@@ -61,7 +62,7 @@ public final class JSImplicitlyInternalDeclarationInspection extends JSInspectio
     if (nameIdentifier == null) return;
     JSClass clazz = JSResolveUtil.getClassOfContext(node);
     if (clazz == null) {
-      PsiElement parent = JSResolveUtil.findParent(node);
+      PsiElement parent = ActionScriptResolveUtil.findParent(node);
       if (!(parent instanceof JSPackageStatement)) return;
     }
 

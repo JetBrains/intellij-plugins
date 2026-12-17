@@ -49,7 +49,7 @@ public class ActionScriptExpectedTypeEvaluator extends ExpectedTypeEvaluator {
       super.findRestParameterExpectedType(parameterItem);
       return;
     }
-    PsiElement element = JSResolveUtil.findParent(fun);
+    PsiElement element = ActionScriptResolveUtil.findParent(fun);
 
     JSType classType = element instanceof JSClass ?
                        ((JSClass)element).getJSType():

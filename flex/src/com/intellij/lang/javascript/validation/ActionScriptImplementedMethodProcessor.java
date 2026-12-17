@@ -91,7 +91,7 @@ public abstract class ActionScriptImplementedMethodProcessor extends JSCollectMe
       if (!JSInheritanceUtil.canHaveSuperMember(attributeList)) {
         return false;
       }
-      PsiElement parentClass = JSResolveUtil.findParent(jsFunction);
+      PsiElement parentClass = ActionScriptResolveUtil.findParent(jsFunction);
       if (attributeList.getAccessType() != JSAttributeList.AccessType.PUBLIC && myJsClass != parentClass) {
         return false;
       }

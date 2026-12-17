@@ -315,7 +315,7 @@ public class ActionScriptSinkResolveProcessor<T extends ResultSink> extends Acti
     else if (event == ResolveProcessor.SCOPE_CHANGE) {
       if (associated instanceof JSFunction &&
           place != null &&
-          !(JSResolveUtil.findParent((PsiElement)associated) instanceof JSClass) &&
+          !(ActionScriptResolveUtil.findParent((PsiElement)associated) instanceof JSClass) &&
           PsiTreeUtil.isAncestor((JSFunction)associated, place, true)) {
         encounteredFunctionExpression = true;
       }

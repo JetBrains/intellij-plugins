@@ -17,6 +17,7 @@ import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.JSGenericSignature;
 import com.intellij.lang.javascript.psi.ecmal4.JSImportStatement;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.uml.FlashUmlRelationship.Factory;
 import com.intellij.openapi.util.Pair;
@@ -70,7 +71,7 @@ public class FlashUmlDependencyProvider {
         PsiElement resolved = node.resolve();
         if (myNewExpression != null && resolved instanceof JSFunction) {
           if (((JSFunction)resolved).isConstructor()) {
-            resolved = JSResolveUtil.findParent(resolved);
+            resolved = ActionScriptResolveUtil.findParent(resolved);
           }
         }
 
@@ -124,7 +125,7 @@ public class FlashUmlDependencyProvider {
         else {
           myVariable = node;
         }
-        myInField = JSResolveUtil.findParent(node) instanceof JSClass;
+        myInField = ActionScriptResolveUtil.findParent(node) instanceof JSClass;
         try {
           super.visitJSVariable(node);
         }

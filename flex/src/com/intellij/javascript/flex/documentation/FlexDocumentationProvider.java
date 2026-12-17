@@ -27,7 +27,6 @@ import com.intellij.lang.javascript.psi.ecmal4.impl.ActionScriptDocReferenceSet;
 import com.intellij.lang.javascript.psi.impl.JSOffsetBasedImplicitElement;
 import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
-import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.module.ModuleUtilCore;
@@ -521,7 +520,7 @@ public final class FlexDocumentationProvider extends JSDocumentationProvider {
       return ((JSClass)element).getQualifiedName();
     }
     if (element instanceof JSFunction || element instanceof JSVariable) {
-      final PsiElement parent = JSResolveUtil.findParent(element);
+      final PsiElement parent = ActionScriptResolveUtil.findParent(element);
       String result;
       if (parent instanceof JSClass) {
         result = ((JSClass)parent).getQualifiedName() + "." + ((JSNamedElement)element).getName();
@@ -565,10 +564,10 @@ public final class FlexDocumentationProvider extends JSDocumentationProvider {
     if (element instanceof JSClass) {
       return navElement;
     }
-    if (element instanceof JSFunction && JSResolveUtil.findParent(element) instanceof JSClass && navElement instanceof JSClass) {
+    if (element instanceof JSFunction && ActionScriptResolveUtil.findParent(element) instanceof JSClass && navElement instanceof JSClass) {
       return ((JSClass)navElement).findFunctionByNameAndKind(((JSFunction)element).getName(), ((JSFunction)element).getKind());
     }
-    if (element instanceof JSVariable && JSResolveUtil.findParent(element) instanceof JSClass && navElement instanceof JSClass) {
+    if (element instanceof JSVariable && ActionScriptResolveUtil.findParent(element) instanceof JSClass && navElement instanceof JSClass) {
       return ((JSClass)navElement).findFieldByName(((JSVariable)element).getName());
     }
 
@@ -733,7 +732,7 @@ public final class FlexDocumentationProvider extends JSDocumentationProvider {
       }
     }
     if (element instanceof JSFunction || element instanceof JSVariable) {
-      final PsiElement parent = JSResolveUtil.findParent(element);
+      final PsiElement parent = ActionScriptResolveUtil.findParent(element);
       if (parent instanceof JSClass) {
         return (JSClass)parent;
       }

@@ -9,6 +9,7 @@ import com.intellij.lang.javascript.psi.ecmal4.JSNamespaceDeclaration;
 import com.intellij.lang.javascript.psi.ecmal4.JSUseNamespaceDirective;
 import com.intellij.lang.javascript.psi.ecmal4.impl.ActionScriptAttributeListImpl;
 import com.intellij.lang.javascript.psi.ecmal4.impl.JSPackageStatementImpl;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.ResolveProcessor;
 import com.intellij.openapi.util.Ref;
@@ -35,7 +36,7 @@ public final class ActionScriptFlexPsiImplUtil {
       String s = ((ActionScriptAttributeListImpl)element).tryResolveNamespaceValueFromStub();
       if (s != null) return s;
       nsName = ActionScriptPsiImplUtil.getNamespace((JSAttributeList)element);
-      startFrom = JSResolveUtil.findParent(element.getParent());
+      startFrom = ActionScriptResolveUtil.findParent(element.getParent());
     }
     else if (element instanceof JSReferenceExpression) {
       JSReferenceExpression namespaceElement = ((JSReferenceExpression)element).getNamespaceElement();

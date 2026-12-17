@@ -267,7 +267,7 @@ public final class ActionScriptSmartCompletionContributor extends JSSmartComplet
         String additionalPrefix = null;
 
         if ((namedElement instanceof JSVariable || namedElement instanceof JSFunction) && needToQualify(qualifiedStaticVariantsStart, i)) {
-          PsiElement element = JSResolveUtil.findParent(namedElement);
+          PsiElement element = ActionScriptResolveUtil.findParent(namedElement);
           if (element instanceof JSClass) {
             additionalPrefix = name;
             name = ((JSClass)element).getName() + "." + name;
@@ -473,7 +473,7 @@ public final class ActionScriptSmartCompletionContributor extends JSSmartComplet
     if (parent instanceof JSArgumentList) {
       JSParameterItem param = JSResolveUtil.findParameterForUsedArgument(location, (JSArgumentList)parent);
       if (param instanceof JSParameter) {
-        PsiElement element = JSResolveUtil.findParent(((JSParameter)param).getParent().getParent());
+        PsiElement element = ActionScriptResolveUtil.findParent(((JSParameter)param).getParent().getParent());
 
         if (element instanceof JSClass && !element.isEquivalentTo(ourClass) && !element.isEquivalentTo(clazz)) {
           processStaticsOf((JSClass)element, processor, ourClass);
@@ -520,7 +520,7 @@ public final class ActionScriptSmartCompletionContributor extends JSSmartComplet
             String key = StringUtil.unquoteString(s);
             String event = myEventsMap.get(key);
             if (event == null) return true;
-            PsiElement parent = JSResolveUtil.findParent(element);
+            PsiElement parent = ActionScriptResolveUtil.findParent(element);
             if (!(parent instanceof JSClass) || !event.equals(((JSClass)parent).getQualifiedName())) return true;
 
             String name = variable.getName();
