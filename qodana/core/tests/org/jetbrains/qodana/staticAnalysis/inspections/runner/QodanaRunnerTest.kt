@@ -83,7 +83,7 @@ import org.jetbrains.qodana.staticAnalysis.sarif.ResultSummaryContributor
 import org.jetbrains.qodana.staticAnalysis.sarif.resultSummary
 
 /**
- * See [org.jetbrains.qodana.staticAnalysis.testFramework.QodanaRunnerTestCase] for basic usage.
+ * See [org.jetbrains.qodana.staticAnalysis.testFramework.QodanaRunnerFixture] for basic usage.
  *
  * To regenerate the baseline tests, see `regenerate-baseline-tests.sh`.
  */
