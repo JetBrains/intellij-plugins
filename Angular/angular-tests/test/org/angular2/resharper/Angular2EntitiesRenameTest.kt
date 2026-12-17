@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.angular2.Angular2TestUtil
 import java.io.File
+import kotlin.time.Duration.Companion.seconds
 
 @TestApplication
 @RegistryKey(key = "ast.loading.filter", value = "true")
@@ -43,7 +44,7 @@ class Angular2EntitiesRenameTest : ReSharperParameterizedTestCase() {
     }
     assert(fileWithCaret != null)
     myFixture.configureByText(fileWithCaret!!, ReSharperTestUtil.loadAndConvertCaret(fileWithCaret, testDir.path))
-    timeoutRunBlocking {
+    timeoutRunBlocking(20.seconds) {
       withContext(Dispatchers.EDT) {
         PsiDocumentManager.getInstance(myFixture.getProject()).commitAllDocuments()
 

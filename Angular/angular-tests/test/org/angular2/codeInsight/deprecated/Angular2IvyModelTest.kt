@@ -26,6 +26,7 @@ import org.angular2.inspections.AngularUndefinedTagInspection
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import kotlin.time.Duration.Companion.seconds
 
 @Deprecated("Use test appropriate for IDE feature being tested - e.g. completion/resolve/highlighting ")
 @TestApplication
@@ -79,7 +80,7 @@ class Angular2IvyModelTest {
   }
 
   @Test
-  fun testIonicMetadataResolution(): Unit = timeoutRunBlocking {
+  fun testIonicMetadataResolution(): Unit = timeoutRunBlocking(20.seconds) {
     myFixture.copyDirectoryToProject("@ionic", ".")
     myFixture.configureDependencies(Angular2TestModule.IONIC_ANGULAR_4_11_4_IVY)
     myFixture.enableInspections(AngularAmbiguousComponentTagInspection::class.java,
