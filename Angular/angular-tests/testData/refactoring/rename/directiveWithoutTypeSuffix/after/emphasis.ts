@@ -1,7 +1,7 @@
 import {Directive} from '@angular/core';
 
 @Directive({
-  selector: '[appHighlight]'
+  selector: '[appEmphasis]'
 })
 export class Emphasis {
 }

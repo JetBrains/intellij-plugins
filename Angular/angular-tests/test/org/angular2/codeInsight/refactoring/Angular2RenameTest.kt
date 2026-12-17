@@ -3,6 +3,7 @@ package org.angular2.codeInsight.refactoring
 
 import com.intellij.lang.javascript.formatter.JSCodeStyleSettings
 import com.intellij.lang.typescript.formatter.TypeScriptCodeStyleSettings
+import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.ui.TestDialog
 import com.intellij.psi.codeStyle.CodeStyleSettings
 import com.intellij.psi.css.CssBundle
@@ -16,6 +17,7 @@ import org.angular2.TypeScriptServiceKind.TsGoProxy
 import org.angular2.TypeScriptServiceKind.TsKotlin
 import org.angular2.TypeScriptServiceKind.TsKotlinLs
 import org.angular2.angular2Fixture
+import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 
@@ -159,6 +161,45 @@ class Angular2RenameTest(serviceKind: TypeScriptServiceKind) {
   @Test
   fun testPipeWithDotSeparator() =
     angular.doSymbolRenameTest("date-format.pipe.ts", "timeFormat")
+
+  @Test
+  fun testComponentSelector() =
+    angular.doSymbolRenameTest("user-profile.ts", "UserCard", testDialog = TestDialog.OK)
+
+  @Test
+  fun testComponentSelectorFromFileRename() =
+    angular.doFileRenameTest("user-card.ts", "user-profile.ts", searchCommentsAndText = false, testDialog = TestDialog.OK,
+                             dirName = "componentSelector")
+
+  @Test
+  fun testComponentSelectorAsksOnce() {
+    val questions = mutableListOf<String>()
+    angular.doSymbolRenameTest("user-profile.ts", "UserCard", dirName = "componentSelector", testDialog = { message ->
+      questions.add(message)
+      Messages.YES
+    })
+    assertThat(questions).hasSize(2)
+  }
+
+  @Test
+  fun testComponentSelectorUsedByOtherComponent() =
+    angular.doSymbolRenameTest("UserCard", dir = false, testDialog = TestDialog.OK)
+
+  @Test
+  fun testComponentSelectorInStrings() =
+    angular.doSymbolRenameTest("user-profile.ts", "UserCard", searchCommentsAndText = true, testDialog = TestDialog.OK)
+
+  @Test
+  fun testComponentSelectorNotRenamed() =
+    angular.doSymbolRenameTest("UserCard", dir = false, testDialog = TestDialog.NO)
+
+  @Test
+  fun testDirectiveSelector() =
+    angular.doSymbolRenameTest("highlight.directive.ts", "EmphasisDirective", testDialog = TestDialog.OK)
+
+  @Test
+  fun testDirectiveSelectorSameAsInput() =
+    angular.doSymbolRenameTest("EmphasisDirective", dir = false, testDialog = TestDialog.OK)
 
   @Test
   fun testInjectionReparse() =

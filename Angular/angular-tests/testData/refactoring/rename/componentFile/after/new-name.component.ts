@@ -7,7 +7,7 @@ function customDecorator() {
 
 @customDecorator()
 @Component({
-    selector: 'foo-bar',
+    selector: 'new-name',
     templateUrl: './new-name.component.html',
     styleUrls: ['./new-name.component.css']
 })

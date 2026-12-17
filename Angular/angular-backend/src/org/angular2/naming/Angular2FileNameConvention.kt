@@ -160,8 +160,16 @@ internal data class Angular2FileNameConvention(
 
     private val TYPE_SUFFIX = Regex("\\.[a-z][a-z\\d-]*")
 
+    /**
+     * Gives the type of a file name with a dot before the type, as a part of a class name: `home.page` gives `Page`.
+     *
+     * @param fileName the name of the class file, without the extension
+     */
+    fun classTypeOfFileName(fileName: String): String? =
+      NAME_WITH_TYPE.matchEntire(fileName)?.let { classify(it.groupValues[2]) }
+
     /** The `dasherize` function of the Angular CLI: `UserProfile` gives `user-profile`. */
-    private fun dasherize(name: String): String =
+    fun dasherize(name: String): String =
       name.replace(DECAMELIZE, "$1_$2").lowercase().replace('_', '-').replace(' ', '-')
 
     /** The `classify` function of the Angular CLI: `user-profile` gives `UserProfile`. */

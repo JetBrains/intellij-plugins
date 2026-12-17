@@ -6,6 +6,6 @@ function customDecorator() {
 }
 
 @customDecorator()
-@Component({selector: 'foo-bar'})
+@Component({selector: 'new-name'})
 export class NewNameComponent {
 }
