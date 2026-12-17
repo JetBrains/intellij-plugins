@@ -59,11 +59,15 @@ public class ActionScriptQualifiedItemProcessor<T extends ResultSink> extends Ac
   @Override
   public void processAdditionalType(@NotNull JSType type,
                                     @NotNull JSEvaluateContext evaluateContext) {
-    process(type, evaluateContext);
+    process(type, evaluateContext, true);
   }
 
   @Override
   public void process(@NotNull JSType type, @NotNull JSEvaluateContext evaluateContext) {
+    process(type, evaluateContext, false);
+  }
+
+  private void process(@NotNull JSType type, @NotNull JSEvaluateContext evaluateContext, boolean isAdditionalType) {
     if (type instanceof JSAnyType) {
       boolean currentIsNotResolved = isActionScriptDummyResolve();
       resolved = currentIsNotResolved ? TypeResolveState.PrefixUnknown : TypeResolveState.Unknown;
@@ -79,7 +83,7 @@ public class ActionScriptQualifiedItemProcessor<T extends ResultSink> extends Ac
 
     if (!JSTypeUtils.processExpandedType(this, type, evaluateContext)) return;
 
-    processActionScriptClass(type, evaluateContext);
+    processActionScriptClass(type, evaluateContext, isAdditionalType);
   }
 
   private boolean isActionScriptDummyResolve() {
@@ -95,7 +99,8 @@ public class ActionScriptQualifiedItemProcessor<T extends ResultSink> extends Ac
   }
 
   private void processActionScriptClass(@NotNull JSType type,
-                                        @NotNull JSEvaluateContext evaluateContext) {
+                                        @NotNull JSEvaluateContext evaluateContext,
+                                        boolean isAdditionalType) {
     String typeString = JSTypeUtils.getQualifiedNameMatchingType(type, true);
     if (type instanceof JSAnyType || typeString == null) {
       return;
@@ -120,7 +125,7 @@ public class ActionScriptQualifiedItemProcessor<T extends ResultSink> extends Ac
     if (type instanceof JSObjectType) {
       resolved = TypeResolveState.Unknown;
     }
-    else if (!(clazz instanceof JSQualifiedNamedElement)) {
+    else if (!(clazz instanceof JSQualifiedNamedElement) && !isAdditionalType) {
       forceResolvedState();
     }
   }
