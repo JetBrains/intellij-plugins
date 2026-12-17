@@ -1,0 +1,6 @@
+owner 'Clouds & Deployment Engineering'
+
+# Backported from 'master' branch, contrib/terraform/gen/OWNERSHIP, review class 'generated'
+/gen/**/impl/*Impl.kt
+# review-class: generated
+owner 'Clouds & Deployment Engineering'
