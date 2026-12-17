@@ -90,9 +90,9 @@ internal class VueTemplateExpressionsCopyPasteProcessor : ES6CopyPasteProcessorB
   @RequiresReadLock(generateAssertion = false /* IJPL-115548 */)
   override fun collectReferenceExpressions(parent: PsiElement, range: TextRange, addInfo: (ES6ReferenceExpressionsInfo) -> Unit): Boolean {
     if (!super.collectReferenceExpressions(parent, range, addInfo)) return false
-    // We need to collect injected Vue JS expressions
+    // We need to collect injected Vue JS expressions. The parent itself can be the text with the expressions.
     val injectedLanguageManager = InjectedLanguageManager.getInstance(parent.project)
-    parent.acceptChildren(object : XmlRecursiveElementWalkingVisitor() {
+    parent.accept(object : XmlRecursiveElementWalkingVisitor() {
       override fun visitXmlText(text: XmlText) {
         injectedLanguageManager.enumerate(text) { injectedPsi, _ ->
 

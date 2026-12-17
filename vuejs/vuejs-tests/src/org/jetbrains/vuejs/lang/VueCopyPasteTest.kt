@@ -89,6 +89,16 @@ class VueCopyPasteTest {
   }
 
   @Test
+  fun testTemplateInterpolationCopy(): Unit = timeoutRunBlocking(timeout = 2.minutes, context = Dispatchers.EDT) {
+    doTest()
+  }
+
+  @Test
+  fun testTemplateInterpolationCut(): Unit = timeoutRunBlocking(timeout = 2.minutes, context = Dispatchers.EDT) {
+    doTest(IdeActions.ACTION_EDITOR_CUT)
+  }
+
+  @Test
   fun testES6ToTemplateExpressionInjected(): Unit = timeoutRunBlocking(timeout = 2.minutes, context = Dispatchers.EDT) {
     doTest()
   }
