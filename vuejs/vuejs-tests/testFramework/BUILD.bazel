@@ -79,7 +79,6 @@ jvm_library(
         "//plugins/JavaScriptLanguage/javascript-codeinsight",
         "@community//libraries/kotlinx/serialization/core",
         "@community//libraries/kotlinx/serialization/json",
-        "@community//libraries/junit4",
         "@community//libraries/assertj-core",
         "@community//libraries/junit6",
         "@community//xml/xml-common:common",
