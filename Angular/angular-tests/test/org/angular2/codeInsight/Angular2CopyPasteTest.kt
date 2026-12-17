@@ -3,6 +3,12 @@ package org.angular2.codeInsight
 
 import com.intellij.javascript.testFramework.web.configureAndCopyPaste
 import com.intellij.javascript.testFramework.web.performCopyPaste
+import com.intellij.lang.javascript.editor.JSCopyPasteService
+import com.intellij.lang.javascript.pasteAndWaitJSCopyPasteService
+import com.intellij.openapi.application.WriteAction
+import com.intellij.openapi.components.service
+import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.psi.PsiDocumentManager
 import com.intellij.testFramework.junit5.TestApplication
 import org.angular2.Angular2Fixture
 import org.angular2.Angular2TestModule
@@ -44,6 +50,26 @@ class Angular2CopyPasteTest(serviceKind: TypeScriptServiceKind) {
   @Test
   fun testExpression() {
     doTest("html", "html")
+  }
+
+  @Test
+  fun testExpressionCut() {
+    angular.doConfiguredTest(Angular2TestModule.ANGULAR_CORE_13_3_5,
+                             Angular2TestModule.ANGULAR_COMMON_13_3_5,
+                             Angular2TestModule.ANGULAR_CDK_14_2_0,
+                             configureFile = false, dir = true, checkResult = true) {
+      configureFromTempProjectFile("source.component.html")
+      // The copy tasks run after the commit of the cut, so they read the cut text from the snapshot.
+      project.service<JSCopyPasteService>().holdCopyProcessing().use {
+        performEditorAction("EditorCut")
+        PsiDocumentManager.getInstance(project).commitAllDocuments()
+      }
+      configureFromTempProjectFile("destination.component.html")
+      pasteAndWaitJSCopyPasteService()
+      WriteAction.runAndWait<Throwable> {
+        FileDocumentManager.getInstance().saveAllDocuments()
+      }
+    }
   }
 
   @Test
