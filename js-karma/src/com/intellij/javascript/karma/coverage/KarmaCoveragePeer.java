@@ -88,7 +88,7 @@ public class KarmaCoveragePeer {
   private static @Nullable Path convertTargetPathToLocal(@NotNull NodeEelRun eelRun,
                                                          @NotNull String targetFilePath,
                                                          @NotNull String pathName) {
-    Path path = eelRun.toLocalPath(targetFilePath);
+    Path path = eelRun.toLocalPathOrNull(targetFilePath);
     if (path == null) {
       Logger.getInstance(KarmaCoveragePeer.class).warn("Cannot convert " + targetFilePath + " to a local path (" + pathName + ")");
       return null;
