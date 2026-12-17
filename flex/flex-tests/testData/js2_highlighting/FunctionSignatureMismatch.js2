@@ -1,6 +1,6 @@
-function xxx(i) {}
-function yyy(i, ...j) {}
-function zzz(i, j = 1) {}
+function xxx(i:int) {}
+function yyy(i:int, ...j) {}
+function zzz(i:int, j:int = 1) {}
 
 xxx<error descr="Invalid number of arguments, expected 1">()</error>
 yyy<error descr="Invalid number of arguments, expected 1 or more">()</error>
@@ -16,8 +16,8 @@ class D {
 
 class C extends D {
   function C() {
-    super<error>(1)</error>;
-    new D<error>(1)</error>;
+    super(1);
+    new D(1);
   }
 }
 
@@ -39,7 +39,7 @@ var z = s.indexOf("1");
 var t = s.split(':');
 
 class MyClassWithoutConstructor {}
-class MyClassWithConstructor { function MyClassWithConstructor(a) {} }
+class MyClassWithConstructor { function MyClassWithConstructor(a:int) {} }
 var t2 = new MyClassWithoutConstructor<error descr="Invalid number of arguments, expected 0">(1)</error>;
 var t2_2 = new MyClassWithoutConstructor();
 var t3 = new MyClassWithConstructor<error>()</error>;
