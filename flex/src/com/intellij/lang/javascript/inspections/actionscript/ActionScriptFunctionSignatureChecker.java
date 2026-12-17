@@ -30,6 +30,8 @@ import com.intellij.lang.javascript.validation.JSTypeChecker;
 import com.intellij.lang.javascript.validation.ValidateTypesUtil;
 import com.intellij.lang.javascript.validation.fixes.ActionScriptCreateConstructorFix;
 import com.intellij.psi.PsiElement;
+import com.intellij.psi.ResolveResult;
+import com.intellij.psi.xml.XmlToken;
 import com.intellij.util.ProcessingContext;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -72,7 +74,29 @@ public class ActionScriptFunctionSignatureChecker extends JSFunctionSignatureChe
   protected boolean isCallableType(boolean inNewExpression, @NotNull JSType type, PsiElement context) {
     return JSNamedType.isNamedTypeWithName(type, "Class") ||
            inNewExpression && type instanceof JSObjectType ||
+           isClassReferenceInCall(context) ||
            JSTypeUtils.hasFunctionType(type, false, null);
+  }
+
+  /**
+   * A call of a class or of its constructor is a constructor call or a type cast.
+   * The type of such a reference is the class type, not {@code Class}, see {@link ActionScriptResolveUtil#getTypeFromClass}.
+   * A call of an MXML component by its {@code id} is dynamic, for example a remote object operation.
+   */
+  private static boolean isClassReferenceInCall(@Nullable PsiElement context) {
+    if (!(context instanceof JSCallExpression call) ||
+        !(call.getMethodExpression() instanceof JSReferenceExpression methodExpression)) {
+      return false;
+    }
+    for (ResolveResult result : methodExpression.multiResolve(false)) {
+      PsiElement element = result.getElement();
+      if (element instanceof JSClass ||
+          element instanceof JSFunction function && function.isConstructor() ||
+          element instanceof XmlToken) {
+        return true;
+      }
+    }
+    return false;
   }
 
   @Override
