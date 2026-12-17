@@ -305,9 +305,9 @@ class Angular2InjectionsTest {
     PolyContext.POLY_SYMBOLS_CONTEXT_EP
       .point!!
       .registerExtension(
-        PolyContextProviderExtensionPoint(KIND_FRAMEWORK, "angular", object : PolyContextProvider {
-          override fun isEnabled(project: Project, directory: VirtualFile): CachedValueProvider.Result<Int?> {
-            return CachedValueProvider.Result.create(1, ModificationTracker.EVER_CHANGED)
+        PolyContextProviderExtensionPoint(KIND_FRAMEWORK, object : PolyContextProvider {
+          override fun getContextNames(project: Project, directory: VirtualFile): CachedValueProvider.Result<Map<String, Int>> {
+            return CachedValueProvider.Result.create(mapOf("angular" to 1), ModificationTracker.EVER_CHANGED)
           }
         }),
         disposable)

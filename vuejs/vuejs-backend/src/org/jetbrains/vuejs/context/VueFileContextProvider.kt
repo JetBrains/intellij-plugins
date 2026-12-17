@@ -6,6 +6,7 @@ import com.intellij.lang.javascript.library.JSCDNLibManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.polySymbols.PolyContextName
 import com.intellij.polySymbols.context.PolyContextProvider
 import com.intellij.psi.PsiFile
 import com.intellij.psi.XmlRecursiveElementVisitor
@@ -16,14 +17,17 @@ import com.intellij.psi.xml.XmlTag
 import com.intellij.xml.util.HtmlUtil
 import org.jetbrains.vuejs.index.VUE_MODULE
 import org.jetbrains.vuejs.lang.html.isVueFile
+import org.jetbrains.vuejs.web.VueFramework
 
 class VueFileContextProvider : PolyContextProvider {
 
-  override fun isEnabled(file: VirtualFile, project: Project): Boolean {
-    return file.isVueFile
-  }
+  override fun getContextName(project: Project, file: VirtualFile): PolyContextName? =
+    VueFramework.ID.takeIf { file.isVueFile }
 
-  override fun isEnabled(file: PsiFile): Boolean {
+  override fun getContextName(file: PsiFile): PolyContextName? =
+    VueFramework.ID.takeIf { isVueContextFile(file) }
+
+  private fun isVueContextFile(file: PsiFile): Boolean {
     if (file.isVueFile) {
       return true
     }

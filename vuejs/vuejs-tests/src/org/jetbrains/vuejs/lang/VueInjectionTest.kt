@@ -329,7 +329,6 @@ Vue.options.delimiters = ['<%', '%>']
       ?.registerExtension(
         PolyContextProviderExtensionPoint(
           KIND_FRAMEWORK,
-          "vue",
           object : PolyContextProvider {
             override fun isForbidden(
               contextFile: VirtualFile,
