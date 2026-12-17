@@ -13,7 +13,6 @@
     <orderEntry type="module" module-name="intellij.platform.core.impl" />
     <orderEntry type="module" module-name="intellij.platform.ide.impl" />
     <orderEntry type="module" module-name="intellij.platform.projectModel.impl" />
-    <orderEntry type="module" module-name="intellij.platform.testFramework" />
     <orderEntry type="module" module-name="intellij.webstorm" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.platform.commercial" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.libraries.commons.compress" />
@@ -22,6 +21,7 @@
     <orderEntry type="module" module-name="intellij.platform.ide.util.io" scope="RUNTIME" />
     <orderEntry type="module" module-name="intellij.platform.ide.core" />
     <orderEntry type="module" module-name="intellij.angular.backend" />
-    <orderEntry type="module" module-name="intellij.libraries.junit4" scope="PROVIDED" />
+    <orderEntry type="module" module-name="intellij.libraries.junit6" scope="PROVIDED" />
+    <orderEntry type="module" module-name="intellij.platform.testFramework.junit5" />
   </component>
 </module>

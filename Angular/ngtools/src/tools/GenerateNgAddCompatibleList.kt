@@ -27,7 +27,8 @@ import com.intellij.openapi.util.Condition
 import com.intellij.openapi.util.Pair
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.util.text.StringUtil
-import com.intellij.testFramework.HeavyPlatformTestCase
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.junit5.fixture.projectFixture
 import com.intellij.util.io.HttpRequests
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -37,6 +38,7 @@ import org.apache.commons.compress.archivers.ArchiveEntry
 import org.apache.commons.compress.archivers.ArchiveInputStream
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream
+import org.junit.jupiter.api.Test
 import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -58,9 +60,12 @@ import java.util.stream.Collectors
  * Execute to generate in the console JSON object with list of ng-add supported packages.
  * The result has to be manually merged into `resources/org/angular2/cli/ng-packages.json`.
  */
-class GenerateNgAddCompatibleList : HeavyPlatformTestCase() {
-  @Throws(Exception::class)
-  fun testGenerate() {
+@TestApplication
+class GenerateNgAddCompatibleList {
+  private val project by projectFixture()
+
+  @Test
+  fun generate() {
     val app = ApplicationManager.getApplication() as ApplicationImpl?
     val f = ApplicationImpl::class.java.getDeclaredField("myTestModeFlag")
     f.setAccessible(true)

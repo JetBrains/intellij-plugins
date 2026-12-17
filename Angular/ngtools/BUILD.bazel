@@ -3,8 +3,8 @@ load("@rules_jvm//:jvm.bzl", "jvm_library", "jvm_provided_library")
 
 ### auto-generated section `build intellij.angular.ngtools` start
 jvm_provided_library(
-    name = "community_libraries_junit4_provided",
-    lib = "@community//libraries/junit4",
+    name = "community_libraries_junit6_provided",
+    lib = "@community//libraries/junit6",
 )
 
 jvm_library(
@@ -33,13 +33,13 @@ jvm_library(
         "@community//platform/core-impl",
         "@community//platform/platform-impl:ide-impl",
         "@community//platform/projectModel-impl",
-        "@community//platform/testFramework",
         "@community//libraries/commons/compress",
         "@community//libraries/gson",
         "@community//platform/service-container",
         "@community//platform/ide-core",
         "//contrib/Angular/angular-backend",
-        ":community_libraries_junit4_provided",
+        "@community//platform/testFramework/junit5",
+        ":community_libraries_junit6_provided",
     ],
 )
 ### auto-generated section `build intellij.angular.ngtools` end
