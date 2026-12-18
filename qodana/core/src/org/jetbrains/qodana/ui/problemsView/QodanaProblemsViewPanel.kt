@@ -3,6 +3,7 @@ package org.jetbrains.qodana.ui.problemsView
 import com.intellij.analysis.problemsView.toolWindow.Node
 import com.intellij.analysis.problemsView.toolWindow.ProblemsViewPanel
 import com.intellij.analysis.problemsView.toolWindow.ProblemsViewState
+import com.intellij.analysis.problemsView.toolWindow.ProblemsViewToolWindowUtils
 import com.intellij.ide.OccurenceNavigator
 import com.intellij.openapi.actionSystem.DataKey
 import com.intellij.openapi.application.readAction
@@ -304,7 +305,7 @@ class QodanaProblemsViewPanel(
         TreeUtil.promiseSelect(tree, QodanaUiTreeVisitor(qodanaTreePath)).asDeferred().await()
       }
     }
-    QodanaProblemsViewTab.show(project)
+    ProblemsViewToolWindowUtils.selectTabAsync(project, QodanaProblemsViewTab.ID)
     withContext(QodanaDispatchers.Ui) {
       writeIntentReadAction {
         treeNavigate.navigatable.navigate(true)
