@@ -46,6 +46,7 @@ jvm_library(
         "@community//platform/problemsView/collector",
         "@community//platform/vcs/plugin",
         "@community//platform/structuralsearch/plugin",
+        "@community//xml/relaxng",
     ],
     deps = [
         # do not sort,
