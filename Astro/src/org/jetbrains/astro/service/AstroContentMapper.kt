@@ -17,7 +17,7 @@ const val astroContentMapperPackageName: String = "@astrojs/ts-content-mapper"
 /**
  * The version of the `@astrojs/ts-content-mapper` package that the plugin bundles.
  */
-const val astroContentMapperVersion: String = "0.2.0"
+const val astroContentMapperVersion: String = "0.2.1"
 
 private val LOG = logger<AstroContentMapperContribution>()
 

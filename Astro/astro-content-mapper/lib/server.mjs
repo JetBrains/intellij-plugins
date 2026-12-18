@@ -571,7 +571,9 @@ var require_linkedMap = /* @__PURE__ */ __commonJSMin(((exports) => {
 			return this;
 		}
 		delete(key) {
-			return !!this.remove(key);
+			const existed = this._map.has(key);
+			this.remove(key);
+			return existed;
 		}
 		remove(key) {
 			const item = this._map.get(key);
@@ -1062,7 +1064,7 @@ var require_cancellation = /* @__PURE__ */ __commonJSMin(((exports, module, this
 		}
 		cancel() {
 			if (!this._token) this._token = CancellationToken.Cancelled;
-			else this._token.cancel();
+			else if (this._token instanceof MutableToken) this._token.cancel();
 		}
 		dispose() {
 			if (!this._token) this._token = CancellationToken.None;
@@ -1179,8 +1181,7 @@ var require_semaphore = /* @__PURE__ */ __commonJSMin(((exports, module, this$6)
 			this._active++;
 			if (this._active > this._capacity) throw new Error(`Too many thunks active`);
 			try {
-				const result = next.thunk();
-				if (result instanceof Promise) result.then((value) => {
+				Promise.resolve(next.thunk()).then((value) => {
 					this._active--;
 					next.resolve(value);
 					this.runNext();
@@ -1189,11 +1190,6 @@ var require_semaphore = /* @__PURE__ */ __commonJSMin(((exports, module, this$6)
 					next.reject(err);
 					this.runNext();
 				});
-				else {
-					this._active--;
-					next.resolve(result);
-					this.runNext();
-				}
 			} catch (err) {
 				this._active--;
 				next.reject(err);
@@ -2093,11 +2089,11 @@ var require_connection = /* @__PURE__ */ __commonJSMin(((exports, module, this$3
 				} catch (error) {
 					logger.error(`Processing message queue failed: ${error.toString()}`);
 				} finally {
-					if (result instanceof Promise) result.then(() => {
+					if (result instanceof Promise) result.then(() => {}).catch((error) => {
+						logger.error(`Processing message queue failed: ${error.toString()}`);
+					}).finally(() => {
 						inFlight--;
 						triggerMessageQueue();
-					}).catch((error) => {
-						logger.error(`Processing message queue failed: ${error.toString()}`);
 					});
 					else inFlight--;
 					triggerMessageQueue();
@@ -3084,6 +3080,7 @@ var require_api = /* @__PURE__ */ __commonJSMin(((exports, module, this$2) => {
 var require_ril = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	const util_1 = __require("util");
+	const crypto_1 = __require("crypto");
 	const api_1 = require_api();
 	var MessageBuffer = class MessageBuffer extends api_1.AbstractMessageBuffer {
 		static emptyBuffer = Buffer.allocUnsafe(0);
@@ -3102,7 +3099,7 @@ var require_ril = /* @__PURE__ */ __commonJSMin(((exports) => {
 		}
 		asNative(buffer, length) {
 			if (length === void 0) return buffer instanceof Buffer ? buffer : Buffer.from(buffer);
-			else return buffer instanceof Buffer ? buffer.slice(0, length) : Buffer.from(buffer, 0, length);
+			else return buffer instanceof Buffer ? buffer.slice(0, length) : Buffer.from(buffer.subarray(0, length));
 		}
 		allocNative(length) {
 			return Buffer.allocUnsafe(length);
@@ -3162,6 +3159,7 @@ var require_ril = /* @__PURE__ */ __commonJSMin(((exports) => {
 		}
 	};
 	const _ril = Object.freeze({
+		crypto: Object.freeze({ randomUUID: () => (0, crypto_1.randomUUID)() }),
 		messageBuffer: Object.freeze({ create: (encoding) => new MessageBuffer(encoding) }),
 		applicationJson: Object.freeze({
 			encoder: Object.freeze({
@@ -3307,7 +3305,7 @@ var require_main = /* @__PURE__ */ __commonJSMin(((exports, module, this$1) => {
 			this.errorCount = 0;
 			const eventEmitter = this.process;
 			eventEmitter.on("error", (error) => this.fireError(error));
-			eventEmitter.on("close", () => this.fireClose);
+			eventEmitter.on("close", () => this.fireClose());
 		}
 		write(msg) {
 			try {
@@ -3335,7 +3333,7 @@ var require_main = /* @__PURE__ */ __commonJSMin(((exports, module, this$1) => {
 		constructor(port) {
 			super();
 			this.onData = new api_1.Emitter();
-			port.on("close", () => this.fireClose);
+			port.on("close", () => this.fireClose());
 			port.on("error", (error) => this.fireError(error));
 			port.on("message", (message) => {
 				this.onData.fire(message);
@@ -3428,9 +3426,14 @@ var require_main = /* @__PURE__ */ __commonJSMin(((exports, module, this$1) => {
 			server.on("error", reject);
 			server.listen(pipeName, () => {
 				server.removeListener("error", reject);
-				resolve({ onConnected: () => {
-					return connected;
-				} });
+				resolve({
+					onConnected: () => {
+						return connected;
+					},
+					close: () => {
+						server.close();
+					}
+				});
 			});
 		});
 	}
@@ -3461,6 +3464,9 @@ var require_main = /* @__PURE__ */ __commonJSMin(((exports, module, this$1) => {
 					port: () => boundPort,
 					onConnected: () => {
 						return connected;
+					},
+					close: () => {
+						server.close();
 					}
 				});
 			});
@@ -3486,48 +3492,90 @@ var require_main = /* @__PURE__ */ __commonJSMin(((exports, module, this$1) => {
 		return (0, api_1.createMessageConnection)(reader, writer, logger, options);
 	}
 }));
-// node_modules/@emnapi/wasi-threads/dist/wasi-threads.esm-bundler.js
+// node_modules/@emnapi/wasi-threads/dist/wasi-threads.js
 var import_api = require_api();
 var import_main = require_main();
-var _WebAssembly$2 = typeof WebAssembly !== "undefined" ? WebAssembly : typeof WXWebAssembly !== "undefined" ? WXWebAssembly : void 0;
-var ENVIRONMENT_IS_NODE = typeof process === "object" && process !== null && typeof process.versions === "object" && process.versions !== null && typeof process.versions.node === "string";
+const _WebAssembly$2 = typeof WebAssembly !== "undefined" ? WebAssembly : typeof WXWebAssembly !== "undefined" ? WXWebAssembly : void 0;
+const ENVIRONMENT_IS_NODE = typeof process === "object" && process !== null && typeof process.versions === "object" && process.versions !== null && typeof process.versions.node === "string";
 function getPostMessage(options) {
-	return typeof (options === null || options === void 0 ? void 0 : options.postMessage) === "function" ? options.postMessage : typeof postMessage === "function" ? postMessage : void 0;
+	return typeof options?.postMessage === "function" ? options.postMessage : typeof postMessage === "function" ? postMessage : void 0;
 }
-function serizeErrorToBuffer(sab, code, error) {
-	var i32array = new Int32Array(sab);
+function normalizeError(value) {
+	if (value instanceof Error) return value;
+	if (typeof value === "object" && value !== null && "error" in value) {
+		const nested = value.error;
+		if (nested !== void 0 && nested !== value) return normalizeError(nested);
+	}
+	const record = typeof value === "object" && value !== null ? value : void 0;
+	const message = record?.message !== void 0 ? String(record.message) : typeof value === "string" ? value : "Worker sent an unknown error";
+	const name = record?.name !== void 0 ? String(record.name) : "Error";
+	let error;
+	try {
+		error = new (name === "RuntimeError" ? _WebAssembly$2?.RuntimeError ?? Error : Error)(message);
+	} catch (_) {
+		error = new Error(message);
+	}
+	error.name = name;
+	if (record?.stack !== void 0) Object.defineProperty(error, "stack", {
+		value: String(record.stack),
+		writable: true,
+		enumerable: false,
+		configurable: true
+	});
+	if (record?.cause !== void 0) Object.defineProperty(error, "cause", {
+		value: record.cause,
+		writable: true,
+		enumerable: false,
+		configurable: true
+	});
+	return error;
+}
+function serializeError(value) {
+	const error = normalizeError(value);
+	const serialized = {
+		name: error.name,
+		message: error.message
+	};
+	if (error.stack !== void 0) serialized.stack = error.stack;
+	if ("cause" in error && error.cause !== void 0) serialized.cause = error.cause;
+	return serialized;
+}
+function deserializeError(value) {
+	return normalizeError(value);
+}
+function serializeErrorToBuffer(sab, code, error) {
+	const i32array = new Int32Array(sab);
 	Atomics.store(i32array, 0, code);
 	if (code > 1 && error) {
-		var name_1 = error.name;
-		var message = error.message;
-		var stack = error.stack;
-		var nameBuffer = new TextEncoder().encode(name_1);
-		var messageBuffer = new TextEncoder().encode(message);
-		var stackBuffer = new TextEncoder().encode(stack);
+		const name = error.name;
+		const message = error.message;
+		const stack = error.stack ?? "";
+		const nameBuffer = new TextEncoder().encode(name);
+		const messageBuffer = new TextEncoder().encode(message);
+		const stackBuffer = new TextEncoder().encode(stack);
 		Atomics.store(i32array, 1, nameBuffer.length);
 		Atomics.store(i32array, 2, messageBuffer.length);
 		Atomics.store(i32array, 3, stackBuffer.length);
-		var buffer = new Uint8Array(sab);
+		const buffer = new Uint8Array(sab);
 		buffer.set(nameBuffer, 16);
 		buffer.set(messageBuffer, 16 + nameBuffer.length);
 		buffer.set(stackBuffer, 16 + nameBuffer.length + messageBuffer.length);
 	}
 }
-function deserizeErrorFromBuffer(sab) {
-	var _a, _b;
-	var i32array = new Int32Array(sab);
+function deserializeErrorFromBuffer(sab) {
+	const i32array = new Int32Array(sab);
 	if (Atomics.load(i32array, 0) <= 1) return null;
-	var nameLength = Atomics.load(i32array, 1);
-	var messageLength = Atomics.load(i32array, 2);
-	var stackLength = Atomics.load(i32array, 3);
-	var buffer = new Uint8Array(sab);
-	var nameBuffer = buffer.slice(16, 16 + nameLength);
-	var messageBuffer = buffer.slice(16 + nameLength, 16 + nameLength + messageLength);
-	var stackBuffer = buffer.slice(16 + nameLength + messageLength, 16 + nameLength + messageLength + stackLength);
-	var name = new TextDecoder().decode(nameBuffer);
-	var message = new TextDecoder().decode(messageBuffer);
-	var stack = new TextDecoder().decode(stackBuffer);
-	var error = new ((_a = globalThis[name]) !== null && _a !== void 0 ? _a : name === "RuntimeError" ? (_b = _WebAssembly$2.RuntimeError) !== null && _b !== void 0 ? _b : Error : Error)(message);
+	const nameLength = Atomics.load(i32array, 1);
+	const messageLength = Atomics.load(i32array, 2);
+	const stackLength = Atomics.load(i32array, 3);
+	const buffer = new Uint8Array(sab);
+	const nameBuffer = buffer.slice(16, 16 + nameLength);
+	const messageBuffer = buffer.slice(16 + nameLength, 16 + nameLength + messageLength);
+	const stackBuffer = buffer.slice(16 + nameLength + messageLength, 16 + nameLength + messageLength + stackLength);
+	const name = new TextDecoder().decode(nameBuffer);
+	const message = new TextDecoder().decode(messageBuffer);
+	const stack = new TextDecoder().decode(stackBuffer);
+	const error = new (globalThis[name] ?? (name === "RuntimeError" ? _WebAssembly$2.RuntimeError ?? Error : Error))(message);
 	Object.defineProperty(error, "stack", {
 		value: stack,
 		writable: true,
@@ -3536,16 +3584,15 @@ function deserizeErrorFromBuffer(sab) {
 	});
 	return error;
 }
-/** @public */
+const deserizeErrorFromBuffer = deserializeErrorFromBuffer;
 function isSharedArrayBuffer(value) {
 	return typeof SharedArrayBuffer === "function" && value instanceof SharedArrayBuffer || Object.prototype.toString.call(value) === "[object SharedArrayBuffer]";
 }
-/** @public */
 function isTrapError(e) {
 	try {
-		return e instanceof _WebAssembly$2.RuntimeError;
+		return e instanceof _WebAssembly$2.RuntimeError || e?.name === "RuntimeError";
 	} catch (_) {
-		return false;
+		return e?.name === "RuntimeError";
 	}
 }
 function createMessage(type, payload) {
@@ -3554,14 +3601,12 @@ function createMessage(type, payload) {
 		payload
 	} };
 }
-var WASI_THREADS_MAX_TID = 536870911;
 function checkSharedWasmMemory(wasmMemory) {
 	if (wasmMemory) {
 		if (!isSharedArrayBuffer(wasmMemory.buffer)) throw new Error("Multithread features require shared wasm memory. Try to compile with `-matomics -mbulk-memory` and use `--import-memory --shared-memory` during linking, then create WebAssembly.Memory with `shared: true` option");
 	} else if (typeof SharedArrayBuffer === "undefined") throw new Error("Current environment does not support SharedArrayBuffer, threads are not available!");
 }
 function getReuseWorker(value) {
-	var _a;
 	if (typeof value === "boolean") return value ? {
 		size: 0,
 		strict: false
@@ -3574,24 +3619,28 @@ function getReuseWorker(value) {
 		};
 	}
 	if (!value) return false;
-	var size = (_a = Number(value.size)) !== null && _a !== void 0 ? _a : 0;
-	var strict = Boolean(value.strict);
+	const size = Number(value.size) || 0;
+	const strict = Boolean(value.strict);
 	if (!(size > 0) && strict) throw new RangeError("reuseWorker: size must be set to positive integer if strict is set to true");
 	return {
 		size,
 		strict
 	};
 }
-var nextWorkerID = 0;
-/** @public */
-var ThreadManager = /* @__PURE__ */ function() {
-	function ThreadManager(options) {
-		var _a;
+let nextWorkerID = 0;
+var ThreadManager = class {
+	get nextWorkerID() {
+		return nextWorkerID;
+	}
+	constructor(options) {
 		this.unusedWorkers = [];
 		this.pthreads = Object.create(null);
 		this.wasmModule = null;
 		this.wasmMemory = null;
 		this.messageEvents = /* @__PURE__ */ new WeakMap();
+		this.registeredWorkers = /* @__PURE__ */ new Set();
+		this.expectedTerminations = /* @__PURE__ */ new WeakSet();
+		this.loadRejects = /* @__PURE__ */ new WeakMap();
 		if (!options) throw new TypeError("ThreadManager(): options is not provided");
 		if ("childThread" in options) this._childThread = Boolean(options.childThread);
 		else this._childThread = false;
@@ -3604,157 +3653,204 @@ var ThreadManager = /* @__PURE__ */ function() {
 			this._reuseWorker = getReuseWorker(options.reuseWorker);
 			this._beforeLoad = options.beforeLoad;
 		}
-		this.printErr = (_a = options.printErr) !== null && _a !== void 0 ? _a : console.error.bind(console);
+		this.printErr = options.printErr ?? console.error.bind(console);
 		this.threadSpawn = options.threadSpawn;
 	}
-	Object.defineProperty(ThreadManager.prototype, "nextWorkerID", {
-		get: function() {
-			return nextWorkerID;
-		},
-		enumerable: false,
-		configurable: true
-	});
-	ThreadManager.prototype.init = function() {
+	init() {
 		if (!this._childThread) this.initMainThread();
-	};
-	ThreadManager.prototype.initMainThread = function() {
+	}
+	initMainThread() {
 		this.preparePool();
-	};
-	ThreadManager.prototype.preparePool = function() {
+	}
+	preparePool() {
 		if (this._reuseWorker) {
 			if (this._reuseWorker.size) {
-				var pthreadPoolSize = this._reuseWorker.size;
-				while (pthreadPoolSize--) {
-					var worker = this.allocateUnusedWorker();
-					if (ENVIRONMENT_IS_NODE) {
-						worker.once("message", function() {});
-						worker.unref();
-					}
-				}
+				let pthreadPoolSize = this._reuseWorker.size;
+				while (pthreadPoolSize--) this.allocatePoolWorker();
 			}
 		}
-	};
-	ThreadManager.prototype.shouldPreloadWorkers = function() {
+	}
+	shouldPreloadWorkers() {
 		return !this._childThread && this._reuseWorker && this._reuseWorker.size > 0;
-	};
-	ThreadManager.prototype.loadWasmModuleToAllWorkers = function() {
-		var _this_1 = this;
-		var promises = Array(this.unusedWorkers.length);
-		var _loop_1 = function(i) {
-			var worker = this_1.unusedWorkers[i];
+	}
+	loadWasmModuleToAllWorkers() {
+		const promises = Array(this.unusedWorkers.length);
+		for (let i = 0; i < this.unusedWorkers.length; ++i) {
+			const worker = this.unusedWorkers[i];
 			if (ENVIRONMENT_IS_NODE) worker.ref();
-			promises[i] = this_1.loadWasmModuleToWorker(worker).then(function(w) {
+			promises[i] = this.loadWasmModuleToWorker(worker).then((w) => {
 				if (ENVIRONMENT_IS_NODE) worker.unref();
 				return w;
-			}, function(e) {
+			}, (e) => {
 				if (ENVIRONMENT_IS_NODE) worker.unref();
 				throw e;
 			});
-		};
-		var this_1 = this;
-		for (var i = 0; i < this.unusedWorkers.length; ++i) _loop_1(i);
-		return Promise.all(promises).catch(function(err) {
-			_this_1.terminateAllThreads();
+		}
+		return Promise.all(promises).catch((err) => {
+			this.terminateAllThreads();
 			throw err;
 		});
-	};
-	ThreadManager.prototype.preloadWorkers = function() {
+	}
+	preloadWorkers() {
 		if (this.shouldPreloadWorkers()) return this.loadWasmModuleToAllWorkers();
 		return Promise.resolve([]);
-	};
-	ThreadManager.prototype.setup = function(wasmModule, wasmMemory) {
+	}
+	setup(wasmModule, wasmMemory) {
 		this.wasmModule = wasmModule;
 		this.wasmMemory = wasmMemory;
-	};
-	ThreadManager.prototype.markId = function(worker) {
+	}
+	assertRunning() {
+		if (this._fatalError) throw this._fatalError;
+	}
+	fail(value, rethrow) {
+		if (this._fatalError) return;
+		this._fatalError = normalizeError(value);
+		this.shutdownAllWorkers(false, this._fatalError);
+		if (rethrow) {
+			const error = this._fatalError;
+			Promise.resolve().then(() => {
+				throw error;
+			});
+		}
+	}
+	markId(worker) {
+		this.assertRunning();
 		if (worker.__emnapi_tid) return worker.__emnapi_tid;
-		var tid = nextWorkerID + 43;
-		nextWorkerID = (nextWorkerID + 1) % (WASI_THREADS_MAX_TID - 42);
+		const tid = nextWorkerID + 43;
+		nextWorkerID = (nextWorkerID + 1) % 536870869;
 		this.pthreads[tid] = worker;
 		worker.__emnapi_tid = tid;
 		return tid;
-	};
-	ThreadManager.prototype.returnWorkerToPool = function(worker) {
+	}
+	returnWorkerToPool(worker) {
+		if (this._fatalError) {
+			this.terminateWorker(worker);
+			return;
+		}
 		var tid = worker.__emnapi_tid;
 		if (tid !== void 0) delete this.pthreads[tid];
 		this.unusedWorkers.push(worker);
 		delete worker.__emnapi_tid;
 		if (ENVIRONMENT_IS_NODE) worker.unref();
-	};
-	ThreadManager.prototype.loadWasmModuleToWorker = function(worker, sab) {
-		var _this_1 = this;
+	}
+	loadWasmModuleToWorker(worker, sab) {
+		this.assertRunning();
 		if (worker.whenLoaded) return worker.whenLoaded;
-		var err = this.printErr;
-		var beforeLoad = this._beforeLoad;
-		var _this = this;
-		worker.whenLoaded = new Promise(function(resolve, reject) {
-			var handleError = function(e) {
-				var message = "worker sent an error!";
+		this.registeredWorkers.add(worker);
+		const err = this.printErr;
+		const beforeLoad = this._beforeLoad;
+		const _this = this;
+		worker.whenLoaded = new Promise((resolve, reject) => {
+			const handleError = function(e) {
+				if (_this.expectedTerminations.has(worker)) return;
+				let message = "worker sent an error!";
 				if (worker.__emnapi_tid !== void 0) message = "worker (tid = " + worker.__emnapi_tid + ") sent an error!";
-				if ("message" in e) {
-					err(message + " " + e.message);
-					if (e.message.indexOf("RuntimeError") !== -1 || e.message.indexOf("unreachable") !== -1) try {
-						_this.terminateAllThreads();
-					} catch (_) {}
-				} else err(message);
-				reject(e);
-				throw e;
+				const error = normalizeError(e);
+				if (error.message) err(message + " " + error.message);
+				else err(message);
+				if (!worker.loaded) {
+					reject(error);
+					_this.dropFailedLoad(worker);
+					return;
+				}
+				_this.fail(error, !ENVIRONMENT_IS_NODE);
+				if (ENVIRONMENT_IS_NODE) throw error;
 			};
-			var handleMessage = function(data) {
+			const handleMessage = (data) => {
 				if (data.__emnapi__) {
-					var type = data.__emnapi__.type;
-					var payload = data.__emnapi__.payload;
+					const type = data.__emnapi__.type;
+					const payload = data.__emnapi__.payload;
 					if (type === "loaded") {
 						worker.loaded = true;
+						this.loadRejects.delete(worker);
 						if (ENVIRONMENT_IS_NODE && !worker.__emnapi_tid) worker.unref();
 						resolve(worker);
 					} else if (type === "cleanup-thread") {
-						if (payload.tid in _this_1.pthreads) _this_1.cleanThread(worker, payload.tid);
-					} else if (type === "spawn-thread") _this_1.threadSpawn(payload.startArg, payload.errorOrTid);
-					else if (type === "terminate-all-threads") _this_1.terminateAllThreads();
+						if (payload.tid in this.pthreads) this.cleanThread(worker, payload.tid);
+					} else if (type === "spawn-thread") this.threadSpawn(payload.startArg, payload.errorOrTid);
+					else if (type === "terminate-all-threads") this.terminateAllThreads();
+					else if (type === "thread-error") {
+						const threadError = payload;
+						const error = deserializeError(threadError.error);
+						if (!worker.loaded && threadError.phase === "load") {
+							reject(error);
+							this.dropFailedLoad(worker);
+						} else this.fail(error, true);
+					}
 				}
 			};
-			worker.onmessage = function(e) {
+			worker.onmessage = (e) => {
 				handleMessage(e.data);
-				_this_1.fireMessageEvent(worker, e);
+				this.fireMessageEvent(worker, e);
 			};
 			worker.onerror = handleError;
+			worker.onmessageerror = (e) => {
+				handleError(normalizeError(e));
+			};
 			if (ENVIRONMENT_IS_NODE) {
 				worker.on("message", function(data) {
-					var _a, _b;
-					(_b = (_a = worker).onmessage) === null || _b === void 0 || _b.call(_a, { data });
+					worker.onmessage?.({ data });
 				});
 				worker.on("error", function(e) {
-					var _a, _b;
-					(_b = (_a = worker).onerror) === null || _b === void 0 || _b.call(_a, e);
+					worker.onerror?.(e);
+				});
+				worker.on("messageerror", function(e) {
+					handleError(normalizeError(e));
+				});
+				worker.on("exit", function(code) {
+					if (!_this.expectedTerminations.has(worker)) handleError(/* @__PURE__ */ new Error("Worker stopped with exit code " + code));
 				});
 				worker.on("detachedExit", function() {});
 			}
-			if (typeof beforeLoad === "function") beforeLoad(worker);
+			this.loadRejects.set(worker, reject);
 			try {
+				if (typeof beforeLoad === "function") beforeLoad(worker);
 				worker.postMessage(createMessage("load", {
-					wasmModule: _this_1.wasmModule,
-					wasmMemory: _this_1.wasmMemory,
+					wasmModule: this.wasmModule,
+					wasmMemory: this.wasmMemory,
 					sab
 				}));
-			} catch (err) {
-				checkSharedWasmMemory(_this_1.wasmMemory);
-				throw err;
+			} catch (caughtError) {
+				let error = caughtError;
+				try {
+					checkSharedWasmMemory(this.wasmMemory);
+				} catch (memoryError) {
+					error = memoryError;
+				}
+				reject(error);
+				this.dropFailedLoad(worker);
 			}
 		});
 		return worker.whenLoaded;
-	};
-	ThreadManager.prototype.allocateUnusedWorker = function() {
-		var _onCreateWorker = this._onCreateWorker;
+	}
+	allocateUnusedWorker() {
+		this.assertRunning();
+		const _onCreateWorker = this._onCreateWorker;
 		if (typeof _onCreateWorker !== "function") throw new TypeError("`options.onCreateWorker` is not provided");
-		var worker = _onCreateWorker({
+		const worker = _onCreateWorker({
 			type: "thread",
 			name: "emnapi-pthread"
 		});
+		this.registeredWorkers.add(worker);
 		this.unusedWorkers.push(worker);
 		return worker;
-	};
-	ThreadManager.prototype.getNewWorker = function(sab) {
+	}
+	allocatePoolWorker() {
+		const worker = this.allocateUnusedWorker();
+		if (ENVIRONMENT_IS_NODE) {
+			worker.once("message", () => {});
+			worker.unref();
+		}
+		return worker;
+	}
+	dropFailedLoad(worker) {
+		const idle = this.unusedWorkers.indexOf(worker) !== -1;
+		this.loadRejects.delete(worker);
+		this.terminateWorker(worker);
+		if (idle && !this._fatalError) this.allocatePoolWorker();
+	}
+	getNewWorker(sab) {
+		this.assertRunning();
 		if (this._reuseWorker) {
 			if (this.unusedWorkers.length === 0) {
 				if (this._reuseWorker.strict) {
@@ -3763,74 +3859,92 @@ var ThreadManager = /* @__PURE__ */ function() {
 						return;
 					}
 				}
-				var worker_1 = this.allocateUnusedWorker();
-				this.loadWasmModuleToWorker(worker_1, sab);
+				return this.allocateAndLoadWorker(sab);
 			}
-			return this.unusedWorkers.pop();
+			const worker = this.unusedWorkers.pop();
+			if (!worker.whenLoaded) this.loadWasmModuleToWorker(worker, sab);
+			return worker;
 		}
-		var worker = this.allocateUnusedWorker();
+		return this.allocateAndLoadWorker(sab);
+	}
+	allocateAndLoadWorker(sab) {
+		const worker = this.allocateUnusedWorker();
+		this.unusedWorkers.pop();
 		this.loadWasmModuleToWorker(worker, sab);
-		return this.unusedWorkers.pop();
-	};
-	ThreadManager.prototype.cleanThread = function(worker, tid, force) {
+		return this.expectedTerminations.has(worker) ? void 0 : worker;
+	}
+	cleanThread(worker, tid, force) {
 		if (!force && this._reuseWorker) this.returnWorkerToPool(worker);
 		else {
 			delete this.pthreads[tid];
 			this.terminateWorker(worker);
 			delete worker.__emnapi_tid;
 		}
-	};
-	ThreadManager.prototype.terminateWorker = function(worker) {
-		var _this_1 = this;
-		var _a;
-		var tid = worker.__emnapi_tid;
+	}
+	terminateWorker(worker) {
+		const tid = worker.__emnapi_tid;
+		this.expectedTerminations.add(worker);
+		this.registeredWorkers.delete(worker);
+		const index = this.unusedWorkers.indexOf(worker);
+		if (index !== -1) this.unusedWorkers.splice(index, 1);
+		this.loadRejects.delete(worker);
 		worker.terminate();
-		(_a = this.messageEvents.get(worker)) === null || _a === void 0 || _a.clear();
+		this.messageEvents.get(worker)?.clear();
 		this.messageEvents.delete(worker);
-		worker.onmessage = function(e) {
-			if (e.data.__emnapi__) (0, _this_1.printErr)("received \"" + e.data.__emnapi__.type + "\" command from terminated worker: " + tid);
+		worker.onmessage = (e) => {
+			if (e.data.__emnapi__) {
+				const type = e.data.__emnapi__.type;
+				if (type === "loaded") return;
+				(0, this.printErr)("received \"" + type + "\" command from terminated worker: " + tid);
+			}
 		};
-	};
-	ThreadManager.prototype.terminateAllThreads = function() {
-		var runningWorkers = Object.values(this.pthreads);
-		for (var i = 0; i < runningWorkers.length; ++i) this.terminateWorker(runningWorkers[i]);
-		for (var i = 0; i < this.unusedWorkers.length; ++i) this.terminateWorker(this.unusedWorkers[i]);
+	}
+	terminateAllThreads() {
+		this.shutdownAllWorkers(true);
+	}
+	shutdownAllWorkers(recreatePool, reason) {
+		(/* @__PURE__ */ new Set([
+			...this.registeredWorkers,
+			...Object.values(this.pthreads),
+			...this.unusedWorkers
+		])).forEach((worker) => {
+			if (reason) this.loadRejects.get(worker)?.(reason);
+			this.terminateWorker(worker);
+		});
 		this.unusedWorkers = [];
 		this.pthreads = Object.create(null);
-		this.preparePool();
-	};
-	ThreadManager.prototype.addMessageEventListener = function(worker, onMessage) {
-		var listeners = this.messageEvents.get(worker);
+		if (recreatePool && !this._fatalError) this.preparePool();
+	}
+	addMessageEventListener(worker, onMessage) {
+		let listeners = this.messageEvents.get(worker);
 		if (!listeners) {
 			listeners = /* @__PURE__ */ new Set();
 			this.messageEvents.set(worker, listeners);
 		}
 		listeners.add(onMessage);
-		return function() {
-			listeners === null || listeners === void 0 || listeners.delete(onMessage);
+		return () => {
+			listeners?.delete(onMessage);
 		};
-	};
-	ThreadManager.prototype.fireMessageEvent = function(worker, e) {
-		var listeners = this.messageEvents.get(worker);
+	}
+	fireMessageEvent(worker, e) {
+		const listeners = this.messageEvents.get(worker);
 		if (!listeners) return;
-		var err = this.printErr;
-		listeners.forEach(function(listener) {
+		const err = this.printErr;
+		listeners.forEach((listener) => {
 			try {
 				listener(e);
 			} catch (e) {
 				err(e.stack);
 			}
 		});
-	};
-	return ThreadManager;
-}();
-var kIsProxy = Symbol("kIsProxy");
-/** @public */
+	}
+};
+const kIsProxy = Symbol("kIsProxy");
 function createInstanceProxy(instance, memory) {
 	if (instance[kIsProxy]) return instance;
-	var originalExports = instance.exports;
-	var createHandler = function(target) {
-		var handlers = [
+	const originalExports = instance.exports;
+	const createHandler = function(target) {
+		const handlers = [
 			"apply",
 			"construct",
 			"defineProperty",
@@ -3845,26 +3959,22 @@ function createInstanceProxy(instance, memory) {
 			"set",
 			"setPrototypeOf"
 		];
-		var handler = {};
-		var _loop_1 = function(i) {
-			var name_1 = handlers[i];
-			handler[name_1] = function() {
-				var args = Array.prototype.slice.call(arguments, 1);
+		const handler = {};
+		for (let i = 0; i < handlers.length; i++) {
+			const name = handlers[i];
+			handler[name] = function() {
+				const args = Array.prototype.slice.call(arguments, 1);
 				args.unshift(target);
-				return Reflect[name_1].apply(Reflect, args);
+				return Reflect[name].apply(Reflect, args);
 			};
-		};
-		for (var i = 0; i < handlers.length; i++) _loop_1(i);
+		}
 		return handler;
 	};
-	var handler = createHandler(originalExports);
-	var _initialize = function() {};
-	var _start = function() {
-		return 0;
-	};
+	const handler = createHandler(originalExports);
+	const _initialize = () => {};
+	const _start = () => 0;
 	handler.get = function(_target, p, receiver) {
-		var _a;
-		if (p === "memory") return (_a = typeof memory === "function" ? memory() : memory) !== null && _a !== void 0 ? _a : Reflect.get(originalExports, p, receiver);
+		if (p === "memory") return (typeof memory === "function" ? memory() : memory) ?? Reflect.get(originalExports, p, receiver);
 		if (p === "_initialize") return p in originalExports ? _initialize : void 0;
 		if (p === "_start") return p in originalExports ? _start : void 0;
 		return Reflect.get(originalExports, p, receiver);
@@ -3873,16 +3983,16 @@ function createInstanceProxy(instance, memory) {
 		if (p === "memory") return true;
 		return Reflect.has(originalExports, p);
 	};
-	var exportsProxy = new Proxy(Object.create(null), handler);
-	return new Proxy(instance, { get: function(target, p, receiver) {
+	const exportsProxy = new Proxy(Object.create(null), handler);
+	return new Proxy(instance, { get(target, p, receiver) {
 		if (p === "exports") return exportsProxy;
 		if (p === kIsProxy) return true;
 		return Reflect.get(target, p, receiver);
 	} });
 }
-var patchedWasiInstances = /* @__PURE__ */ new WeakMap();
-var THREAD_SPAWN_RESULT_SIZE = Int32Array.BYTES_PER_ELEMENT * 2;
-var sharedArrayBufferByteLength = typeof SharedArrayBuffer === "function" ? Object.getOwnPropertyDescriptor(SharedArrayBuffer.prototype, "byteLength").get : void 0;
+const patchedWasiInstances = /* @__PURE__ */ new WeakMap();
+const THREAD_SPAWN_RESULT_SIZE = Int32Array.BYTES_PER_ELEMENT * 2;
+const sharedArrayBufferByteLength = typeof SharedArrayBuffer === "function" ? Object.getOwnPropertyDescriptor(SharedArrayBuffer.prototype, "byteLength").get : void 0;
 function isConclusivelySharedArrayBuffer(buffer) {
 	if (sharedArrayBufferByteLength === void 0) return false;
 	try {
@@ -3893,8 +4003,8 @@ function isConclusivelySharedArrayBuffer(buffer) {
 	}
 }
 function getThreadSpawnResultView(memory, address, wasm64) {
-	var offset = typeof address === "bigint" ? Number(address) : address >>> 0;
-	var buffer = memory.buffer;
+	const offset = typeof address === "bigint" ? Number(address) : address >>> 0;
+	let buffer = memory.buffer;
 	if (offset + THREAD_SPAWN_RESULT_SIZE > buffer.byteLength && isConclusivelySharedArrayBuffer(buffer)) {
 		if (wasm64) memory.grow(BigInt(0));
 		else memory.grow(0);
@@ -3902,14 +4012,12 @@ function getThreadSpawnResultView(memory, address, wasm64) {
 	}
 	return new Int32Array(buffer, offset, 2);
 }
-/** @public */
-var WASIThreads = /* @__PURE__ */ function() {
-	function WASIThreads(options) {
-		var _this_1 = this;
+var WASIThreads = class {
+	constructor(options) {
 		if (!options) throw new TypeError("WASIThreads(): options is not provided");
 		if (!options.wasi) throw new TypeError("WASIThreads(): options.wasi is not provided");
 		patchedWasiInstances.set(this, /* @__PURE__ */ new WeakSet());
-		var wasi = options.wasi;
+		const wasi = options.wasi;
 		patchWasiInstance(this, wasi);
 		this.wasi = wasi;
 		if ("childThread" in options) this.childThread = Boolean(options.childThread);
@@ -3922,61 +4030,60 @@ var WASIThreads = /* @__PURE__ */ function() {
 			this.PThread = new ThreadManager(options);
 			this.PThread.init();
 		}
-		var waitThreadStart = false;
+		let waitThreadStart = false;
 		if ("waitThreadStart" in options) waitThreadStart = typeof options.waitThreadStart === "number" ? options.waitThreadStart : Boolean(options.waitThreadStart);
-		var postMessage = getPostMessage(options);
+		const postMessage = getPostMessage(options);
 		if (this.childThread && typeof postMessage !== "function") throw new TypeError("options.postMessage is not a function");
 		this.postMessage = postMessage;
-		var wasm64 = Boolean(options.wasm64);
-		var threadSpawn = function(startArg, errorOrTid) {
-			var _a;
-			var EAGAIN = 6;
-			var isNewABI = errorOrTid !== void 0;
+		const wasm64 = Boolean(options.wasm64);
+		const threadSpawn = (startArg, errorOrTid) => {
+			const EAGAIN = 6;
+			const isNewABI = errorOrTid !== void 0;
 			try {
-				checkSharedWasmMemory(_this_1.wasmMemory);
+				checkSharedWasmMemory(this.wasmMemory);
 			} catch (err) {
-				(_a = _this_1.PThread) === null || _a === void 0 || _a.printErr(err.stack);
+				this.PThread?.printErr(err.stack);
 				if (isNewABI) {
-					var struct_1 = getThreadSpawnResultView(_this_1.wasmMemory, errorOrTid, wasm64);
-					Atomics.store(struct_1, 0, 1);
-					Atomics.store(struct_1, 1, EAGAIN);
-					Atomics.notify(struct_1, 1);
+					const struct = getThreadSpawnResultView(this.wasmMemory, errorOrTid, wasm64);
+					Atomics.store(struct, 0, 1);
+					Atomics.store(struct, 1, EAGAIN);
+					Atomics.notify(struct, 1);
 					return 1;
-				} else return -EAGAIN;
+				} else return -6;
 			}
 			if (!isNewABI) {
-				var malloc = _this_1.wasmInstance.exports.malloc;
+				const malloc = this.wasmInstance.exports.malloc;
 				errorOrTid = wasm64 ? Number(malloc(BigInt(8))) : malloc(8) >>> 0;
 				if (!errorOrTid) return -48;
 			}
-			var _free = _this_1.wasmInstance.exports.free;
-			var free = wasm64 ? function(ptr) {
+			const _free = this.wasmInstance.exports.free;
+			const free = wasm64 ? (ptr) => {
 				_free(BigInt(ptr));
 			} : _free;
-			var struct = getThreadSpawnResultView(_this_1.wasmMemory, errorOrTid, wasm64);
+			const struct = getThreadSpawnResultView(this.wasmMemory, errorOrTid, wasm64);
 			Atomics.store(struct, 0, 0);
 			Atomics.store(struct, 1, 0);
-			if (_this_1.childThread) {
+			if (this.childThread) {
 				postMessage(createMessage("spawn-thread", {
 					startArg,
 					errorOrTid
 				}));
 				Atomics.wait(struct, 1, 0);
-				var isError = Atomics.load(struct, 0);
-				var result = Atomics.load(struct, 1);
+				const isError = Atomics.load(struct, 0);
+				const result = Atomics.load(struct, 1);
 				if (isNewABI) return isError;
 				free(errorOrTid);
 				return isError ? -result : result;
 			}
-			var shouldWait = waitThreadStart || waitThreadStart === 0;
-			var sab;
+			const shouldWait = waitThreadStart || waitThreadStart === 0;
+			let sab;
 			if (shouldWait) {
 				sab = new Int32Array(new SharedArrayBuffer(8208));
 				Atomics.store(sab, 0, 0);
 			}
-			var worker;
-			var tid;
-			var PThread = _this_1.PThread;
+			let worker;
+			let tid;
+			const PThread = this.PThread;
 			try {
 				worker = PThread.getNewWorker(sab);
 				if (!worker) throw new Error("failed to get new worker");
@@ -4000,18 +4107,18 @@ var WASIThreads = /* @__PURE__ */ function() {
 				Atomics.store(struct, 0, 1);
 				Atomics.store(struct, 1, EAGAIN);
 				Atomics.notify(struct, 1);
-				PThread === null || PThread === void 0 || PThread.printErr(e.stack);
+				PThread?.printErr(e.stack);
 				if (isNewABI) return 1;
 				free(errorOrTid);
-				return -EAGAIN;
+				return -6;
 			}
 			Atomics.store(struct, 0, 0);
 			Atomics.store(struct, 1, tid);
 			Atomics.notify(struct, 1);
-			if (!shouldWait) worker.whenLoaded.catch(function(err) {
+			if (!shouldWait) worker.whenLoaded.catch((err) => {
 				delete worker.whenLoaded;
 				PThread.cleanThread(worker, tid, true);
-				throw err;
+				PThread.printErr("failed to load the worker of thread " + tid + ": " + (err && err.stack || err));
 			});
 			if (isNewABI) return 0;
 			free(errorOrTid);
@@ -4020,84 +4127,68 @@ var WASIThreads = /* @__PURE__ */ function() {
 		this.threadSpawn = threadSpawn;
 		if (this.PThread) this.PThread.threadSpawn = threadSpawn;
 	}
-	WASIThreads.prototype.getImportObject = function() {
+	getImportObject() {
 		return { wasi: { "thread-spawn": this.threadSpawn } };
-	};
-	WASIThreads.prototype.setup = function(wasmInstance, wasmModule, wasmMemory) {
-		wasmMemory !== null && wasmMemory !== void 0 || (wasmMemory = wasmInstance.exports.memory);
+	}
+	setup(wasmInstance, wasmModule, wasmMemory) {
+		wasmMemory ??= wasmInstance.exports.memory;
 		this.wasmInstance = wasmInstance;
 		this.wasmMemory = wasmMemory;
 		if (this.PThread) this.PThread.setup(wasmModule, wasmMemory);
-	};
-	WASIThreads.prototype.preloadWorkers = function() {
+	}
+	preloadWorkers() {
 		if (this.PThread) return this.PThread.preloadWorkers();
 		return Promise.resolve([]);
-	};
-	/**
-	* It's ok to call this method to a WASI command module.
-	*
-	* in child thread, must call this method instead of {@link WASIThreads.start} even if it's a WASI command module
-	*
-	* @returns A proxied WebAssembly instance if in child thread, other wise the original instance
-	*/
-	WASIThreads.prototype.initialize = function(instance, module, memory) {
-		var exports = instance.exports;
-		memory !== null && memory !== void 0 || (memory = exports.memory);
+	}
+	initialize(instance, module, memory) {
+		const exports = instance.exports;
+		memory ??= exports.memory;
 		if (this.childThread) instance = createInstanceProxy(instance, memory);
 		this.setup(instance, module, memory);
-		var wasi = this.wasi;
+		const wasi = this.wasi;
 		if ("_start" in exports && typeof exports._start === "function") {
 			if (this.childThread) {
 				wasi.start(instance);
 				try {
-					var kStarted = getWasiSymbol(wasi, "kStarted");
+					const kStarted = getWasiSymbol(wasi, "kStarted");
 					wasi[kStarted] = false;
 				} catch (_) {}
 			} else setupInstance(wasi, instance);
 		} else wasi.initialize(instance);
 		return instance;
-	};
-	/**
-	* Equivalent to calling {@link WASIThreads.initialize} and then calling {@link WASIInstance.start}
-	* ```js
-	* this.initialize(instance, module, memory)
-	* this.wasi.start(instance)
-	* ```
-	*/
-	WASIThreads.prototype.start = function(instance, module, memory) {
-		var exports = instance.exports;
-		memory !== null && memory !== void 0 || (memory = exports.memory);
+	}
+	start(instance, module, memory) {
+		const exports = instance.exports;
+		memory ??= exports.memory;
 		if (this.childThread) instance = createInstanceProxy(instance, memory);
 		this.setup(instance, module, memory);
 		return {
 			exitCode: this.wasi.start(instance),
 			instance
 		};
-	};
-	WASIThreads.prototype.terminateAllThreads = function() {
-		var _a;
-		if (!this.childThread) (_a = this.PThread) === null || _a === void 0 || _a.terminateAllThreads();
+	}
+	terminateAllThreads() {
+		if (!this.childThread) this.PThread?.terminateAllThreads();
 		else this.postMessage(createMessage("terminate-all-threads", {}));
-	};
-	return WASIThreads;
-}();
+	}
+};
 function patchWasiInstance(wasiThreads, wasi) {
-	var patched = patchedWasiInstances.get(wasiThreads);
+	const patched = patchedWasiInstances.get(wasiThreads);
 	if (patched.has(wasi)) return;
-	var _this = wasiThreads;
-	var wasiImport = wasi.wasiImport;
+	const _this = wasiThreads;
+	const wasiImport = wasi.wasiImport;
 	if (wasiImport) {
-		var proc_exit_1 = wasiImport.proc_exit;
+		const proc_exit = wasiImport.proc_exit;
 		wasiImport.proc_exit = function(code) {
 			_this.terminateAllThreads();
-			return proc_exit_1.call(this, code);
+			return proc_exit.call(this, code);
 		};
 	}
 	if (!_this.childThread) {
-		var start_1 = wasi.start;
-		if (typeof start_1 === "function") wasi.start = function(instance) {
+		const start = wasi.start;
+		if (typeof start === "function") wasi.start = function(instance) {
 			try {
-				return start_1.call(this, instance);
+				return start.call(this, instance);
 			} catch (err) {
 				if (isTrapError(err)) _this.terminateAllThreads();
 				throw err;
@@ -4107,86 +4198,81 @@ function patchWasiInstance(wasiThreads, wasi) {
 	patched.add(wasi);
 }
 function getWasiSymbol(wasi, description) {
-	var symbols = Object.getOwnPropertySymbols(wasi);
-	var selectDescription = function(description) {
-		return function(s) {
-			if (s.description) return s.description === description;
-			return s.toString() === "Symbol(".concat(description, ")");
-		};
+	const symbols = Object.getOwnPropertySymbols(wasi);
+	const selectDescription = (description) => (s) => {
+		if (s.description) return s.description === description;
+		return s.toString() === `Symbol(${description})`;
 	};
-	if (Array.isArray(description)) return description.map(function(d) {
-		return symbols.filter(selectDescription(d))[0];
-	});
+	if (Array.isArray(description)) return description.map((d) => symbols.filter(selectDescription(d))[0]);
 	return symbols.filter(selectDescription(description))[0];
 }
 function setupInstance(wasi, instance) {
-	var _a = getWasiSymbol(wasi, ["kInstance", "kSetMemory"]), kInstance = _a[0], kSetMemory = _a[1];
+	const [kInstance, kSetMemory] = getWasiSymbol(wasi, ["kInstance", "kSetMemory"]);
 	wasi[kInstance] = instance;
 	wasi[kSetMemory](instance.exports.memory);
 }
-/** @public */
-var ThreadMessageHandler = /* @__PURE__ */ function() {
-	function ThreadMessageHandler(options) {
-		var postMsg = getPostMessage(options);
+var ThreadMessageHandler = class {
+	constructor(options) {
+		const postMsg = getPostMessage(options);
 		if (typeof postMsg !== "function") throw new TypeError("options.postMessage is not a function");
 		this.postMessage = postMsg;
-		this.onLoad = options === null || options === void 0 ? void 0 : options.onLoad;
-		this.onError = typeof (options === null || options === void 0 ? void 0 : options.onError) === "function" ? options.onError : function(_type, err) {
-			throw err;
+		this.onLoad = options?.onLoad;
+		this.onError = typeof options?.onError === "function" ? options.onError : (error) => {
+			throw error;
 		};
 		this.instance = void 0;
 		this.messagesBeforeLoad = [];
 	}
-	/** @virtual */
-	ThreadMessageHandler.prototype.instantiate = function(data) {
+	instantiate(data) {
 		if (typeof this.onLoad === "function") return this.onLoad(data);
 		throw new Error("ThreadMessageHandler.prototype.instantiate is not implemented");
-	};
-	/** @virtual */
-	ThreadMessageHandler.prototype.handle = function(e) {
-		var _this = this;
-		var _a;
-		if ((_a = e === null || e === void 0 ? void 0 : e.data) === null || _a === void 0 ? void 0 : _a.__emnapi__) {
-			var type = e.data.__emnapi__.type;
-			var payload_1 = e.data.__emnapi__.payload;
+	}
+	handle(e) {
+		if (e?.data?.__emnapi__) {
+			const type = e.data.__emnapi__.type;
+			const payload = e.data.__emnapi__.payload;
 			try {
-				if (type === "load") this._load(payload_1);
-				else if (type === "start") this.handleAfterLoad(e, function() {
-					_this._start(payload_1);
+				if (type === "load") this._load(payload);
+				else if (type === "start") this.handleAfterLoad(e, () => {
+					this._start(payload);
 				});
 			} catch (err) {
-				this.onError(err, type);
+				const tid = type === "start" ? payload.tid : void 0;
+				this.reportError(err, type, tid);
 			}
 		}
-	};
-	ThreadMessageHandler.prototype._load = function(payload) {
-		var _this = this;
+	}
+	_load(payload) {
 		if (this.instance !== void 0) return;
-		var source;
+		let source;
 		try {
 			source = this.instantiate(payload);
 		} catch (err) {
 			this._loaded(err, null, payload);
 			return;
 		}
-		var then = source && "then" in source ? source.then : void 0;
-		if (typeof then === "function") then.call(source, function(source) {
-			_this._loaded(null, source, payload);
-		}, function(err) {
-			_this._loaded(err, null, payload);
+		const then = source && "then" in source ? source.then : void 0;
+		if (typeof then === "function") then.call(source, (source) => {
+			this._loaded(null, source, payload);
+		}, (err) => {
+			try {
+				this._loaded(normalizeError(err), null, payload);
+			} catch (loadError) {
+				this.reportError(loadError, "load");
+			}
 		});
 		else this._loaded(null, source, payload);
-	};
-	ThreadMessageHandler.prototype._start = function(payload) {
-		var wasi_thread_start = this.instance.exports.wasi_thread_start;
+	}
+	_start(payload) {
+		const wasi_thread_start = this.instance.exports.wasi_thread_start;
 		if (typeof wasi_thread_start !== "function") {
-			var err = /* @__PURE__ */ new TypeError("wasi_thread_start is not exported");
+			const err = /* @__PURE__ */ new TypeError("wasi_thread_start is not exported");
 			notifyPthreadCreateResult(payload.sab, 2, err);
 			throw err;
 		}
-		var postMessage = this.postMessage;
-		var tid = payload.tid;
-		var startArg = payload.arg;
+		const postMessage = this.postMessage;
+		const tid = payload.tid;
+		const startArg = payload.arg;
 		notifyPthreadCreateResult(payload.sab, 1);
 		try {
 			wasi_thread_start(tid, startArg);
@@ -4195,102 +4281,97 @@ var ThreadMessageHandler = /* @__PURE__ */ function() {
 			else return;
 		}
 		postMessage(createMessage("cleanup-thread", { tid }));
-	};
-	ThreadMessageHandler.prototype._loaded = function(err, source, payload) {
+	}
+	_loaded(err, source, payload) {
 		if (err) {
 			notifyPthreadCreateResult(payload.sab, 2, err);
+			this._failQueuedStarts(err);
 			throw err;
 		}
 		if (source == null) {
-			var err_1 = /* @__PURE__ */ new TypeError("onLoad should return an object");
-			notifyPthreadCreateResult(payload.sab, 2, err_1);
-			throw err_1;
+			const err = /* @__PURE__ */ new TypeError("onLoad should return an object");
+			notifyPthreadCreateResult(payload.sab, 2, err);
+			this._failQueuedStarts(err);
+			throw err;
 		}
-		var instance = source.instance;
+		const instance = source.instance;
 		if (!instance) {
-			var err_2 = /* @__PURE__ */ new TypeError("onLoad should return an object which includes \"instance\"");
-			notifyPthreadCreateResult(payload.sab, 2, err_2);
-			throw err_2;
+			const err = /* @__PURE__ */ new TypeError("onLoad should return an object which includes \"instance\"");
+			notifyPthreadCreateResult(payload.sab, 2, err);
+			this._failQueuedStarts(err);
+			throw err;
 		}
 		this.instance = instance;
 		(0, this.postMessage)(createMessage("loaded", {}));
-		var messages = this.messagesBeforeLoad;
+		const messages = this.messagesBeforeLoad;
 		this.messagesBeforeLoad = [];
-		for (var i = 0; i < messages.length; i++) {
-			var data = messages[i];
+		for (let i = 0; i < messages.length; i++) {
+			const data = messages[i];
 			this.handle({ data });
 		}
-	};
-	ThreadMessageHandler.prototype.handleAfterLoad = function(e, f) {
+	}
+	_failQueuedStarts(err) {
+		this.messagesBeforeLoad = this.messagesBeforeLoad.filter((data) => {
+			if (data?.__emnapi__?.type !== "start") return true;
+			notifyPthreadCreateResult(data.__emnapi__.payload.sab, 2, err);
+			return false;
+		});
+	}
+	handleAfterLoad(e, f) {
 		if (this.instance !== void 0) f.call(this, e);
 		else this.messagesBeforeLoad.push(e.data);
-	};
-	return ThreadMessageHandler;
-}();
+	}
+	beforeReportError(_error, _type, _tid) {}
+	reportError(value, type, tid) {
+		const error = normalizeError(value);
+		this.beforeReportError(error, type, tid);
+		const phase = type === "async-worker-init" ? "async-work" : type;
+		const report = () => {
+			try {
+				this.postMessage(createMessage("thread-error", {
+					error: serializeError(error),
+					phase,
+					tid
+				}));
+			} catch (_) {}
+		};
+		if (ENVIRONMENT_IS_NODE) {
+			this.onError(error, type);
+			report();
+		} else {
+			report();
+			this.onError(error, type);
+		}
+	}
+};
 function notifyPthreadCreateResult(sab, result, error) {
 	if (sab) {
-		serizeErrorToBuffer(sab.buffer, result, error);
+		serializeErrorToBuffer(sab.buffer, result, error);
 		Atomics.notify(sab, 0);
 	}
 }
-// node_modules/tslib/tslib.es6.mjs
-/******************************************************************************
-Copyright (c) Microsoft Corporation.
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
-AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
-LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
-OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
-PERFORMANCE OF THIS SOFTWARE.
-***************************************************************************** */
-var extendStatics = function(d, b) {
-	extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d, b) {
-		d.__proto__ = b;
-	} || function(d, b) {
-		for (var p in b) if (Object.prototype.hasOwnProperty.call(b, p)) d[p] = b[p];
-	};
-	return extendStatics(d, b);
-};
-function __extends(d, b) {
-	if (typeof b !== "function" && b !== null) throw new TypeError("Class extends value " + String(b) + " is not a constructor or null");
-	extendStatics(d, b);
-	function __() {
-		this.constructor = d;
-	}
-	d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
-}
-var __assign = function() {
-	__assign = Object.assign || function __assign(t) {
-		for (var s, i = 1, n = arguments.length; i < n; i++) {
-			s = arguments[i];
-			for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p)) t[p] = s[p];
-		}
-		return t;
-	};
-	return __assign.apply(this, arguments);
-};
-// node_modules/@emnapi/core/dist/emnapi-core.esm-bundler.js
-var emnapi_core_esm_bundler_exports = /* @__PURE__ */ __exportAll({
+// node_modules/@emnapi/core/dist/emnapi-core.js
+var emnapi_core_exports = /* @__PURE__ */ __exportAll({
 	MessageHandler: () => MessageHandler$1,
 	ThreadManager: () => ThreadManager,
 	ThreadMessageHandler: () => ThreadMessageHandler,
 	WASIThreads: () => WASIThreads,
+	createAddonModule: () => createAddonModule,
 	createInstanceProxy: () => createInstanceProxy,
 	createNapiModule: () => createNapiModule,
+	instantiateAddon: () => instantiateAddon,
+	instantiateAddonSync: () => instantiateAddonSync,
 	instantiateNapiModule: () => instantiateNapiModule$1,
 	instantiateNapiModuleSync: () => instantiateNapiModuleSync$1,
 	isSharedArrayBuffer: () => isSharedArrayBuffer,
 	isTrapError: () => isTrapError,
+	loadAddon: () => loadAddon,
+	loadAddonSync: () => loadAddonSync,
 	loadNapiModule: () => loadNapiModule,
 	loadNapiModuleSync: () => loadNapiModuleSync,
 	version: () => version$1
 });
-var _WebAssembly$1 = typeof WebAssembly !== "undefined" ? WebAssembly : typeof WXWebAssembly !== "undefined" ? WXWebAssembly : void 0;
+const _WebAssembly$1 = typeof WebAssembly !== "undefined" ? WebAssembly : typeof WXWebAssembly !== "undefined" ? WXWebAssembly : void 0;
 function validateImports(imports) {
 	if (imports && typeof imports !== "object") throw new TypeError("imports must be an object or undefined");
 	return true;
@@ -4298,29 +4379,27 @@ function validateImports(imports) {
 function load(wasmInput, imports) {
 	if (!wasmInput) throw new TypeError("Invalid wasm source");
 	validateImports(imports);
-	imports = imports !== null && imports !== void 0 ? imports : {};
+	imports = imports ?? {};
 	try {
-		var then = typeof wasmInput === "object" && wasmInput !== null && "then" in wasmInput ? wasmInput.then : void 0;
-		if (typeof then === "function") return then.call(wasmInput, function(input) {
-			return load(input, imports);
-		});
+		const then = typeof wasmInput === "object" && wasmInput !== null && "then" in wasmInput ? wasmInput.then : void 0;
+		if (typeof then === "function") return then.call(wasmInput, (input) => load(input, imports));
 	} catch (_) {}
 	if (wasmInput instanceof ArrayBuffer || ArrayBuffer.isView(wasmInput)) return _WebAssembly$1.instantiate(wasmInput, imports);
-	if (wasmInput instanceof _WebAssembly$1.Module) return _WebAssembly$1.instantiate(wasmInput, imports).then(function(instance) {
+	if (wasmInput instanceof _WebAssembly$1.Module) return _WebAssembly$1.instantiate(wasmInput, imports).then((instance) => {
 		return {
 			instance,
 			module: wasmInput
 		};
 	});
-	if (typeof Response !== "undefined" && wasmInput instanceof Response) return wasmInput.arrayBuffer().then(function(buffer) {
+	if (typeof Response !== "undefined" && wasmInput instanceof Response) return wasmInput.arrayBuffer().then((buffer) => {
 		return _WebAssembly$1.instantiate(buffer, imports);
 	});
-	var inputIsString = typeof wasmInput === "string";
+	const inputIsString = typeof wasmInput === "string";
 	if (inputIsString || typeof URL !== "undefined" && wasmInput instanceof URL) {
 		if (inputIsString && typeof wx !== "undefined" && typeof __wxConfig !== "undefined") return _WebAssembly$1.instantiate(wasmInput, imports);
 		if (typeof fetch !== "function") throw new TypeError("wasm source can not be a string or URL in this environment");
 		if (typeof _WebAssembly$1.instantiateStreaming === "function") try {
-			return _WebAssembly$1.instantiateStreaming(fetch(wasmInput), imports).catch(function() {
+			return _WebAssembly$1.instantiateStreaming(fetch(wasmInput), imports).catch(() => {
 				return load(fetch(wasmInput), imports);
 			});
 		} catch (_) {
@@ -4333,8 +4412,8 @@ function load(wasmInput, imports) {
 function loadSync(wasmInput, imports) {
 	if (!wasmInput) throw new TypeError("Invalid wasm source");
 	validateImports(imports);
-	imports = imports !== null && imports !== void 0 ? imports : {};
-	var module;
+	imports = imports ?? {};
+	let module;
 	if (wasmInput instanceof ArrayBuffer || ArrayBuffer.isView(wasmInput)) module = new _WebAssembly$1.Module(wasmInput);
 	else if (wasmInput instanceof WebAssembly.Module) module = wasmInput;
 	else throw new TypeError("Invalid wasm source");
@@ -4343,21 +4422,142 @@ function loadSync(wasmInput, imports) {
 		module
 	};
 }
-function createNapiModule(options) {
+function createAddonModule(options) {
 	return (function() {
+		function uleb128EncodeWithLen(arr) {
+			const n = arr.length;
+			return [
+				n % 128 | 128,
+				n >> 7,
+				...arr
+			];
+		}
+		function sigToWasmTypes(sig) {
+			const typeNames = {
+				i: "i32",
+				j: "i64",
+				f: "f32",
+				d: "f64",
+				e: "externref",
+				p: "i32"
+			};
+			const type = {
+				parameters: [],
+				results: sig[0] === "v" ? [] : [typeNames[sig[0]]]
+			};
+			for (let i = 1; i < sig.length; ++i) type.parameters.push(typeNames[sig[i]]);
+			return type;
+		}
+		const wasmTypeCodes = (function() {
+			return {
+				i: 127,
+				p: 127,
+				j: 126,
+				f: 125,
+				d: 124,
+				e: 111
+			};
+		})();
+		function generateTypePack(types) {
+			return uleb128EncodeWithLen(Array.from(types, (type) => {
+				return wasmTypeCodes[type];
+			}));
+		}
+		function convertJsFunctionToWasm(func, sig) {
+			if (_WebAssembly$1.Function) return new _WebAssembly$1.Function(sigToWasmTypes(sig), func);
+			const bytes = Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0, 1, ...uleb128EncodeWithLen([
+				1,
+				96,
+				...generateTypePack(sig.slice(1)),
+				...generateTypePack(sig[0] === "v" ? "" : sig[0])
+			]), 2, 7, 1, 1, 101, 1, 102, 0, 0, 7, 5, 1, 1, 102, 0, 0);
+			const module = new _WebAssembly$1.Module(bytes);
+			return new _WebAssembly$1.Instance(module, { e: { f: func } }).exports["f"];
+		}
+		const freeTableIndexes = [];
+		let functionsInTableMap;
+		function getEmptyTableSlot() {
+			if (freeTableIndexes.length) return freeTableIndexes.pop();
+			try {
+				return wasmTable.grow(1);
+			} catch (err) {
+				if (!(err instanceof RangeError)) throw err;
+				throw new Error("Unable to grow wasm table. Specify `--growable-table` for wasm-ld.");
+			}
+		}
+		function updateTableMap(offset, count) {
+			if (functionsInTableMap) for (let i = offset; i < offset + count; i++) {
+				const item = getWasmTableEntry(i);
+				if (item) functionsInTableMap.set(item, i);
+			}
+		}
+		function getFunctionAddress(func) {
+			if (!functionsInTableMap) {
+				functionsInTableMap = /* @__PURE__ */ new WeakMap();
+				let count = wasmTable.length;
+				count >>>= 0;
+				updateTableMap(0, count);
+			}
+			return functionsInTableMap.get(func) || 0;
+		}
+		/**
+		* Add a function to the table.
+		* 'sig' parameter is required if the function being added is a JS function.
+		*/
+		function addFunction(func, sig) {
+			let rtn = getFunctionAddress(func);
+			if (rtn) return rtn;
+			const ret = getEmptyTableSlot();
+			try {
+				setWasmTableEntry(ret, func);
+			} catch (err) {
+				if (!(err instanceof TypeError)) throw err;
+				if (!sig) throw new Error("Missing signature argument to addFunction: " + func);
+				setWasmTableEntry(ret, convertJsFunctionToWasm(func, sig));
+			}
+			functionsInTableMap.set(func, ret);
+			return ret;
+		}
+		function removeFunction(index) {
+			if (!functionsInTableMap) return;
+			functionsInTableMap.delete(getWasmTableEntry(index));
+			setWasmTableEntry(index, null);
+			freeTableIndexes.push(index);
+		}
 		var ENVIRONMENT_IS_NODE = typeof process === "object" && process !== null && typeof process.versions === "object" && process.versions !== null && typeof process.versions.node === "string";
 		var ENVIRONMENT_IS_PTHREAD = Boolean(options.childThread);
 		var waitThreadStart = typeof options.waitThreadStart === "number" ? options.waitThreadStart : Boolean(options.waitThreadStart);
 		var wasmInstance;
+		var wasmModule;
 		var wasmMemory;
 		var wasmTable;
 		var _malloc;
 		var _free;
+		var _emnapi_create_env;
+		var _emnapi_delete_env;
 		function abort(msg) {
 			if (typeof _WebAssembly$1.RuntimeError === "function") throw new _WebAssembly$1.RuntimeError(msg);
 			throw Error(msg);
 		}
-		var napiModule = {
+		function runtimeKeepalivePush() {}
+		function runtimeKeepalivePop() {}
+		function getWasmTableEntry(index) {
+			return wasmTable.get(index);
+		}
+		function setWasmTableEntry(index, func) {
+			wasmTable.set(index, func);
+		}
+		function setLastError(env, error_code, engine_error_code, engine_reserved) {
+			env >>>= 0;
+			env -= 8;
+			engine_reserved >>>= 0;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
+			GET_HEAP_DATA_VIEW().setInt32(env + 40, error_code, true);
+			GET_HEAP_DATA_VIEW().setUint32(env + 36, engine_error_code, true);
+			GET_HEAP_DATA_VIEW().setUint32(env + 32, engine_reserved, true);
+			return error_code;
+		}
+		var addonModule = {
 			imports: {
 				env: {},
 				napi: {},
@@ -4371,75 +4571,138 @@ function createNapiModule(options) {
 			initWorker: void 0,
 			waitThreadStart,
 			PThread: void 0,
-			init: function(options) {
-				if (napiModule.loaded) return napiModule.exports;
+			init(options) {
+				if (addonModule.loaded) return addonModule.exports;
 				if (!options) throw new TypeError("Invalid napi init options");
-				var instance = options.instance;
-				if (!(instance === null || instance === void 0 ? void 0 : instance.exports)) throw new TypeError("Invalid wasm instance");
+				const instance = options.instance;
+				if (!instance?.exports) throw new TypeError("Invalid wasm instance");
 				wasmInstance = instance;
-				var exports = instance.exports;
-				var module = options.module;
-				var memory = options.memory || exports.memory;
-				var table = options.table || exports.__indirect_function_table;
+				const exports = instance.exports;
+				const module = options.module;
+				const memory = options.memory || exports.memory;
+				const table = options.table || exports.__indirect_function_table;
 				if (!(module instanceof _WebAssembly$1.Module)) throw new TypeError("Invalid wasm module");
 				if (!(memory instanceof _WebAssembly$1.Memory)) throw new TypeError("Invalid wasm memory");
 				if (!(table instanceof _WebAssembly$1.Table)) throw new TypeError("Invalid wasm table");
+				wasmModule = module;
 				wasmMemory = memory;
 				wasmTable = table;
 				if (typeof exports.malloc !== "function") throw new TypeError("malloc is not exported");
 				if (typeof exports.free !== "function") throw new TypeError("free is not exported");
 				_malloc = exports.malloc;
 				_free = exports.free;
-				if (!napiModule.childThread) {
-					var moduleApiVersion = 8;
-					var node_api_module_get_api_version_v1 = instance.exports.node_api_module_get_api_version_v1;
+				_emnapi_create_env = exports.emnapi_create_env;
+				_emnapi_delete_env = exports.emnapi_delete_env;
+				if (!addonModule.childThread) {
+					const NODE_MODULE_VERSION = 137;
+					const nodeRegisterModuleSymbol = `node_register_module_v${NODE_MODULE_VERSION}`;
+					var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
+					if (typeof instance.exports[nodeRegisterModuleSymbol] === "function") {
+						const scope = emnapiCtx.isolate.openScope();
+						const malloc = instance.exports.malloc;
+						const free = instance.exports.free;
+						let exportsSlot = 0;
+						let moduleSlot = 0;
+						try {
+							const exports = addonModule.exports;
+							const exportsHandle = scope.add(exports);
+							const moduleHandle = scope.add(addonModule);
+							const size = 4;
+							exportsSlot = malloc(size);
+							moduleSlot = malloc(size);
+							exportsSlot >>>= 0;
+							moduleSlot >>>= 0;
+							try {
+								if (!exportsSlot || !moduleSlot) throw new Error("Failed to allocate V8 local handle slots");
+								GET_HEAP_DATA_VIEW().setUint32(exportsSlot, exportsHandle, true);
+								GET_HEAP_DATA_VIEW().setUint32(moduleSlot, moduleHandle, true);
+								instance.exports[nodeRegisterModuleSymbol](exportsSlot, moduleSlot, 5);
+							} finally {
+								if (moduleSlot) free(moduleSlot);
+								if (exportsSlot) free(exportsSlot);
+							}
+						} catch (err) {
+							if (err !== "unwind") throw err;
+						} finally {
+							emnapiCtx.isolate.closeScope(scope);
+						}
+						addonModule.loaded = true;
+						delete addonModule.envObject;
+						return addonModule.exports;
+					}
+					const find = Object.keys(instance.exports).filter((k) => k.startsWith("node_register_module_v"));
+					if (find.length > 0) throw new Error(`The module${addonModule.filename ? ` '${addonModule.filename}'` : ""}
+    was compiled against a different Node.js version using
+    NODE_MODULE_VERSION ${find[0].slice(22)}. This version of Node.js requires
+    NODE_MODULE_VERSION ${NODE_MODULE_VERSION}.`);
+					let moduleApiVersion = 8;
+					const node_api_module_get_api_version_v1 = instance.exports.node_api_module_get_api_version_v1;
 					if (typeof node_api_module_get_api_version_v1 === "function") moduleApiVersion = node_api_module_get_api_version_v1();
-					var envObject = napiModule.envObject || (napiModule.envObject = emnapiCtx.createEnv(napiModule.filename, moduleApiVersion, function(cb) {
-						return wasmTable.get(cb);
-					}, function(cb) {
-						return wasmTable.get(cb);
-					}, abort, emnapiNodeBinding));
-					var scope_1 = emnapiCtx.openScope(envObject);
+					const envObject = addonModule.envObject || (() => {
+						const envObject = addonModule.envObject = emnapiEnv = emnapiCtx.createEnv(addonModule.filename, moduleApiVersion, {
+							address: () => {
+								let address = _emnapi_create_env();
+								address >>>= 0;
+								if (!address) throw new Error("Failed to create env");
+								address += 8;
+								return address;
+							},
+							deleteEnv: (ptr) => {
+								_emnapi_delete_env(ptr - 8);
+							},
+							setLastError,
+							makeDynCall_vppp: (cb) => wasmTable.get(cb),
+							makeDynCall_vp: (cb) => wasmTable.get(cb),
+							abort
+						}, emnapiNodeBinding);
+						let address = envObject.address;
+						GET_HEAP_DATA_VIEW().setUint32(address - 8 + 24, envObject.id, true);
+						return envObject;
+					})();
+					const scope = emnapiCtx.openScope(envObject);
 					try {
-						envObject.callIntoModule(function(_envObject) {
-							var exports = napiModule.exports;
-							var exportsHandle = scope_1.add(exports);
-							var napiValue = (0, instance.exports.napi_register_wasm_v1)(_envObject.id, exportsHandle.id);
-							napiModule.exports = !napiValue ? exports : emnapiCtx.handleStore.get(napiValue).value;
+						envObject.callIntoModule((_envObject) => {
+							const exports = addonModule.exports;
+							const env = envObject.address;
+							const exportsHandle = scope.add(exports);
+							const napiValue = (0, instance.exports.napi_register_wasm_v1)(env, exportsHandle);
+							addonModule.exports = !napiValue ? exports : emnapiCtx.jsValueFromNapiValue(napiValue);
 						});
 					} catch (e) {
 						if (e !== "unwind") throw e;
 					} finally {
-						emnapiCtx.closeScope(envObject, scope_1);
+						emnapiCtx.closeScope(envObject, scope);
 					}
-					napiModule.loaded = true;
-					delete napiModule.envObject;
-					return napiModule.exports;
+					addonModule.loaded = true;
+					delete addonModule.envObject;
+					return addonModule.exports;
 				}
 			}
 		};
 		var emnapiCtx;
+		var emnapiEnv;
 		var emnapiNodeBinding;
 		var onCreateWorker = void 0;
+		var out;
 		var err;
 		if (!ENVIRONMENT_IS_PTHREAD) {
-			var context = options.context;
+			const context = options.context;
 			if (typeof context !== "object" || context === null) throw new TypeError("Invalid `options.context`. Use `import { getDefaultContext } from '@emnapi/runtime'`");
 			emnapiCtx = context;
 		} else {
-			emnapiCtx = options === null || options === void 0 ? void 0 : options.context;
-			var postMsg = typeof options.postMessage === "function" ? options.postMessage : typeof postMessage === "function" ? postMessage : void 0;
+			emnapiCtx = options?.context;
+			const postMsg = typeof options.postMessage === "function" ? options.postMessage : typeof postMessage === "function" ? postMessage : void 0;
 			if (typeof postMsg !== "function") throw new TypeError("No postMessage found");
-			napiModule.postMessage = postMsg;
+			addonModule.postMessage = postMsg;
 		}
-		if (typeof options.filename === "string") napiModule.filename = options.filename;
+		if (typeof options.filename === "string") addonModule.filename = options.filename;
 		if (typeof options.onCreateWorker === "function") onCreateWorker = options.onCreateWorker;
-		if (typeof options.print === "function") options.print;
-		else console.log.bind(console);
+		if (typeof options.print === "function") out = options.print;
+		else out = console.log.bind(console);
 		if (typeof options.printErr === "function") err = options.printErr;
 		else err = console.warn.bind(console);
 		if ("nodeBinding" in options) {
-			var nodeBinding = options.nodeBinding;
+			const nodeBinding = options.nodeBinding;
 			if (typeof nodeBinding !== "object" || nodeBinding === null) throw new TypeError("Invalid `options.nodeBinding`. Use @emnapi/node-binding package");
 			emnapiNodeBinding = nodeBinding;
 		}
@@ -4454,21 +4717,27 @@ function createNapiModule(options) {
 		function _emnapi_async_work_pool_size() {
 			return Math.abs(emnapiAsyncWorkPoolSize);
 		}
-		napiModule.imports.env._emnapi_async_work_pool_size = _emnapi_async_work_pool_size;
+		addonModule.imports.env._emnapi_async_work_pool_size = _emnapi_async_work_pool_size;
 		function emnapiAddSendListener(worker) {
 			if (!worker) return false;
 			if (worker._emnapiSendListener) return true;
-			var handler = function(e) {
-				var __emnapi__ = (ENVIRONMENT_IS_NODE ? e : e.data).__emnapi__;
+			const handler = function(e) {
+				const __emnapi__ = (ENVIRONMENT_IS_NODE ? e : e.data).__emnapi__;
 				if (__emnapi__ && __emnapi__.type === "async-send") {
-					if (ENVIRONMENT_IS_PTHREAD) (0, napiModule.postMessage)({ __emnapi__ });
+					if (ENVIRONMENT_IS_PTHREAD) (0, addonModule.postMessage)({ __emnapi__ });
 					else {
-						var callback = __emnapi__.payload.callback;
-						wasmTable.get(callback)(__emnapi__.payload.data);
+						const { type, callback, data } = __emnapi__.payload;
+						const call = () => wasmTable.get(callback)(data);
+						switch (type) {
+							case 0:
+								emnapiCtx.features.setImmediate(call);
+								break;
+							case 1: Promise.resolve().then(call);
+						}
 					}
 				}
 			};
-			var dispose = function() {
+			const dispose = function() {
 				if (ENVIRONMENT_IS_NODE) worker.off("message", handler);
 				else worker.removeEventListener("message", handler, false);
 				delete worker._emnapiSendListener;
@@ -4481,30 +4750,88 @@ function createNapiModule(options) {
 			else worker.addEventListener("message", handler, false);
 			return true;
 		}
-		napiModule.emnapi.addSendListener = emnapiAddSendListener;
+		addonModule.emnapi.addSendListener = emnapiAddSendListener;
 		var PThread = new ThreadManager(ENVIRONMENT_IS_PTHREAD ? {
 			printErr: err,
 			childThread: true
 		} : {
 			printErr: err,
-			beforeLoad: function(worker) {
+			beforeLoad: (worker) => {
 				emnapiAddSendListener(worker);
 			},
 			reuseWorker: options.reuseWorker,
 			onCreateWorker
 		});
-		napiModule.PThread = PThread;
-		/**
-		* @__sig ipiip
-		*/
-		function napi_set_last_error(env, error_code, engine_error_code, engine_reserved) {
-			return emnapiCtx.envStore.get(env).setLastError(error_code, engine_error_code, engine_reserved);
+		addonModule.PThread = PThread;
+		var initMod = /*#__PURE__*/ Object.freeze({
+			__proto__: null,
+			ENVIRONMENT_IS_NODE,
+			ENVIRONMENT_IS_PTHREAD,
+			PThread,
+			_emnapi_async_work_pool_size,
+			get _emnapi_create_env() {
+				return _emnapi_create_env;
+			},
+			get _emnapi_delete_env() {
+				return _emnapi_delete_env;
+			},
+			get _free() {
+				return _free;
+			},
+			get _malloc() {
+				return _malloc;
+			},
+			abort,
+			addFunction,
+			addonModule,
+			get emnapiAsyncWorkPoolSize() {
+				return emnapiAsyncWorkPoolSize;
+			},
+			get emnapiCtx() {
+				return emnapiCtx;
+			},
+			get emnapiEnv() {
+				return emnapiEnv;
+			},
+			get emnapiNodeBinding() {
+				return emnapiNodeBinding;
+			},
+			get err() {
+				return err;
+			},
+			getWasmTableEntry,
+			get onCreateWorker() {
+				return onCreateWorker;
+			},
+			get out() {
+				return out;
+			},
+			removeFunction,
+			runtimeKeepalivePop,
+			runtimeKeepalivePush,
+			setWasmTableEntry,
+			singleThreadAsyncWork,
+			waitThreadStart,
+			get wasmInstance() {
+				return wasmInstance;
+			},
+			get wasmMemory() {
+				return wasmMemory;
+			},
+			get wasmModule() {
+				return wasmModule;
+			},
+			get wasmTable() {
+				return wasmTable;
+			}
+		});
+		/** @__sig p */
+		function _emnapi_get_node_api_js_vtable() {
+			return 0;
 		}
-		/**
-		* @__sig ip
-		*/
-		function napi_clear_last_error(env) {
-			return emnapiCtx.envStore.get(env).clearLastError();
+		/** @__sig p */
+		function _emnapi_get_node_api_module_vtable() {
+			return 0;
 		}
 		/**
 		* @__sig vppp
@@ -4513,16 +4840,12 @@ function createNapiModule(options) {
 			major >>>= 0;
 			minor >>>= 0;
 			patch >>>= 0;
-			var versions = typeof process === "object" && process !== null && typeof process.versions === "object" && process.versions !== null && typeof process.versions.node === "string" ? process.versions.node.split(".").map(function(n) {
-				return Number(n);
-			}) : [
+			const versions = typeof process === "object" && process !== null && typeof process.versions === "object" && process.versions !== null && typeof process.versions.node === "string" ? process.versions.node.split(".").map((n) => Number(n)) : [
 				0,
 				0,
 				0
 			];
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(major, versions[0], true);
 			GET_HEAP_DATA_VIEW().setUint32(minor, versions[1], true);
 			GET_HEAP_DATA_VIEW().setUint32(patch, versions[2], true);
@@ -4541,7 +4864,7 @@ function createNapiModule(options) {
 		* @__sig vpp
 		*/
 		function _emnapi_set_immediate(callback, data) {
-			emnapiCtx.feature.setImmediate(function() {
+			emnapiCtx.features.setImmediate(() => {
 				wasmTable.get(callback)(data);
 			});
 		}
@@ -4549,7 +4872,7 @@ function createNapiModule(options) {
 		* @__sig vpp
 		*/
 		function _emnapi_next_tick(callback, data) {
-			Promise.resolve().then(function() {
+			Promise.resolve().then(() => {
 				wasmTable.get(callback)(data);
 			});
 		}
@@ -4557,10 +4880,10 @@ function createNapiModule(options) {
 		* @__sig vipppi
 		*/
 		function _emnapi_callback_into_module(forceUncaught, env, callback, data, close_scope_if_throw) {
-			var envObject = emnapiCtx.envStore.get(env);
-			var scope = emnapiCtx.openScope(envObject);
+			const envObject = emnapiEnv;
+			const scope = emnapiCtx.openScope(envObject);
 			try {
-				envObject.callbackIntoModule(Boolean(forceUncaught), function() {
+				envObject.callbackIntoModule(Boolean(forceUncaught), () => {
 					wasmTable.get(callback)(env, data);
 				});
 			} catch (err) {
@@ -4574,7 +4897,7 @@ function createNapiModule(options) {
 		* @__sig vipppp
 		*/
 		function _emnapi_call_finalizer(forceUncaught, env, callback, data, hint) {
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			callback >>>= 0;
 			envObject.callFinalizerInternal(forceUncaught, callback, data, hint);
 		}
@@ -4615,11 +4938,9 @@ function createNapiModule(options) {
 			return performance.timeOrigin + performance.now();
 		}
 		function $emnapiSetValueI64(result, numberValue) {
-			var tempDouble;
-			var tempI64 = [numberValue >>> 0, (tempDouble = numberValue, +Math.abs(tempDouble) >= 1 ? tempDouble > 0 ? (Math.min(+Math.floor(tempDouble / 4294967296), 0xffffffff) | 0) >>> 0 : ~~+Math.ceil((tempDouble - +(~~tempDouble >>> 0)) / 4294967296) >>> 0 : 0)];
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			let tempDouble;
+			const tempI64 = [numberValue >>> 0, (tempDouble = numberValue, +Math.abs(tempDouble) >= 1 ? tempDouble > 0 ? (Math.min(+Math.floor(tempDouble / 4294967296), 0xffffffff) | 0) >>> 0 : ~~+Math.ceil((tempDouble - +(~~tempDouble >>> 0)) / 4294967296) >>> 0 : 0)];
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setInt32(result, tempI64[0], true);
 			GET_HEAP_DATA_VIEW().setInt32(result + 4, tempI64[1], true);
 		}
@@ -4628,14 +4949,14 @@ function createNapiModule(options) {
 		* @__sig p
 		*/
 		function _emnapi_open_handle_scope() {
-			return emnapiCtx.openScope().id;
+			return emnapiCtx.isolate.openScope().id;
 		}
 		/**
 		* @__deps $emnapiCtx
 		* @__sig vp
 		*/
 		function _emnapi_close_handle_scope(_scope) {
-			return emnapiCtx.closeScope();
+			return emnapiCtx.isolate.closeScope();
 		}
 		var utilMod = /*#__PURE__*/ Object.freeze({
 			__proto__: null,
@@ -4645,6 +4966,8 @@ function createNapiModule(options) {
 			_emnapi_close_handle_scope,
 			_emnapi_ctx_decrease_waiting_request_counter,
 			_emnapi_ctx_increase_waiting_request_counter,
+			_emnapi_get_node_api_js_vtable,
+			_emnapi_get_node_api_module_vtable,
 			_emnapi_get_node_version,
 			_emnapi_get_now,
 			_emnapi_is_main_browser_thread,
@@ -4654,33 +4977,32 @@ function createNapiModule(options) {
 			_emnapi_runtime_keepalive_pop,
 			_emnapi_runtime_keepalive_push,
 			_emnapi_set_immediate,
-			_emnapi_unwind,
-			napi_clear_last_error,
-			napi_set_last_error
+			_emnapi_unwind
 		});
 		function emnapiGetWorkerByPthreadPtr(pthreadPtr) {
-			var tid = new DataView(wasmMemory.buffer).getInt32(pthreadPtr + 20, true);
+			const tid = new DataView(wasmMemory.buffer).getInt32(pthreadPtr + 20, true);
 			return PThread.pthreads[tid];
 		}
 		/** @__sig vp */
 		function _emnapi_worker_ref(pthreadPtr) {
 			if (ENVIRONMENT_IS_PTHREAD) return;
 			pthreadPtr >>>= 0;
-			var worker = emnapiGetWorkerByPthreadPtr(pthreadPtr);
+			const worker = emnapiGetWorkerByPthreadPtr(pthreadPtr);
 			if (worker && typeof worker.ref === "function") worker.ref();
 		}
 		/** @__sig vp */
 		function _emnapi_worker_unref(pthreadPtr) {
 			if (ENVIRONMENT_IS_PTHREAD) return;
 			pthreadPtr >>>= 0;
-			var worker = emnapiGetWorkerByPthreadPtr(pthreadPtr);
+			const worker = emnapiGetWorkerByPthreadPtr(pthreadPtr);
 			if (worker && typeof worker.unref === "function") worker.unref();
 		}
 		/** @__sig vipp */
 		function _emnapi_async_send_js(type, callback, data) {
-			if (ENVIRONMENT_IS_PTHREAD) (0, napiModule.postMessage)({ __emnapi__: {
+			if (ENVIRONMENT_IS_PTHREAD) (0, addonModule.postMessage)({ __emnapi__: {
 				type: "async-send",
 				payload: {
+					type,
 					callback,
 					data
 				}
@@ -4693,7 +5015,7 @@ function createNapiModule(options) {
 			}
 		}
 		var uvThreadpoolReadyResolve;
-		var uvThreadpoolReady = new Promise(function(resolve) {
+		var uvThreadpoolReady = new Promise((resolve) => {
 			uvThreadpoolReadyResolve = function() {
 				uvThreadpoolReady.ready = true;
 				resolve();
@@ -4703,21 +5025,19 @@ function createNapiModule(options) {
 		/** @__sig vppi */
 		function _emnapi_after_uvthreadpool_ready(callback, q, type) {
 			if (uvThreadpoolReady.ready) wasmTable.get(callback)(q, type);
-			else uvThreadpoolReady.then(function() {
+			else uvThreadpoolReady.then(() => {
 				wasmTable.get(callback)(q, type);
 			});
 		}
 		/** @__sig vpi */
 		function _emnapi_tell_js_uvthreadpool(threads, size) {
-			var p = [];
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
-			var _loop_1 = function(i) {
-				var worker = emnapiGetWorkerByPthreadPtr(GET_HEAP_DATA_VIEW().getUint32(threads + i * 4, true));
-				p.push(new Promise(function(resolve) {
-					var handler = function(e) {
-						var __emnapi__ = (ENVIRONMENT_IS_NODE ? e : e.data).__emnapi__;
+			const p = [];
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
+			for (let i = 0; i < size; i++) {
+				const worker = emnapiGetWorkerByPthreadPtr(GET_HEAP_DATA_VIEW().getUint32(threads + i * 4, true));
+				p.push(new Promise((resolve) => {
+					const handler = function(e) {
+						const __emnapi__ = (ENVIRONMENT_IS_NODE ? e : e.data).__emnapi__;
 						if (__emnapi__ && __emnapi__.type === "async-thread-ready") {
 							resolve();
 							if (worker && typeof worker.unref === "function") worker.unref();
@@ -4728,14 +5048,13 @@ function createNapiModule(options) {
 					if (ENVIRONMENT_IS_NODE) worker.on("message", handler);
 					else worker.addEventListener("message", handler);
 				}));
-			};
-			for (var i = 0; i < size; i++) _loop_1(i);
+			}
 			Promise.all(p).then(uvThreadpoolReadyResolve);
 		}
 		/** @__sig v */
 		function _emnapi_emit_async_thread_ready() {
 			if (!ENVIRONMENT_IS_PTHREAD) return;
-			(0, napiModule.postMessage)({ __emnapi__: {
+			(0, addonModule.postMessage)({ __emnapi__: {
 				type: "async-thread-ready",
 				payload: {}
 			} });
@@ -4752,14 +5071,12 @@ function createNapiModule(options) {
 		/** @__sig ipjp */
 		function napi_adjust_external_memory(env, change_in_bytes, adjusted_value) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			if (!adjusted_value) return envObject.setLastError(1);
-			var adjusted_memory = emnapiCtx.adjustAmountOfExternalAllocatedMemory(change_in_bytes);
+			let adjusted_memory = emnapiCtx.adjustAmountOfExternalAllocatedMemory(change_in_bytes);
 			adjusted_value >>>= 0;
-			if (emnapiCtx.feature.supportBigInt) {
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+			if (emnapiCtx.features.BigInt) {
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setBigInt64(adjusted_value, BigInt(adjusted_memory), true);
 			} else $emnapiSetValueI64(adjusted_value, Number(adjusted_memory));
 			return envObject.clearLastError();
@@ -4769,1581 +5086,6 @@ function createNapiModule(options) {
 			napi_adjust_external_memory
 		});
 		/**
-		* @__postset
-		* ```
-		* emnapiAWST.init();
-		* ```
-		*/
-		var emnapiAWST = {
-			idGen: {},
-			values: [void 0],
-			queued: /* @__PURE__ */ new Set(),
-			pending: [],
-			init: function() {
-				var idGen = {
-					nextId: 1,
-					list: [],
-					generate: function() {
-						var id;
-						if (idGen.list.length) id = idGen.list.shift();
-						else {
-							id = idGen.nextId;
-							idGen.nextId++;
-						}
-						return id;
-					},
-					reuse: function(id) {
-						idGen.list.push(id);
-					}
-				};
-				emnapiAWST.idGen = idGen;
-				emnapiAWST.values = [void 0];
-				emnapiAWST.queued = /* @__PURE__ */ new Set();
-				emnapiAWST.pending = [];
-			},
-			create: function(env, resource, resourceName, execute, complete, data) {
-				var asyncId = 0;
-				var triggerAsyncId = 0;
-				if (emnapiNodeBinding) {
-					var asyncContext = emnapiNodeBinding.node.emitAsyncInit(resource, resourceName, -1);
-					asyncId = asyncContext.asyncId;
-					triggerAsyncId = asyncContext.triggerAsyncId;
-				}
-				var id = emnapiAWST.idGen.generate();
-				emnapiAWST.values[id] = {
-					env,
-					id,
-					resource,
-					asyncId,
-					triggerAsyncId,
-					status: 0,
-					execute,
-					complete,
-					data
-				};
-				return id;
-			},
-			callComplete: function(work, status) {
-				var complete = work.complete;
-				var env = work.env;
-				var data = work.data;
-				var callback = function() {
-					if (!complete) return;
-					var envObject = emnapiCtx.envStore.get(env);
-					var scope = emnapiCtx.openScope(envObject);
-					try {
-						envObject.callbackIntoModule(true, function() {
-							wasmTable.get(complete)(env, status, data);
-						});
-					} finally {
-						emnapiCtx.closeScope(envObject, scope);
-					}
-				};
-				if (emnapiNodeBinding) emnapiNodeBinding.node.makeCallback(work.resource, callback, [], {
-					asyncId: work.asyncId,
-					triggerAsyncId: work.triggerAsyncId
-				});
-				else callback();
-			},
-			queue: function(id) {
-				var work = emnapiAWST.values[id];
-				if (!work) return;
-				if (work.status === 0) {
-					work.status = 1;
-					if (emnapiAWST.queued.size >= (Math.abs(emnapiAsyncWorkPoolSize) || 4)) {
-						emnapiAWST.pending.push(id);
-						return;
-					}
-					emnapiAWST.queued.add(id);
-					var env_1 = work.env;
-					var data_1 = work.data;
-					var execute = work.execute;
-					work.status = 2;
-					emnapiCtx.feature.setImmediate(function() {
-						wasmTable.get(execute)(env_1, data_1);
-						emnapiAWST.queued.delete(id);
-						work.status = 3;
-						emnapiCtx.feature.setImmediate(function() {
-							emnapiAWST.callComplete(work, 0);
-						});
-						if (emnapiAWST.pending.length > 0) {
-							var nextWorkId = emnapiAWST.pending.shift();
-							emnapiAWST.values[nextWorkId].status = 0;
-							emnapiAWST.queue(nextWorkId);
-						}
-					});
-				}
-			},
-			cancel: function(id) {
-				var index = emnapiAWST.pending.indexOf(id);
-				if (index !== -1) {
-					var work_1 = emnapiAWST.values[id];
-					if (work_1 && work_1.status === 1) {
-						work_1.status = 4;
-						emnapiAWST.pending.splice(index, 1);
-						emnapiCtx.feature.setImmediate(function() {
-							emnapiAWST.callComplete(work_1, 11);
-						});
-						return 0;
-					} else return 9;
-				}
-				return 9;
-			},
-			remove: function(id) {
-				var work = emnapiAWST.values[id];
-				if (!work) return;
-				if (emnapiNodeBinding) emnapiNodeBinding.node.emitAsyncDestroy({
-					asyncId: work.asyncId,
-					triggerAsyncId: work.triggerAsyncId
-				});
-				emnapiAWST.values[id] = void 0;
-				emnapiAWST.idGen.reuse(id);
-			}
-		};
-		/** @__sig vppdp */
-		function _emnapi_node_emit_async_init(async_resource, async_resource_name, trigger_async_id, result) {
-			if (!emnapiNodeBinding) return;
-			var resource = emnapiCtx.handleStore.get(async_resource).value;
-			var resource_name = emnapiCtx.handleStore.get(async_resource_name).value;
-			var asyncContext = emnapiNodeBinding.node.emitAsyncInit(resource, resource_name, trigger_async_id);
-			var asyncId = asyncContext.asyncId;
-			var triggerAsyncId = asyncContext.triggerAsyncId;
-			if (result) {
-				result >>>= 0;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
-				GET_HEAP_DATA_VIEW().setFloat64(result, asyncId, true);
-				GET_HEAP_DATA_VIEW().setFloat64(result + 8, triggerAsyncId, true);
-			}
-		}
-		/** @__sig vdd */
-		function _emnapi_node_emit_async_destroy(async_id, trigger_async_id) {
-			if (!emnapiNodeBinding) return;
-			emnapiNodeBinding.node.emitAsyncDestroy({
-				asyncId: async_id,
-				triggerAsyncId: trigger_async_id
-			});
-		}
-		/** @__sig ipppppddp */
-		function _emnapi_node_make_callback(env, async_resource, cb, argv, size, async_id, trigger_async_id, result) {
-			var i = 0;
-			var v;
-			if (!emnapiNodeBinding) return;
-			var resource = emnapiCtx.handleStore.get(async_resource).value;
-			var callback = emnapiCtx.handleStore.get(cb).value;
-			argv >>>= 0;
-			size >>>= 0;
-			size = size >>> 0;
-			var arr = Array(size);
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
-			for (; i < size; i++) {
-				var argVal = GET_HEAP_DATA_VIEW().getUint32(argv + i * 4, true);
-				arr[i] = emnapiCtx.handleStore.get(argVal).value;
-			}
-			var ret = emnapiNodeBinding.node.makeCallback(resource, callback, arr, {
-				asyncId: async_id,
-				triggerAsyncId: trigger_async_id
-			});
-			if (result) {
-				result >>>= 0;
-				v = emnapiCtx.envStore.get(env).ensureHandleId(ret);
-				GET_HEAP_DATA_VIEW().setUint32(result, v, true);
-			}
-		}
-		/** @__sig ippp */
-		function _emnapi_async_init_js(async_resource, async_resource_name, result) {
-			if (!emnapiNodeBinding) return 9;
-			var resource;
-			if (async_resource) resource = Object(emnapiCtx.handleStore.get(async_resource).value);
-			var name = emnapiCtx.handleStore.get(async_resource_name).value;
-			var ret = emnapiNodeBinding.napi.asyncInit(resource, name);
-			if (ret.status !== 0) return ret.status;
-			var numberValue = ret.value;
-			if (!(numberValue >= BigInt(-1) * (BigInt(1) << BigInt(63)) && numberValue < BigInt(1) << BigInt(63))) {
-				numberValue = numberValue & (BigInt(1) << BigInt(64)) - BigInt(1);
-				if (numberValue >= BigInt(1) << BigInt(63)) numberValue = numberValue - (BigInt(1) << BigInt(64));
-			}
-			var low = Number(numberValue & BigInt(0xffffffff));
-			var high = Number(numberValue >> BigInt(32));
-			result >>>= 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
-			GET_HEAP_DATA_VIEW().setInt32(result, low, true);
-			GET_HEAP_DATA_VIEW().setInt32(result + 4, high, true);
-			return 0;
-		}
-		/** @__sig ip */
-		function _emnapi_async_destroy_js(async_context) {
-			if (!emnapiNodeBinding) return 9;
-			async_context >>>= 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
-			var low = GET_HEAP_DATA_VIEW().getInt32(async_context, true);
-			var high = GET_HEAP_DATA_VIEW().getInt32(async_context + 4, true);
-			var pointer = BigInt(low >>> 0) | BigInt(high) << BigInt(32);
-			var ret = emnapiNodeBinding.napi.asyncDestroy(pointer);
-			if (ret.status !== 0) return ret.status;
-			return 0;
-		}
-		/** @__sig ipppp */
-		function napi_open_callback_scope(env, ignored, async_context_handle, result) {
-			throw new Error("napi_open_callback_scope has not been implemented yet");
-		}
-		/** @__sig ipp */
-		function napi_close_callback_scope(env, scope) {
-			throw new Error("napi_close_callback_scope has not been implemented yet");
-		}
-		/** @__sig ippppppp */
-		function napi_make_callback(env, async_context, recv, func, argc, argv, result) {
-			var i = 0;
-			var v;
-			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
-			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
-			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
-			envObject.clearLastError();
-			try {
-				if (!emnapiNodeBinding) return envObject.setLastError(9);
-				if (!recv) return envObject.setLastError(1);
-				if (argc > 0) {
-					if (!argv) return envObject.setLastError(1);
-				}
-				var v8recv = Object(emnapiCtx.handleStore.get(recv).value);
-				var v8func = emnapiCtx.handleStore.get(func).value;
-				if (typeof v8func !== "function") return envObject.setLastError(1);
-				async_context >>>= 0;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
-				var low = GET_HEAP_DATA_VIEW().getInt32(async_context, true);
-				var high = GET_HEAP_DATA_VIEW().getInt32(async_context + 4, true);
-				var ctx = BigInt(low >>> 0) | BigInt(high) << BigInt(32);
-				argv >>>= 0;
-				argc >>>= 0;
-				argc = argc >>> 0;
-				var arr = Array(argc);
-				for (; i < argc; i++) {
-					var argVal = GET_HEAP_DATA_VIEW().getUint32(argv + i * 4, true);
-					arr[i] = emnapiCtx.handleStore.get(argVal).value;
-				}
-				var ret = emnapiNodeBinding.napi.makeCallback(ctx, v8recv, v8func, arr);
-				if (ret.error) throw ret.error;
-				if (ret.status !== 0) return envObject.setLastError(ret.status);
-				if (result) {
-					result >>>= 0;
-					v = envObject.ensureHandleId(ret.value);
-					GET_HEAP_DATA_VIEW().setUint32(result, v, true);
-				}
-				return envObject.getReturnStatus();
-			} catch (err) {
-				envObject.tryCatch.setError(err);
-				return envObject.setLastError(10);
-			}
-		}
-		/** @__sig vp */
-		function _emnapi_env_check_gc_access(env) {
-			emnapiCtx.envStore.get(env).checkGCAccess();
-		}
-		var nodeMod = /*#__PURE__*/ Object.freeze({
-			__proto__: null,
-			_emnapi_async_destroy_js,
-			_emnapi_async_init_js,
-			_emnapi_env_check_gc_access,
-			_emnapi_node_emit_async_destroy,
-			_emnapi_node_emit_async_init,
-			_emnapi_node_make_callback,
-			napi_close_callback_scope,
-			napi_make_callback,
-			napi_open_callback_scope
-		});
-		/**
-		* @__deps malloc
-		* @__deps free
-		* @__postset
-		* ```
-		* emnapiTSFN.init();
-		* ```
-		*/
-		var emnapiTSFN = {
-			_liveSet: {},
-			offset: {
-				__size__: 0,
-				resource: 0,
-				async_id: 0,
-				trigger_async_id: 0,
-				queue_size: 0,
-				is_some: 0,
-				queue: 0,
-				async_pending: 0,
-				async_u_fd: 0,
-				thread_count: 0,
-				state: 0,
-				dispatch_state: 0,
-				context: 0,
-				max_queue_size: 0,
-				ref: 0,
-				env: 0,
-				finalize_data: 0,
-				finalize_cb: 0,
-				call_js_cb: 0,
-				handles_closing: 0,
-				async_ref: 0,
-				mutex: 0,
-				cond: 0
-			},
-			init: function() {
-				emnapiTSFN._liveSet = /* @__PURE__ */ new Set();
-				emnapiTSFN.offset.__size__ = 184;
-				emnapiTSFN.offset.resource = 0;
-				emnapiTSFN.offset.async_id = 8;
-				emnapiTSFN.offset.trigger_async_id = 16;
-				emnapiTSFN.offset.queue_size = 60;
-				emnapiTSFN.offset.is_some = 24;
-				emnapiTSFN.offset.queue = 64;
-				emnapiTSFN.offset.async_pending = 132;
-				emnapiTSFN.offset.async_u_fd = 96;
-				emnapiTSFN.offset.thread_count = 136;
-				emnapiTSFN.offset.state = 140;
-				emnapiTSFN.offset.dispatch_state = 144;
-				emnapiTSFN.offset.context = 148;
-				emnapiTSFN.offset.max_queue_size = 152;
-				emnapiTSFN.offset.ref = 156;
-				emnapiTSFN.offset.env = 160;
-				emnapiTSFN.offset.finalize_data = 164;
-				emnapiTSFN.offset.finalize_cb = 168;
-				emnapiTSFN.offset.call_js_cb = 172;
-				emnapiTSFN.offset.handles_closing = 176;
-				emnapiTSFN.offset.async_ref = 180;
-				emnapiTSFN.offset.mutex = 32;
-				emnapiTSFN.offset.cond = 56;
-				emnapiTSFN.offset.mutex = emnapiTSFN.offset.mutex + 4;
-				if (typeof PThread !== "undefined") {
-					PThread.unusedWorkers.forEach(emnapiTSFN.addListener);
-					Object.values(PThread.pthreads).forEach(emnapiTSFN.addListener);
-					var __original_getNewWorker_1 = PThread.getNewWorker;
-					PThread.getNewWorker = function() {
-						var r = __original_getNewWorker_1.apply(this, arguments);
-						emnapiTSFN.addListener(r);
-						return r;
-					};
-				}
-			},
-			addListener: function(worker) {
-				if (!worker) return false;
-				if (worker._emnapiTSFNListener) return true;
-				var handler = function(e) {
-					var __emnapi__ = (ENVIRONMENT_IS_NODE ? e : e.data).__emnapi__;
-					if (__emnapi__) {
-						var type = __emnapi__.type;
-						var payload = __emnapi__.payload;
-						if (type === "tsfn-send") {
-							var pendng = payload.tsfn + emnapiTSFN.offset.async_pending;
-							if (Atomics.load(new Int32Array(emnapiTSFN.ensureBufferFor(pendng + 4)), pendng >>> 2) !== 0) emnapiTSFN.enqueue(payload.tsfn);
-						}
-					}
-				};
-				var dispose = function() {
-					if (ENVIRONMENT_IS_NODE) worker.off("message", handler);
-					else worker.removeEventListener("message", handler, false);
-					delete worker._emnapiTSFNListener;
-				};
-				worker._emnapiTSFNListener = {
-					handler,
-					dispose
-				};
-				if (ENVIRONMENT_IS_NODE) worker.on("message", handler);
-				else worker.addEventListener("message", handler, false);
-				return true;
-			},
-			/**
-			* When another thread grows the shared WebAssembly.Memory, this agent's
-			* cached `wasmMemory.buffer` may still have the old shorter length
-			* (V8 refreshes it lazily). If a pointer derived from shared memory lies
-			* beyond the cached length, `wasmMemory.grow(0)` forces the agent to
-			* observe the current memory size and refreshes the buffer.
-			*/
-			ensureBufferFor: function(end) {
-				var buffer = wasmMemory.buffer;
-				if (end > buffer.byteLength) {
-					wasmMemory.grow(0);
-					buffer = wasmMemory.buffer;
-				}
-				return buffer;
-			},
-			initQueue: function(func) {
-				var size = 8;
-				var queue = _malloc(size);
-				if (!queue) return false;
-				queue >>>= 0;
-				new Uint8Array(emnapiTSFN.ensureBufferFor(queue + size), queue, size).fill(0);
-				emnapiTSFN.storeSizeTypeValue(func + emnapiTSFN.offset.queue, queue, false);
-				return true;
-			},
-			destroyQueue: function(func) {
-				var queue = emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.queue, false);
-				if (queue) {
-					var node = emnapiTSFN.loadSizeTypeValue(queue, false);
-					while (node !== 0) {
-						var next = emnapiTSFN.loadSizeTypeValue(node + 4, false);
-						_free(node);
-						node = next;
-					}
-					_free(queue);
-				}
-			},
-			pushQueue: function(func, data) {
-				var queue = emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.queue, false);
-				var head = emnapiTSFN.loadSizeTypeValue(queue, false);
-				var tail = emnapiTSFN.loadSizeTypeValue(queue + 4, false);
-				var node = _malloc(8);
-				if (!node) throw new Error("OOM");
-				node >>>= 0;
-				emnapiTSFN.storeSizeTypeValue(node, data, false);
-				emnapiTSFN.storeSizeTypeValue(node + 4, 0, false);
-				if (head === 0 && tail === 0) {
-					emnapiTSFN.storeSizeTypeValue(queue, node, false);
-					emnapiTSFN.storeSizeTypeValue(queue + 4, node, false);
-				} else {
-					emnapiTSFN.storeSizeTypeValue(tail + 4, node, false);
-					emnapiTSFN.storeSizeTypeValue(queue + 4, node, false);
-				}
-				emnapiTSFN.addQueueSize(func);
-			},
-			shiftQueue: function(func) {
-				var queue = emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.queue, false);
-				var head = emnapiTSFN.loadSizeTypeValue(queue, false);
-				if (head === 0) return 0;
-				var node = head;
-				var next = emnapiTSFN.loadSizeTypeValue(head + 4, false);
-				emnapiTSFN.storeSizeTypeValue(queue, next, false);
-				if (next === 0) emnapiTSFN.storeSizeTypeValue(queue + 4, 0, false);
-				emnapiTSFN.storeSizeTypeValue(node + 4, 0, false);
-				var value = emnapiTSFN.loadSizeTypeValue(node, false);
-				_free(node);
-				emnapiTSFN.subQueueSize(func);
-				return value;
-			},
-			push: function(func, data, mode) {
-				var mutex = emnapiTSFN.getMutex(func);
-				var cond = emnapiTSFN.getCond(func);
-				var waitCondition = function() {
-					var queueSize = emnapiTSFN.getQueueSize(func);
-					var maxSize = emnapiTSFN.getMaxQueueSize(func);
-					return queueSize >= maxSize && maxSize > 0 && emnapiTSFN.getState(func) === 0;
-				};
-				var isBrowserMain = typeof window !== "undefined" && typeof document !== "undefined" && !ENVIRONMENT_IS_NODE;
-				var shouldDelete = false;
-				var ret = mutex.execute(function() {
-					while (waitCondition()) {
-						if (mode === 0) return 15;
-						/**
-						* Browser JS main thread can not use `Atomics.wait`
-						*
-						* Related:
-						* https://github.com/nodejs/node/pull/32689
-						* https://github.com/nodejs/node/pull/33453
-						*/
-						if (isBrowserMain) return 21;
-						cond.wait();
-					}
-					if (emnapiTSFN.getState(func) === 0) {
-						emnapiTSFN.pushQueue(func, data);
-						emnapiTSFN.send(func);
-						return 0;
-					}
-					if (emnapiTSFN.getThreadCount(func) === 0) return 1;
-					emnapiTSFN.subThreadCount(func);
-					if (!(emnapiTSFN.getState(func) === 2 && emnapiTSFN.getThreadCount(func) === 0)) return 16;
-					shouldDelete = true;
-					return 16;
-				});
-				if (shouldDelete) emnapiTSFN.destroy(func);
-				return ret;
-			},
-			getMutex: function(func) {
-				var index = func + emnapiTSFN.offset.mutex;
-				var mutex = {
-					lock: function() {
-						var isBrowserMain = typeof window !== "undefined" && typeof document !== "undefined" && !ENVIRONMENT_IS_NODE;
-						var i32a = new Int32Array(emnapiTSFN.ensureBufferFor(index + 4), index, 1);
-						if (isBrowserMain) while (true) {
-							var oldValue = Atomics.compareExchange(i32a, 0, 0, 10);
-							if (oldValue === 0) return;
-						}
-						else while (true) {
-							var oldValue = Atomics.compareExchange(i32a, 0, 0, 10);
-							if (oldValue === 0) return;
-							Atomics.wait(i32a, 0, 10);
-						}
-					},
-					unlock: function() {
-						var i32a = new Int32Array(emnapiTSFN.ensureBufferFor(index + 4), index, 1);
-						if (Atomics.compareExchange(i32a, 0, 10, 0) !== 10) throw new Error("Tried to unlock while not holding the mutex");
-						Atomics.notify(i32a, 0, 1);
-					},
-					execute: function(fn) {
-						mutex.lock();
-						try {
-							return fn();
-						} finally {
-							mutex.unlock();
-						}
-					}
-				};
-				return mutex;
-			},
-			getCond: function(func) {
-				var index = func + emnapiTSFN.offset.cond;
-				var mutex = emnapiTSFN.getMutex(func);
-				return {
-					wait: function() {
-						var i32a = new Int32Array(emnapiTSFN.ensureBufferFor(index + 4), index, 1);
-						var value = Atomics.load(i32a, 0);
-						mutex.unlock();
-						Atomics.wait(i32a, 0, value);
-						mutex.lock();
-					},
-					signal: function() {
-						var i32a = new Int32Array(emnapiTSFN.ensureBufferFor(index + 4), index, 1);
-						Atomics.add(i32a, 0, 1);
-						Atomics.notify(i32a, 0, 1);
-					}
-				};
-			},
-			getQueueSize: function(func) {
-				return emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.queue_size, true);
-			},
-			addQueueSize: function(func) {
-				var offset = emnapiTSFN.offset.queue_size;
-				var arr = new Uint32Array(emnapiTSFN.ensureBufferFor(func + offset + 4)), index = func + offset >>> 2;
-				Atomics.add(arr, index, 1);
-			},
-			subQueueSize: function(func) {
-				var offset = emnapiTSFN.offset.queue_size;
-				var arr = new Uint32Array(emnapiTSFN.ensureBufferFor(func + offset + 4)), index = func + offset >>> 2;
-				Atomics.sub(arr, index, 1);
-			},
-			getThreadCount: function(func) {
-				return emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.thread_count, true);
-			},
-			addThreadCount: function(func) {
-				var offset = emnapiTSFN.offset.thread_count;
-				var arr = new Uint32Array(emnapiTSFN.ensureBufferFor(func + offset + 4)), index = func + offset >>> 2;
-				Atomics.add(arr, index, 1);
-			},
-			subThreadCount: function(func) {
-				var offset = emnapiTSFN.offset.thread_count;
-				var arr = new Uint32Array(emnapiTSFN.ensureBufferFor(func + offset + 4)), index = func + offset >>> 2;
-				Atomics.sub(arr, index, 1);
-			},
-			getState: function(func) {
-				return Atomics.load(new Int32Array(emnapiTSFN.ensureBufferFor(func + emnapiTSFN.offset.state + 4)), func + emnapiTSFN.offset.state >>> 2);
-			},
-			setState: function(func, value) {
-				Atomics.store(new Int32Array(emnapiTSFN.ensureBufferFor(func + emnapiTSFN.offset.state + 4)), func + emnapiTSFN.offset.state >>> 2, value);
-			},
-			getHandlesClosing: function(func) {
-				return Atomics.load(new Int8Array(emnapiTSFN.ensureBufferFor(func + emnapiTSFN.offset.handles_closing + 1)), func + emnapiTSFN.offset.handles_closing);
-			},
-			setHandlesClosing: function(func, value) {
-				Atomics.store(new Int8Array(emnapiTSFN.ensureBufferFor(func + emnapiTSFN.offset.handles_closing + 1)), func + emnapiTSFN.offset.handles_closing, value);
-			},
-			getDispatchState: function(func) {
-				return Atomics.load(new Uint32Array(emnapiTSFN.ensureBufferFor(func + emnapiTSFN.offset.dispatch_state + 4)), func + emnapiTSFN.offset.dispatch_state >>> 2);
-			},
-			getContext: function(func) {
-				return emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.context, false);
-			},
-			getMaxQueueSize: function(func) {
-				return emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.max_queue_size, true);
-			},
-			getEnv: function(func) {
-				return emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.env, false);
-			},
-			getCallJSCb: function(func) {
-				return emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.call_js_cb, false);
-			},
-			getRef: function(func) {
-				return emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.ref, false);
-			},
-			getResource: function(func) {
-				return emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.resource, false);
-			},
-			getFinalizeCb: function(func) {
-				return emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.finalize_cb, false);
-			},
-			getFinalizeData: function(func) {
-				return emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.finalize_data, false);
-			},
-			loadSizeTypeValue: function(offset, unsigned) {
-				var ret;
-				var arr;
-				if (unsigned) {
-					arr = new Uint32Array(emnapiTSFN.ensureBufferFor(offset + 4));
-					ret = Atomics.load(arr, offset >>> 2);
-					return ret;
-				} else {
-					arr = new Int32Array(emnapiTSFN.ensureBufferFor(offset + 4));
-					ret = Atomics.load(arr, offset >>> 2);
-					return ret;
-				}
-			},
-			storeSizeTypeValue: function(offset, value, unsigned) {
-				var arr;
-				if (unsigned) {
-					arr = new Uint32Array(emnapiTSFN.ensureBufferFor(offset + 4));
-					Atomics.store(arr, offset >>> 2, value);
-					return;
-				} else {
-					arr = new Int32Array(emnapiTSFN.ensureBufferFor(offset + 4));
-					Atomics.store(arr, offset >>> 2, value >>> 0);
-					return;
-				}
-			},
-			releaseResources: function(func) {
-				if (emnapiTSFN.getState(func) !== 2) {
-					emnapiTSFN.setState(func, 2);
-					var env = emnapiTSFN.getEnv(func);
-					var envObject = emnapiCtx.envStore.get(env);
-					var ref = emnapiTSFN.getRef(func);
-					if (ref) emnapiCtx.refStore.get(ref).dispose();
-					var resource = emnapiTSFN.getResource(func);
-					emnapiCtx.refStore.get(resource).dispose();
-					emnapiTSFN.ensureBufferFor(func + emnapiTSFN.offset.is_some + 1);
-					var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-						return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-					};
-					GET_HEAP_DATA_VIEW().setInt8(func + emnapiTSFN.offset.is_some, 0, true);
-					emnapiCtx.removeCleanupHook(envObject, emnapiTSFN.cleanup, func);
-					envObject.unref();
-					var asyncRefAddress = func + emnapiTSFN.offset.async_ref;
-					var asyncRefOffset = asyncRefAddress >>> 2;
-					var arr = new Uint32Array(emnapiTSFN.ensureBufferFor(asyncRefAddress + 4));
-					if (Atomics.load(arr, asyncRefOffset) > 0) {
-						Atomics.store(arr, asyncRefOffset, 0);
-						emnapiCtx.decreaseWaitingRequestCounter();
-					}
-					if (emnapiNodeBinding) {
-						var view = new DataView(emnapiTSFN.ensureBufferFor(func + emnapiTSFN.offset.trigger_async_id + 8));
-						_emnapi_node_emit_async_destroy(view.getFloat64(func + emnapiTSFN.offset.async_id, true), view.getFloat64(func + emnapiTSFN.offset.trigger_async_id, true));
-					}
-				}
-			},
-			destroy: function(func) {
-				emnapiTSFN._liveSet.delete(func);
-				emnapiTSFN.destroyQueue(func);
-				emnapiTSFN.releaseResources(func);
-				_free(func);
-			},
-			emptyQueue: function(func) {
-				var drainQueue = [];
-				emnapiTSFN.getMutex(func).execute(function() {
-					while (emnapiTSFN.getQueueSize(func) > 0) drainQueue.push(emnapiTSFN.shiftQueue(func));
-				});
-				var callJsCb = emnapiTSFN.getCallJSCb(func);
-				var context = emnapiTSFN.getContext(func);
-				var data;
-				for (var i = 0; i < drainQueue.length; i++) {
-					data = drainQueue[i];
-					if (callJsCb) wasmTable.get(callJsCb)(0, 0, context, data);
-				}
-			},
-			maybeDelete: function(func) {
-				var shouldDelete = false;
-				emnapiTSFN.getMutex(func).execute(function() {
-					if (emnapiTSFN.getThreadCount(func) > 0) emnapiTSFN.releaseResources(func);
-					else shouldDelete = true;
-				});
-				if (shouldDelete) emnapiTSFN.destroy(func);
-			},
-			finalize: function(func) {
-				var env = emnapiTSFN.getEnv(func);
-				var envObject = emnapiCtx.envStore.get(env);
-				emnapiCtx.openScope(envObject);
-				var finalize = emnapiTSFN.getFinalizeCb(func);
-				var data = emnapiTSFN.getFinalizeData(func);
-				var context = emnapiTSFN.getContext(func);
-				var f = function() {
-					envObject.callFinalizerInternal(0, finalize, data, context);
-				};
-				try {
-					emnapiTSFN.emptyQueue(func);
-					if (finalize) {
-						if (emnapiNodeBinding) {
-							var resource = emnapiTSFN.getResource(func);
-							var resource_value = emnapiCtx.refStore.get(resource).get();
-							var resourceObject = emnapiCtx.handleStore.get(resource_value).value;
-							var view = new DataView(emnapiTSFN.ensureBufferFor(func + emnapiTSFN.offset.trigger_async_id + 8));
-							var asyncId = view.getFloat64(func + emnapiTSFN.offset.async_id, true);
-							var triggerAsyncId = view.getFloat64(func + emnapiTSFN.offset.trigger_async_id, true);
-							emnapiNodeBinding.node.makeCallback(resourceObject, f, [], {
-								asyncId,
-								triggerAsyncId
-							});
-						} else f();
-					}
-					emnapiTSFN.maybeDelete(func);
-				} finally {
-					emnapiCtx.closeScope(envObject);
-				}
-			},
-			cleanup: function(func) {
-				emnapiTSFN.closeHandlesAndMaybeDelete(func, 1);
-			},
-			closeHandlesAndMaybeDelete: function(func, set_closing) {
-				var env = emnapiTSFN.getEnv(func);
-				var envObject = emnapiCtx.envStore.get(env);
-				emnapiCtx.openScope(envObject);
-				try {
-					if (set_closing) emnapiTSFN.getMutex(func).execute(function() {
-						emnapiTSFN.setState(func, 1);
-						if (emnapiTSFN.getMaxQueueSize(func) > 0) emnapiTSFN.getCond(func).signal();
-					});
-					if (emnapiTSFN.getHandlesClosing(func)) return;
-					emnapiTSFN.setHandlesClosing(func, 1);
-					Atomics.store(new Int32Array(emnapiTSFN.ensureBufferFor(func + emnapiTSFN.offset.async_pending + 4)), func + emnapiTSFN.offset.async_pending >>> 2, 1);
-					emnapiCtx.feature.setImmediate(function() {
-						emnapiTSFN.finalize(func);
-					});
-				} finally {
-					emnapiCtx.closeScope(envObject);
-				}
-			},
-			dispatchOne: function(func) {
-				var data = 0;
-				var popped_value = false;
-				var has_more = false;
-				var mutex = emnapiTSFN.getMutex(func);
-				var cond = emnapiTSFN.getCond(func);
-				mutex.execute(function() {
-					if (emnapiTSFN.getState(func) === 0) {
-						var size = emnapiTSFN.getQueueSize(func);
-						if (size > 0) {
-							data = emnapiTSFN.shiftQueue(func);
-							popped_value = true;
-							var maxQueueSize = emnapiTSFN.getMaxQueueSize(func);
-							if (size === maxQueueSize && maxQueueSize > 0) cond.signal();
-							size--;
-						}
-						if (size === 0) {
-							if (emnapiTSFN.getThreadCount(func) === 0) {
-								emnapiTSFN.setState(func, 1);
-								if (emnapiTSFN.getMaxQueueSize(func) > 0) cond.signal();
-								emnapiTSFN.closeHandlesAndMaybeDelete(func, 0);
-							}
-						} else has_more = true;
-					} else emnapiTSFN.closeHandlesAndMaybeDelete(func, 0);
-				});
-				if (popped_value) {
-					var env = emnapiTSFN.getEnv(func);
-					var envObject_1 = emnapiCtx.envStore.get(env);
-					emnapiCtx.openScope(envObject_1);
-					var f = function() {
-						envObject_1.callbackIntoModule(false, function() {
-							var callJsCb = emnapiTSFN.getCallJSCb(func);
-							var ref = emnapiTSFN.getRef(func);
-							var js_callback = ref ? emnapiCtx.refStore.get(ref).get() : 0;
-							if (callJsCb) {
-								var context = emnapiTSFN.getContext(func);
-								wasmTable.get(callJsCb)(env, js_callback, context, data);
-							} else {
-								var jsCallback = js_callback ? emnapiCtx.handleStore.get(js_callback).value : null;
-								if (typeof jsCallback === "function") jsCallback();
-							}
-						});
-					};
-					try {
-						if (emnapiNodeBinding) {
-							var resource = emnapiTSFN.getResource(func);
-							var resource_value = emnapiCtx.refStore.get(resource).get();
-							var resourceObject = emnapiCtx.handleStore.get(resource_value).value;
-							var view = new DataView(emnapiTSFN.ensureBufferFor(func + emnapiTSFN.offset.trigger_async_id + 8));
-							emnapiNodeBinding.node.makeCallback(resourceObject, f, [], {
-								asyncId: view.getFloat64(func + emnapiTSFN.offset.async_id, true),
-								triggerAsyncId: view.getFloat64(func + emnapiTSFN.offset.trigger_async_id, true)
-							});
-						} else f();
-					} finally {
-						emnapiCtx.closeScope(envObject_1);
-					}
-				}
-				return has_more;
-			},
-			dispatch: function(func) {
-				var has_more = true;
-				var iterations_left = 1e3;
-				var dispatchStateAddress = func + emnapiTSFN.offset.dispatch_state;
-				var index = dispatchStateAddress >>> 2;
-				while (has_more && --iterations_left !== 0) {
-					Atomics.store(new Uint32Array(emnapiTSFN.ensureBufferFor(dispatchStateAddress + 4)), index, 1);
-					try {
-						has_more = emnapiTSFN.dispatchOne(func);
-					} catch (err) {
-						if (emnapiTSFN._liveSet.has(func)) {
-							Atomics.exchange(new Uint32Array(emnapiTSFN.ensureBufferFor(dispatchStateAddress + 4)), index, 0);
-							emnapiTSFN.send(func);
-						}
-						throw err;
-					}
-					if (Atomics.exchange(new Uint32Array(emnapiTSFN.ensureBufferFor(dispatchStateAddress + 4)), index, 0) !== 1) has_more = true;
-				}
-				if (has_more) emnapiTSFN.send(func);
-			},
-			enqueue: function(func) {
-				var pending = func + emnapiTSFN.offset.async_pending;
-				var scheduled = func + emnapiTSFN.offset.async_u_fd;
-				var end = Math.max(pending, scheduled) + 4;
-				var state = function() {
-					return new Int32Array(emnapiTSFN.ensureBufferFor(end));
-				};
-				if (Atomics.exchange(state(), scheduled >>> 2, 1) !== 0) return;
-				emnapiCtx.feature.setImmediate(function() {
-					if (!emnapiTSFN._liveSet.has(func)) return;
-					if (Atomics.load(state(), pending >>> 2) === 0) {
-						Atomics.store(state(), scheduled >>> 2, 0);
-						return;
-					}
-					emnapiCtx.feature.setImmediate(function() {
-						if (!emnapiTSFN._liveSet.has(func)) return;
-						try {
-							if (Atomics.exchange(state(), pending >>> 2, 0) === 0) return;
-							emnapiTSFN.dispatch(func);
-						} finally {
-							if (emnapiTSFN._liveSet.has(func)) {
-								Atomics.store(state(), scheduled >>> 2, 0);
-								if (Atomics.load(state(), pending >>> 2) !== 0) emnapiTSFN.enqueue(func);
-							}
-						}
-					});
-				});
-			},
-			send: function(func) {
-				var dispatchStateAddress = func + emnapiTSFN.offset.dispatch_state;
-				if ((Atomics.or(new Uint32Array(emnapiTSFN.ensureBufferFor(dispatchStateAddress + 4)), dispatchStateAddress >>> 2, 2) & 1) === 1) return;
-				var pendng = func + emnapiTSFN.offset.async_pending;
-				if (Atomics.load(new Int32Array(emnapiTSFN.ensureBufferFor(pendng + 4)), pendng >>> 2) !== 0) return;
-				if (Atomics.exchange(new Int32Array(emnapiTSFN.ensureBufferFor(pendng + 4)), pendng >>> 2, 1) === 0) {
-					if (typeof ENVIRONMENT_IS_PTHREAD !== "undefined" && ENVIRONMENT_IS_PTHREAD) postMessage({ __emnapi__: {
-						type: "tsfn-send",
-						payload: { tsfn: func }
-					} });
-					else emnapiTSFN.enqueue(func);
-				}
-			}
-		};
-		/** @__sig ippppppppppp */
-		function napi_create_threadsafe_function(env, func, async_resource, async_resource_name, max_queue_size, initial_thread_count, thread_finalize_data, thread_finalize_cb, context, call_js_cb, result) {
-			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
-			envObject.checkGCAccess();
-			if (!async_resource_name) return envObject.setLastError(1);
-			max_queue_size >>>= 0;
-			initial_thread_count >>>= 0;
-			env >>>= 0;
-			thread_finalize_data >>>= 0;
-			thread_finalize_cb >>>= 0;
-			context >>>= 0;
-			call_js_cb >>>= 0;
-			max_queue_size = max_queue_size >>> 0;
-			initial_thread_count = initial_thread_count >>> 0;
-			if (initial_thread_count === 0) return envObject.setLastError(1);
-			if (!result) return envObject.setLastError(1);
-			var ref = 0;
-			func >>>= 0;
-			if (!func) {
-				if (!call_js_cb) return envObject.setLastError(1);
-			} else {
-				if (typeof emnapiCtx.handleStore.get(func).value !== "function") return envObject.setLastError(1);
-				ref = emnapiCtx.createReference(envObject, func, 1, 1).id;
-			}
-			var asyncResourceObject;
-			if (async_resource) {
-				asyncResourceObject = emnapiCtx.handleStore.get(async_resource).value;
-				if (asyncResourceObject == null) return envObject.setLastError(2);
-				asyncResourceObject = Object(asyncResourceObject);
-			} else asyncResourceObject = {};
-			var resource = envObject.ensureHandleId(asyncResourceObject);
-			var asyncResourceName = emnapiCtx.handleStore.get(async_resource_name).value;
-			if (typeof asyncResourceName === "symbol") return envObject.setLastError(3);
-			asyncResourceName = String(asyncResourceName);
-			var resource_name = envObject.ensureHandleId(asyncResourceName);
-			var sizeofTSFN = emnapiTSFN.offset.__size__;
-			var tsfn = _malloc(sizeofTSFN);
-			if (!tsfn) return envObject.setLastError(9);
-			tsfn >>>= 0;
-			new Uint8Array(emnapiTSFN.ensureBufferFor(tsfn + sizeofTSFN)).subarray(tsfn, tsfn + sizeofTSFN).fill(0);
-			var resourceRef = emnapiCtx.createReference(envObject, resource, 1, 1);
-			var resource_ = resourceRef.id;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
-			GET_HEAP_DATA_VIEW().setUint32(tsfn + emnapiTSFN.offset.resource, resource_, true);
-			if (!emnapiTSFN.initQueue(tsfn)) {
-				_free(tsfn);
-				resourceRef.dispose();
-				return envObject.setLastError(9);
-			}
-			_emnapi_node_emit_async_init(resource, resource_name, -1, tsfn + emnapiTSFN.offset.async_id);
-			GET_HEAP_DATA_VIEW().setInt8(tsfn + emnapiTSFN.offset.is_some, 1, true);
-			GET_HEAP_DATA_VIEW().setUint32(tsfn + emnapiTSFN.offset.thread_count, initial_thread_count, true);
-			GET_HEAP_DATA_VIEW().setUint32(tsfn + emnapiTSFN.offset.context, context, true);
-			GET_HEAP_DATA_VIEW().setUint32(tsfn + emnapiTSFN.offset.max_queue_size, max_queue_size, true);
-			GET_HEAP_DATA_VIEW().setUint32(tsfn + emnapiTSFN.offset.ref, ref, true);
-			GET_HEAP_DATA_VIEW().setUint32(tsfn + emnapiTSFN.offset.env, env, true);
-			GET_HEAP_DATA_VIEW().setUint32(tsfn + emnapiTSFN.offset.finalize_data, thread_finalize_data, true);
-			GET_HEAP_DATA_VIEW().setUint32(tsfn + emnapiTSFN.offset.finalize_cb, thread_finalize_cb, true);
-			GET_HEAP_DATA_VIEW().setUint32(tsfn + emnapiTSFN.offset.call_js_cb, call_js_cb, true);
-			emnapiCtx.addCleanupHook(envObject, emnapiTSFN.cleanup, tsfn);
-			emnapiTSFN._liveSet.add(tsfn);
-			envObject.ref();
-			emnapiCtx.increaseWaitingRequestCounter();
-			GET_HEAP_DATA_VIEW().setUint32(tsfn + emnapiTSFN.offset.async_ref, 1, true);
-			result >>>= 0;
-			GET_HEAP_DATA_VIEW().setUint32(result, tsfn, true);
-			return envObject.clearLastError();
-		}
-		/** @__sig ipp */
-		function napi_get_threadsafe_function_context(func, result) {
-			if (!func || !result) {
-				abort();
-				return 1;
-			}
-			func >>>= 0;
-			result >>>= 0;
-			var context = emnapiTSFN.getContext(func);
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
-			GET_HEAP_DATA_VIEW().setUint32(result, context, true);
-			return 0;
-		}
-		/** @__sig ippi */
-		function napi_call_threadsafe_function(func, data, mode) {
-			if (!func) {
-				abort();
-				return 1;
-			}
-			func >>>= 0;
-			data >>>= 0;
-			return emnapiTSFN.push(func, data, mode);
-		}
-		/** @__sig ip */
-		function napi_acquire_threadsafe_function(func) {
-			if (!func) {
-				abort();
-				return 1;
-			}
-			func >>>= 0;
-			return emnapiTSFN.getMutex(func).execute(function() {
-				if (emnapiTSFN.getState(func) === 0) {
-					emnapiTSFN.addThreadCount(func);
-					return 0;
-				}
-				return 16;
-			});
-		}
-		/** @__sig ipi */
-		function napi_release_threadsafe_function(func, mode) {
-			if (!func) {
-				abort();
-				return 1;
-			}
-			func >>>= 0;
-			var mutex = emnapiTSFN.getMutex(func);
-			var cond = emnapiTSFN.getCond(func);
-			var shouldDelete = false;
-			var ret = mutex.execute(function() {
-				if (emnapiTSFN.getThreadCount(func) === 0) return 1;
-				emnapiTSFN.subThreadCount(func);
-				if (emnapiTSFN.getThreadCount(func) === 0 || mode === 1) {
-					if (emnapiTSFN.getState(func) === 0) {
-						if (mode === 1) emnapiTSFN.setState(func, 1);
-						if (emnapiTSFN.getState(func) === 1 && emnapiTSFN.getMaxQueueSize(func) > 0) cond.signal();
-						emnapiTSFN.send(func);
-					}
-				}
-				if (!(emnapiTSFN.getState(func) === 2 && emnapiTSFN.getThreadCount(func) === 0)) return 0;
-				shouldDelete = true;
-				return 0;
-			});
-			if (shouldDelete) emnapiTSFN.destroy(func);
-			return ret;
-		}
-		/** @__sig ipp */
-		function napi_unref_threadsafe_function(env, func) {
-			if (!func) {
-				abort();
-				return 1;
-			}
-			func >>>= 0;
-			var asyncRefAddress = func + emnapiTSFN.offset.async_ref;
-			var asyncRefOffset = asyncRefAddress >>> 2;
-			var arr = new Uint32Array(emnapiTSFN.ensureBufferFor(asyncRefAddress + 4));
-			var currentValue = Atomics.load(arr, asyncRefOffset);
-			if (currentValue > 0) {
-				Atomics.store(arr, asyncRefOffset, currentValue - 1);
-				if (currentValue === 1) emnapiCtx.decreaseWaitingRequestCounter();
-			}
-			return 0;
-		}
-		/** @__sig ipp */
-		function napi_ref_threadsafe_function(env, func) {
-			if (!func) {
-				abort();
-				return 1;
-			}
-			func >>>= 0;
-			var asyncRefAddress = func + emnapiTSFN.offset.async_ref;
-			var asyncRefOffset = asyncRefAddress >>> 2;
-			var arr = new Uint32Array(emnapiTSFN.ensureBufferFor(asyncRefAddress + 4));
-			var currentValue = Atomics.load(arr, asyncRefOffset);
-			if (!currentValue) emnapiCtx.increaseWaitingRequestCounter();
-			Atomics.store(arr, asyncRefOffset, currentValue + 1);
-			return 0;
-		}
-		var emnapiAWMT = {
-			pool: [],
-			workerReady: null,
-			globalAddress: 0,
-			globalOffset: {
-				idle_threads: 0,
-				q: 4,
-				next: 4,
-				prev: 8,
-				mutex: 12,
-				cond: 16,
-				exit_message: 20,
-				end: 28
-			},
-			offset: {
-				resource: 0,
-				async_id: 8,
-				trigger_async_id: 16,
-				env: 24,
-				status: 28,
-				queue: 32,
-				queue_next: 32,
-				queue_prev: 36,
-				data: 40,
-				execute: 44,
-				complete: 48,
-				end: 52
-			},
-			/**
-			* When another thread grows the shared WebAssembly.Memory, this agent's
-			* cached `wasmMemory.buffer` may still have the old shorter length
-			* (V8 refreshes it lazily). If a pointer derived from shared memory lies
-			* beyond the cached length, `wasmMemory.grow(0)` forces the agent to
-			* observe the current memory size and refreshes the buffer.
-			*/
-			ensureBufferFor: function(end) {
-				var buffer = wasmMemory.buffer;
-				if (end > buffer.byteLength) {
-					wasmMemory.grow(0);
-					buffer = wasmMemory.buffer;
-				}
-				return buffer;
-			},
-			init: function() {
-				emnapiAWMT.pool = [];
-				emnapiAWMT.workerReady = null;
-				if (typeof PThread !== "undefined") {
-					PThread.unusedWorkers.forEach(emnapiAWMT.addListener);
-					Object.values(PThread.pthreads).forEach(emnapiAWMT.addListener);
-					var __original_getNewWorker_1 = PThread.getNewWorker;
-					PThread.getNewWorker = function() {
-						var r = __original_getNewWorker_1.apply(this, arguments);
-						emnapiAWMT.addListener(r);
-						return r;
-					};
-				}
-			},
-			addListener: function(worker) {
-				if (!worker) return false;
-				if (worker._emnapiAWMTListener) return true;
-				var handler = function(e) {
-					var __emnapi__ = (ENVIRONMENT_IS_NODE ? e : e.data).__emnapi__;
-					if (__emnapi__) {
-						var type = __emnapi__.type;
-						var payload = __emnapi__.payload;
-						if (type === "async-work-complete") emnapiAWMT.callComplete(payload.work, 0);
-					}
-				};
-				var dispose = function() {
-					if (ENVIRONMENT_IS_NODE) worker.off("message", handler);
-					else worker.removeEventListener("message", handler, false);
-					delete worker._emnapiAWMTListener;
-				};
-				worker._emnapiAWMTListener = {
-					handler,
-					dispose
-				};
-				if (ENVIRONMENT_IS_NODE) worker.on("message", handler);
-				else worker.addEventListener("message", handler, false);
-				return true;
-			},
-			initGlobal: function() {
-				if (!emnapiAWMT.globalAddress) {
-					emnapiAWMT.globalAddress = _malloc(emnapiAWMT.globalOffset.end);
-					emnapiAWMT.globalAddress >>>= 0;
-					var size = emnapiAWMT.globalOffset.end;
-					var addr = emnapiAWMT.globalAddress;
-					new Uint8Array(emnapiAWMT.ensureBufferFor(addr + size), addr, size).fill(0);
-					emnapiAWMT.queueInit(emnapiAWMT.globalAddress + emnapiAWMT.globalOffset.q);
-					emnapiAWMT.queueInit(emnapiAWMT.globalAddress + emnapiAWMT.globalOffset.exit_message);
-				}
-			},
-			terminateWorkers: function() {
-				emnapiAWMT.pool.forEach(function(w) {
-					var _a, _b;
-					(_a = w._emnapiAWMTListener) === null || _a === void 0 || _a.dispose();
-					(_b = w._emnapiTSFNListener) === null || _b === void 0 || _b.dispose();
-					w.terminate();
-				});
-				emnapiAWMT.pool.length = 0;
-			},
-			initWorkers: function(n) {
-				if (ENVIRONMENT_IS_PTHREAD) return emnapiAWMT.workerReady || (emnapiAWMT.workerReady = Promise.resolve());
-				if (emnapiAWMT.workerReady) return emnapiAWMT.workerReady;
-				if (!("emnapi_async_worker_create" in wasmInstance.exports)) throw new TypeError("`emnapi_async_worker_create` is not exported, please try to add `--export=emnapi_async_worker_create` to linker flags");
-				var emnapi_async_worker_create = wasmInstance.exports.emnapi_async_worker_create;
-				var args = [];
-				emnapiAWMT.initGlobal();
-				for (var i = 0; i < n; ++i) args.push(emnapi_async_worker_create(1, emnapiAWMT.globalAddress));
-				var promises = args.map(function(index) {
-					if (index === 0) return Promise.reject(/* @__PURE__ */ new Error("Failed to create async worker"));
-					var worker;
-					if (index < 0) {
-						worker = emnapiAWMT.pool[-index - 1];
-						if (worker) return worker.whenLoaded;
-					}
-					index >>>= 0;
-					var tidOffset = 20;
-					var tid = new DataView(emnapiAWMT.ensureBufferFor(index + tidOffset + 4)).getInt32(index + tidOffset, true);
-					worker = PThread.pthreads[tid];
-					return worker.whenLoaded;
-				});
-				emnapiAWMT.workerReady = Promise.all(promises);
-				return emnapiAWMT.workerReady;
-			},
-			getResource: function(work) {
-				emnapiAWMT.ensureBufferFor(work + emnapiAWMT.offset.resource + 4);
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
-				return GET_HEAP_DATA_VIEW().getUint32(work + emnapiAWMT.offset.resource, true);
-			},
-			getExecute: function(work) {
-				emnapiAWMT.ensureBufferFor(work + emnapiAWMT.offset.execute + 4);
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
-				return GET_HEAP_DATA_VIEW().getUint32(work + emnapiAWMT.offset.execute, true);
-			},
-			getComplete: function(work) {
-				emnapiAWMT.ensureBufferFor(work + emnapiAWMT.offset.complete + 4);
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
-				return GET_HEAP_DATA_VIEW().getUint32(work + emnapiAWMT.offset.complete, true);
-			},
-			getEnv: function(work) {
-				emnapiAWMT.ensureBufferFor(work + emnapiAWMT.offset.env + 4);
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
-				return GET_HEAP_DATA_VIEW().getUint32(work + emnapiAWMT.offset.env, true);
-			},
-			getData: function(work) {
-				emnapiAWMT.ensureBufferFor(work + emnapiAWMT.offset.data + 4);
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
-				return GET_HEAP_DATA_VIEW().getUint32(work + emnapiAWMT.offset.data, true);
-			},
-			getMutex: function() {
-				var index = emnapiAWMT.globalAddress + emnapiAWMT.globalOffset.mutex;
-				var mutex = {
-					lock: function() {
-						var isBrowserMain = typeof window !== "undefined" && typeof document !== "undefined" && !ENVIRONMENT_IS_NODE;
-						var i32a = new Int32Array(emnapiAWMT.ensureBufferFor(index + 4), index, 1);
-						if (isBrowserMain) while (true) {
-							var oldValue = Atomics.compareExchange(i32a, 0, 0, 10);
-							if (oldValue === 0) return;
-						}
-						else while (true) {
-							var oldValue = Atomics.compareExchange(i32a, 0, 0, 10);
-							if (oldValue === 0) return;
-							Atomics.wait(i32a, 0, 10);
-						}
-					},
-					unlock: function() {
-						var i32a = new Int32Array(emnapiAWMT.ensureBufferFor(index + 4), index, 1);
-						if (Atomics.compareExchange(i32a, 0, 10, 0) !== 10) throw new Error("Tried to unlock while not holding the mutex");
-						Atomics.notify(i32a, 0, 1);
-					},
-					execute: function(fn) {
-						mutex.lock();
-						try {
-							return fn();
-						} finally {
-							mutex.unlock();
-						}
-					}
-				};
-				return mutex;
-			},
-			getCond: function() {
-				var index = emnapiAWMT.globalAddress + emnapiAWMT.globalOffset.cond;
-				var mutex = emnapiAWMT.getMutex();
-				return {
-					wait: function() {
-						var i32a = new Int32Array(emnapiAWMT.ensureBufferFor(index + 4), index, 1);
-						var value = Atomics.load(i32a, 0);
-						mutex.unlock();
-						Atomics.wait(i32a, 0, value);
-						mutex.lock();
-					},
-					signal: function() {
-						var i32a = new Int32Array(emnapiAWMT.ensureBufferFor(index + 4), index, 1);
-						Atomics.add(i32a, 0, 1);
-						Atomics.notify(i32a, 0, 1);
-					}
-				};
-			},
-			queueInit: function(q) {
-				emnapiAWMT.ensureBufferFor(q + 4 + 4);
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
-				GET_HEAP_DATA_VIEW().setUint32(q, q, true);
-				GET_HEAP_DATA_VIEW().setUint32(q + 4, q, true);
-			},
-			queueInsertTail: function(h, q) {
-				emnapiAWMT.ensureBufferFor(h + 4 + 4);
-				emnapiAWMT.ensureBufferFor(q + 4 + 4);
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
-				GET_HEAP_DATA_VIEW().setUint32(q, h, true);
-				var tempValue = GET_HEAP_DATA_VIEW().getUint32(h + 4, true);
-				GET_HEAP_DATA_VIEW().setUint32(q + 4, tempValue, true);
-				var qprev = GET_HEAP_DATA_VIEW().getUint32(q + 4, true);
-				GET_HEAP_DATA_VIEW().setUint32(qprev, q, true);
-				GET_HEAP_DATA_VIEW().setUint32(h + 4, q, true);
-			},
-			queueRemove: function(q) {
-				emnapiAWMT.ensureBufferFor(q + 4 + 4);
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
-				var qprev = GET_HEAP_DATA_VIEW().getUint32(q + 4, true);
-				var qnext = GET_HEAP_DATA_VIEW().getUint32(q, true);
-				GET_HEAP_DATA_VIEW().setUint32(qprev, qnext, true);
-				GET_HEAP_DATA_VIEW().setUint32(qnext + 4, qprev, true);
-			},
-			queueEmpty: function(q) {
-				emnapiAWMT.ensureBufferFor(q + 4);
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
-				return q == GET_HEAP_DATA_VIEW().getUint32(q, true);
-			},
-			scheduleWork: function(work) {
-				var _a;
-				if (!((_a = emnapiAWMT.workerReady) === null || _a === void 0 ? void 0 : _a.ready)) emnapiAWMT.initWorkers(_emnapi_async_work_pool_size()).then(function() {
-					emnapiAWMT.workerReady.ready = true;
-				}).catch(function(err) {
-					emnapiAWMT.workerReady = null;
-					throw err;
-				});
-				emnapiCtx.increaseWaitingRequestCounter();
-				var statusBuffer = new Int32Array(emnapiAWMT.ensureBufferFor(work + emnapiAWMT.offset.status + 4), work + emnapiAWMT.offset.status, 1);
-				Atomics.store(statusBuffer, 0, 0);
-				var mutex = emnapiAWMT.getMutex();
-				var cond = emnapiAWMT.getCond();
-				mutex.lock();
-				try {
-					emnapiAWMT.queueInsertTail(emnapiAWMT.globalAddress + emnapiAWMT.globalOffset.q, work + emnapiAWMT.offset.queue);
-				} catch (err) {
-					emnapiCtx.decreaseWaitingRequestCounter();
-					mutex.unlock();
-					throw err;
-				}
-				emnapiAWMT.ensureBufferFor(emnapiAWMT.globalAddress + emnapiAWMT.globalOffset.idle_threads + 4);
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
-				if (GET_HEAP_DATA_VIEW().getUint32(emnapiAWMT.globalAddress + emnapiAWMT.globalOffset.idle_threads, true) > 0) cond.signal();
-				mutex.unlock();
-			},
-			cancelWork: function(work) {
-				var cancelled = false;
-				emnapiAWMT.getMutex().execute(function() {
-					emnapiAWMT.ensureBufferFor(work + emnapiAWMT.offset.status + 4);
-					var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-						return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-					};
-					cancelled = !emnapiAWMT.queueEmpty(work + emnapiAWMT.offset.queue) && GET_HEAP_DATA_VIEW().getInt32(work + emnapiAWMT.offset.status, true) !== 2;
-					if (cancelled) emnapiAWMT.queueRemove(work + emnapiAWMT.offset.queue);
-				});
-				if (!cancelled) return 9;
-				if (Atomics.compareExchange(new Int32Array(emnapiAWMT.ensureBufferFor(work + emnapiAWMT.offset.status + 4), work + emnapiAWMT.offset.status, 1), 0, 0, 1) !== 0) return 9;
-				emnapiCtx.feature.setImmediate(function() {
-					emnapiAWMT.callComplete(work, 11);
-				});
-				return 0;
-			},
-			callComplete: function(work, status) {
-				emnapiCtx.decreaseWaitingRequestCounter();
-				var complete = emnapiAWMT.getComplete(work);
-				var env = emnapiAWMT.getEnv(work);
-				var data = emnapiAWMT.getData(work);
-				var envObject = emnapiCtx.envStore.get(env);
-				var scope = emnapiCtx.openScope(envObject);
-				var callback = function() {
-					if (!complete) return;
-					envObject.callbackIntoModule(true, function() {
-						wasmTable.get(complete)(env, status, data);
-					});
-				};
-				try {
-					if (emnapiNodeBinding) {
-						var resource = emnapiAWMT.getResource(work);
-						var resource_value = emnapiCtx.refStore.get(resource).get();
-						var resourceObject = emnapiCtx.handleStore.get(resource_value).value;
-						var view = new DataView(emnapiAWMT.ensureBufferFor(work + emnapiAWMT.offset.trigger_async_id + 8));
-						var asyncId = view.getFloat64(work + emnapiAWMT.offset.async_id, true);
-						var triggerAsyncId = view.getFloat64(work + emnapiAWMT.offset.trigger_async_id, true);
-						emnapiNodeBinding.node.makeCallback(resourceObject, callback, [], {
-							asyncId,
-							triggerAsyncId
-						});
-					} else callback();
-				} finally {
-					emnapiCtx.closeScope(envObject, scope);
-				}
-			}
-		};
-		emnapiAWMT.init();
-		/** @__sig ippppppp */
-		var napi_create_async_work = singleThreadAsyncWork ? function(env, resource, resource_name, execute, complete, data, result) {
-			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
-			envObject.checkGCAccess();
-			if (!execute) return envObject.setLastError(1);
-			if (!result) return envObject.setLastError(1);
-			var resourceObject;
-			if (resource) resourceObject = Object(emnapiCtx.handleStore.get(resource).value);
-			else resourceObject = {};
-			if (!resource_name) return envObject.setLastError(1);
-			var resourceName = String(emnapiCtx.handleStore.get(resource_name).value);
-			var id = emnapiAWST.create(env, resourceObject, resourceName, execute, complete, data);
-			result >>>= 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
-			GET_HEAP_DATA_VIEW().setUint32(result, id, true);
-			return envObject.clearLastError();
-		} : function(env, resource, resource_name, execute, complete, data, result) {
-			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
-			envObject.checkGCAccess();
-			if (!execute) return envObject.setLastError(1);
-			if (!result) return envObject.setLastError(1);
-			var resourceObject;
-			if (resource) resourceObject = Object(emnapiCtx.handleStore.get(resource).value);
-			else resourceObject = {};
-			if (!resource_name) return envObject.setLastError(1);
-			var sizeofAW = emnapiAWMT.offset.end;
-			var aw = _malloc(sizeofAW);
-			if (!aw) return envObject.setLastError(9);
-			aw >>>= 0;
-			new Uint8Array(emnapiAWMT.ensureBufferFor(aw + sizeofAW)).subarray(aw, aw + sizeofAW).fill(0);
-			var s = envObject.ensureHandleId(resourceObject);
-			var resource_ = emnapiCtx.createReference(envObject, s, 1, 1).id;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
-			GET_HEAP_DATA_VIEW().setUint32(aw, resource_, true);
-			_emnapi_node_emit_async_init(s, resource_name, -1, aw + emnapiAWMT.offset.async_id);
-			GET_HEAP_DATA_VIEW().setUint32(aw + emnapiAWMT.offset.env, env, true);
-			GET_HEAP_DATA_VIEW().setUint32(aw + emnapiAWMT.offset.execute, execute, true);
-			GET_HEAP_DATA_VIEW().setUint32(aw + emnapiAWMT.offset.complete, complete, true);
-			GET_HEAP_DATA_VIEW().setUint32(aw + emnapiAWMT.offset.data, data, true);
-			emnapiAWMT.queueInit(aw + emnapiAWMT.offset.queue);
-			result >>>= 0;
-			GET_HEAP_DATA_VIEW().setUint32(result, aw, true);
-			return envObject.clearLastError();
-		};
-		/** @__sig ipp */
-		var napi_delete_async_work = singleThreadAsyncWork ? function(env, work) {
-			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
-			envObject.checkGCAccess();
-			if (!work) return envObject.setLastError(1);
-			work >>>= 0;
-			emnapiAWST.remove(work);
-			return envObject.clearLastError();
-		} : function(env, work) {
-			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
-			envObject.checkGCAccess();
-			if (!work) return envObject.setLastError(1);
-			work >>>= 0;
-			var resource = emnapiAWMT.getResource(work);
-			emnapiCtx.refStore.get(resource).dispose();
-			if (emnapiNodeBinding) {
-				var view = new DataView(emnapiAWMT.ensureBufferFor(work + emnapiAWMT.offset.trigger_async_id + 8));
-				_emnapi_node_emit_async_destroy(view.getFloat64(work + emnapiAWMT.offset.async_id, true), view.getFloat64(work + emnapiAWMT.offset.trigger_async_id, true));
-			}
-			_free(work);
-			return envObject.clearLastError();
-		};
-		/** @__sig ipp */
-		var napi_queue_async_work = singleThreadAsyncWork ? function(env, work) {
-			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
-			if (!work) return envObject.setLastError(1);
-			work >>>= 0;
-			emnapiAWST.queue(work);
-			return envObject.clearLastError();
-		} : function(env, work) {
-			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
-			if (!work) return envObject.setLastError(1);
-			work >>>= 0;
-			emnapiAWMT.scheduleWork(work);
-			return envObject.clearLastError();
-		};
-		/** @__sig ipp */
-		var napi_cancel_async_work = singleThreadAsyncWork ? function(env, work) {
-			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
-			if (!work) return envObject.setLastError(1);
-			work >>>= 0;
-			var status = emnapiAWST.cancel(work);
-			if (status === 0) return envObject.clearLastError();
-			return envObject.setLastError(status);
-		} : function(env, work) {
-			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
-			if (!work) return envObject.setLastError(1);
-			work >>>= 0;
-			var status = emnapiAWMT.cancelWork(work);
-			if (status === 0) return envObject.clearLastError();
-			return envObject.setLastError(status);
-		};
-		/** @__sig pp */
-		function _emnapi_async_worker(globalAddress) {
-			globalAddress >>>= 0;
-			emnapiAWMT.globalAddress = globalAddress;
-			var mutex = emnapiAWMT.getMutex();
-			var cond = emnapiAWMT.getCond();
-			mutex.lock();
-			var exitMessageAddr = globalAddress + emnapiAWMT.globalOffset.exit_message;
-			var idleThreadsAddr = globalAddress + emnapiAWMT.globalOffset.idle_threads;
-			var workerQueueAddr = globalAddress + emnapiAWMT.globalOffset.q;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
-			for (;;) {
-				emnapiAWMT.ensureBufferFor(workerQueueAddr + 4);
-				while (emnapiAWMT.queueEmpty(workerQueueAddr)) {
-					Atomics.add(new Int32Array(emnapiAWMT.ensureBufferFor(idleThreadsAddr + 4), idleThreadsAddr, 1), 0, 1);
-					cond.wait();
-					Atomics.sub(new Int32Array(emnapiAWMT.ensureBufferFor(idleThreadsAddr + 4), idleThreadsAddr, 1), 0, 1);
-				}
-				var q = GET_HEAP_DATA_VIEW().getUint32(workerQueueAddr, true);
-				if (q === exitMessageAddr) {
-					cond.signal();
-					mutex.unlock();
-					break;
-				}
-				var work = q - emnapiAWMT.offset.queue;
-				emnapiAWMT.queueRemove(q);
-				emnapiAWMT.queueInit(q);
-				mutex.unlock();
-				var statusBuffer = new Int32Array(emnapiAWMT.ensureBufferFor(work + emnapiAWMT.offset.status + 4), work + emnapiAWMT.offset.status, 1);
-				if (Atomics.load(statusBuffer, 0) === 1) abort("unreachable");
-				var execute = emnapiAWMT.getExecute(work);
-				var env = emnapiAWMT.getEnv(work);
-				var data = emnapiAWMT.getData(work);
-				wasmTable.get(execute)(env, data);
-				Atomics.store(statusBuffer, 0, 2);
-				(0, napiModule.postMessage)({ __emnapi__: {
-					type: "async-work-complete",
-					payload: { work }
-				} });
-				mutex.lock();
-			}
-			return 0;
-		}
-		/** @__sig ipp */
-		function _emnapi_spawn_worker(f, globalAddress) {
-			if (typeof onCreateWorker !== "function") throw new TypeError("`options.onCreateWorker` is not a function");
-			var promises = [];
-			var args = [];
-			if (!("emnapi_async_worker_create" in wasmInstance.exports)) throw new TypeError("`emnapi_async_worker_create` is not exported, please try to add `--export=emnapi_async_worker_create` to linker flags");
-			args.push(wasmInstance.exports.emnapi_async_worker_create(0, 0));
-			var handleError = function(e) {
-				if ("message" in e && (e.message.indexOf("RuntimeError") !== -1 || e.message.indexOf("unreachable") !== -1)) emnapiAWMT.terminateWorkers();
-			};
-			var ret;
-			try {
-				var worker_1 = onCreateWorker({
-					type: "async-work",
-					name: "emnapi-async-worker"
-				});
-				var p = PThread.loadWasmModuleToWorker(worker_1);
-				if (ENVIRONMENT_IS_NODE) worker_1.on("error", handleError);
-				else worker_1.addEventListener("error", handleError, false);
-				emnapiAWMT.addListener(worker_1);
-				emnapiTSFN.addListener(worker_1);
-				promises.push(p.then(function() {
-					if (typeof worker_1.unref === "function") worker_1.unref();
-				}));
-				ret = emnapiAWMT.pool.push(worker_1) - 1;
-				var arg = args[0];
-				worker_1.threadBlockBase = arg;
-				worker_1.postMessage({ __emnapi__: {
-					type: "async-worker-init",
-					payload: {
-						arg,
-						func: [f, globalAddress]
-					}
-				} });
-			} catch (err) {
-				var arg = args[0];
-				_free(arg);
-				throw err;
-			}
-			return ret;
-		}
-		function initWorker(startArg, func) {
-			if (napiModule.childThread) {
-				if (typeof wasmInstance.exports.emnapi_async_worker_init !== "function") throw new TypeError("`emnapi_async_worker_init` is not exported, please try to add `--export=emnapi_async_worker_init` to linker flags");
-				wasmInstance.exports.emnapi_async_worker_init(startArg);
-				wasmTable.get(func[0])(func[1]);
-			} else throw new Error("startThread is only available in child threads");
-		}
-		napiModule.initWorker = initWorker;
-		var asyncWorkMod = /*#__PURE__*/ Object.freeze({
-			__proto__: null,
-			_emnapi_async_worker,
-			_emnapi_spawn_worker,
-			napi_cancel_async_work,
-			napi_create_async_work,
-			napi_delete_async_work,
-			napi_queue_async_work
-		});
-		/**
 		* @__deps malloc
 		* @__deps free
 		* @__postset
@@ -6351,21 +5093,27 @@ function createNapiModule(options) {
 		* emnapiExternalMemory.init();
 		* ```
 		*/
-		var emnapiExternalMemory = {
+		const emnapiExternalMemory = {
 			registry: typeof FinalizationRegistry === "function" ? new FinalizationRegistry(function(_pointer) {
 				_free(_pointer);
 			}) : void 0,
 			table: /* @__PURE__ */ new WeakMap(),
+			backingStoreTable: /* @__PURE__ */ new Map(),
 			wasmMemoryViewTable: /* @__PURE__ */ new WeakMap(),
+			cachedMemoryBuffer: void 0,
+			cachedHEAPU8: void 0,
 			intrinsics: void 0,
 			init: function() {
-				var _a;
 				emnapiExternalMemory.registry = typeof FinalizationRegistry === "function" ? new FinalizationRegistry(function(_pointer) {
 					_free(_pointer);
 				}) : void 0;
 				emnapiExternalMemory.table = /* @__PURE__ */ new WeakMap();
+				emnapiExternalMemory.backingStoreTable = /* @__PURE__ */ new Map();
 				emnapiExternalMemory.wasmMemoryViewTable = /* @__PURE__ */ new WeakMap();
-				var sharedArrayBufferByteLength = typeof SharedArrayBuffer === "function" ? (_a = Object.getOwnPropertyDescriptor(SharedArrayBuffer.prototype, "byteLength")) === null || _a === void 0 ? void 0 : _a.get : void 0;
+				emnapiExternalMemory.cachedMemoryBuffer = void 0;
+				emnapiExternalMemory.cachedHEAPU8 = void 0;
+				const sharedArrayBufferByteLength = typeof SharedArrayBuffer === "function" ? Object.getOwnPropertyDescriptor(SharedArrayBuffer.prototype, "byteLength")?.get : void 0;
+				const sharedArrayBufferMaxByteLength = typeof SharedArrayBuffer === "function" ? Object.getOwnPropertyDescriptor(SharedArrayBuffer.prototype, "maxByteLength")?.get : void 0;
 				emnapiExternalMemory.intrinsics = {
 					isView: ArrayBuffer.isView,
 					typedArray: {
@@ -6379,8 +5127,14 @@ function createNapiModule(options) {
 						byteOffset: Object.getOwnPropertyDescriptor(DataView.prototype, "byteOffset").get,
 						byteLength: Object.getOwnPropertyDescriptor(DataView.prototype, "byteLength").get
 					},
-					arrayBuffer: { byteLength: Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength").get },
-					sharedArrayBuffer: sharedArrayBufferByteLength !== void 0 ? { byteLength: sharedArrayBufferByteLength } : void 0,
+					arrayBuffer: {
+						byteLength: Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength").get,
+						maxByteLength: Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "maxByteLength")?.get
+					},
+					sharedArrayBuffer: sharedArrayBufferByteLength !== void 0 ? {
+						byteLength: sharedArrayBufferByteLength,
+						maxByteLength: sharedArrayBufferMaxByteLength
+					} : void 0,
 					ctors: {
 						Int8Array,
 						Uint8Array,
@@ -6398,8 +5152,16 @@ function createNapiModule(options) {
 					bufferFrom: void 0
 				};
 			},
-			isSharedArrayBuffer: function(value) {
-				var sharedArrayBuffer = emnapiExternalMemory.intrinsics.sharedArrayBuffer;
+			getHEAPU8: function() {
+				const buffer = wasmMemory.buffer;
+				if (buffer !== emnapiExternalMemory.cachedMemoryBuffer || emnapiExternalMemory.cachedHEAPU8?.byteLength !== buffer.byteLength) {
+					emnapiExternalMemory.cachedMemoryBuffer = buffer;
+					emnapiExternalMemory.cachedHEAPU8 = new Uint8Array(buffer);
+				}
+				return emnapiExternalMemory.cachedHEAPU8;
+			},
+			isSharedArrayBuffer(value) {
+				const sharedArrayBuffer = emnapiExternalMemory.intrinsics.sharedArrayBuffer;
 				if (sharedArrayBuffer !== void 0) {
 					if (typeof SharedArrayBuffer === "function" && value instanceof SharedArrayBuffer) return true;
 					try {
@@ -6424,74 +5186,130 @@ function createNapiModule(options) {
 				return false;
 			},
 			bufferByteLength: function(buffer) {
-				var _a;
-				var intrinsics = emnapiExternalMemory.intrinsics;
+				const intrinsics = emnapiExternalMemory.intrinsics;
 				try {
 					return intrinsics.arrayBuffer.byteLength.call(buffer);
 				} catch (err) {
-					var sharedArrayBuffer = intrinsics.sharedArrayBuffer;
+					const sharedArrayBuffer = intrinsics.sharedArrayBuffer;
 					if (sharedArrayBuffer !== void 0) return sharedArrayBuffer.byteLength.call(buffer);
-					var proto = Object.getPrototypeOf(buffer);
-					var get = proto !== null && proto !== void 0 ? (_a = Object.getOwnPropertyDescriptor(proto, "byteLength")) === null || _a === void 0 ? void 0 : _a.get : void 0;
+					const proto = Object.getPrototypeOf(buffer);
+					const get = proto !== null && proto !== void 0 ? Object.getOwnPropertyDescriptor(proto, "byteLength")?.get : void 0;
 					if (get === void 0) throw err;
 					return get.call(buffer);
 				}
 			},
+			bufferMaxByteLength: function(buffer) {
+				const intrinsics = emnapiExternalMemory.intrinsics;
+				try {
+					return intrinsics.arrayBuffer.maxByteLength?.call(buffer);
+				} catch (_) {
+					return intrinsics.sharedArrayBuffer?.maxByteLength?.call(buffer);
+				}
+			},
 			viewBuffer: function(view) {
-				var intrinsics = emnapiExternalMemory.intrinsics;
+				const intrinsics = emnapiExternalMemory.intrinsics;
 				return intrinsics.typedArray.tag.call(view) === void 0 ? intrinsics.dataView.buffer.call(view) : intrinsics.typedArray.buffer.call(view);
 			},
 			viewByteOffset: function(view) {
-				var intrinsics = emnapiExternalMemory.intrinsics;
+				const intrinsics = emnapiExternalMemory.intrinsics;
 				return intrinsics.typedArray.tag.call(view) === void 0 ? intrinsics.dataView.byteOffset.call(view) : intrinsics.typedArray.byteOffset.call(view);
 			},
 			viewLength: function(view) {
-				var intrinsics = emnapiExternalMemory.intrinsics;
+				const intrinsics = emnapiExternalMemory.intrinsics;
 				return intrinsics.typedArray.tag.call(view) === void 0 ? intrinsics.dataView.byteLength.call(view) : intrinsics.typedArray.length.call(view);
 			},
 			getBufferFrom: function() {
-				var _a;
-				return (_a = emnapiExternalMemory.intrinsics.bufferFrom) !== null && _a !== void 0 ? _a : emnapiExternalMemory.intrinsics.bufferFrom = emnapiCtx.feature.Buffer.from;
+				return emnapiExternalMemory.intrinsics.bufferFrom ?? (emnapiExternalMemory.intrinsics.bufferFrom = emnapiCtx.features.Buffer.from);
+			},
+			setBackingStore: function(backingStore, data, byteLength, arrayBuffer) {
+				emnapiExternalMemory.backingStoreTable.set(backingStore, {
+					data,
+					byteLength,
+					arrayBuffer
+				});
+			},
+			getBackingStoreData: function(backingStore) {
+				return emnapiExternalMemory.backingStoreTable.get(backingStore)?.data ?? 0;
+			},
+			getBackingStoreByteLength: function(backingStore) {
+				return emnapiExternalMemory.backingStoreTable.get(backingStore)?.byteLength ?? 0;
+			},
+			deleteBackingStore: function(backingStore) {
+				emnapiExternalMemory.backingStoreTable.delete(backingStore);
+			},
+			registerBufferAllocation: function(buffer, address, length) {
+				const viewDescriptor = {
+					Ctor: emnapiCtx.features.Buffer,
+					address,
+					length,
+					ownership: emnapiExternalMemory.registry ? 0 : 1,
+					runtimeAllocated: 1
+				};
+				emnapiExternalMemory.wasmMemoryViewTable.set(buffer, viewDescriptor);
+				emnapiExternalMemory.registry?.register(viewDescriptor, address);
 			},
 			getArrayBufferPointer: function(arrayBuffer, shouldCopy) {
-				var _a;
-				var info = {
+				const info = {
 					address: 0,
 					ownership: 0,
 					runtimeAllocated: 0
 				};
 				if (arrayBuffer === wasmMemory.buffer) return info;
-				var isDetached = emnapiExternalMemory.isDetachedArrayBuffer(arrayBuffer);
-				if (emnapiExternalMemory.table.has(arrayBuffer)) {
-					var cachedInfo = emnapiExternalMemory.table.get(arrayBuffer);
+				const isDetached = emnapiExternalMemory.isDetachedArrayBuffer(arrayBuffer);
+				const cachedInfo = emnapiExternalMemory.table.get(arrayBuffer);
+				if (cachedInfo !== void 0) {
 					if (isDetached) {
 						cachedInfo.address = 0;
 						return cachedInfo;
 					}
-					if (shouldCopy && cachedInfo.ownership === 0 && cachedInfo.runtimeAllocated === 1) new Uint8Array(wasmMemory.buffer).set(new Uint8Array(arrayBuffer), cachedInfo.address);
+					if (shouldCopy && cachedInfo.runtimeAllocated === 1) {
+						const byteLength = emnapiExternalMemory.bufferByteLength(arrayBuffer);
+						const userland = cachedInfo.ownership === 1;
+						if (byteLength > (userland ? cachedInfo.copied : cachedInfo.capacity)) {
+							let capacity = userland ? byteLength : cachedInfo.capacity * 2;
+							const maxByteLength = emnapiExternalMemory.bufferMaxByteLength(arrayBuffer);
+							if (maxByteLength !== void 0 && capacity > maxByteLength) capacity = maxByteLength;
+							if (capacity > 0x7f000000) capacity = 0x7f000000;
+							if (capacity < byteLength) capacity = byteLength;
+							let pointer = _malloc(capacity);
+							if (!pointer && capacity !== byteLength) {
+								capacity = byteLength;
+								pointer = _malloc(capacity);
+							}
+							if (!pointer) throw new Error("Out of memory");
+							pointer >>>= 0;
+							cachedInfo.address = pointer;
+							cachedInfo.capacity = capacity;
+							emnapiExternalMemory.registry?.register(arrayBuffer, pointer);
+							emnapiExternalMemory.getHEAPU8().set(new Uint8Array(arrayBuffer, 0, byteLength), cachedInfo.address);
+						} else if (!userland) emnapiExternalMemory.getHEAPU8().set(new Uint8Array(arrayBuffer, 0, byteLength), cachedInfo.address);
+						cachedInfo.copied = byteLength;
+					}
 					return cachedInfo;
 				}
-				var byteLength = emnapiExternalMemory.bufferByteLength(arrayBuffer);
+				const byteLength = emnapiExternalMemory.bufferByteLength(arrayBuffer);
 				if (isDetached || byteLength === 0) return info;
 				if (!shouldCopy) return info;
-				var pointer = _malloc(byteLength);
+				let pointer = _malloc(byteLength);
 				if (!pointer) throw new Error("Out of memory");
 				pointer >>>= 0;
-				new Uint8Array(wasmMemory.buffer).set(new Uint8Array(arrayBuffer), pointer);
+				emnapiExternalMemory.getHEAPU8().set(new Uint8Array(arrayBuffer, 0, byteLength), pointer);
 				info.address = pointer;
 				info.ownership = emnapiExternalMemory.registry ? 0 : 1;
 				info.runtimeAllocated = 1;
+				info.capacity = byteLength;
+				info.copied = byteLength;
 				emnapiExternalMemory.table.set(arrayBuffer, info);
-				(_a = emnapiExternalMemory.registry) === null || _a === void 0 || _a.register(arrayBuffer, pointer);
+				emnapiExternalMemory.registry?.register(arrayBuffer, pointer);
 				return info;
 			},
 			getOrUpdateMemoryView: function(view) {
-				var intrinsics = emnapiExternalMemory.intrinsics;
-				var tag = intrinsics.typedArray.tag.call(view);
-				var isDataView = tag === void 0;
-				var buffer = isDataView ? intrinsics.dataView.buffer.call(view) : intrinsics.typedArray.buffer.call(view);
+				const intrinsics = emnapiExternalMemory.intrinsics;
+				const tag = intrinsics.typedArray.tag.call(view);
+				const isDataView = tag === void 0;
+				const buffer = isDataView ? intrinsics.dataView.buffer.call(view) : intrinsics.typedArray.buffer.call(view);
 				if (buffer === wasmMemory.buffer) {
-					if (!emnapiExternalMemory.wasmMemoryViewTable.has(view)) emnapiExternalMemory.wasmMemoryViewTable.set(view, {
+					if (emnapiExternalMemory.wasmMemoryViewTable.get(view) === void 0) emnapiExternalMemory.wasmMemoryViewTable.set(view, {
 						Ctor: isDataView ? DataView : intrinsics.ctors[tag],
 						address: isDataView ? intrinsics.dataView.byteOffset.call(view) : intrinsics.typedArray.byteOffset.call(view),
 						length: isDataView ? intrinsics.dataView.byteLength.call(view) : intrinsics.typedArray.length.call(view),
@@ -6500,12 +5318,13 @@ function createNapiModule(options) {
 					});
 					return view;
 				}
-				if ((emnapiExternalMemory.isDetachedArrayBuffer(buffer) || emnapiExternalMemory.isSharedArrayBuffer(buffer)) && emnapiExternalMemory.wasmMemoryViewTable.has(view)) {
-					var info = emnapiExternalMemory.wasmMemoryViewTable.get(view);
-					var Ctor = info.Ctor;
-					var newView = void 0;
-					var Buffer_1 = emnapiCtx.feature.Buffer;
-					if (typeof Buffer_1 === "function" && Ctor === Buffer_1) newView = emnapiExternalMemory.getBufferFrom()(wasmMemory.buffer, info.address, info.length);
+				const oldViewInfo = emnapiExternalMemory.isDetachedArrayBuffer(buffer) || emnapiExternalMemory.isSharedArrayBuffer(buffer) ? emnapiExternalMemory.wasmMemoryViewTable.get(view) : void 0;
+				if (oldViewInfo !== void 0) {
+					const info = oldViewInfo;
+					const Ctor = info.Ctor;
+					let newView;
+					const Buffer = emnapiCtx.features.Buffer;
+					if (typeof Buffer === "function" && Ctor === Buffer) newView = emnapiExternalMemory.getBufferFrom()(wasmMemory.buffer, info.address, info.length);
 					else newView = new Ctor(wasmMemory.buffer, info.address, info.length);
 					emnapiExternalMemory.wasmMemoryViewTable.set(newView, info);
 					return newView;
@@ -6514,31 +5333,34 @@ function createNapiModule(options) {
 			},
 			getViewPointer: function(view, shouldCopy) {
 				view = emnapiExternalMemory.getOrUpdateMemoryView(view);
-				var buffer = emnapiExternalMemory.viewBuffer(view);
-				if (buffer === wasmMemory.buffer) {
-					if (emnapiExternalMemory.wasmMemoryViewTable.has(view)) {
-						var _a = emnapiExternalMemory.wasmMemoryViewTable.get(view);
-						return {
-							address: _a.address,
-							ownership: _a.ownership,
-							runtimeAllocated: _a.runtimeAllocated,
-							view
-						};
-					}
+				const info = emnapiExternalMemory.wasmMemoryViewTable.get(view);
+				if (info !== void 0) {
+					const { address, ownership, runtimeAllocated } = info;
 					return {
-						address: emnapiExternalMemory.viewByteOffset(view),
-						ownership: 1,
-						runtimeAllocated: 0,
+						address,
+						ownership,
+						runtimeAllocated,
 						view
 					};
 				}
-				var _b = emnapiExternalMemory.getArrayBufferPointer(buffer, shouldCopy), address = _b.address, ownership = _b.ownership, runtimeAllocated = _b.runtimeAllocated;
+				const buffer = emnapiExternalMemory.viewBuffer(view);
+				if (buffer === wasmMemory.buffer) return {
+					address: emnapiExternalMemory.viewByteOffset(view),
+					ownership: 1,
+					runtimeAllocated: 0,
+					view
+				};
+				const { address, ownership, runtimeAllocated } = emnapiExternalMemory.getArrayBufferPointer(buffer, shouldCopy);
 				return {
 					address: address === 0 ? 0 : address + emnapiExternalMemory.viewByteOffset(view),
 					ownership,
 					runtimeAllocated,
 					view
 				};
+			},
+			copyBytesFrom: function(arrayBuffer, byteOffset) {
+				const copied = emnapiExternalMemory.table.get(arrayBuffer)?.copied;
+				return copied === void 0 ? 1e400 : copied > byteOffset ? copied - byteOffset : 0;
 			}
 		};
 		/**
@@ -6557,7 +5379,7 @@ function createNapiModule(options) {
 		* emnapiExternalSAB.init();
 		* ```
 		*/
-		var emnapiExternalSAB = {
+		const emnapiExternalSAB = {
 			registry: void 0,
 			handleTable: /* @__PURE__ */ new WeakMap(),
 			init: function() {
@@ -6567,13 +5389,11 @@ function createNapiModule(options) {
 				}) : void 0;
 			},
 			allocMeta: function(external_data, byte_length, finalize_cb, finalize_data, finalize_hint) {
-				var metaPtr = _malloc(24);
+				let metaPtr = _malloc(24);
 				if (!metaPtr) throw new Error("Out of memory");
 				metaPtr >>>= 0;
 				Atomics.store(new Int32Array(wasmMemory.buffer, metaPtr, 1), 0, 1);
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(metaPtr + 4, external_data, true);
 				GET_HEAP_DATA_VIEW().setUint32(metaPtr + 8, byte_length, true);
 				GET_HEAP_DATA_VIEW().setUint32(metaPtr + 12, finalize_cb, true);
@@ -6582,9 +5402,7 @@ function createNapiModule(options) {
 				return metaPtr;
 			},
 			readMeta: function(metaPtr) {
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				return {
 					external_data: GET_HEAP_DATA_VIEW().getUint32(metaPtr + 4, true),
 					byte_length: GET_HEAP_DATA_VIEW().getUint32(metaPtr + 8, true),
@@ -6595,11 +5413,11 @@ function createNapiModule(options) {
 			},
 			release: function(metaPtr) {
 				if (Atomics.sub(new Int32Array(wasmMemory.buffer, metaPtr, 1), 0, 1) === 1) {
-					var info = emnapiExternalSAB.readMeta(metaPtr);
-					var finalize_cb = info.finalize_cb;
+					const info = emnapiExternalSAB.readMeta(metaPtr);
+					const finalize_cb = info.finalize_cb;
 					if (finalize_cb) {
-						var finalize_data = info.finalize_data;
-						var finalize_hint = info.finalize_hint;
+						const finalize_data = info.finalize_data;
+						const finalize_hint = info.finalize_hint;
 						wasmTable.get(finalize_cb)(finalize_data, finalize_hint);
 					}
 					_free(metaPtr);
@@ -6615,37 +5433,63 @@ function createNapiModule(options) {
 		var emnapiString = {
 			utf8Decoder: void 0,
 			utf16Decoder: void 0,
-			init: function() {
-				emnapiString.utf8Decoder = typeof TextDecoder === "function" ? new TextDecoder() : { decode: function(bytes) {
-					var inputIndex = 0;
-					var pendingSize = Math.min(4096, bytes.length + 1);
-					var pending = new Uint16Array(pendingSize);
-					var chunks = [];
-					var pendingIndex = 0;
+			cachedMemoryBuffer: void 0,
+			cachedHEAPU8: void 0,
+			cachedHEAPU16: void 0,
+			getHEAPU8() {
+				const buffer = wasmMemory.buffer;
+				if (buffer !== emnapiString.cachedMemoryBuffer || emnapiString.cachedHEAPU8?.byteLength !== buffer.byteLength) {
+					emnapiString.cachedMemoryBuffer = buffer;
+					emnapiString.cachedHEAPU8 = new Uint8Array(buffer);
+					emnapiString.cachedHEAPU16 = void 0;
+				}
+				return emnapiString.cachedHEAPU8;
+			},
+			getHEAPU16() {
+				emnapiString.getHEAPU8();
+				if (emnapiString.cachedHEAPU16 === void 0) emnapiString.cachedHEAPU16 = new Uint16Array(emnapiString.cachedMemoryBuffer);
+				return emnapiString.cachedHEAPU16;
+			},
+			getHeapViewOrCopy(heap, start, end) {
+				const buffer = heap.buffer;
+				const isShared = Object.prototype.toString.call(buffer) === "[object SharedArrayBuffer]";
+				const isResizable = buffer.resizable === true;
+				return isShared || isResizable ? heap.slice(start, end) : heap.subarray(start, end);
+			},
+			init() {
+				emnapiString.cachedMemoryBuffer = void 0;
+				emnapiString.cachedHEAPU8 = void 0;
+				emnapiString.cachedHEAPU16 = void 0;
+				const fallbackDecoder = { decode(bytes) {
+					let inputIndex = 0;
+					const pendingSize = Math.min(4096, bytes.length + 1);
+					const pending = new Uint16Array(pendingSize);
+					const chunks = [];
+					let pendingIndex = 0;
 					for (;;) {
-						var more = inputIndex < bytes.length;
+						const more = inputIndex < bytes.length;
 						if (!more || pendingIndex >= pendingSize - 1) {
-							var arraylike = pending.subarray(0, pendingIndex);
+							const arraylike = pending.subarray(0, pendingIndex);
 							chunks.push(String.fromCharCode.apply(null, arraylike));
 							if (!more) return chunks.join("");
 							bytes = bytes.subarray(inputIndex);
 							inputIndex = 0;
 							pendingIndex = 0;
 						}
-						var byte1 = bytes[inputIndex++];
+						const byte1 = bytes[inputIndex++];
 						if ((byte1 & 128) === 0) pending[pendingIndex++] = byte1;
 						else if ((byte1 & 224) === 192) {
-							var byte2 = bytes[inputIndex++] & 63;
+							const byte2 = bytes[inputIndex++] & 63;
 							pending[pendingIndex++] = (byte1 & 31) << 6 | byte2;
 						} else if ((byte1 & 240) === 224) {
-							var byte2 = bytes[inputIndex++] & 63;
-							var byte3 = bytes[inputIndex++] & 63;
+							const byte2 = bytes[inputIndex++] & 63;
+							const byte3 = bytes[inputIndex++] & 63;
 							pending[pendingIndex++] = (byte1 & 31) << 12 | byte2 << 6 | byte3;
 						} else if ((byte1 & 248) === 240) {
-							var byte2 = bytes[inputIndex++] & 63;
-							var byte3 = bytes[inputIndex++] & 63;
-							var byte4 = bytes[inputIndex++] & 63;
-							var codepoint = (byte1 & 7) << 18 | byte2 << 12 | byte3 << 6 | byte4;
+							const byte2 = bytes[inputIndex++] & 63;
+							const byte3 = bytes[inputIndex++] & 63;
+							const byte4 = bytes[inputIndex++] & 63;
+							let codepoint = (byte1 & 7) << 18 | byte2 << 12 | byte3 << 6 | byte4;
 							if (codepoint > 65535) {
 								codepoint -= 65536;
 								pending[pendingIndex++] = codepoint >>> 10 & 1023 | 55296;
@@ -6655,23 +5499,29 @@ function createNapiModule(options) {
 						}
 					}
 				} };
-				emnapiString.utf16Decoder = typeof TextDecoder === "function" ? new TextDecoder("utf-16le") : { decode: function(input) {
-					var bytes = new Uint16Array(input.buffer, input.byteOffset, input.byteLength / 2);
+				let utf8Decoder;
+				utf8Decoder = typeof TextDecoder === "function" ? new TextDecoder() : fallbackDecoder;
+				emnapiString.utf8Decoder = utf8Decoder;
+				const fallbackDecoder2 = { decode(input) {
+					const bytes = new Uint16Array(input.buffer, input.byteOffset, input.byteLength / 2);
 					if (bytes.length <= 4096) return String.fromCharCode.apply(null, bytes);
-					var chunks = [];
-					var i = 0;
-					var len = 0;
+					const chunks = [];
+					let i = 0;
+					let len = 0;
 					for (; i < bytes.length; i += len) {
 						len = Math.min(4096, bytes.length - i);
 						chunks.push(String.fromCharCode.apply(null, bytes.subarray(i, i + len)));
 					}
 					return chunks.join("");
 				} };
+				let utf16Decoder;
+				utf16Decoder = typeof TextDecoder === "function" ? new TextDecoder("utf-16le") : fallbackDecoder2;
+				emnapiString.utf16Decoder = utf16Decoder;
 			},
-			lengthBytesUTF8: function(str) {
-				var c;
-				var len = 0;
-				for (var i = 0; i < str.length; ++i) {
+			lengthBytesUTF8(str) {
+				let c;
+				let len = 0;
+				for (let i = 0; i < str.length; ++i) {
 					c = str.charCodeAt(i);
 					if (c <= 127) len++;
 					else if (c <= 2047) len += 2;
@@ -6682,16 +5532,16 @@ function createNapiModule(options) {
 				}
 				return len;
 			},
-			UTF8ToString: function(ptr, length) {
+			UTF8ToString(ptr, length) {
 				if (!ptr || !length) return "";
 				ptr >>>= 0;
-				var HEAPU8 = new Uint8Array(wasmMemory.buffer);
-				var end = ptr;
+				const HEAPU8 = emnapiString.getHEAPU8();
+				let end = ptr;
 				if (length === -1 || length === 0xffffffff) for (; HEAPU8[end];) ++end;
 				else end = ptr + (length >>> 0);
 				length = end - ptr;
 				if (length <= 16) {
-					var idx = ptr;
+					let idx = ptr;
 					var str = "";
 					while (idx < end) {
 						var u0 = HEAPU8[idx++];
@@ -6715,11 +5565,11 @@ function createNapiModule(options) {
 					}
 					return str;
 				}
-				return emnapiString.utf8Decoder.decode(typeof SharedArrayBuffer === "function" && HEAPU8.buffer instanceof SharedArrayBuffer || Object.prototype.toString.call(HEAPU8.buffer) === "[object SharedArrayBuffer]" ? HEAPU8.slice(ptr, end) : HEAPU8.subarray(ptr, end));
+				return emnapiString.utf8Decoder.decode(emnapiString.getHeapViewOrCopy(HEAPU8, ptr, end));
 			},
-			stringToUTF8: function(str, outPtr, maxBytesToWrite) {
-				var HEAPU8 = new Uint8Array(wasmMemory.buffer);
-				var outIdx = outPtr;
+			stringToUTF8(str, outPtr, maxBytesToWrite) {
+				const HEAPU8 = emnapiString.getHEAPU8();
+				let outIdx = outPtr;
 				outIdx >>>= 0;
 				if (!(maxBytesToWrite > 0)) return 0;
 				var startIdx = outIdx;
@@ -6753,30 +5603,28 @@ function createNapiModule(options) {
 				HEAPU8[outIdx] = 0;
 				return outIdx - startIdx;
 			},
-			UTF16ToString: function(ptr, length) {
+			UTF16ToString(ptr, length) {
 				if (!ptr || !length) return "";
 				ptr >>>= 0;
-				var end = ptr;
+				let end = ptr;
 				if (length === -1 || length === 0xffffffff) {
-					var idx = end >>> 1;
-					var HEAPU16 = new Uint16Array(wasmMemory.buffer);
+					let idx = end >>> 1;
+					const HEAPU16 = emnapiString.getHEAPU16();
 					while (HEAPU16[idx]) ++idx;
 					end = idx << 1 >>> 0;
 				} else end = ptr + (length >>> 0) * 2;
 				length = end - ptr;
 				if (length <= 32) return String.fromCharCode.apply(null, new Uint16Array(wasmMemory.buffer, ptr, length / 2));
-				var HEAPU8 = new Uint8Array(wasmMemory.buffer);
-				return emnapiString.utf16Decoder.decode(typeof SharedArrayBuffer === "function" && HEAPU8.buffer instanceof SharedArrayBuffer || Object.prototype.toString.call(HEAPU8.buffer) === "[object SharedArrayBuffer]" ? HEAPU8.slice(ptr, end) : HEAPU8.subarray(ptr, end));
+				const HEAPU8 = emnapiString.getHEAPU8();
+				return emnapiString.utf16Decoder.decode(emnapiString.getHeapViewOrCopy(HEAPU8, ptr, end));
 			},
-			stringToUTF16: function(str, outPtr, maxBytesToWrite) {
+			stringToUTF16(str, outPtr, maxBytesToWrite) {
 				if (maxBytesToWrite === void 0) maxBytesToWrite = 0x7fffffff;
 				if (maxBytesToWrite < 2) return 0;
 				maxBytesToWrite -= 2;
 				var startPtr = outPtr;
 				var numCharsToWrite = maxBytesToWrite < str.length * 2 ? maxBytesToWrite / 2 : str.length;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				for (var i = 0; i < numCharsToWrite; ++i) {
 					var codeUnit = str.charCodeAt(i);
 					GET_HEAP_DATA_VIEW().setInt16(outPtr, codeUnit, true);
@@ -6785,51 +5633,66 @@ function createNapiModule(options) {
 				GET_HEAP_DATA_VIEW().setInt16(outPtr, 0, true);
 				return outPtr - startPtr;
 			},
-			newString: function(env, str, length, result, stringMaker) {
+			newString(env, str, length, result, stringMaker) {
 				length >>>= 0;
 				if (!env) return 1;
-				var envObject = emnapiCtx.envStore.get(env);
+				const envObject = emnapiEnv;
 				envObject.checkGCAccess();
-				var autoLength = length === -1 || length === 0xffffffff;
-				var sizelength = length >>> 0;
+				const autoLength = length === -1 || length === 0xffffffff;
+				const sizelength = length >>> 0;
 				if (length !== 0) {
 					if (!str) return envObject.setLastError(1);
 				}
 				if (!result) return envObject.setLastError(1);
 				if (!(autoLength || sizelength <= 0x7fffffff)) return envObject.setLastError(1);
 				str >>>= 0;
-				var strValue = stringMaker(str, autoLength, sizelength);
+				const strValue = stringMaker(str, autoLength, sizelength);
 				result >>>= 0;
-				var value = emnapiCtx.addToCurrentScope(strValue).id;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				const value = emnapiCtx.napiValueFromJsValue(strValue);
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, value, true);
 				return envObject.clearLastError();
 			},
-			newExternalString: function(env, str, length, finalize_callback, finalize_hint, result, copied, createApi, stringMaker) {
+			newExternalString(env, str, length, finalize_callback, finalize_hint, result, copied, createApi, stringMaker) {
 				length >>>= 0;
 				if (!env) return 1;
-				var envObject = emnapiCtx.envStore.get(env);
+				const envObject = emnapiEnv;
 				envObject.checkGCAccess();
-				var autoLength = length === -1 || length === 0xffffffff;
-				var sizelength = length >>> 0;
+				const autoLength = length === -1 || length === 0xffffffff;
+				const sizelength = length >>> 0;
 				if (length !== 0) {
 					if (!str) return envObject.setLastError(1);
 				}
 				if (!result) return envObject.setLastError(1);
 				if (!(autoLength || sizelength <= 0x7fffffff)) return envObject.setLastError(1);
-				var status = createApi(env, str, length, result);
+				const status = createApi(env, str, length, result);
 				if (status === 0) {
 					if (copied) {
-						var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-							return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-						};
+						var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 						GET_HEAP_DATA_VIEW().setInt8(copied, 1, true);
 					}
 					if (finalize_callback) envObject.callFinalizer(finalize_callback, str, finalize_hint);
 				}
 				return status;
+			},
+			encode(str, autoLength, sizeLength, convert) {
+				let latin1String = "";
+				let len = 0;
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
+				if (autoLength) while (true) {
+					const ch = GET_HEAP_DATA_VIEW().getUint8(str, true);
+					if (!ch) break;
+					latin1String += convert(ch);
+					str++;
+				}
+				else while (len < sizeLength) {
+					const ch = GET_HEAP_DATA_VIEW().getUint8(str, true);
+					if (!ch) break;
+					latin1String += convert(ch);
+					len++;
+					str++;
+				}
+				return latin1String;
 			}
 		};
 		/**
@@ -6837,25 +5700,23 @@ function createNapiModule(options) {
 		*/
 		function napi_get_array_length(env, value, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!value) return envObject.setLastError(1);
 				if (!result) return envObject.setLastError(1);
-				var handle = emnapiCtx.handleStore.get(value);
-				if (!handle.isArray()) return envObject.setLastError(8);
+				const jsValue = emnapiCtx.jsValueFromNapiValue(value);
+				if (!Array.isArray(jsValue)) return envObject.setLastError(8);
 				result >>>= 0;
-				var v = handle.value.length >>> 0;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				const v = jsValue.length >>> 0;
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, v, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -6864,22 +5725,20 @@ function createNapiModule(options) {
 		*/
 		function napi_get_arraybuffer_info(env, arraybuffer, data, byte_length) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!arraybuffer) return envObject.setLastError(1);
-			var handle = emnapiCtx.handleStore.get(arraybuffer);
-			if (!handle.isArrayBuffer() && !emnapiExternalMemory.isSharedArrayBuffer(handle.value)) return envObject.setLastError(1);
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const jsValue = emnapiCtx.jsValueFromNapiValue(arraybuffer);
+			if (!(jsValue instanceof ArrayBuffer) && !emnapiExternalMemory.isSharedArrayBuffer(jsValue)) return envObject.setLastError(1);
+			const len = emnapiExternalMemory.bufferByteLength(jsValue);
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			if (data) {
 				data >>>= 0;
-				var p = emnapiExternalMemory.getArrayBufferPointer(handle.value, true).address;
+				const p = emnapiExternalMemory.getArrayBufferPointer(jsValue, true).address;
 				GET_HEAP_DATA_VIEW().setUint32(data, p, true);
 			}
 			if (byte_length) {
 				byte_length >>>= 0;
-				var len = emnapiExternalMemory.bufferByteLength(handle.value);
 				GET_HEAP_DATA_VIEW().setUint32(byte_length, len, true);
 			}
 			return envObject.clearLastError();
@@ -6889,27 +5748,27 @@ function createNapiModule(options) {
 		*/
 		function node_api_set_prototype(env, object, value) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!value) return envObject.setLastError(1);
-				var obj = emnapiCtx.handleStore.get(object).value;
+				const obj = emnapiCtx.jsValueFromNapiValue(object);
 				if (obj == null) throw new TypeError("Cannot convert undefined or null to object");
-				var type = typeof obj;
-				var v = void 0;
+				const type = typeof obj;
+				let v;
 				try {
 					v = type === "object" && obj !== null || type === "function" ? obj : Object(obj);
 				} catch (_) {
 					return envObject.setLastError(2);
 				}
-				var val = emnapiCtx.handleStore.get(value).value;
+				const val = emnapiCtx.jsValueFromNapiValue(value);
 				Object.setPrototypeOf(v, val);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -6918,31 +5777,30 @@ function createNapiModule(options) {
 		*/
 		function napi_get_prototype(env, value, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!value) return envObject.setLastError(1);
 				if (!result) return envObject.setLastError(1);
-				var handle = emnapiCtx.handleStore.get(value);
-				if (handle.value == null) throw new TypeError("Cannot convert undefined or null to object");
-				var v = void 0;
+				const jsValue = emnapiCtx.jsValueFromNapiValue(value);
+				if (jsValue == null) throw new TypeError("Cannot convert undefined or null to object");
+				const type = typeof jsValue;
+				let v;
 				try {
-					v = handle.isObject() || handle.isFunction() ? handle.value : Object(handle.value);
+					v = type === "object" && jsValue !== null || type === "function" ? jsValue : Object(jsValue);
 				} catch (_) {
 					return envObject.setLastError(2);
 				}
 				result >>>= 0;
-				var p = envObject.ensureHandleId(Object.getPrototypeOf(v));
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				const p = emnapiCtx.napiValueFromJsValue(Object.getPrototypeOf(v));
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, p, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -6951,18 +5809,16 @@ function createNapiModule(options) {
 		*/
 		function napi_get_typedarray_info(env, typedarray, type, length, data, arraybuffer, byte_offset) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!typedarray) return envObject.setLastError(1);
-			var handle = emnapiCtx.handleStore.get(typedarray);
-			if (!emnapiExternalMemory.intrinsics.isView(handle.value)) return envObject.setLastError(1);
-			var v = handle.value;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const jsValue = emnapiCtx.jsValueFromNapiValue(typedarray);
+			if (!emnapiExternalMemory.intrinsics.isView(jsValue)) return envObject.setLastError(1);
+			let v = jsValue;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			if (type) {
 				type >>>= 0;
-				var t = void 0;
+				let t;
 				switch (emnapiExternalMemory.intrinsics.typedArray.tag.call(v)) {
 					case "Int8Array":
 						t = 0;
@@ -7007,26 +5863,26 @@ function createNapiModule(options) {
 			v = emnapiExternalMemory.getOrUpdateMemoryView(v);
 			if (length) {
 				length >>>= 0;
-				var len = emnapiExternalMemory.viewLength(v);
+				const len = emnapiExternalMemory.viewLength(v);
 				GET_HEAP_DATA_VIEW().setUint32(length, len, true);
 			}
 			if (data || arraybuffer) {
 				if (data) {
 					data >>>= 0;
-					var vp = emnapiExternalMemory.getViewPointer(v, true);
+					const vp = emnapiExternalMemory.getViewPointer(v, true);
 					v = vp.view;
-					var p = vp.address;
+					const p = vp.address;
 					GET_HEAP_DATA_VIEW().setUint32(data, p, true);
 				}
 				if (arraybuffer) {
 					arraybuffer >>>= 0;
-					var ab = envObject.ensureHandleId(emnapiExternalMemory.viewBuffer(v));
+					const ab = emnapiCtx.napiValueFromJsValue(emnapiExternalMemory.viewBuffer(v));
 					GET_HEAP_DATA_VIEW().setUint32(arraybuffer, ab, true);
 				}
 			}
 			if (byte_offset) {
 				byte_offset >>>= 0;
-				var offset = emnapiExternalMemory.viewByteOffset(v);
+				const offset = emnapiExternalMemory.viewByteOffset(v);
 				GET_HEAP_DATA_VIEW().setUint32(byte_offset, offset, true);
 			}
 			return envObject.clearLastError();
@@ -7036,13 +5892,13 @@ function createNapiModule(options) {
 		*/
 		function napi_get_buffer_info(env, buffer, data, length) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!buffer) return envObject.setLastError(1);
-			var handle = emnapiCtx.handleStore.get(buffer);
-			var Buffer = emnapiCtx.feature.Buffer;
-			if (!(emnapiExternalMemory.intrinsics.isView(handle.value) || typeof Buffer === "function" && Buffer.isBuffer(handle.value))) return envObject.setLastError(1);
-			if (emnapiExternalMemory.intrinsics.typedArray.tag.call(handle.value) === void 0) return napi_get_dataview_info(env, buffer, length, data, 0, 0);
+			const jsValue = emnapiCtx.jsValueFromNapiValue(buffer);
+			const Buffer = emnapiCtx.features.Buffer;
+			if (!(emnapiExternalMemory.intrinsics.isView(jsValue) || typeof Buffer === "function" && Buffer.isBuffer(jsValue))) return envObject.setLastError(1);
+			if (emnapiExternalMemory.intrinsics.typedArray.tag.call(jsValue) === void 0) return napi_get_dataview_info(env, buffer, length, data, 0, 0);
 			return napi_get_typedarray_info(env, buffer, 0, length, data, 0, 0);
 		}
 		/**
@@ -7050,37 +5906,35 @@ function createNapiModule(options) {
 		*/
 		function napi_get_dataview_info(env, dataview, byte_length, data, arraybuffer, byte_offset) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!dataview) return envObject.setLastError(1);
-			var handle = emnapiCtx.handleStore.get(dataview);
-			if (!emnapiExternalMemory.intrinsics.isView(handle.value) || emnapiExternalMemory.intrinsics.typedArray.tag.call(handle.value) !== void 0) return envObject.setLastError(1);
-			var v = emnapiExternalMemory.getOrUpdateMemoryView(handle.value);
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const jsValue = emnapiCtx.jsValueFromNapiValue(dataview);
+			if (!emnapiExternalMemory.intrinsics.isView(jsValue) || emnapiExternalMemory.intrinsics.typedArray.tag.call(jsValue) !== void 0) return envObject.setLastError(1);
+			let v = emnapiExternalMemory.getOrUpdateMemoryView(jsValue);
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			if (byte_length) {
 				byte_length >>>= 0;
-				var len = emnapiExternalMemory.viewLength(v);
+				const len = emnapiExternalMemory.viewLength(v);
 				GET_HEAP_DATA_VIEW().setUint32(byte_length, len, true);
 			}
 			if (data || arraybuffer) {
 				if (data) {
 					data >>>= 0;
-					var vp = emnapiExternalMemory.getViewPointer(v, true);
+					const vp = emnapiExternalMemory.getViewPointer(v, true);
 					v = vp.view;
-					var p = vp.address;
+					const p = vp.address;
 					GET_HEAP_DATA_VIEW().setUint32(data, p, true);
 				}
 				if (arraybuffer) {
 					arraybuffer >>>= 0;
-					var ab = envObject.ensureHandleId(emnapiExternalMemory.viewBuffer(v));
+					const ab = emnapiCtx.napiValueFromJsValue(emnapiExternalMemory.viewBuffer(v));
 					GET_HEAP_DATA_VIEW().setUint32(arraybuffer, ab, true);
 				}
 			}
 			if (byte_offset) {
 				byte_offset >>>= 0;
-				var offset = emnapiExternalMemory.viewByteOffset(v);
+				const offset = emnapiExternalMemory.viewByteOffset(v);
 				GET_HEAP_DATA_VIEW().setUint32(byte_offset, offset, true);
 			}
 			return envObject.clearLastError();
@@ -7089,27 +5943,25 @@ function createNapiModule(options) {
 		* @__sig ippp
 		*/
 		function napi_get_date_value(env, value, result) {
-			var v;
+			let v;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!value) return envObject.setLastError(1);
 				if (!result) return envObject.setLastError(1);
-				var handle = emnapiCtx.handleStore.get(value);
-				if (!handle.isDate()) return envObject.setLastError(1);
+				const jsValue = emnapiCtx.jsValueFromNapiValue(value);
+				if (!(jsValue instanceof Date)) return envObject.setLastError(1);
 				result >>>= 0;
-				v = handle.value.valueOf();
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				v = jsValue.valueOf();
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setFloat64(result, v, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -7118,17 +5970,15 @@ function createNapiModule(options) {
 		*/
 		function napi_get_value_bool(env, value, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!value) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
-			var handle = emnapiCtx.handleStore.get(value);
-			if (typeof handle.value !== "boolean") return envObject.setLastError(7);
+			const jsValue = emnapiCtx.jsValueFromNapiValue(value);
+			if (typeof jsValue !== "boolean") return envObject.setLastError(7);
 			result >>>= 0;
-			var r = handle.value ? 1 : 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const r = jsValue ? 1 : 0;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setInt8(result, r, true);
 			return envObject.clearLastError();
 		}
@@ -7137,17 +5987,15 @@ function createNapiModule(options) {
 		*/
 		function napi_get_value_double(env, value, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!value) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
-			var handle = emnapiCtx.handleStore.get(value);
-			if (typeof handle.value !== "number") return envObject.setLastError(6);
+			const jsValue = emnapiCtx.jsValueFromNapiValue(value);
+			if (typeof jsValue !== "number") return envObject.setLastError(6);
 			result >>>= 0;
-			var r = handle.value;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const r = jsValue;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setFloat64(result, r, true);
 			return envObject.clearLastError();
 		}
@@ -7156,27 +6004,22 @@ function createNapiModule(options) {
 		*/
 		function napi_get_value_bigint_int64(env, value, result, lossless) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!emnapiCtx.feature.supportBigInt) return envObject.setLastError(9);
+			if (!emnapiCtx.features.BigInt) return envObject.setLastError(9);
 			if (!value) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
 			if (!lossless) return envObject.setLastError(1);
-			var numberValue = emnapiCtx.handleStore.get(value).value;
+			const numberValue = emnapiCtx.jsValueFromNapiValue(value);
 			if (typeof numberValue !== "bigint") return envObject.setLastError(6);
 			lossless >>>= 0;
 			result >>>= 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
-			if (numberValue >= BigInt(-1) * (BigInt(1) << BigInt(63)) && numberValue < BigInt(1) << BigInt(63)) GET_HEAP_DATA_VIEW().setInt8(lossless, 1, true);
-			else {
-				GET_HEAP_DATA_VIEW().setInt8(lossless, 0, true);
-				numberValue = numberValue & (BigInt(1) << BigInt(64)) - BigInt(1);
-				if (numberValue >= BigInt(1) << BigInt(63)) numberValue = numberValue - (BigInt(1) << BigInt(64));
-			}
-			var low = Number(numberValue & BigInt(0xffffffff));
-			var high = Number(numberValue >> BigInt(32));
+			const int64Value = BigInt.asIntN(64, numberValue);
+			const isLossless = int64Value === numberValue ? 1 : 0;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
+			GET_HEAP_DATA_VIEW().setInt8(lossless, isLossless, true);
+			const low = Number(int64Value & BigInt(0xffffffff));
+			const high = Number(int64Value >> BigInt(32));
 			GET_HEAP_DATA_VIEW().setInt32(result, low, true);
 			GET_HEAP_DATA_VIEW().setInt32(result + 4, high, true);
 			return envObject.clearLastError();
@@ -7186,26 +6029,22 @@ function createNapiModule(options) {
 		*/
 		function napi_get_value_bigint_uint64(env, value, result, lossless) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!emnapiCtx.feature.supportBigInt) return envObject.setLastError(9);
+			if (!emnapiCtx.features.BigInt) return envObject.setLastError(9);
 			if (!value) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
 			if (!lossless) return envObject.setLastError(1);
-			var numberValue = emnapiCtx.handleStore.get(value).value;
+			const numberValue = emnapiCtx.jsValueFromNapiValue(value);
 			if (typeof numberValue !== "bigint") return envObject.setLastError(6);
 			lossless >>>= 0;
 			result >>>= 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
-			if (numberValue >= BigInt(0) && numberValue < BigInt(1) << BigInt(64)) GET_HEAP_DATA_VIEW().setInt8(lossless, 1, true);
-			else {
-				GET_HEAP_DATA_VIEW().setInt8(lossless, 0, true);
-				numberValue = numberValue & (BigInt(1) << BigInt(64)) - BigInt(1);
-			}
-			var low = Number(numberValue & BigInt(0xffffffff));
-			var high = Number(numberValue >> BigInt(32));
+			const uint64Value = BigInt.asUintN(64, numberValue);
+			const isLossless = uint64Value === numberValue ? 1 : 0;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
+			GET_HEAP_DATA_VIEW().setInt8(lossless, isLossless, true);
+			const low = Number(uint64Value & BigInt(0xffffffff));
+			const high = Number(uint64Value >> BigInt(32));
 			GET_HEAP_DATA_VIEW().setUint32(result, low, true);
 			GET_HEAP_DATA_VIEW().setUint32(result + 4, high, true);
 			return envObject.clearLastError();
@@ -7215,47 +6054,42 @@ function createNapiModule(options) {
 		*/
 		function napi_get_value_bigint_words(env, value, sign_bit, word_count, words) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!emnapiCtx.feature.supportBigInt) return envObject.setLastError(9);
+			if (!emnapiCtx.features.BigInt) return envObject.setLastError(9);
 			if (!value) return envObject.setLastError(1);
 			if (!word_count) return envObject.setLastError(1);
-			var handle = emnapiCtx.handleStore.get(value);
-			if (!handle.isBigInt()) return envObject.setLastError(17);
-			var isMinus = handle.value < BigInt(0);
+			const jsValue = emnapiCtx.jsValueFromNapiValue(value);
+			if (typeof jsValue !== "bigint") return envObject.setLastError(17);
+			const isMinus = jsValue < BigInt(0);
 			sign_bit >>>= 0;
 			words >>>= 0;
 			word_count >>>= 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
-			var word_count_int = GET_HEAP_DATA_VIEW().getUint32(word_count, true);
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
+			let word_count_int = GET_HEAP_DATA_VIEW().getUint32(word_count, true);
 			word_count_int >>>= 0;
-			var wordCount = 0;
-			var bigintValue = isMinus ? handle.value * BigInt(-1) : handle.value;
+			let wordCount = 0;
+			const magnitude = isMinus ? -jsValue : jsValue;
+			let bigintValue = magnitude;
 			while (bigintValue !== BigInt(0)) {
 				wordCount++;
 				bigintValue = bigintValue >> BigInt(64);
 			}
-			bigintValue = isMinus ? handle.value * BigInt(-1) : handle.value;
 			if (!sign_bit && !words) {
 				word_count_int = wordCount;
 				GET_HEAP_DATA_VIEW().setUint32(word_count, word_count_int, true);
 			} else {
 				if (!sign_bit) return envObject.setLastError(1);
 				if (!words) return envObject.setLastError(1);
-				var wordsArr = [];
-				while (bigintValue !== BigInt(0)) {
-					var uint64 = bigintValue & (BigInt(1) << BigInt(64)) - BigInt(1);
-					wordsArr.push(uint64);
-					bigintValue = bigintValue >> BigInt(64);
-				}
-				var len = Math.min(word_count_int, wordsArr.length);
-				for (var i = 0; i < len; i++) {
-					var low = Number(wordsArr[i] & BigInt(0xffffffff));
-					var high = Number(wordsArr[i] >> BigInt(32));
+				bigintValue = magnitude;
+				const len = Math.min(word_count_int, wordCount);
+				for (let i = 0; i < len; i++) {
+					const uint64 = BigInt.asUintN(64, bigintValue);
+					const low = Number(uint64 & BigInt(0xffffffff));
+					const high = Number(uint64 >> BigInt(32));
 					GET_HEAP_DATA_VIEW().setUint32(words + i * 8, low, true);
 					GET_HEAP_DATA_VIEW().setUint32(words + (i * 8 + 4), high, true);
+					bigintValue = bigintValue >> BigInt(64);
 				}
 				GET_HEAP_DATA_VIEW().setInt32(sign_bit, isMinus ? 1 : 0, true);
 				GET_HEAP_DATA_VIEW().setUint32(word_count, len, true);
@@ -7267,17 +6101,15 @@ function createNapiModule(options) {
 		*/
 		function napi_get_value_external(env, value, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!value) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
-			var handle = emnapiCtx.handleStore.get(value);
-			if (!handle.isExternal()) return envObject.setLastError(1);
+			const jsValue = emnapiCtx.jsValueFromNapiValue(value);
+			if (!emnapiCtx.isExternal(jsValue)) return envObject.setLastError(1);
 			result >>>= 0;
-			var p = handle.data();
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const p = emnapiCtx.getExternalValue(jsValue);
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(result, p, true);
 			return envObject.clearLastError();
 		}
@@ -7286,17 +6118,15 @@ function createNapiModule(options) {
 		*/
 		function napi_get_value_int32(env, value, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!value) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
-			var handle = emnapiCtx.handleStore.get(value);
-			if (typeof handle.value !== "number") return envObject.setLastError(6);
+			const jsValue = emnapiCtx.jsValueFromNapiValue(value);
+			if (typeof jsValue !== "number") return envObject.setLastError(6);
 			result >>>= 0;
-			var v = new Int32Array([handle.value])[0];
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const v = jsValue | 0;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setInt32(result, v, true);
 			return envObject.clearLastError();
 		}
@@ -7305,17 +6135,15 @@ function createNapiModule(options) {
 		*/
 		function napi_get_value_int64(env, value, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!value) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
-			var handle = emnapiCtx.handleStore.get(value);
-			if (typeof handle.value !== "number") return envObject.setLastError(6);
-			var numberValue = handle.value;
+			const jsValue = emnapiCtx.jsValueFromNapiValue(value);
+			if (typeof jsValue !== "number") return envObject.setLastError(6);
+			const numberValue = jsValue;
 			result >>>= 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			if (numberValue === Number.POSITIVE_INFINITY || numberValue === Number.NEGATIVE_INFINITY || isNaN(numberValue)) {
 				GET_HEAP_DATA_VIEW().setInt32(result, 0, true);
 				GET_HEAP_DATA_VIEW().setInt32(result + 4, 0, true);
@@ -7333,28 +6161,25 @@ function createNapiModule(options) {
 		*/
 		function napi_get_value_string_latin1(env, value, buf, buf_size, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!value) return envObject.setLastError(1);
 			result >>>= 0;
 			buf >>>= 0;
 			buf_size >>>= 0;
 			buf_size = buf_size >>> 0;
-			var handle = emnapiCtx.handleStore.get(value);
-			if (typeof handle.value !== "string") return envObject.setLastError(3);
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const jsValue = emnapiCtx.jsValueFromNapiValue(value);
+			if (typeof jsValue !== "string") return envObject.setLastError(3);
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			if (!buf) {
 				if (!result) return envObject.setLastError(1);
-				GET_HEAP_DATA_VIEW().setUint32(result, handle.value.length, true);
+				GET_HEAP_DATA_VIEW().setUint32(result, jsValue.length, true);
 			} else if (buf_size !== 0) {
-				var copied = 0;
-				var v = void 0;
-				for (var i = 0; i < buf_size - 1; ++i) {
-					v = handle.value.charCodeAt(i) & 255;
+				const copied = Math.min(jsValue.length, buf_size - 1);
+				let v;
+				for (let i = 0; i < copied; ++i) {
+					v = jsValue.charCodeAt(i) & 255;
 					GET_HEAP_DATA_VIEW().setUint8(buf + i, v, true);
-					copied++;
 				}
 				GET_HEAP_DATA_VIEW().setUint8(buf + copied, 0, true);
 				if (result) GET_HEAP_DATA_VIEW().setUint32(result, copied, true);
@@ -7366,24 +6191,22 @@ function createNapiModule(options) {
 		*/
 		function napi_get_value_string_utf8(env, value, buf, buf_size, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!value) return envObject.setLastError(1);
 			result >>>= 0;
 			buf >>>= 0;
 			buf_size >>>= 0;
 			buf_size = buf_size >>> 0;
-			var handle = emnapiCtx.handleStore.get(value);
-			if (typeof handle.value !== "string") return envObject.setLastError(3);
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const jsValue = emnapiCtx.jsValueFromNapiValue(value);
+			if (typeof jsValue !== "string") return envObject.setLastError(3);
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			if (!buf) {
 				if (!result) return envObject.setLastError(1);
-				var strLength = emnapiString.lengthBytesUTF8(handle.value);
+				const strLength = emnapiString.lengthBytesUTF8(jsValue);
 				GET_HEAP_DATA_VIEW().setUint32(result, strLength, true);
 			} else if (buf_size !== 0) {
-				var copied = emnapiString.stringToUTF8(handle.value, buf, buf_size);
+				const copied = emnapiString.stringToUTF8(jsValue, buf, buf_size);
 				if (result) GET_HEAP_DATA_VIEW().setUint32(result, copied, true);
 			} else if (result) GET_HEAP_DATA_VIEW().setUint32(result, 0, true);
 			return envObject.clearLastError();
@@ -7393,23 +6216,21 @@ function createNapiModule(options) {
 		*/
 		function napi_get_value_string_utf16(env, value, buf, buf_size, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!value) return envObject.setLastError(1);
 			result >>>= 0;
 			buf >>>= 0;
 			buf_size >>>= 0;
 			buf_size = buf_size >>> 0;
-			var handle = emnapiCtx.handleStore.get(value);
-			if (typeof handle.value !== "string") return envObject.setLastError(3);
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const jsValue = emnapiCtx.jsValueFromNapiValue(value);
+			if (typeof jsValue !== "string") return envObject.setLastError(3);
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			if (!buf) {
 				if (!result) return envObject.setLastError(1);
-				GET_HEAP_DATA_VIEW().setUint32(result, handle.value.length, true);
+				GET_HEAP_DATA_VIEW().setUint32(result, jsValue.length, true);
 			} else if (buf_size !== 0) {
-				var copied = emnapiString.stringToUTF16(handle.value, buf, buf_size * 2);
+				const copied = emnapiString.stringToUTF16(jsValue, buf, buf_size * 2);
 				if (result) GET_HEAP_DATA_VIEW().setUint32(result, copied / 2, true);
 			} else if (result) GET_HEAP_DATA_VIEW().setUint32(result, 0, true);
 			return envObject.clearLastError();
@@ -7419,17 +6240,15 @@ function createNapiModule(options) {
 		*/
 		function napi_get_value_uint32(env, value, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!value) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
-			var handle = emnapiCtx.handleStore.get(value);
-			if (typeof handle.value !== "number") return envObject.setLastError(6);
+			const jsValue = emnapiCtx.jsValueFromNapiValue(value);
+			if (typeof jsValue !== "number") return envObject.setLastError(6);
 			result >>>= 0;
-			var v = new Uint32Array([handle.value])[0];
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const v = jsValue >>> 0;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(result, v, true);
 			return envObject.clearLastError();
 		}
@@ -7461,14 +6280,12 @@ function createNapiModule(options) {
 		*/
 		function napi_create_int32(env, value, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!result) return envObject.setLastError(1);
 			result >>>= 0;
-			var v = emnapiCtx.addToCurrentScope(value).id;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const v = emnapiCtx.napiValueFromJsValue(value);
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(result, v, true);
 			return envObject.clearLastError();
 		}
@@ -7477,14 +6294,12 @@ function createNapiModule(options) {
 		*/
 		function napi_create_uint32(env, value, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!result) return envObject.setLastError(1);
 			result >>>= 0;
-			var v = emnapiCtx.addToCurrentScope(value >>> 0).id;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const v = emnapiCtx.napiValueFromJsValue(value >>> 0);
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(result, v, true);
 			return envObject.clearLastError();
 		}
@@ -7493,16 +6308,14 @@ function createNapiModule(options) {
 		*/
 		function napi_create_int64(env, low, high, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			var value;
+			let value;
 			if (!high) return envObject.setLastError(1);
 			value = Number(low);
-			var v1 = emnapiCtx.addToCurrentScope(value).id;
+			const v1 = emnapiCtx.napiValueFromJsValue(value);
 			high >>>= 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(high, v1, true);
 			return envObject.clearLastError();
 		}
@@ -7511,14 +6324,12 @@ function createNapiModule(options) {
 		*/
 		function napi_create_double(env, value, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!result) return envObject.setLastError(1);
 			result >>>= 0;
-			var v = emnapiCtx.addToCurrentScope(value).id;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const v = emnapiCtx.napiValueFromJsValue(value);
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(result, v, true);
 			return envObject.clearLastError();
 		}
@@ -7526,33 +6337,15 @@ function createNapiModule(options) {
 		* @__sig ipppp
 		*/
 		function napi_create_string_latin1(env, str, length, result) {
-			return emnapiString.newString(env, str, length, result, function(str, autoLength, sizeLength) {
-				var latin1String = "";
-				var len = 0;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
-				if (autoLength) while (true) {
-					var ch = GET_HEAP_DATA_VIEW().getUint8(str, true);
-					if (!ch) break;
-					latin1String += String.fromCharCode(ch);
-					str++;
-				}
-				else while (len < sizeLength) {
-					var ch = GET_HEAP_DATA_VIEW().getUint8(str, true);
-					if (!ch) break;
-					latin1String += String.fromCharCode(ch);
-					len++;
-					str++;
-				}
-				return latin1String;
+			return emnapiString.newString(env, str, length, result, (str, autoLength, sizeLength) => {
+				return emnapiString.encode(str, autoLength, sizeLength, (c) => String.fromCharCode(c));
 			});
 		}
 		/**
 		* @__sig ipppp
 		*/
 		function napi_create_string_utf16(env, str, length, result) {
-			return emnapiString.newString(env, str, length, result, function(str) {
+			return emnapiString.newString(env, str, length, result, (str) => {
 				return emnapiString.UTF16ToString(str, length);
 			});
 		}
@@ -7560,7 +6353,7 @@ function createNapiModule(options) {
 		* @__sig ipppp
 		*/
 		function napi_create_string_utf8(env, str, length, result) {
-			return emnapiString.newString(env, str, length, result, function(str) {
+			return emnapiString.newString(env, str, length, result, (str) => {
 				return emnapiString.UTF8ToString(str, length);
 			});
 		}
@@ -7599,17 +6392,15 @@ function createNapiModule(options) {
 		*/
 		function napi_create_bigint_int64(env, low, high, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!emnapiCtx.feature.supportBigInt) return envObject.setLastError(9);
-			var value;
+			if (!emnapiCtx.features.BigInt) return envObject.setLastError(9);
+			let value;
 			if (!high) return envObject.setLastError(1);
 			value = low;
-			var v1 = emnapiCtx.addToCurrentScope(value).id;
+			const v1 = emnapiCtx.napiValueFromJsValue(value);
 			high >>>= 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(high, v1, true);
 			return envObject.clearLastError();
 		}
@@ -7618,17 +6409,15 @@ function createNapiModule(options) {
 		*/
 		function napi_create_bigint_uint64(env, low, high, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!emnapiCtx.feature.supportBigInt) return envObject.setLastError(9);
-			var value;
+			if (!emnapiCtx.features.BigInt) return envObject.setLastError(9);
+			let value;
 			if (!high) return envObject.setLastError(1);
-			value = low & (BigInt(1) << BigInt(64)) - BigInt(1);
-			var v1 = emnapiCtx.addToCurrentScope(value).id;
+			value = BigInt.asUintN(64, low);
+			const v1 = emnapiCtx.napiValueFromJsValue(value);
 			high >>>= 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(high, v1, true);
 			return envObject.clearLastError();
 		}
@@ -7636,38 +6425,37 @@ function createNapiModule(options) {
 		* @__sig ipippp
 		*/
 		function napi_create_bigint_words(env, sign_bit, word_count, words, result) {
-			var v, i;
+			let v, i;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
-				if (!emnapiCtx.feature.supportBigInt) return envObject.setLastError(9);
+				if (!emnapiCtx.features.BigInt) return envObject.setLastError(9);
 				if (!result) return envObject.setLastError(1);
 				words >>>= 0;
 				word_count >>>= 0;
 				word_count = word_count >>> 0;
 				if (word_count > 0x7fffffff) return envObject.setLastError(1);
 				if (word_count > 16384) throw new RangeError("Maximum BigInt size exceeded");
-				var value = BigInt(0);
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
-				for (i = 0; i < word_count; i++) {
-					var low = GET_HEAP_DATA_VIEW().getUint32(words + i * 8, true);
-					var high = GET_HEAP_DATA_VIEW().getUint32(words + (i * 8 + 4), true);
-					var wordi = BigInt(low) | BigInt(high) << BigInt(32);
-					value += wordi << BigInt(64 * i);
+				let value = BigInt(0);
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
+				for (i = word_count; i > 0; --i) {
+					const wordIndex = i - 1;
+					const low = GET_HEAP_DATA_VIEW().getUint32(words + wordIndex * 8, true);
+					const high = GET_HEAP_DATA_VIEW().getUint32(words + (wordIndex * 8 + 4), true);
+					const wordi = BigInt(low) | BigInt(high) << BigInt(32);
+					value = value << BigInt(64) | wordi;
 				}
-				value *= BigInt(sign_bit) % BigInt(2) === BigInt(0) ? BigInt(1) : BigInt(-1);
+				if (sign_bit % 2 !== 0) value = -value;
 				result >>>= 0;
-				v = emnapiCtx.addToCurrentScope(value).id;
+				v = emnapiCtx.napiValueFromJsValue(value);
 				GET_HEAP_DATA_VIEW().setUint32(result, v, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -7691,67 +6479,28 @@ function createNapiModule(options) {
 		});
 		function emnapiCreateFunction(envObject, utf8name, length, cb, data) {
 			utf8name >>>= 0;
-			var functionName = !utf8name || !length ? "" : emnapiString.UTF8ToString(utf8name, length);
-			var f;
-			var napiCallback = wasmTable.get(cb);
-			var callback = function(envObject) {
-				return napiCallback(envObject.id, envObject.ctx.scopeStore.currentScope.id);
+			const functionName = !utf8name || !length ? "" : emnapiString.UTF8ToString(utf8name, length);
+			let dynamicExecution = true;
+			if (!functionName) return {
+				status: 0,
+				f: emnapiCtx.createFunction(envObject, wasmTable.get(cb), data, functionName, dynamicExecution)
 			};
-			var makeFunction = function(envObject, callback) {
-				return function() {
-					var scope = envObject.ctx.openScope(envObject);
-					var callbackInfo = scope.callbackInfo;
-					callbackInfo.data = data;
-					callbackInfo.args = arguments;
-					callbackInfo.thiz = this;
-					callbackInfo.fn = f;
-					try {
-						var napiValue = envObject.callIntoModule(callback);
-						return !napiValue ? void 0 : envObject.ctx.handleStore.get(napiValue).value;
-					} finally {
-						callbackInfo.data = 0;
-						callbackInfo.args = void 0;
-						callbackInfo.thiz = void 0;
-						callbackInfo.fn = void 0;
-						envObject.ctx.closeScope(envObject, scope);
-					}
-				};
-			};
-			if (functionName === "") {
-				f = makeFunction(envObject, callback);
-				return {
-					status: 0,
-					f
-				};
-			}
 			if (!/^[_$a-zA-Z][_$a-zA-Z0-9]*$/.test(functionName)) return {
 				status: 1,
 				f: void 0
 			};
-			if (emnapiCtx.feature.supportNewFunction) {
-				var _ = makeFunction(envObject, callback);
-				try {
-					f = new Function("_", "return function " + functionName + "(){\"use strict\";return _.apply(this,arguments);};")(_);
-				} catch (_err) {
-					f = makeFunction(envObject, callback);
-					if (emnapiCtx.feature.canSetFunctionName) Object.defineProperty(f, "name", { value: functionName });
-				}
-			} else {
-				f = makeFunction(envObject, callback);
-				if (emnapiCtx.feature.canSetFunctionName) Object.defineProperty(f, "name", { value: functionName });
-			}
 			return {
 				status: 0,
-				f
+				f: emnapiCtx.createFunction(envObject, wasmTable.get(cb), data, functionName, dynamicExecution)
 			};
 		}
 		function emnapiDefineProperty(envObject, obj, propertyName, method, getter, setter, value, attributes, data) {
 			if (getter || setter) {
-				var localGetter = void 0;
-				var localSetter = void 0;
+				let localGetter;
+				let localSetter;
 				if (getter) localGetter = emnapiCreateFunction(envObject, 0, 0, getter, data).f;
 				if (setter) localSetter = emnapiCreateFunction(envObject, 0, 0, setter, data).f;
-				var desc = {
+				const desc = {
 					configurable: (attributes & 4) !== 0,
 					enumerable: (attributes & 2) !== 0,
 					get: localGetter,
@@ -7759,8 +6508,8 @@ function createNapiModule(options) {
 				};
 				Object.defineProperty(obj, propertyName, desc);
 			} else if (method) {
-				var localMethod = emnapiCreateFunction(envObject, 0, 0, method, data).f;
-				var desc = {
+				const localMethod = emnapiCreateFunction(envObject, 0, 0, method, data).f;
+				const desc = {
 					configurable: (attributes & 4) !== 0,
 					enumerable: (attributes & 2) !== 0,
 					writable: (attributes & 1) !== 0,
@@ -7768,69 +6517,69 @@ function createNapiModule(options) {
 				};
 				Object.defineProperty(obj, propertyName, desc);
 			} else {
-				var desc = {
+				const desc = {
 					configurable: (attributes & 4) !== 0,
 					enumerable: (attributes & 2) !== 0,
 					writable: (attributes & 1) !== 0,
-					value: emnapiCtx.handleStore.get(value).value
+					value: emnapiCtx.jsValueFromNapiValue(value)
 				};
 				Object.defineProperty(obj, propertyName, desc);
 			}
 		}
 		function emnapiGetHandle(js_object) {
-			var handle = emnapiCtx.handleStore.get(js_object);
-			if (!(handle.isObject() || handle.isFunction())) return { status: 1 };
-			if (typeof emnapiExternalMemory !== "undefined" && ArrayBuffer.isView(handle.value)) {
-				if (emnapiExternalMemory.wasmMemoryViewTable.has(handle.value)) handle = emnapiCtx.addToCurrentScope(emnapiExternalMemory.wasmMemoryViewTable.get(handle.value));
+			let jsValue = emnapiCtx.jsValueFromNapiValue(js_object);
+			const type = typeof jsValue;
+			if (!(type === "object" && jsValue !== null || type === "function")) return { status: 1 };
+			if (typeof emnapiExternalMemory !== "undefined" && ArrayBuffer.isView(jsValue)) {
+				if (emnapiExternalMemory.wasmMemoryViewTable.has(jsValue)) jsValue = emnapiExternalMemory.wasmMemoryViewTable.get(jsValue);
 			}
 			return {
 				status: 0,
-				handle
+				value: jsValue
 			};
 		}
 		function emnapiWrap(env, js_object, native_object, finalize_cb, finalize_hint, result) {
-			var referenceId;
+			let referenceId;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
-				if (!emnapiCtx.feature.supportFinalizer) {
+				if (!emnapiCtx.features.finalizer) {
 					if (finalize_cb) throw emnapiCtx.createNotSupportWeakRefError("napi_wrap", "Parameter \"finalize_cb\" must be 0(NULL)");
 					if (result) throw emnapiCtx.createNotSupportWeakRefError("napi_wrap", "Parameter \"result\" must be 0(NULL)");
 				}
 				if (!js_object) return envObject.setLastError(1);
-				var handleResult = emnapiGetHandle(js_object);
+				const handleResult = emnapiGetHandle(js_object);
 				if (handleResult.status !== 0) return envObject.setLastError(handleResult.status);
-				var handle = handleResult.handle;
-				if (envObject.getObjectBinding(handle.value).wrapped !== 0) return envObject.setLastError(1);
-				var reference = void 0;
+				const v = handleResult.value;
+				if (envObject.getObjectBinding(v).wrapped !== 0) return envObject.setLastError(1);
+				const id = emnapiCtx.napiValueFromJsValue(v);
+				let reference;
 				if (result) {
 					if (!finalize_cb) return envObject.setLastError(1);
-					reference = emnapiCtx.createReferenceWithFinalizer(envObject, handle.id, 0, 1, finalize_cb, native_object, finalize_hint);
+					reference = emnapiCtx.createReferenceWithFinalizer(envObject, id, 0, 1, finalize_cb, native_object, finalize_hint);
 					result >>>= 0;
 					referenceId = reference.id;
-					var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-						return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-					};
+					var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 					GET_HEAP_DATA_VIEW().setUint32(result, referenceId, true);
-				} else if (finalize_cb) reference = emnapiCtx.createReferenceWithFinalizer(envObject, handle.id, 0, 0, finalize_cb, native_object, finalize_hint);
-				else reference = emnapiCtx.createReferenceWithData(envObject, handle.id, 0, 0, native_object);
-				envObject.getObjectBinding(handle.value).wrapped = reference.id;
-				return envObject.getReturnStatus();
+				} else if (finalize_cb) reference = emnapiCtx.createReferenceWithFinalizer(envObject, id, 0, 0, finalize_cb, native_object, finalize_hint);
+				else reference = emnapiCtx.createReferenceWithData(envObject, id, 0, 0, native_object);
+				envObject.getObjectBinding(v).wrapped = reference.id;
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		function emnapiUnwrap(env, js_object, result, action) {
-			var data;
+			let data;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
@@ -7838,18 +6587,17 @@ function createNapiModule(options) {
 				if (action === 0) {
 					if (!result) return envObject.setLastError(1);
 				}
-				var value = emnapiCtx.handleStore.get(js_object);
-				if (!(value.isObject() || value.isFunction())) return envObject.setLastError(1);
-				var binding = envObject.getObjectBinding(value.value);
-				var referenceId = binding.wrapped;
-				var ref = emnapiCtx.refStore.get(referenceId);
+				const value = emnapiCtx.jsValueFromNapiValue(js_object);
+				const type = typeof value;
+				if (!(type === "object" && value !== null || type === "function")) return envObject.setLastError(1);
+				const binding = envObject.getObjectBinding(value);
+				const referenceId = binding.wrapped;
+				const ref = emnapiCtx.getRef(referenceId);
 				if (!ref) return envObject.setLastError(1);
 				if (result) {
 					result >>>= 0;
 					data = ref.data();
-					var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-						return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-					};
+					var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 					GET_HEAP_DATA_VIEW().setUint32(result, data, true);
 				}
 				if (action === 1) {
@@ -7857,9 +6605,9 @@ function createNapiModule(options) {
 					if (ref.ownership() === 1) ref.resetFinalizer();
 					else ref.dispose();
 				}
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -7867,11 +6615,11 @@ function createNapiModule(options) {
 		* @__sig ipppppppp
 		*/
 		function napi_define_class(env, utf8name, length, constructor, callback_data, property_count, properties, result) {
-			var propPtr, valueHandleId, attributes;
+			let propPtr, valueHandleId, attributes;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
@@ -7885,28 +6633,26 @@ function createNapiModule(options) {
 					if (!properties) return envObject.setLastError(1);
 				}
 				if (!(length >= -1 && length <= 0x7fffffff || length === 0xffffffff) || !utf8name) return envObject.setLastError(1);
-				var fresult = emnapiCreateFunction(envObject, utf8name, length, constructor, callback_data);
+				const fresult = emnapiCreateFunction(envObject, utf8name, length, constructor, callback_data);
 				if (fresult.status !== 0) return envObject.setLastError(fresult.status);
-				var F = fresult.f;
-				var propertyName = void 0;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
-				for (var i = 0; i < property_count; i++) {
+				const F = fresult.f;
+				let propertyName;
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
+				for (let i = 0; i < property_count; i++) {
 					propPtr = properties + i * 32;
-					var utf8Name = GET_HEAP_DATA_VIEW().getUint32(propPtr, true);
-					var name_1 = GET_HEAP_DATA_VIEW().getUint32(propPtr + 4, true);
-					var method = GET_HEAP_DATA_VIEW().getUint32(propPtr + 8, true);
-					var getter = GET_HEAP_DATA_VIEW().getUint32(propPtr + 12, true);
-					var setter = GET_HEAP_DATA_VIEW().getUint32(propPtr + 16, true);
-					var value = GET_HEAP_DATA_VIEW().getUint32(propPtr + 20, true);
+					const utf8Name = GET_HEAP_DATA_VIEW().getUint32(propPtr, true);
+					const name = GET_HEAP_DATA_VIEW().getUint32(propPtr + 4, true);
+					const method = GET_HEAP_DATA_VIEW().getUint32(propPtr + 8, true);
+					const getter = GET_HEAP_DATA_VIEW().getUint32(propPtr + 12, true);
+					const setter = GET_HEAP_DATA_VIEW().getUint32(propPtr + 16, true);
+					const value = GET_HEAP_DATA_VIEW().getUint32(propPtr + 20, true);
 					attributes = GET_HEAP_DATA_VIEW().getInt32(propPtr + 24, true);
 					attributes >>>= 0;
-					var data = GET_HEAP_DATA_VIEW().getUint32(propPtr + 28, true);
+					const data = GET_HEAP_DATA_VIEW().getUint32(propPtr + 28, true);
 					if (utf8Name) propertyName = emnapiString.UTF8ToString(utf8Name, -1);
 					else {
-						if (!name_1) return envObject.setLastError(4);
-						propertyName = emnapiCtx.handleStore.get(name_1).value;
+						if (!name) return envObject.setLastError(4);
+						propertyName = emnapiCtx.jsValueFromNapiValue(name);
 						if (typeof propertyName !== "string" && typeof propertyName !== "symbol") return envObject.setLastError(4);
 					}
 					if ((attributes & 1024) !== 0) {
@@ -7915,12 +6661,12 @@ function createNapiModule(options) {
 					}
 					emnapiDefineProperty(envObject, F.prototype, propertyName, method, getter, setter, value, attributes, data);
 				}
-				valueHandleId = emnapiCtx.addToCurrentScope(F).id;
+				valueHandleId = emnapiCtx.napiValueFromJsValue(F);
 				result >>>= 0;
 				GET_HEAP_DATA_VIEW().setUint32(result, valueHandleId, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -7947,25 +6693,26 @@ function createNapiModule(options) {
 		*/
 		function napi_type_tag_object(env, object, type_tag) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
-				if (!object) return envObject.setLastError(envObject.tryCatch.hasCaught() ? 10 : 1);
-				var value = emnapiCtx.handleStore.get(object);
-				if (!(value.isObject() || value.isFunction())) return envObject.setLastError(envObject.tryCatch.hasCaught() ? 10 : 2);
+				if (!object) return envObject.setLastError(!envObject.lastException.isEmpty() ? 10 : 1);
+				const value = emnapiCtx.jsValueFromNapiValue(object);
+				const type = typeof value;
+				if (!(type === "object" && value !== null || type === "function")) return envObject.setLastError(!envObject.lastException.isEmpty() ? 10 : 2);
 				type_tag >>>= 0;
-				if (!type_tag) return envObject.setLastError(envObject.tryCatch.hasCaught() ? 10 : 1);
-				var binding = envObject.getObjectBinding(value.value);
-				if (binding.tag !== null) return envObject.setLastError(envObject.tryCatch.hasCaught() ? 10 : 1);
-				var tag = /* @__PURE__ */ new Uint8Array(16);
+				if (!type_tag) return envObject.setLastError(!envObject.lastException.isEmpty() ? 10 : 1);
+				const binding = envObject.getObjectBinding(value);
+				if (binding.tag !== null) return envObject.setLastError(!envObject.lastException.isEmpty() ? 10 : 1);
+				const tag = /* @__PURE__ */ new Uint8Array(16);
 				tag.set(new Uint8Array(wasmMemory.buffer, type_tag, 16));
 				binding.tag = new Uint32Array(tag.buffer);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -7973,34 +6720,33 @@ function createNapiModule(options) {
 		* @__sig ipppp
 		*/
 		function napi_check_object_type_tag(env, object, type_tag, result) {
-			var ret = true;
+			let ret = true;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
-				if (!object) return envObject.setLastError(envObject.tryCatch.hasCaught() ? 10 : 1);
-				var value = emnapiCtx.handleStore.get(object);
-				if (!(value.isObject() || value.isFunction())) return envObject.setLastError(envObject.tryCatch.hasCaught() ? 10 : 2);
-				if (!type_tag) return envObject.setLastError(envObject.tryCatch.hasCaught() ? 10 : 1);
-				if (!result) return envObject.setLastError(envObject.tryCatch.hasCaught() ? 10 : 1);
-				var binding = envObject.getObjectBinding(value.value);
+				if (!object) return envObject.setLastError(!envObject.lastException.isEmpty() ? 10 : 1);
+				const value = emnapiCtx.jsValueFromNapiValue(object);
+				const type = typeof value;
+				if (!(type === "object" && value !== null || type === "function")) return envObject.setLastError(!envObject.lastException.isEmpty() ? 10 : 2);
+				if (!type_tag) return envObject.setLastError(!envObject.lastException.isEmpty() ? 10 : 1);
+				if (!result) return envObject.setLastError(!envObject.lastException.isEmpty() ? 10 : 1);
+				const binding = envObject.getObjectBinding(value);
 				if (binding.tag !== null) {
 					type_tag >>>= 0;
-					var tag = binding.tag;
-					var typeTag = new Uint32Array(wasmMemory.buffer, type_tag, 4);
+					const tag = binding.tag;
+					const typeTag = new Uint32Array(wasmMemory.buffer, type_tag, 4);
 					ret = tag[0] === typeTag[0] && tag[1] === typeTag[1] && tag[2] === typeTag[2] && tag[3] === typeTag[3];
 				} else ret = false;
 				result >>>= 0;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setInt8(result, ret ? 1 : 0, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -8009,25 +6755,23 @@ function createNapiModule(options) {
 		*/
 		function napi_add_finalizer(env, js_object, finalize_data, finalize_cb, finalize_hint, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!emnapiCtx.feature.supportFinalizer) return envObject.setLastError(9);
+			if (!emnapiCtx.features.finalizer) return envObject.setLastError(9);
 			if (!js_object) return envObject.setLastError(1);
 			if (!finalize_cb) return envObject.setLastError(1);
-			var handleResult = emnapiGetHandle(js_object);
+			const handleResult = emnapiGetHandle(js_object);
 			if (handleResult.status !== 0) return envObject.setLastError(handleResult.status);
-			var handle = handleResult.handle;
-			var ownership = !result ? 0 : 1;
+			const id = emnapiCtx.napiValueFromJsValue(handleResult.value);
+			const ownership = !result ? 0 : 1;
 			finalize_data >>>= 0;
 			finalize_cb >>>= 0;
 			finalize_hint >>>= 0;
-			var reference = emnapiCtx.createReferenceWithFinalizer(envObject, handle.id, 0, ownership, finalize_cb, finalize_data, finalize_hint);
+			const reference = emnapiCtx.createReferenceWithFinalizer(envObject, id, 0, ownership, finalize_cb, finalize_data, finalize_hint);
 			if (result) {
 				result >>>= 0;
-				var referenceId = reference.id;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				const referenceId = reference.id;
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, referenceId, true);
 			}
 			return envObject.clearLastError();
@@ -8037,7 +6781,7 @@ function createNapiModule(options) {
 		*/
 		function node_api_post_finalizer(env, finalize_cb, finalize_data, finalize_hint) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.enqueueFinalizer(emnapiCtx.createTrackedFinalizer(envObject, finalize_cb, finalize_data, finalize_hint));
 			return envObject.clearLastError();
 		}
@@ -8053,14 +6797,26 @@ function createNapiModule(options) {
 			node_api_post_finalizer
 		});
 		/**
+		* @__sig vpippi
+		*/
+		function emnapi_debug(file, lineno, str, ptr, type) {
+			str >>>= 0;
+			file >>>= 0;
+			const string = str ? emnapiString.UTF8ToString(str, -1) : "";
+			const logArgs = [`[emnapi_debug] ${emnapiString.UTF8ToString(file, -1)}:${lineno} ${string} ${ptr}`];
+			if (ptr) logArgs.push(type === 1 ? emnapiCtx.isolate.getRef(ptr) : emnapiCtx.jsValueFromNapiValue(ptr));
+			console.log(...logArgs);
+			debugger;
+		}
+		/**
 		* @__sig ipippppp
 		*/
 		function emnapi_create_memory_view(env, typedarray_type, external_data, byte_length, finalize_cb, finalize_hint, result) {
-			var value;
+			let value;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
@@ -8072,8 +6828,8 @@ function createNapiModule(options) {
 				if (!external_data) byte_length = 0;
 				if (byte_length > 0x7fffffff) throw new RangeError("Cannot create a memory view larger than 2147483647 bytes");
 				if (external_data + byte_length > wasmMemory.buffer.byteLength) throw new RangeError("Memory out of range");
-				if (!emnapiCtx.feature.supportFinalizer && finalize_cb) throw emnapiCtx.createNotSupportWeakRefError("emnapi_create_memory_view", "Parameter \"finalize_cb\" must be 0(NULL)");
-				var viewDescriptor = void 0;
+				if (!emnapiCtx.features.finalizer && finalize_cb) throw emnapiCtx.createNotSupportWeakRefError("emnapi_create_memory_view", "Parameter \"finalize_cb\" must be 0(NULL)");
+				let viewDescriptor;
 				switch (typedarray_type) {
 					case 0:
 						viewDescriptor = {
@@ -8194,9 +6950,9 @@ function createNapiModule(options) {
 						};
 						break;
 					case -2:
-						if (!emnapiCtx.feature.Buffer) throw emnapiCtx.createNotSupportBufferError("emnapi_create_memory_view", "");
+						if (!emnapiCtx.features.Buffer) throw emnapiCtx.createNotSupportBufferError("emnapi_create_memory_view", "");
 						viewDescriptor = {
-							Ctor: emnapiCtx.feature.Buffer,
+							Ctor: emnapiCtx.features.Buffer,
 							address: external_data,
 							length: byte_length,
 							ownership: 1,
@@ -8205,26 +6961,24 @@ function createNapiModule(options) {
 						break;
 					default: return envObject.setLastError(1);
 				}
-				var Ctor = viewDescriptor.Ctor;
-				var typedArray = typedarray_type === -2 ? emnapiExternalMemory.getBufferFrom()(wasmMemory.buffer, viewDescriptor.address, viewDescriptor.length) : new Ctor(wasmMemory.buffer, viewDescriptor.address, viewDescriptor.length);
-				var handle = emnapiCtx.addToCurrentScope(typedArray);
+				const Ctor = viewDescriptor.Ctor;
+				const typedArray = typedarray_type === -2 ? emnapiExternalMemory.getBufferFrom()(wasmMemory.buffer, viewDescriptor.address, viewDescriptor.length) : new Ctor(wasmMemory.buffer, viewDescriptor.address, viewDescriptor.length);
+				value = emnapiCtx.napiValueFromJsValue(typedArray);
 				emnapiExternalMemory.wasmMemoryViewTable.set(typedArray, viewDescriptor);
 				if (finalize_cb) {
-					var status_1 = napi_add_finalizer(env, handle.id, external_data, finalize_cb, finalize_hint, 0);
-					if (status_1 === 10) {
-						var err = envObject.tryCatch.extractException();
+					const status = napi_add_finalizer(env, value, external_data, finalize_cb, finalize_hint, 0);
+					if (status === 10) {
+						const err = envObject.lastException.deref();
 						envObject.clearLastError();
+						envObject.lastException.reset();
 						throw err;
-					} else if (status_1 !== 0) return envObject.setLastError(status_1);
+					} else if (status !== 0) return envObject.setLastError(status);
 				}
-				value = handle.id;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, value, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -8232,13 +6986,13 @@ function createNapiModule(options) {
 		* @__sig i
 		*/
 		function emnapi_is_support_weakref() {
-			return emnapiCtx.feature.supportFinalizer ? 1 : 0;
+			return emnapiCtx.features.finalizer ? 1 : 0;
 		}
 		/**
 		* @__sig i
 		*/
 		function emnapi_is_support_bigint() {
-			return emnapiCtx.feature.supportBigInt ? 1 : 0;
+			return emnapiCtx.features.BigInt ? 1 : 0;
 		}
 		/**
 		* @__sig i
@@ -8256,31 +7010,35 @@ function createNapiModule(options) {
 		* subclass that was passed in.
 		*/
 		function $emnapiSyncMemory(js_to_wasm, arrayBufferOrView, offset, len) {
-			offset = offset !== null && offset !== void 0 ? offset : 0;
+			offset = offset ?? 0;
 			offset = offset >>> 0;
-			var view;
+			let view;
 			if (arrayBufferOrView instanceof ArrayBuffer || emnapiExternalMemory.isSharedArrayBuffer(arrayBufferOrView)) {
-				var pointer = emnapiExternalMemory.getArrayBufferPointer(arrayBufferOrView, false).address;
+				const pointer = emnapiExternalMemory.getArrayBufferPointer(arrayBufferOrView, false).address;
 				if (!pointer) throw new Error("Unknown ArrayBuffer address");
-				if (typeof len !== "number" || len === -1 || len === 0xffffffff) len = arrayBufferOrView.byteLength - offset;
+				const copyBytes = emnapiExternalMemory.copyBytesFrom(arrayBufferOrView, 0);
+				if (typeof len !== "number" || len === -1 || len === 0xffffffff) len = Math.min(arrayBufferOrView.byteLength - offset, copyBytes);
 				len = len >>> 0;
 				if (len === 0) return arrayBufferOrView;
 				view = new Uint8Array(arrayBufferOrView, offset, len);
-				var wasmMemoryU8 = new Uint8Array(wasmMemory.buffer);
+				if (len > copyBytes) throw new RangeError("The range is larger than the wasm copy of the buffer");
+				const wasmMemoryU8 = emnapiExternalMemory.getHEAPU8();
 				if (!js_to_wasm) view.set(wasmMemoryU8.subarray(pointer, pointer + len));
 				else wasmMemoryU8.set(view, pointer);
 				return arrayBufferOrView;
 			}
 			if (ArrayBuffer.isView(arrayBufferOrView)) {
-				var viewPointerInfo = emnapiExternalMemory.getViewPointer(arrayBufferOrView, false);
-				var latestView = viewPointerInfo.view;
-				var pointer = viewPointerInfo.address;
+				const viewPointerInfo = emnapiExternalMemory.getViewPointer(arrayBufferOrView, false);
+				const latestView = viewPointerInfo.view;
+				const pointer = viewPointerInfo.address;
 				if (!pointer) throw new Error("Unknown ArrayBuffer address");
-				if (typeof len !== "number" || len === -1 || len === 0xffffffff) len = latestView.byteLength - offset;
+				const copyBytes = emnapiExternalMemory.copyBytesFrom(emnapiExternalMemory.viewBuffer(latestView), emnapiExternalMemory.viewByteOffset(latestView));
+				if (typeof len !== "number" || len === -1 || len === 0xffffffff) len = Math.min(latestView.byteLength - offset, copyBytes);
 				len = len >>> 0;
 				if (len === 0) return latestView;
 				view = new Uint8Array(latestView.buffer, latestView.byteOffset + offset, len);
-				var wasmMemoryU8 = new Uint8Array(wasmMemory.buffer);
+				if (len > copyBytes) throw new RangeError("The range is larger than the wasm copy of the buffer");
+				const wasmMemoryU8 = emnapiExternalMemory.getHEAPU8();
 				if (!js_to_wasm) view.set(wasmMemoryU8.subarray(pointer, pointer + len));
 				else wasmMemoryU8.set(view, pointer);
 				return latestView;
@@ -8291,11 +7049,11 @@ function createNapiModule(options) {
 		* @__sig ipippp
 		*/
 		function emnapi_sync_memory(env, js_to_wasm, arraybuffer_or_view, offset, len) {
-			var v;
+			let v;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
@@ -8303,29 +7061,29 @@ function createNapiModule(options) {
 				arraybuffer_or_view >>>= 0;
 				offset >>>= 0;
 				len >>>= 0;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
-				var handleId = GET_HEAP_DATA_VIEW().getUint32(arraybuffer_or_view, true);
-				var handle = envObject.ctx.handleStore.get(handleId);
-				if (!handle.isArrayBuffer() && !handle.isTypedArray() && !handle.isDataView() && !emnapiExternalMemory.isSharedArrayBuffer(handle.value)) return envObject.setLastError(1);
-				var ret = $emnapiSyncMemory(Boolean(js_to_wasm), handle.value, offset, len);
-				if (handle.value !== ret) {
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
+				const id = GET_HEAP_DATA_VIEW().getUint32(arraybuffer_or_view, true);
+				const jsValue = emnapiCtx.jsValueFromNapiValue(id);
+				const isArrayBuffer = jsValue instanceof ArrayBuffer;
+				const isDataView = jsValue instanceof DataView;
+				if (!isArrayBuffer && !(ArrayBuffer.isView(jsValue) && !isDataView) && !isDataView && !emnapiExternalMemory.isSharedArrayBuffer(jsValue)) return envObject.setLastError(1);
+				const ret = $emnapiSyncMemory(Boolean(js_to_wasm), jsValue, offset, len);
+				if (jsValue !== ret) {
 					arraybuffer_or_view >>>= 0;
-					v = envObject.ensureHandleId(ret);
+					v = emnapiCtx.napiValueFromJsValue(ret);
 					GET_HEAP_DATA_VIEW().setUint32(arraybuffer_or_view, v, true);
 				}
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		function $emnapiGetMemoryAddress(arrayBufferOrView) {
-			var isArrayBuffer = arrayBufferOrView instanceof ArrayBuffer;
-			var isDataView = arrayBufferOrView instanceof DataView;
+			const isArrayBuffer = arrayBufferOrView instanceof ArrayBuffer;
+			const isDataView = arrayBufferOrView instanceof DataView;
 			if (!isArrayBuffer && !(ArrayBuffer.isView(arrayBufferOrView) && !isDataView) && !isDataView && !emnapiExternalMemory.isSharedArrayBuffer(arrayBufferOrView)) throw new TypeError("emnapiGetMemoryAddress expect ArrayBuffer or ArrayBufferView as first parameter");
-			var info;
+			let info;
 			if (isArrayBuffer) info = emnapiExternalMemory.getArrayBufferPointer(arrayBufferOrView, false);
 			else info = emnapiExternalMemory.getViewPointer(arrayBufferOrView, false);
 			return {
@@ -8338,22 +7096,20 @@ function createNapiModule(options) {
 		* @__sig ipppp
 		*/
 		function emnapi_get_memory_address(env, arraybuffer_or_view, address, ownership, runtime_allocated) {
-			var p, runtimeAllocated, ownershipOut;
-			var info;
+			let p, runtimeAllocated, ownershipOut;
+			let info;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!arraybuffer_or_view) return envObject.setLastError(1);
 				if (!address && !ownership && !runtime_allocated) return envObject.setLastError(1);
-				info = $emnapiGetMemoryAddress(envObject.ctx.handleStore.get(arraybuffer_or_view).value);
+				info = $emnapiGetMemoryAddress(emnapiCtx.jsValueFromNapiValue(arraybuffer_or_view));
 				p = info.address;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				if (address) {
 					address >>>= 0;
 					GET_HEAP_DATA_VIEW().setUint32(address, p, true);
@@ -8368,9 +7124,9 @@ function createNapiModule(options) {
 					runtimeAllocated = info.runtimeAllocated;
 					GET_HEAP_DATA_VIEW().setInt8(runtime_allocated, runtimeAllocated, true);
 				}
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -8379,21 +7135,17 @@ function createNapiModule(options) {
 		*/
 		function emnapi_get_runtime_version(env, version) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			if (!version) return envObject.setLastError(1);
-			var runtimeVersion;
+			let runtimeVersion;
 			try {
 				runtimeVersion = emnapiCtx.getRuntimeVersions().version;
 			} catch (_) {
 				return envObject.setLastError(9);
 			}
-			var versions = runtimeVersion.split(".").map(function(n) {
-				return Number(n);
-			});
+			const versions = runtimeVersion.split(".").map((n) => Number(n));
 			version >>>= 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(version, versions[0], true);
 			GET_HEAP_DATA_VIEW().setUint32(version + 4, versions[1], true);
 			GET_HEAP_DATA_VIEW().setUint32(version + 8, versions[2], true);
@@ -8406,26 +7158,25 @@ function createNapiModule(options) {
 		*/
 		function emnapi_get_external_sharedarraybuffer_handle(env, sharedarraybuffer, handle) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!sharedarraybuffer) return envObject.setLastError(1);
 				if (!handle) return envObject.setLastError(1);
 				handle >>>= 0;
-				var jsValue = emnapiCtx.handleStore.get(sharedarraybuffer).value;
+				const jsValue = emnapiCtx.jsValueFromNapiValue(sharedarraybuffer);
 				if (!emnapiExternalMemory.isSharedArrayBuffer(jsValue)) return envObject.setLastError(1);
-				var metaPtr = emnapiExternalSAB.handleTable.get(jsValue);
+				const metaPtr = emnapiExternalSAB.handleTable.get(jsValue);
 				if (metaPtr === void 0) return envObject.setLastError(1);
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
-				GET_HEAP_DATA_VIEW().setUint32(handle, metaPtr, true);
-				return envObject.getReturnStatus();
+				let p = metaPtr;
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
+				GET_HEAP_DATA_VIEW().setUint32(handle, p, true);
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -8452,18 +7203,18 @@ function createNapiModule(options) {
 		* Can be called on any thread. Increments refcount and registers in
 		* the current thread's FinalizationRegistry.
 		* Exposed as Module.emnapiAcquireExternalSharedArrayBuffer (emscripten) or
-		* napiModule.emnapi.acquireExternalSharedArrayBuffer (core).
+		* addonModule.emnapi.acquireExternalSharedArrayBuffer (core).
 		*/
 		function $emnapiAcquireExternalSharedArrayBuffer(handle, sab) {
 			if (sab != null && !emnapiExternalMemory.isSharedArrayBuffer(sab)) throw new TypeError("Expected a SharedArrayBuffer");
 			if (!emnapiExternalSAB.registry) throw new Error("FinalizationRegistry is not supported in this environment");
 			handle >>>= 0;
-			var meta = emnapiExternalSAB.readMeta(handle);
-			var external_data = meta.external_data;
+			const meta = emnapiExternalSAB.readMeta(handle);
+			let external_data = meta.external_data;
 			external_data >>>= 0;
 			if (sab == null) {
 				sab = new SharedArrayBuffer(meta.byte_length);
-				new Uint8Array(sab).set(new Uint8Array(wasmMemory.buffer, external_data, meta.byte_length));
+				new Uint8Array(sab).set(emnapiExternalMemory.getHEAPU8().subarray(external_data, external_data + meta.byte_length));
 			} else if (emnapiExternalSAB.handleTable.has(sab)) return sab;
 			Atomics.add(new Int32Array(wasmMemory.buffer, handle, 1), 0, 1);
 			if (!emnapiExternalMemory.table.has(sab)) {
@@ -8484,6 +7235,7 @@ function createNapiModule(options) {
 			$emnapiSyncMemory,
 			emnapi_acquire_external_sharedarraybuffer,
 			emnapi_create_memory_view,
+			emnapi_debug,
 			emnapi_get_external_sharedarraybuffer_handle,
 			emnapi_get_memory_address,
 			emnapi_get_runtime_version,
@@ -8498,14 +7250,12 @@ function createNapiModule(options) {
 		*/
 		function napi_create_array(env, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!result) return envObject.setLastError(1);
 			result >>>= 0;
-			var value = emnapiCtx.addToCurrentScope([]).id;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const value = emnapiCtx.napiValueFromJsValue([]);
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(result, value, true);
 			return envObject.clearLastError();
 		}
@@ -8514,29 +7264,25 @@ function createNapiModule(options) {
 		*/
 		function napi_create_array_with_length(env, length, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!result) return envObject.setLastError(1);
 			length >>>= 0;
 			result >>>= 0;
 			length = length >>> 0;
-			var value = emnapiCtx.addToCurrentScope(new Array(length)).id;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const value = emnapiCtx.napiValueFromJsValue(new Array(length));
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(result, value, true);
 			return envObject.clearLastError();
 		}
 		function emnapiCreateArrayBuffer(byte_length, data, shared) {
 			byte_length >>>= 0;
 			byte_length = byte_length >>> 0;
-			var arrayBuffer = shared ? new SharedArrayBuffer(byte_length) : new ArrayBuffer(byte_length);
+			const arrayBuffer = shared ? new SharedArrayBuffer(byte_length) : new ArrayBuffer(byte_length);
 			if (data) {
 				data >>>= 0;
-				var p = emnapiExternalMemory.getArrayBufferPointer(arrayBuffer, true).address;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				const p = emnapiExternalMemory.getArrayBufferPointer(arrayBuffer, true).address;
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(data, p, true);
 			}
 			return arrayBuffer;
@@ -8545,25 +7291,23 @@ function createNapiModule(options) {
 		* @__sig ipppp
 		*/
 		function napi_create_arraybuffer(env, byte_length, data, result) {
-			var value;
+			let value;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!result) return envObject.setLastError(1);
 				result >>>= 0;
-				var arrayBuffer = emnapiCreateArrayBuffer(byte_length, data, false);
-				value = emnapiCtx.addToCurrentScope(arrayBuffer).id;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				const arrayBuffer = emnapiCreateArrayBuffer(byte_length, data, false);
+				value = emnapiCtx.napiValueFromJsValue(arrayBuffer);
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, value, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -8571,25 +7315,23 @@ function createNapiModule(options) {
 		* @__sig ipppp
 		*/
 		function node_api_create_sharedarraybuffer(env, byte_length, data, result) {
-			var value;
+			let value;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!result) return envObject.setLastError(1);
 				result >>>= 0;
-				var arrayBuffer = emnapiCreateArrayBuffer(byte_length, data, true);
-				value = emnapiCtx.addToCurrentScope(arrayBuffer).id;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				const arrayBuffer = emnapiCreateArrayBuffer(byte_length, data, true);
+				value = emnapiCtx.napiValueFromJsValue(arrayBuffer);
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, value, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -8597,24 +7339,22 @@ function createNapiModule(options) {
 		* @__sig ipdp
 		*/
 		function napi_create_date(env, time, result) {
-			var value;
+			let value;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!result) return envObject.setLastError(1);
 				result >>>= 0;
-				value = emnapiCtx.addToCurrentScope(new Date(time)).id;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				value = emnapiCtx.napiValueFromJsValue(new Date(time));
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, value, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -8622,27 +7362,24 @@ function createNapiModule(options) {
 		* @__sig ippppp
 		*/
 		function napi_create_external(env, data, finalize_cb, finalize_hint, result) {
-			var value;
+			let value;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!result) return envObject.setLastError(1);
-				if (!emnapiCtx.feature.supportFinalizer && finalize_cb) throw emnapiCtx.createNotSupportWeakRefError("napi_create_external", "Parameter \"finalize_cb\" must be 0(NULL)");
-				var externalHandle = emnapiCtx.getCurrentScope().addExternal(data);
-				if (finalize_cb) emnapiCtx.createReferenceWithFinalizer(envObject, externalHandle.id, 0, 0, finalize_cb, data, finalize_hint);
+				if (!emnapiCtx.features.finalizer && finalize_cb) throw emnapiCtx.createNotSupportWeakRefError("napi_create_external", "Parameter \"finalize_cb\" must be 0(NULL)");
+				value = emnapiCtx.getCurrentScope().addExternal(data);
+				if (finalize_cb) emnapiCtx.createReferenceWithFinalizer(envObject, value, 0, 0, finalize_cb, data, finalize_hint);
 				result >>>= 0;
-				value = externalHandle.id;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, value, true);
 				return envObject.clearLastError();
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -8650,11 +7387,11 @@ function createNapiModule(options) {
 		* @__sig ipppppp
 		*/
 		function napi_create_external_arraybuffer(env, external_data, byte_length, finalize_cb, finalize_hint, result) {
-			var value;
+			let value;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
@@ -8665,36 +7402,34 @@ function createNapiModule(options) {
 				byte_length = byte_length >>> 0;
 				if (!external_data) byte_length = 0;
 				if (external_data + byte_length > wasmMemory.buffer.byteLength) throw new RangeError("Memory out of range");
-				if (!emnapiCtx.feature.supportFinalizer && finalize_cb) throw emnapiCtx.createNotSupportWeakRefError("napi_create_external_arraybuffer", "Parameter \"finalize_cb\" must be 0(NULL)");
-				var arrayBuffer = new ArrayBuffer(byte_length);
+				if (!emnapiCtx.features.finalizer && finalize_cb) throw emnapiCtx.createNotSupportWeakRefError("napi_create_external_arraybuffer", "Parameter \"finalize_cb\" must be 0(NULL)");
+				const arrayBuffer = new ArrayBuffer(byte_length);
 				if (byte_length === 0) try {
-					new emnapiCtx.feature.MessageChannel().port1.postMessage(arrayBuffer, [arrayBuffer]);
+					new emnapiCtx.features.MessageChannel().port1.postMessage(arrayBuffer, [arrayBuffer]);
 				} catch (_) {}
 				else {
-					new Uint8Array(arrayBuffer).set(new Uint8Array(wasmMemory.buffer).subarray(external_data, external_data + byte_length));
+					new Uint8Array(arrayBuffer).set(emnapiExternalMemory.getHEAPU8().subarray(external_data, external_data + byte_length));
 					emnapiExternalMemory.table.set(arrayBuffer, {
 						address: external_data,
 						ownership: 1,
 						runtimeAllocated: 0
 					});
 				}
-				var handle = emnapiCtx.addToCurrentScope(arrayBuffer);
+				value = emnapiCtx.napiValueFromJsValue(arrayBuffer);
 				if (finalize_cb) {
-					var status_1 = napi_add_finalizer(env, handle.id, external_data, finalize_cb, finalize_hint, 0);
-					if (status_1 === 10) {
-						var err = envObject.tryCatch.extractException();
+					const status = napi_add_finalizer(env, value, external_data, finalize_cb, finalize_hint, 0);
+					if (status === 10) {
+						const err = envObject.lastException.deref();
 						envObject.clearLastError();
+						envObject.lastException.reset();
 						throw err;
-					} else if (status_1 !== 0) return envObject.setLastError(status_1);
+					} else if (status !== 0) return envObject.setLastError(status);
 				}
-				value = handle.id;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, value, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -8702,11 +7437,11 @@ function createNapiModule(options) {
 		* @__sig ipppppp
 		*/
 		function node_api_create_external_sharedarraybuffer(env, external_data, byte_length, finalize_cb, finalize_hint, result) {
-			var value;
+			let value;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
@@ -8718,30 +7453,28 @@ function createNapiModule(options) {
 				if (!external_data) byte_length = 0;
 				if (external_data + byte_length > wasmMemory.buffer.byteLength) throw new RangeError("Memory out of range");
 				if (!emnapiExternalSAB.registry && finalize_cb) throw emnapiCtx.createNotSupportWeakRefError("node_api_create_external_sharedarraybuffer", "Parameter \"finalize_cb\" must be 0(NULL)");
-				var sharedArrayBuffer = new SharedArrayBuffer(byte_length);
+				const sharedArrayBuffer = new SharedArrayBuffer(byte_length);
 				if (byte_length !== 0) {
-					new Uint8Array(sharedArrayBuffer).set(new Uint8Array(wasmMemory.buffer).subarray(external_data, external_data + byte_length));
+					new Uint8Array(sharedArrayBuffer).set(emnapiExternalMemory.getHEAPU8().subarray(external_data, external_data + byte_length));
 					emnapiExternalMemory.table.set(sharedArrayBuffer, {
 						address: external_data,
 						ownership: 1,
 						runtimeAllocated: 0
 					});
 				}
-				value = emnapiCtx.addToCurrentScope(sharedArrayBuffer).id;
+				value = emnapiCtx.napiValueFromJsValue(sharedArrayBuffer);
 				if (finalize_cb) {
 					finalize_cb >>>= 0;
 					finalize_hint >>>= 0;
-					var metaPtr = emnapiExternalSAB.allocMeta(external_data, byte_length, finalize_cb, external_data, finalize_hint);
+					const metaPtr = emnapiExternalSAB.allocMeta(external_data, byte_length, finalize_cb, external_data, finalize_hint);
 					emnapiExternalSAB.handleTable.set(sharedArrayBuffer, metaPtr);
 					emnapiExternalSAB.registry.register(sharedArrayBuffer, metaPtr);
 				}
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, value, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -8750,14 +7483,12 @@ function createNapiModule(options) {
 		*/
 		function napi_create_object(env, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!result) return envObject.setLastError(1);
 			result >>>= 0;
-			var value = emnapiCtx.addToCurrentScope({}).id;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const value = emnapiCtx.napiValueFromJsValue({});
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(result, value, true);
 			return envObject.clearLastError();
 		}
@@ -8766,7 +7497,7 @@ function createNapiModule(options) {
 		*/
 		function node_api_create_object_with_properties(env, prototype_or_null, property_names, property_values, property_count, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!result) return envObject.setLastError(1);
 			property_count >>>= 0;
@@ -8775,30 +7506,28 @@ function createNapiModule(options) {
 				if (!property_names) return envObject.setLastError(1);
 				if (!property_values) return envObject.setLastError(1);
 			}
-			var v8_prototype_or_null = prototype_or_null ? emnapiCtx.handleStore.get(prototype_or_null).value : null;
-			var properties = {};
+			const v8_prototype_or_null = prototype_or_null ? emnapiCtx.jsValueFromNapiValue(prototype_or_null) : null;
+			const properties = {};
 			property_names >>>= 0;
 			property_values >>>= 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
-			for (var i = 0; i < property_count; i++) {
-				var name_value = emnapiCtx.handleStore.get(GET_HEAP_DATA_VIEW().getUint32(property_names + i * 4, true)).value;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
+			for (let i = 0; i < property_count; i++) {
+				const name_value = emnapiCtx.jsValueFromNapiValue(GET_HEAP_DATA_VIEW().getUint32(property_names + i * 4, true));
 				if (!(typeof name_value === "string" || typeof name_value === "symbol")) return envObject.setLastError(4);
 				properties[name_value] = {
-					value: emnapiCtx.handleStore.get(GET_HEAP_DATA_VIEW().getUint32(property_values + i * 4, true)).value,
+					value: emnapiCtx.jsValueFromNapiValue(GET_HEAP_DATA_VIEW().getUint32(property_values + i * 4, true)),
 					writable: true,
 					enumerable: true,
 					configurable: true
 				};
 			}
-			var obj;
+			let obj;
 			try {
 				obj = Object.defineProperties(Object.create(v8_prototype_or_null), properties);
 			} catch (_) {
 				return envObject.setLastError(9);
 			}
-			var value = emnapiCtx.addToCurrentScope(obj).id;
+			const value = emnapiCtx.napiValueFromJsValue(obj);
 			result >>>= 0;
 			GET_HEAP_DATA_VIEW().setUint32(result, value, true);
 			return envObject.clearLastError();
@@ -8808,20 +7537,18 @@ function createNapiModule(options) {
 		*/
 		function napi_create_symbol(env, description, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!result) return envObject.setLastError(1);
 			result >>>= 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			if (!description) {
-				var value = emnapiCtx.addToCurrentScope(Symbol()).id;
+				const value = emnapiCtx.napiValueFromJsValue(Symbol());
 				GET_HEAP_DATA_VIEW().setUint32(result, value, true);
 			} else {
-				var desc = emnapiCtx.handleStore.get(description).value;
+				const desc = emnapiCtx.jsValueFromNapiValue(description);
 				if (typeof desc !== "string") return envObject.setLastError(3);
-				var v = emnapiCtx.addToCurrentScope(Symbol(desc)).id;
+				const v = emnapiCtx.napiValueFromJsValue(Symbol(desc));
 				GET_HEAP_DATA_VIEW().setUint32(result, v, true);
 			}
 			return envObject.clearLastError();
@@ -8830,38 +7557,37 @@ function createNapiModule(options) {
 		* @__sig ipipppp
 		*/
 		function napi_create_typedarray(env, type, length, arraybuffer, byte_offset, result) {
-			var value;
+			let value;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!arraybuffer) return envObject.setLastError(1);
 				if (!result) return envObject.setLastError(1);
-				var buffer = emnapiCtx.handleStore.get(arraybuffer).value;
+				const buffer = emnapiCtx.jsValueFromNapiValue(arraybuffer);
 				byte_offset >>>= 0;
 				length >>>= 0;
-				var createTypedArray = function(envObject, Type, size_of_element, buffer, byte_offset, length) {
-					var _a;
+				const createTypedArray = function(envObject, Type, size_of_element, buffer, byte_offset, length) {
 					byte_offset = byte_offset >>> 0;
 					length = length >>> 0;
 					if (size_of_element > 1) {
 						if (byte_offset % size_of_element !== 0) {
-							var err = new RangeError("start offset of ".concat((_a = Type.name) !== null && _a !== void 0 ? _a : "", " should be a multiple of ").concat(size_of_element));
+							const err = /* @__PURE__ */ new RangeError(`start offset of ${Type.name ?? ""} should be a multiple of ${size_of_element}`);
 							err.code = "ERR_NAPI_INVALID_TYPEDARRAY_ALIGNMENT";
-							envObject.tryCatch.setError(err);
+							envObject.lastException.resetTo(err);
 							return envObject.setLastError(9);
 						}
 					}
 					if (length * size_of_element + byte_offset > buffer.byteLength) {
-						var err = /* @__PURE__ */ new RangeError("Invalid typed array length");
+						const err = /* @__PURE__ */ new RangeError("Invalid typed array length");
 						err.code = "ERR_NAPI_INVALID_TYPEDARRAY_LENGTH";
-						envObject.tryCatch.setError(err);
+						envObject.lastException.resetTo(err);
 						return envObject.setLastError(9);
 					}
-					var out = new Type(buffer, byte_offset, length);
+					const out = new Type(buffer, byte_offset, length);
 					if (buffer === wasmMemory.buffer) {
 						if (!emnapiExternalMemory.wasmMemoryViewTable.has(out)) emnapiExternalMemory.wasmMemoryViewTable.set(out, {
 							Ctor: Type,
@@ -8872,12 +7598,10 @@ function createNapiModule(options) {
 						});
 					}
 					result >>>= 0;
-					value = emnapiCtx.addToCurrentScope(out).id;
-					var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-						return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-					};
+					value = emnapiCtx.napiValueFromJsValue(out);
+					var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 					GET_HEAP_DATA_VIEW().setUint32(result, value, true);
-					return envObject.getReturnStatus();
+					return 0;
 				};
 				if (buffer instanceof ArrayBuffer || emnapiExternalMemory.isSharedArrayBuffer(buffer)) switch (type) {
 					case 0: return createTypedArray(envObject, Int8Array, 1, buffer, byte_offset, length);
@@ -8898,7 +7622,7 @@ function createNapiModule(options) {
 				}
 				else return envObject.setLastError(1);
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -8907,52 +7631,49 @@ function createNapiModule(options) {
 		* @__sig ippp
 		*/
 		function napi_create_buffer(env, size, data, result) {
-			var _a;
-			var value, pointer;
+			let value, pointer;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!result) return envObject.setLastError(1);
-				var Buffer = emnapiCtx.feature.Buffer;
+				const Buffer = emnapiCtx.features.Buffer;
 				if (!Buffer) throw emnapiCtx.createNotSupportBufferError("napi_create_buffer", "");
 				result >>>= 0;
-				var buffer = void 0;
+				let buffer;
 				size >>>= 0;
 				size = size >>> 0;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				if (!data || size === 0) {
 					buffer = Buffer.alloc(size);
-					value = emnapiCtx.addToCurrentScope(buffer).id;
+					value = emnapiCtx.napiValueFromJsValue(buffer);
 					GET_HEAP_DATA_VIEW().setUint32(result, value, true);
 				} else {
 					pointer = _malloc(size);
 					if (!pointer) throw new Error("Out of memory");
 					pointer >>>= 0;
-					new Uint8Array(wasmMemory.buffer).subarray(pointer, pointer + size).fill(0);
-					var buffer_1 = emnapiExternalMemory.getBufferFrom()(wasmMemory.buffer, pointer, size);
-					var viewDescriptor = {
+					emnapiExternalMemory.getHEAPU8().subarray(pointer, pointer + size).fill(0);
+					const buffer = emnapiExternalMemory.getBufferFrom()(wasmMemory.buffer, pointer, size);
+					const viewDescriptor = {
 						Ctor: Buffer,
 						address: pointer,
 						length: size,
 						ownership: emnapiExternalMemory.registry ? 0 : 1,
 						runtimeAllocated: 1
 					};
-					emnapiExternalMemory.wasmMemoryViewTable.set(buffer_1, viewDescriptor);
-					(_a = emnapiExternalMemory.registry) === null || _a === void 0 || _a.register(viewDescriptor, pointer);
-					value = emnapiCtx.addToCurrentScope(buffer_1).id;
+					emnapiExternalMemory.wasmMemoryViewTable.set(buffer, viewDescriptor);
+					emnapiExternalMemory.registry?.register(viewDescriptor, pointer);
+					value = emnapiCtx.napiValueFromJsValue(buffer);
 					GET_HEAP_DATA_VIEW().setUint32(result, value, true);
 					data >>>= 0;
 					GET_HEAP_DATA_VIEW().setUint32(data, pointer, true);
 				}
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -8960,31 +7681,29 @@ function createNapiModule(options) {
 		* @__sig ippppp
 		*/
 		function napi_create_buffer_copy(env, length, data, result_data, result) {
-			var value;
+			let value;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!result) return envObject.setLastError(1);
-				var Buffer = emnapiCtx.feature.Buffer;
+				const Buffer = emnapiCtx.features.Buffer;
 				if (!Buffer) throw emnapiCtx.createNotSupportBufferError("napi_create_buffer_copy", "");
-				var arrayBuffer = emnapiCreateArrayBuffer(length, result_data, false);
-				var buffer = Buffer.from(arrayBuffer);
+				const arrayBuffer = emnapiCreateArrayBuffer(length, result_data, false);
+				const buffer = Buffer.from(arrayBuffer);
 				data >>>= 0;
 				length >>>= 0;
-				buffer.set(new Uint8Array(wasmMemory.buffer).subarray(data, data + length));
-				value = emnapiCtx.addToCurrentScope(buffer).id;
+				buffer.set(emnapiExternalMemory.getHEAPU8().subarray(data, data + length));
+				value = emnapiCtx.napiValueFromJsValue(buffer);
 				result >>>= 0;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, value, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -8998,11 +7717,11 @@ function createNapiModule(options) {
 		* @__sig ippppp
 		*/
 		function node_api_create_buffer_from_arraybuffer(env, arraybuffer, byte_offset, byte_length, result) {
-			var value;
+			let value;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
@@ -9012,17 +7731,16 @@ function createNapiModule(options) {
 				byte_length >>>= 0;
 				byte_offset = byte_offset >>> 0;
 				byte_length = byte_length >>> 0;
-				var handle = emnapiCtx.handleStore.get(arraybuffer);
-				if (!handle.isArrayBuffer()) return envObject.setLastError(1);
-				var buffer = handle.value;
+				const buffer = emnapiCtx.jsValueFromNapiValue(arraybuffer);
+				if (!(buffer instanceof ArrayBuffer)) return envObject.setLastError(1);
 				if (byte_length + byte_offset > buffer.byteLength) {
-					var err = /* @__PURE__ */ new RangeError("The byte offset + length is out of range");
+					const err = /* @__PURE__ */ new RangeError("The byte offset + length is out of range");
 					err.code = "ERR_OUT_OF_RANGE";
 					throw err;
 				}
-				var Buffer = emnapiCtx.feature.Buffer;
+				const Buffer = emnapiCtx.features.Buffer;
 				if (!Buffer) throw emnapiCtx.createNotSupportBufferError("node_api_create_buffer_from_arraybuffer", "");
-				var out = emnapiExternalMemory.getBufferFrom()(buffer, byte_offset, byte_length);
+				const out = emnapiExternalMemory.getBufferFrom()(buffer, byte_offset, byte_length);
 				if (buffer === wasmMemory.buffer) {
 					if (!emnapiExternalMemory.wasmMemoryViewTable.has(out)) emnapiExternalMemory.wasmMemoryViewTable.set(out, {
 						Ctor: Buffer,
@@ -9033,14 +7751,12 @@ function createNapiModule(options) {
 					});
 				}
 				result >>>= 0;
-				value = emnapiCtx.addToCurrentScope(out).id;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				value = emnapiCtx.napiValueFromJsValue(out);
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, value, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -9049,9 +7765,9 @@ function createNapiModule(options) {
 		*/
 		function napi_create_dataview(env, byte_length, arraybuffer, byte_offset, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
@@ -9061,14 +7777,14 @@ function createNapiModule(options) {
 				byte_offset >>>= 0;
 				byte_length = byte_length >>> 0;
 				byte_offset = byte_offset >>> 0;
-				var value = emnapiCtx.handleStore.get(arraybuffer).value;
-				var createDataview = function(buffer) {
+				const value = emnapiCtx.jsValueFromNapiValue(arraybuffer);
+				const createDataview = (buffer) => {
 					if (byte_length + byte_offset > buffer.byteLength) {
-						var err = /* @__PURE__ */ new RangeError("byte_offset + byte_length should be less than or equal to the size in bytes of the array passed in");
+						const err = /* @__PURE__ */ new RangeError("byte_offset + byte_length should be less than or equal to the size in bytes of the array passed in");
 						err.code = "ERR_NAPI_INVALID_DATAVIEW_ARGS";
 						throw err;
 					}
-					var dataview = new DataView(buffer, byte_offset, byte_length);
+					const dataview = new DataView(buffer, byte_offset, byte_length);
 					if (buffer === wasmMemory.buffer) {
 						if (!emnapiExternalMemory.wasmMemoryViewTable.has(dataview)) emnapiExternalMemory.wasmMemoryViewTable.set(dataview, {
 							Ctor: DataView,
@@ -9079,17 +7795,15 @@ function createNapiModule(options) {
 						});
 					}
 					result >>>= 0;
-					var v = emnapiCtx.addToCurrentScope(dataview).id;
-					var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-						return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-					};
+					let v = emnapiCtx.napiValueFromJsValue(dataview);
+					var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 					GET_HEAP_DATA_VIEW().setUint32(result, v, true);
-					return envObject.getReturnStatus();
+					return 0;
 				};
 				if (value instanceof ArrayBuffer || emnapiExternalMemory.isSharedArrayBuffer(value)) return createDataview(value);
 				else return envObject.setLastError(1);
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -9098,23 +7812,21 @@ function createNapiModule(options) {
 		*/
 		function node_api_symbol_for(env, utf8description, length, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!result) return envObject.setLastError(1);
 			length >>>= 0;
 			utf8description >>>= 0;
 			result >>>= 0;
-			var autoLength = length === -1 || length === 0xffffffff;
-			var sizelength = length >>> 0;
+			const autoLength = length === -1 || length === 0xffffffff;
+			const sizelength = length >>> 0;
 			if (length !== 0) {
 				if (!utf8description) return envObject.setLastError(1);
 			}
 			if (!(autoLength || sizelength <= 0x7fffffff)) return envObject.setLastError(1);
-			var descriptionString = emnapiString.UTF8ToString(utf8description, length);
-			var value = emnapiCtx.addToCurrentScope(Symbol.for(descriptionString)).id;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const descriptionString = emnapiString.UTF8ToString(utf8description, length);
+			const value = emnapiCtx.napiValueFromJsValue(Symbol.for(descriptionString));
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(result, value, true);
 			return envObject.clearLastError();
 		}
@@ -9142,56 +7854,48 @@ function createNapiModule(options) {
 		/** @__sig ipip */
 		function napi_get_boolean(env, value, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!result) return envObject.setLastError(1);
 			result >>>= 0;
-			var v = value === 0 ? 3 : 4;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const v = value === 0 ? 4 : 5;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(result, v, true);
 			return envObject.clearLastError();
 		}
 		/** @__sig ipp */
 		function napi_get_global(env, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!result) return envObject.setLastError(1);
 			result >>>= 0;
-			var value = 5;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const value = 6;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(result, value, true);
 			return envObject.clearLastError();
 		}
 		/** @__sig ipp */
 		function napi_get_null(env, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!result) return envObject.setLastError(1);
 			result >>>= 0;
-			var value = 2;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const value = 3;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(result, value, true);
 			return envObject.clearLastError();
 		}
 		/** @__sig ipp */
 		function napi_get_undefined(env, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!result) return envObject.setLastError(1);
 			result >>>= 0;
-			var value = 1;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const value = 2;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(result, value, true);
 			return envObject.clearLastError();
 		}
@@ -9205,7 +7909,7 @@ function createNapiModule(options) {
 		/** @__sig ipppp */
 		function napi_set_instance_data(env, data, finalize_cb, finalize_hint) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			data >>>= 0;
 			finalize_cb >>>= 0;
 			finalize_hint >>>= 0;
@@ -9215,13 +7919,11 @@ function createNapiModule(options) {
 		/** @__sig ipp */
 		function napi_get_instance_data(env, data) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			if (!data) return envObject.setLastError(1);
 			data >>>= 0;
-			var value = envObject.getInstanceData();
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const value = envObject.getInstanceData();
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(data, value, true);
 			return envObject.clearLastError();
 		}
@@ -9230,248 +7932,219 @@ function createNapiModule(options) {
 			napi_get_instance_data,
 			napi_set_instance_data
 		});
-		/** @__sig vpppp */
-		function _emnapi_get_last_error_info(env, error_code, engine_error_code, engine_reserved) {
-			error_code >>>= 0;
-			engine_error_code >>>= 0;
-			engine_reserved >>>= 0;
-			var lastError = emnapiCtx.envStore.get(env).lastError;
-			var errorCode = lastError.errorCode;
-			var engineErrorCode = lastError.engineErrorCode >>> 0;
-			var engineReserved = lastError.engineReserved;
-			engineReserved >>>= 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
-			GET_HEAP_DATA_VIEW().setInt32(error_code, errorCode, true);
-			GET_HEAP_DATA_VIEW().setUint32(engine_error_code, engineErrorCode, true);
-			GET_HEAP_DATA_VIEW().setUint32(engine_reserved, engineReserved, true);
-		}
 		/** @__sig ipp */
 		function napi_throw(env, error) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!error) return envObject.setLastError(1);
-				envObject.tryCatch.setError(emnapiCtx.handleStore.get(error).value);
+				envObject.lastException.resetTo(emnapiCtx.jsValueFromNapiValue(error));
 				return envObject.clearLastError();
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ippp */
 		function napi_throw_error(env, code, msg) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!msg) return envObject.setLastError(1);
 				code >>>= 0;
 				msg >>>= 0;
-				var error = new Error(emnapiString.UTF8ToString(msg, -1));
+				const error = new Error(emnapiString.UTF8ToString(msg, -1));
 				if (code) error.code = emnapiString.UTF8ToString(code, -1);
-				envObject.tryCatch.setError(error);
+				envObject.lastException.resetTo(error);
 				return envObject.clearLastError();
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ippp */
 		function napi_throw_type_error(env, code, msg) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!msg) return envObject.setLastError(1);
 				code >>>= 0;
 				msg >>>= 0;
-				var error = new TypeError(emnapiString.UTF8ToString(msg, -1));
+				const error = new TypeError(emnapiString.UTF8ToString(msg, -1));
 				if (code) error.code = emnapiString.UTF8ToString(code, -1);
-				envObject.tryCatch.setError(error);
+				envObject.lastException.resetTo(error);
 				return envObject.clearLastError();
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ippp */
 		function napi_throw_range_error(env, code, msg) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!msg) return envObject.setLastError(1);
 				code >>>= 0;
 				msg >>>= 0;
-				var error = new RangeError(emnapiString.UTF8ToString(msg, -1));
+				const error = new RangeError(emnapiString.UTF8ToString(msg, -1));
 				if (code) error.code = emnapiString.UTF8ToString(code, -1);
-				envObject.tryCatch.setError(error);
+				envObject.lastException.resetTo(error);
 				return envObject.clearLastError();
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ippp */
 		function node_api_throw_syntax_error(env, code, msg) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!msg) return envObject.setLastError(1);
 				code >>>= 0;
 				msg >>>= 0;
-				var error = new SyntaxError(emnapiString.UTF8ToString(msg, -1));
+				const error = new SyntaxError(emnapiString.UTF8ToString(msg, -1));
 				if (code) error.code = emnapiString.UTF8ToString(code, -1);
-				envObject.tryCatch.setError(error);
+				envObject.lastException.resetTo(error);
 				return envObject.clearLastError();
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ipp */
 		function napi_is_exception_pending(env, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!result) return envObject.setLastError(1);
-			var r = envObject.tryCatch.hasCaught();
+			const r = !envObject.lastException.isEmpty();
 			result >>>= 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setInt8(result, r ? 1 : 0, true);
 			return envObject.clearLastError();
 		}
 		/** @__sig ipppp */
 		function napi_create_error(env, code, msg, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!msg) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
-			var msgValue = emnapiCtx.handleStore.get(msg).value;
+			const msgValue = emnapiCtx.jsValueFromNapiValue(msg);
 			if (typeof msgValue !== "string") return envObject.setLastError(3);
-			var error = new Error(msgValue);
+			const error = new Error(msgValue);
 			if (code) {
-				var codeValue = emnapiCtx.handleStore.get(code).value;
+				const codeValue = emnapiCtx.jsValueFromNapiValue(code);
 				if (typeof codeValue !== "string") return envObject.setLastError(3);
 				error.code = codeValue;
 			}
 			result >>>= 0;
-			var value = emnapiCtx.addToCurrentScope(error).id;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const value = emnapiCtx.napiValueFromJsValue(error);
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(result, value, true);
 			return envObject.clearLastError();
 		}
 		/** @__sig ipppp */
 		function napi_create_type_error(env, code, msg, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!msg) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
-			var msgValue = emnapiCtx.handleStore.get(msg).value;
+			const msgValue = emnapiCtx.jsValueFromNapiValue(msg);
 			if (typeof msgValue !== "string") return envObject.setLastError(3);
-			var error = new TypeError(msgValue);
+			const error = new TypeError(msgValue);
 			if (code) {
-				var codeValue = emnapiCtx.handleStore.get(code).value;
+				const codeValue = emnapiCtx.jsValueFromNapiValue(code);
 				if (typeof codeValue !== "string") return envObject.setLastError(3);
 				error.code = codeValue;
 			}
 			result >>>= 0;
-			var value = emnapiCtx.addToCurrentScope(error).id;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const value = emnapiCtx.napiValueFromJsValue(error);
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(result, value, true);
 			return envObject.clearLastError();
 		}
 		/** @__sig ipppp */
 		function napi_create_range_error(env, code, msg, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!msg) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
-			var msgValue = emnapiCtx.handleStore.get(msg).value;
+			const msgValue = emnapiCtx.jsValueFromNapiValue(msg);
 			if (typeof msgValue !== "string") return envObject.setLastError(3);
-			var error = new RangeError(msgValue);
+			const error = new RangeError(msgValue);
 			if (code) {
-				var codeValue = emnapiCtx.handleStore.get(code).value;
+				const codeValue = emnapiCtx.jsValueFromNapiValue(code);
 				if (typeof codeValue !== "string") return envObject.setLastError(3);
 				error.code = codeValue;
 			}
 			result >>>= 0;
-			var value = emnapiCtx.addToCurrentScope(error).id;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const value = emnapiCtx.napiValueFromJsValue(error);
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(result, value, true);
 			return envObject.clearLastError();
 		}
 		/** @__sig ipppp */
 		function node_api_create_syntax_error(env, code, msg, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!msg) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
-			var msgValue = emnapiCtx.handleStore.get(msg).value;
+			const msgValue = emnapiCtx.jsValueFromNapiValue(msg);
 			if (typeof msgValue !== "string") return envObject.setLastError(3);
-			var error = new SyntaxError(msgValue);
+			const error = new SyntaxError(msgValue);
 			if (code) {
-				var codeValue = emnapiCtx.handleStore.get(code).value;
+				const codeValue = emnapiCtx.jsValueFromNapiValue(code);
 				if (typeof codeValue !== "string") return envObject.setLastError(3);
 				error.code = codeValue;
 			}
 			result >>>= 0;
-			var value = emnapiCtx.addToCurrentScope(error).id;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const value = emnapiCtx.napiValueFromJsValue(error);
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(result, value, true);
 			return envObject.clearLastError();
 		}
 		/** @__sig ipp */
 		function napi_get_and_clear_last_exception(env, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!result) return envObject.setLastError(1);
 			result >>>= 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
-			if (!envObject.tryCatch.hasCaught()) {
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
+			if (envObject.lastException.isEmpty()) {
 				GET_HEAP_DATA_VIEW().setUint32(result, 1, true);
 				return envObject.clearLastError();
 			} else {
-				var err = envObject.tryCatch.exception();
-				var value = envObject.ensureHandleId(err);
+				const err = envObject.lastException.deref();
+				const value = emnapiCtx.napiValueFromJsValue(err);
 				GET_HEAP_DATA_VIEW().setUint32(result, value, true);
-				envObject.tryCatch.reset();
+				envObject.lastException.reset();
 			}
 			return envObject.clearLastError();
 		}
@@ -9481,36 +8154,35 @@ function createNapiModule(options) {
 			location_len >>>= 0;
 			message >>>= 0;
 			message_len >>>= 0;
-			var locationStr = emnapiString.UTF8ToString(location, location_len);
-			var messageStr = emnapiString.UTF8ToString(message, message_len);
+			const locationStr = emnapiString.UTF8ToString(location, location_len);
+			const messageStr = emnapiString.UTF8ToString(message, message_len);
 			if (emnapiNodeBinding) emnapiNodeBinding.napi.fatalError(locationStr, messageStr);
 			else abort("FATAL ERROR: " + locationStr + " " + messageStr);
 		}
 		/** @__sig ipp */
 		function napi_fatal_exception(env, err) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!err) return envObject.setLastError(1);
-				var error = envObject.ctx.handleStore.get(err);
+				const error = emnapiCtx.jsValueFromNapiValue(err);
 				try {
-					envObject.triggerFatalException(error.value);
+					envObject.triggerFatalException(error);
 				} catch (_) {
 					return envObject.setLastError(9);
 				}
 				return envObject.clearLastError();
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		var errorMod = /*#__PURE__*/ Object.freeze({
 			__proto__: null,
-			_emnapi_get_last_error_info,
 			napi_create_error,
 			napi_create_range_error,
 			napi_create_type_error,
@@ -9525,59 +8197,53 @@ function createNapiModule(options) {
 			node_api_create_syntax_error,
 			node_api_throw_syntax_error
 		});
-		/** @__sig ipppppp */
-		function _emnapi_create_function(env, utf8name, length, cb, data, result) {
+		/** @__sig ippppp */
+		function _emnapi_create_function(utf8name, length, cb, data, result) {
 			length >>>= 0;
-			var envObject = emnapiCtx.envStore.get(env);
-			var fresult = emnapiCreateFunction(envObject, utf8name, length, cb, data);
-			if (fresult.status !== 0) return envObject.setLastError(fresult.status);
-			var f = fresult.f;
-			var valueHandle = emnapiCtx.addToCurrentScope(f);
+			const fresult = emnapiCreateFunction(emnapiEnv, utf8name, length, cb, data);
+			if (fresult.status !== 0) return emnapiEnv.setLastError(fresult.status);
+			const f = fresult.f;
+			const value = emnapiCtx.napiValueFromJsValue(f);
 			result >>>= 0;
-			var value = valueHandle.id;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(result, value, true);
-			return envObject.getReturnStatus();
+			return 0;
 		}
 		/** @__sig ipppppp */
 		function napi_create_function(env, utf8name, length, cb, data, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!result) return envObject.setLastError(1);
 				if (!cb) return envObject.setLastError(1);
-				return _emnapi_create_function(env, utf8name, length, cb, data, result);
+				return _emnapi_create_function(utf8name, length, cb, data, result);
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ipppppp */
 		function napi_get_cb_info(env, cbinfo, argc, argv, this_arg, data) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			if (!cbinfo) return envObject.setLastError(1);
-			var cbinfoValue = emnapiCtx.scopeStore.get(cbinfo).callbackInfo;
+			const cbinfoValue = emnapiCtx.getCallbackInfo(cbinfo);
 			argc >>>= 0;
 			argv >>>= 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			if (argv) {
 				if (!argc) return envObject.setLastError(1);
-				var argcValue = GET_HEAP_DATA_VIEW().getUint32(argc, true);
+				let argcValue = GET_HEAP_DATA_VIEW().getUint32(argc, true);
 				argcValue >>>= 0;
-				var len = cbinfoValue.args.length;
-				var arrlen = argcValue < len ? argcValue : len;
-				var i = 0;
+				const len = cbinfoValue.args.length;
+				const arrlen = argcValue < len ? argcValue : len;
+				let i = 0;
 				for (; i < arrlen; i++) {
-					var argVal = envObject.ensureHandleId(cbinfoValue.args[i]);
+					const argVal = emnapiCtx.napiValueFromJsValue(cbinfoValue.args[i]);
 					GET_HEAP_DATA_VIEW().setUint32(argv + i * 4, argVal, true);
 				}
 				if (i < argcValue) for (; i < argcValue; i++) GET_HEAP_DATA_VIEW().setUint32(argv + i * 4, 1, true);
@@ -9585,7 +8251,7 @@ function createNapiModule(options) {
 			if (argc) GET_HEAP_DATA_VIEW().setUint32(argc, cbinfoValue.args.length, true);
 			if (this_arg) {
 				this_arg >>>= 0;
-				var v = envObject.ensureHandleId(cbinfoValue.thiz);
+				const v = emnapiCtx.napiValueFromJsValue(cbinfoValue.thiz);
 				GET_HEAP_DATA_VIEW().setUint32(this_arg, v, true);
 			}
 			if (data) {
@@ -9596,12 +8262,12 @@ function createNapiModule(options) {
 		}
 		/** @__sig ipppppp */
 		function napi_call_function(env, recv, func, argc, argv, result) {
-			var i = 0;
-			var v;
+			let i = 0;
+			let v;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
@@ -9613,37 +8279,35 @@ function createNapiModule(options) {
 				if (argc > 0) {
 					if (!argv) return envObject.setLastError(1);
 				}
-				var v8recv = emnapiCtx.handleStore.get(recv).value;
+				const v8recv = emnapiCtx.jsValueFromNapiValue(recv);
 				if (!func) return envObject.setLastError(1);
-				var v8func = emnapiCtx.handleStore.get(func).value;
+				const v8func = emnapiCtx.jsValueFromNapiValue(func);
 				if (typeof v8func !== "function") return envObject.setLastError(1);
-				var args = [];
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				const args = [];
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				for (; i < argc; i++) {
-					var argVal = GET_HEAP_DATA_VIEW().getUint32(argv + i * 4, true);
-					args.push(emnapiCtx.handleStore.get(argVal).value);
+					const argVal = GET_HEAP_DATA_VIEW().getUint32(argv + i * 4, true);
+					args.push(emnapiCtx.jsValueFromNapiValue(argVal));
 				}
-				var ret = v8func.apply(v8recv, args);
+				const ret = v8func.apply(v8recv, args);
 				if (result) {
-					v = envObject.ensureHandleId(ret);
+					v = emnapiCtx.napiValueFromJsValue(ret);
 					GET_HEAP_DATA_VIEW().setUint32(result, v, true);
 				}
 				return envObject.clearLastError();
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ippppp */
 		function napi_new_instance(env, constructor, argc, argv, result) {
-			var i;
-			var v;
+			let i;
+			let v;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
@@ -9656,52 +8320,47 @@ function createNapiModule(options) {
 					if (!argv) return envObject.setLastError(1);
 				}
 				if (!result) return envObject.setLastError(1);
-				var Ctor = emnapiCtx.handleStore.get(constructor).value;
+				const Ctor = emnapiCtx.jsValueFromNapiValue(constructor);
 				if (typeof Ctor !== "function") return envObject.setLastError(1);
-				var ret = void 0;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
-				if (emnapiCtx.feature.supportReflect) {
-					var argList = Array(argc);
+				let ret;
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
+				if (emnapiCtx.features.Reflect) {
+					const argList = Array(argc);
 					for (i = 0; i < argc; i++) {
-						var argVal = GET_HEAP_DATA_VIEW().getUint32(argv + i * 4, true);
-						argList[i] = emnapiCtx.handleStore.get(argVal).value;
+						const argVal = GET_HEAP_DATA_VIEW().getUint32(argv + i * 4, true);
+						argList[i] = emnapiCtx.jsValueFromNapiValue(argVal);
 					}
-					ret = Reflect.construct(Ctor, argList, Ctor);
+					ret = emnapiCtx.features.Reflect.construct(Ctor, argList, Ctor);
 				} else {
-					var args = Array(argc + 1);
+					const args = Array(argc + 1);
 					args[0] = void 0;
 					for (i = 0; i < argc; i++) {
-						var argVal = GET_HEAP_DATA_VIEW().getUint32(argv + i * 4, true);
-						args[i + 1] = emnapiCtx.handleStore.get(argVal).value;
+						const argVal = GET_HEAP_DATA_VIEW().getUint32(argv + i * 4, true);
+						args[i + 1] = emnapiCtx.jsValueFromNapiValue(argVal);
 					}
 					ret = new (Ctor.bind.apply(Ctor, args))();
 				}
 				if (result) {
-					v = envObject.ensureHandleId(ret);
+					v = emnapiCtx.napiValueFromJsValue(ret);
 					GET_HEAP_DATA_VIEW().setUint32(result, v, true);
 				}
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ippp */
 		function napi_get_new_target(env, cbinfo, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!cbinfo) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
 			result >>>= 0;
-			var cbinfoValue = emnapiCtx.scopeStore.get(cbinfo).callbackInfo;
-			var thiz = cbinfoValue.thiz, fn = cbinfoValue.fn;
-			var value = thiz == null || thiz.constructor == null ? 0 : thiz instanceof fn ? envObject.ensureHandleId(thiz.constructor) : 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const { thiz, fn } = emnapiCtx.getCallbackInfo(cbinfo);
+			const value = thiz == null || typeof fn !== "function" ? 0 : thiz instanceof fn ? emnapiCtx.napiValueFromJsValue(fn) : 0;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(result, value, true);
 			return envObject.clearLastError();
 		}
@@ -9717,21 +8376,19 @@ function createNapiModule(options) {
 		/** @__sig ipp */
 		function napi_open_handle_scope(env, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!result) return envObject.setLastError(1);
-			var scope = emnapiCtx.openScope(envObject);
+			const scope = emnapiCtx.openScope(envObject);
 			result >>>= 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(result, scope.id, true);
 			return envObject.clearLastError();
 		}
 		/** @__sig ipp */
 		function napi_close_handle_scope(env, scope) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!scope) return envObject.setLastError(1);
 			if (envObject.openHandleScopes === 0) return 13;
@@ -9741,21 +8398,19 @@ function createNapiModule(options) {
 		/** @__sig ipp */
 		function napi_open_escapable_handle_scope(env, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!result) return envObject.setLastError(1);
-			var scope = emnapiCtx.openScope(envObject);
+			const scope = emnapiCtx.openScope(envObject);
 			result >>>= 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(result, scope.id, true);
 			return envObject.clearLastError();
 		}
 		/** @__sig ipp */
 		function napi_close_escapable_handle_scope(env, scope) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!scope) return envObject.setLastError(1);
 			if (envObject.openHandleScopes === 0) return 13;
@@ -9765,20 +8420,17 @@ function createNapiModule(options) {
 		/** @__sig ipppp */
 		function napi_escape_handle(env, scope, escapee, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!scope) return envObject.setLastError(1);
 			if (!escapee) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
-			var scopeObject = emnapiCtx.scopeStore.get(scope);
+			const scopeObject = emnapiCtx.getHandleScope(scope);
 			if (!scopeObject.escapeCalled()) {
 				escapee >>>= 0;
 				result >>>= 0;
-				var newHandle = scopeObject.escape(escapee);
-				var value = newHandle ? newHandle.id : 0;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				const value = scopeObject.escape(escapee);
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, value, true);
 				return envObject.clearLastError();
 			}
@@ -9787,42 +8439,39 @@ function createNapiModule(options) {
 		/** @__sig ippip */
 		function napi_create_reference(env, value, initial_refcount, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!value) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
-			var handle = emnapiCtx.handleStore.get(value);
+			const jsValue = emnapiCtx.jsValueFromNapiValue(value);
+			const type = typeof jsValue;
 			if (envObject.moduleApiVersion < 10) {
-				if (!(handle.isObject() || handle.isFunction() || handle.isSymbol())) return envObject.setLastError(1);
+				if (!(type === "object" && jsValue !== null || type === "function" || typeof jsValue === "symbol")) return envObject.setLastError(1);
 			}
-			var ref = emnapiCtx.createReference(envObject, handle.id, initial_refcount >>> 0, 1);
+			const ref = emnapiCtx.createReference(envObject, value, initial_refcount >>> 0, 1);
 			result >>>= 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(result, ref.id, true);
 			return envObject.clearLastError();
 		}
 		/** @__sig ipp */
 		function napi_delete_reference(env, ref) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			if (!ref) return envObject.setLastError(1);
-			emnapiCtx.refStore.get(ref).dispose();
+			emnapiCtx.getRef(ref).dispose();
 			return envObject.clearLastError();
 		}
 		/** @__sig ippp */
 		function napi_reference_ref(env, ref, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!ref) return envObject.setLastError(1);
-			var count = emnapiCtx.refStore.get(ref).ref();
+			const count = emnapiCtx.getRef(ref).ref();
 			if (result) {
 				result >>>= 0;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, count, true);
 			}
 			return envObject.clearLastError();
@@ -9830,17 +8479,15 @@ function createNapiModule(options) {
 		/** @__sig ippp */
 		function napi_reference_unref(env, ref, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!ref) return envObject.setLastError(1);
-			var reference = emnapiCtx.refStore.get(ref);
+			const reference = emnapiCtx.getRef(ref);
 			if (reference.refcount() === 0) return envObject.setLastError(9);
-			var count = reference.unref();
+			const count = reference.unref();
 			if (result) {
 				result >>>= 0;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, count, true);
 			}
 			return envObject.clearLastError();
@@ -9848,22 +8495,20 @@ function createNapiModule(options) {
 		/** @__sig ippp */
 		function napi_get_reference_value(env, ref, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!ref) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
-			var handleId = emnapiCtx.refStore.get(ref).get(envObject);
+			const id = emnapiCtx.getRef(ref).get();
 			result >>>= 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
-			GET_HEAP_DATA_VIEW().setUint32(result, handleId, true);
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
+			GET_HEAP_DATA_VIEW().setUint32(result, id, true);
 			return envObject.clearLastError();
 		}
 		/** @__sig ippp */
 		function napi_add_env_cleanup_hook(env, fun, arg) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			if (!fun) return envObject.setLastError(1);
 			fun >>>= 0;
 			arg >>>= 0;
@@ -9873,7 +8518,7 @@ function createNapiModule(options) {
 		/** @__sig ippp */
 		function napi_remove_env_cleanup_hook(env, fun, arg) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			if (!fun) return envObject.setLastError(1);
 			fun >>>= 0;
 			arg >>>= 0;
@@ -9882,11 +8527,11 @@ function createNapiModule(options) {
 		}
 		/** @__sig vp */
 		function _emnapi_env_ref(env) {
-			emnapiCtx.envStore.get(env).ref();
+			emnapiEnv.ref();
 		}
 		/** @__sig vp */
 		function _emnapi_env_unref(env) {
-			emnapiCtx.envStore.get(env).unref();
+			emnapiEnv.unref();
 		}
 		var lifeMod = /*#__PURE__*/ Object.freeze({
 			__proto__: null,
@@ -9907,95 +8552,263 @@ function createNapiModule(options) {
 		});
 		/** @__sig ippi */
 		function _emnapi_get_filename(env, buf, len) {
-			var filename = emnapiCtx.envStore.get(env).filename;
+			const filename = emnapiEnv.filename;
 			if (!buf) return emnapiString.lengthBytesUTF8(filename);
+			buf >>>= 0;
 			return emnapiString.stringToUTF8(filename, buf, len);
 		}
 		var miscellaneousMod = /*#__PURE__*/ Object.freeze({
 			__proto__: null,
 			_emnapi_get_filename
 		});
+		/** @__sig vppdp */
+		function _emnapi_node_emit_async_init(async_resource, async_resource_name, trigger_async_id, result) {
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
+			if (!emnapiNodeBinding) {
+				if (result) {
+					result >>>= 0;
+					GET_HEAP_DATA_VIEW().setFloat64(result, 0, true);
+					GET_HEAP_DATA_VIEW().setFloat64(result + 8, trigger_async_id, true);
+				}
+				return;
+			}
+			const resource = emnapiCtx.jsValueFromNapiValue(async_resource);
+			const resource_name = emnapiCtx.jsValueFromNapiValue(async_resource_name);
+			const asyncContext = emnapiNodeBinding.node.emitAsyncInit(resource, resource_name, trigger_async_id);
+			const asyncId = asyncContext.asyncId;
+			const triggerAsyncId = asyncContext.triggerAsyncId;
+			if (result) {
+				result >>>= 0;
+				GET_HEAP_DATA_VIEW().setFloat64(result, asyncId, true);
+				GET_HEAP_DATA_VIEW().setFloat64(result + 8, triggerAsyncId, true);
+			}
+		}
+		/** @__sig vdd */
+		function _emnapi_node_emit_async_destroy(async_id, trigger_async_id) {
+			if (!emnapiNodeBinding) return;
+			emnapiNodeBinding.node.emitAsyncDestroy({
+				asyncId: async_id,
+				triggerAsyncId: trigger_async_id
+			});
+		}
+		/** @__sig ipppppddp */
+		function _emnapi_node_make_callback(env, async_resource, cb, argv, size, async_id, trigger_async_id, result) {
+			let i = 0;
+			let v;
+			const resource = emnapiCtx.jsValueFromNapiValue(async_resource);
+			const callback = emnapiCtx.jsValueFromNapiValue(cb);
+			argv >>>= 0;
+			size >>>= 0;
+			size = size >>> 0;
+			const arr = Array(size);
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
+			for (; i < size; i++) {
+				const argVal = GET_HEAP_DATA_VIEW().getUint32(argv + i * 4, true);
+				arr[i] = emnapiCtx.jsValueFromNapiValue(argVal);
+			}
+			if (!emnapiNodeBinding) try {
+				const ret = callback.apply(resource, arr);
+				if (result) {
+					result >>>= 0;
+					const v = emnapiCtx.napiValueFromJsValue(ret);
+					GET_HEAP_DATA_VIEW().setUint32(result, v, true);
+				}
+				return 0;
+			} catch (err) {
+				emnapiCtx.isolate.throwException(err);
+				return 9;
+			}
+			const ret = emnapiNodeBinding.node.makeCallback(resource, callback, arr, {
+				asyncId: async_id,
+				triggerAsyncId: trigger_async_id
+			});
+			if (result) {
+				result >>>= 0;
+				v = emnapiCtx.napiValueFromJsValue(ret);
+				GET_HEAP_DATA_VIEW().setUint32(result, v, true);
+			}
+			return 0;
+		}
+		/** @__sig ippp */
+		function _emnapi_async_init_js(async_resource, async_resource_name, result) {
+			if (!emnapiNodeBinding) return 9;
+			let resource;
+			if (async_resource) resource = Object(emnapiCtx.jsValueFromNapiValue(async_resource));
+			const name = emnapiCtx.jsValueFromNapiValue(async_resource_name);
+			const ret = emnapiNodeBinding.napi.asyncInit(resource, name);
+			if (ret.status !== 0) return ret.status;
+			let numberValue = ret.value;
+			if (!(numberValue >= BigInt(-1) * (BigInt(1) << BigInt(63)) && numberValue < BigInt(1) << BigInt(63))) {
+				numberValue = numberValue & (BigInt(1) << BigInt(64)) - BigInt(1);
+				if (numberValue >= BigInt(1) << BigInt(63)) numberValue = numberValue - (BigInt(1) << BigInt(64));
+			}
+			const low = Number(numberValue & BigInt(0xffffffff));
+			const high = Number(numberValue >> BigInt(32));
+			result >>>= 0;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
+			GET_HEAP_DATA_VIEW().setInt32(result, low, true);
+			GET_HEAP_DATA_VIEW().setInt32(result + 4, high, true);
+			return 0;
+		}
+		/** @__sig ip */
+		function _emnapi_async_destroy_js(async_context) {
+			if (!emnapiNodeBinding) return 9;
+			async_context >>>= 0;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
+			const low = GET_HEAP_DATA_VIEW().getInt32(async_context, true);
+			const high = GET_HEAP_DATA_VIEW().getInt32(async_context + 4, true);
+			const pointer = BigInt(low >>> 0) | BigInt(high) << BigInt(32);
+			const ret = emnapiNodeBinding.napi.asyncDestroy(pointer);
+			if (ret.status !== 0) return ret.status;
+			return 0;
+		}
+		/** @__sig ipppp */
+		function napi_open_callback_scope(env, ignored, async_context_handle, result) {
+			throw new Error("napi_open_callback_scope has not been implemented yet");
+		}
+		/** @__sig ipp */
+		function napi_close_callback_scope(env, scope) {
+			throw new Error("napi_close_callback_scope has not been implemented yet");
+		}
+		/** @__sig ippppppp */
+		function napi_make_callback(env, async_context, recv, func, argc, argv, result) {
+			let i = 0;
+			let v;
+			if (!env) return 1;
+			const envObject = emnapiEnv;
+			envObject.checkGCAccess();
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
+			envObject.clearLastError();
+			try {
+				if (!emnapiNodeBinding) return envObject.setLastError(9);
+				if (!recv) return envObject.setLastError(1);
+				if (argc > 0) {
+					if (!argv) return envObject.setLastError(1);
+				}
+				const v8recv = Object(emnapiCtx.jsValueFromNapiValue(recv));
+				const v8func = emnapiCtx.jsValueFromNapiValue(func);
+				if (typeof v8func !== "function") return envObject.setLastError(1);
+				async_context >>>= 0;
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
+				const low = GET_HEAP_DATA_VIEW().getInt32(async_context, true);
+				const high = GET_HEAP_DATA_VIEW().getInt32(async_context + 4, true);
+				const ctx = BigInt(low >>> 0) | BigInt(high) << BigInt(32);
+				argv >>>= 0;
+				argc >>>= 0;
+				argc = argc >>> 0;
+				const arr = Array(argc);
+				for (; i < argc; i++) {
+					const argVal = GET_HEAP_DATA_VIEW().getUint32(argv + i * 4, true);
+					arr[i] = emnapiCtx.jsValueFromNapiValue(argVal);
+				}
+				const ret = emnapiNodeBinding.napi.makeCallback(ctx, v8recv, v8func, arr);
+				if (ret.error) throw ret.error;
+				if (ret.status !== 0) return envObject.setLastError(ret.status);
+				if (result) {
+					result >>>= 0;
+					v = emnapiCtx.napiValueFromJsValue(ret.value);
+					GET_HEAP_DATA_VIEW().setUint32(result, v, true);
+				}
+				return 0;
+			} catch (err) {
+				envObject.lastException.resetTo(err);
+				return envObject.setLastError(10);
+			}
+		}
+		/** @__sig vp */
+		function _emnapi_env_check_gc_access(env) {
+			emnapiEnv.checkGCAccess();
+		}
+		var nodeMod = /*#__PURE__*/ Object.freeze({
+			__proto__: null,
+			_emnapi_async_destroy_js,
+			_emnapi_async_init_js,
+			_emnapi_env_check_gc_access,
+			_emnapi_node_emit_async_destroy,
+			_emnapi_node_emit_async_init,
+			_emnapi_node_make_callback,
+			napi_close_callback_scope,
+			napi_make_callback,
+			napi_open_callback_scope
+		});
 		/** @__sig ippp */
 		function napi_create_promise(env, deferred, promise) {
-			var deferredObjectId, value;
+			let deferredObjectId, value;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!deferred) return envObject.setLastError(1);
 				if (!promise) return envObject.setLastError(1);
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
-				var p = new Promise(function(resolve, reject) {
-					deferredObjectId = emnapiCtx.createDeferred({
-						resolve,
-						reject
-					}).id;
-					deferred >>>= 0;
-					GET_HEAP_DATA_VIEW().setUint32(deferred, deferredObjectId, true);
-				});
+				const resolver = emnapiCtx.createResolver();
+				deferredObjectId = emnapiCtx.isolate.createReference(resolver).id;
+				deferred >>>= 0;
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
+				GET_HEAP_DATA_VIEW().setUint32(deferred, deferredObjectId, true);
+				value = emnapiCtx.napiValueFromJsValue(resolver.promise);
 				promise >>>= 0;
-				value = emnapiCtx.addToCurrentScope(p).id;
 				GET_HEAP_DATA_VIEW().setUint32(promise, value, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ippp */
 		function napi_resolve_deferred(env, deferred, resolution) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!deferred) return envObject.setLastError(1);
 				if (!resolution) return envObject.setLastError(1);
-				emnapiCtx.deferredStore.get(deferred).resolve(emnapiCtx.handleStore.get(resolution).value);
-				return envObject.getReturnStatus();
+				const deferredRef = emnapiCtx.isolate.getRef(deferred);
+				deferredRef.deref().resolve(emnapiCtx.jsValueFromNapiValue(resolution));
+				deferredRef.dispose();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ippp */
 		function napi_reject_deferred(env, deferred, resolution) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!deferred) return envObject.setLastError(1);
 				if (!resolution) return envObject.setLastError(1);
-				emnapiCtx.deferredStore.get(deferred).reject(emnapiCtx.handleStore.get(resolution).value);
-				return envObject.getReturnStatus();
+				const deferredRef = emnapiCtx.isolate.getRef(deferred);
+				deferredRef.deref().reject(emnapiCtx.jsValueFromNapiValue(resolution));
+				deferredRef.dispose();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ippp */
 		function napi_is_promise(env, value, is_promise) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!value) return envObject.setLastError(1);
 			if (!is_promise) return envObject.setLastError(1);
-			var h = emnapiCtx.handleStore.get(value);
+			const promise = emnapiCtx.jsValueFromNapiValue(value);
 			is_promise >>>= 0;
-			var r = h.isPromise() ? 1 : 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const r = promise instanceof Promise ? 1 : 0;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setInt8(is_promise, r, true);
 			return envObject.clearLastError();
 		}
@@ -10008,32 +8821,33 @@ function createNapiModule(options) {
 		});
 		/** @__sig ippiiip */
 		function napi_get_all_property_names(env, object, key_mode, key_filter, key_conversion, result) {
-			var value;
+			let value;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!result) return envObject.setLastError(1);
 				if (!object) return envObject.setLastError(1);
-				var h = emnapiCtx.handleStore.get(object);
-				if (h.value == null) throw new TypeError("Cannot convert undefined or null to object");
-				var obj = void 0;
+				const jsValue = emnapiCtx.jsValueFromNapiValue(object);
+				if (jsValue == null) throw new TypeError("Cannot convert undefined or null to object");
+				const type = typeof jsValue;
+				let obj;
 				try {
-					obj = h.isObject() || h.isFunction() ? h.value : Object(h.value);
+					obj = type === "object" && jsValue !== null || type === "function" ? jsValue : Object(jsValue);
 				} catch (_) {
 					return envObject.setLastError(2);
 				}
 				if (key_mode !== 0 && key_mode !== 1) return envObject.setLastError(1);
 				if (key_conversion !== 0 && key_conversion !== 1) return envObject.setLastError(1);
-				var props = [];
-				var names = void 0;
-				var symbols = void 0;
-				var i = void 0;
-				var own = true;
-				var integerIndiceRegex = /^(0|[1-9][0-9]*)$/;
+				const props = [];
+				let names;
+				let symbols;
+				let i;
+				let own = true;
+				const integerIndiceRegex = /^(0|[1-9][0-9]*)$/;
 				do {
 					names = Object.getOwnPropertyNames(obj);
 					symbols = Object.getOwnPropertySymbols(obj);
@@ -10051,26 +8865,26 @@ function createNapiModule(options) {
 					obj = Object.getPrototypeOf(obj);
 					own = false;
 				} while (obj);
-				var ret = [];
-				var addName = function(ret, name, key_filter, conversion_mode) {
+				const ret = [];
+				const addName = function(ret, name, key_filter, conversion_mode) {
 					if (ret.indexOf(name) !== -1) return;
 					if (conversion_mode === 0) ret.push(name);
 					else if (conversion_mode === 1) {
-						var realName = typeof name === "number" ? String(name) : name;
+						const realName = typeof name === "number" ? String(name) : name;
 						if (typeof realName === "string") {
 							if (!(key_filter & 8)) ret.push(realName);
 						} else ret.push(realName);
 					}
 				};
 				for (i = 0; i < props.length; i++) {
-					var prop = props[i];
-					var name_1 = prop.name;
-					var desc = prop.desc;
-					if (key_filter === 0) addName(ret, name_1, key_filter, key_conversion);
+					const prop = props[i];
+					const name = prop.name;
+					const desc = prop.desc;
+					if (key_filter === 0) addName(ret, name, key_filter, key_conversion);
 					else {
-						if (key_filter & 8 && typeof name_1 === "string") continue;
-						if (key_filter & 16 && typeof name_1 === "symbol") continue;
-						var shouldAdd = true;
+						if (key_filter & 8 && typeof name === "string") continue;
+						if (key_filter & 16 && typeof name === "symbol") continue;
+						let shouldAdd = true;
 						switch (key_filter & 7) {
 							case 1:
 								shouldAdd = Boolean(desc.writable);
@@ -10092,18 +8906,16 @@ function createNapiModule(options) {
 								break;
 							case 7: shouldAdd = Boolean(desc.configurable && desc.enumerable && desc.writable);
 						}
-						if (shouldAdd) addName(ret, name_1, key_filter, key_conversion);
+						if (shouldAdd) addName(ret, name, key_filter, key_conversion);
 					}
 				}
 				result >>>= 0;
-				value = emnapiCtx.addToCurrentScope(ret).id;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				value = emnapiCtx.napiValueFromJsValue(ret);
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, value, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -10114,372 +8926,366 @@ function createNapiModule(options) {
 		/** @__sig ipppp */
 		function napi_set_property(env, object, key, value) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!key) return envObject.setLastError(1);
 				if (!value) return envObject.setLastError(1);
 				if (!object) return envObject.setLastError(1);
-				var h = emnapiCtx.handleStore.get(object);
-				if (!(h.isObject() || h.isFunction())) return envObject.setLastError(2);
-				h.value[emnapiCtx.handleStore.get(key).value] = emnapiCtx.handleStore.get(value).value;
-				return envObject.getReturnStatus();
+				const jsValue = emnapiCtx.jsValueFromNapiValue(object);
+				const type = typeof jsValue;
+				if (!(type === "object" && jsValue !== null || type === "function")) return envObject.setLastError(2);
+				jsValue[emnapiCtx.jsValueFromNapiValue(key)] = emnapiCtx.jsValueFromNapiValue(value);
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ipppp */
 		function napi_has_property(env, object, key, result) {
-			var r;
+			let r;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!key) return envObject.setLastError(1);
 				if (!result) return envObject.setLastError(1);
 				if (!object) return envObject.setLastError(1);
-				var h = emnapiCtx.handleStore.get(object);
-				if (h.value == null) throw new TypeError("Cannot convert undefined or null to object");
-				var v = void 0;
+				const jsValue = emnapiCtx.jsValueFromNapiValue(object);
+				if (jsValue == null) throw new TypeError("Cannot convert undefined or null to object");
+				const type = typeof jsValue;
+				let v;
 				try {
-					v = h.isObject() || h.isFunction() ? h.value : Object(h.value);
+					v = type === "object" && jsValue !== null || type === "function" ? jsValue : Object(jsValue);
 				} catch (_) {
 					return envObject.setLastError(2);
 				}
 				result >>>= 0;
-				r = emnapiCtx.handleStore.get(key).value in v ? 1 : 0;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				r = emnapiCtx.jsValueFromNapiValue(key) in v ? 1 : 0;
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setInt8(result, r, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ipppp */
 		function napi_get_property(env, object, key, result) {
-			var value;
+			let value;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!key) return envObject.setLastError(1);
 				if (!result) return envObject.setLastError(1);
 				if (!object) return envObject.setLastError(1);
-				var h = emnapiCtx.handleStore.get(object);
-				if (h.value == null) throw new TypeError("Cannot convert undefined or null to object");
-				var v = void 0;
+				const jsValue = emnapiCtx.jsValueFromNapiValue(object);
+				if (jsValue == null) throw new TypeError("Cannot convert undefined or null to object");
+				const type = typeof jsValue;
+				let v;
 				try {
-					v = h.isObject() || h.isFunction() ? h.value : Object(h.value);
+					v = type === "object" && jsValue !== null || type === "function" ? jsValue : Object(jsValue);
 				} catch (_) {
 					return envObject.setLastError(2);
 				}
 				result >>>= 0;
-				value = envObject.ensureHandleId(v[emnapiCtx.handleStore.get(key).value]);
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				value = emnapiCtx.napiValueFromJsValue(v[emnapiCtx.jsValueFromNapiValue(key)]);
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, value, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ipppp */
 		function napi_delete_property(env, object, key, result) {
-			var r;
+			let r;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!key) return envObject.setLastError(1);
 				if (!object) return envObject.setLastError(1);
-				var h = emnapiCtx.handleStore.get(object);
-				if (!(h.isObject() || h.isFunction())) return envObject.setLastError(2);
-				var propertyKey = emnapiCtx.handleStore.get(key).value;
-				if (emnapiCtx.feature.supportReflect) r = Reflect.deleteProperty(h.value, propertyKey);
+				const jsValue = emnapiCtx.jsValueFromNapiValue(object);
+				const type = typeof jsValue;
+				if (!(type === "object" && jsValue !== null || type === "function")) return envObject.setLastError(2);
+				const propertyKey = emnapiCtx.jsValueFromNapiValue(key);
+				if (emnapiCtx.features.Reflect) r = emnapiCtx.features.Reflect.deleteProperty(jsValue, propertyKey);
 				else try {
-					r = delete h.value[propertyKey];
+					r = delete jsValue[propertyKey];
 				} catch (_) {
 					r = false;
 				}
 				if (result) {
 					result >>>= 0;
-					var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-						return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-					};
+					var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 					GET_HEAP_DATA_VIEW().setInt8(result, r ? 1 : 0, true);
 				}
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ipppp */
 		function napi_has_own_property(env, object, key, result) {
-			var r;
+			let r;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!key) return envObject.setLastError(1);
 				if (!result) return envObject.setLastError(1);
 				if (!object) return envObject.setLastError(1);
-				var h = emnapiCtx.handleStore.get(object);
-				if (h.value == null) throw new TypeError("Cannot convert undefined or null to object");
-				var v = void 0;
+				const jsValue = emnapiCtx.jsValueFromNapiValue(object);
+				if (jsValue == null) throw new TypeError("Cannot convert undefined or null to object");
+				const type = typeof jsValue;
+				let v;
 				try {
-					v = h.isObject() || h.isFunction() ? h.value : Object(h.value);
+					v = type === "object" && jsValue !== null || type !== "function" ? jsValue : Object(jsValue);
 				} catch (_) {
 					return envObject.setLastError(2);
 				}
-				var prop = emnapiCtx.handleStore.get(key).value;
+				const prop = emnapiCtx.jsValueFromNapiValue(key);
 				if (typeof prop !== "string" && typeof prop !== "symbol") return envObject.setLastError(4);
-				r = Object.prototype.hasOwnProperty.call(v, emnapiCtx.handleStore.get(key).value);
+				r = Object.prototype.hasOwnProperty.call(v, emnapiCtx.jsValueFromNapiValue(key));
 				result >>>= 0;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setInt8(result, r ? 1 : 0, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ipppp */
 		function napi_set_named_property(env, object, cname, value) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!value) return envObject.setLastError(1);
 				if (!object) return envObject.setLastError(1);
-				var h = emnapiCtx.handleStore.get(object);
-				if (!(h.isObject() || h.isFunction())) return envObject.setLastError(2);
+				const jsValue = emnapiCtx.jsValueFromNapiValue(object);
+				const type = typeof jsValue;
+				if (!(type === "object" && jsValue !== null || type === "function")) return envObject.setLastError(2);
 				if (!cname) return envObject.setLastError(1);
 				cname >>>= 0;
-				emnapiCtx.handleStore.get(object).value[emnapiString.UTF8ToString(cname, -1)] = emnapiCtx.handleStore.get(value).value;
-				return envObject.getReturnStatus();
+				emnapiCtx.jsValueFromNapiValue(object)[emnapiString.UTF8ToString(cname, -1)] = emnapiCtx.jsValueFromNapiValue(value);
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ipppp */
 		function napi_has_named_property(env, object, utf8name, result) {
-			var r;
+			let r;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!result) return envObject.setLastError(1);
 				if (!object) return envObject.setLastError(1);
 				if (!utf8name) return envObject.setLastError(1);
-				var h = emnapiCtx.handleStore.get(object);
-				if (h.value == null) throw new TypeError("Cannot convert undefined or null to object");
-				var v = void 0;
+				const jsValue = emnapiCtx.jsValueFromNapiValue(object);
+				if (jsValue == null) throw new TypeError("Cannot convert undefined or null to object");
+				const type = typeof jsValue;
+				let v;
 				try {
-					v = h.isObject() || h.isFunction() ? h.value : Object(h.value);
+					v = type === "object" && jsValue !== null || type === "function" ? jsValue : Object(jsValue);
 				} catch (_) {
 					return envObject.setLastError(2);
 				}
 				utf8name >>>= 0;
 				result >>>= 0;
 				r = emnapiString.UTF8ToString(utf8name, -1) in v;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setInt8(result, r ? 1 : 0, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ipppp */
 		function napi_get_named_property(env, object, utf8name, result) {
-			var value;
+			let value;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!result) return envObject.setLastError(1);
 				if (!object) return envObject.setLastError(1);
 				if (!utf8name) return envObject.setLastError(1);
-				var h = emnapiCtx.handleStore.get(object);
-				if (h.value == null) throw new TypeError("Cannot convert undefined or null to object");
-				var v = void 0;
+				const jsValue = emnapiCtx.jsValueFromNapiValue(object);
+				if (jsValue == null) throw new TypeError("Cannot convert undefined or null to object");
+				const type = typeof jsValue;
+				let v;
 				try {
-					v = h.isObject() || h.isFunction() ? h.value : Object(h.value);
+					v = type === "object" && jsValue !== null || type === "function" ? jsValue : Object(jsValue);
 				} catch (_) {
 					return envObject.setLastError(2);
 				}
 				utf8name >>>= 0;
 				result >>>= 0;
-				value = envObject.ensureHandleId(v[emnapiString.UTF8ToString(utf8name, -1)]);
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				value = emnapiCtx.napiValueFromJsValue(v[emnapiString.UTF8ToString(utf8name, -1)]);
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, value, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ippip */
 		function napi_set_element(env, object, index, value) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!value) return envObject.setLastError(1);
 				if (!object) return envObject.setLastError(1);
-				var h = emnapiCtx.handleStore.get(object);
-				if (!(h.isObject() || h.isFunction())) return envObject.setLastError(2);
-				h.value[index >>> 0] = emnapiCtx.handleStore.get(value).value;
-				return envObject.getReturnStatus();
+				const jsValue = emnapiCtx.jsValueFromNapiValue(object);
+				const type = typeof jsValue;
+				if (!(type === "object" && jsValue !== null || type === "function")) return envObject.setLastError(2);
+				jsValue[index >>> 0] = emnapiCtx.jsValueFromNapiValue(value);
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ippip */
 		function napi_has_element(env, object, index, result) {
-			var r;
+			let r;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!result) return envObject.setLastError(1);
 				if (!object) return envObject.setLastError(1);
-				var h = emnapiCtx.handleStore.get(object);
-				if (h.value == null) throw new TypeError("Cannot convert undefined or null to object");
-				var v = void 0;
+				const jsValue = emnapiCtx.jsValueFromNapiValue(object);
+				if (jsValue == null) throw new TypeError("Cannot convert undefined or null to object");
+				let v;
+				const type = typeof jsValue;
 				try {
-					v = h.isObject() || h.isFunction() ? h.value : Object(h.value);
+					v = type === "object" && jsValue !== null || type === "function" ? jsValue : Object(jsValue);
 				} catch (_) {
 					return envObject.setLastError(2);
 				}
 				result >>>= 0;
 				r = index >>> 0 in v ? 1 : 0;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setInt8(result, r, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ippip */
 		function napi_get_element(env, object, index, result) {
-			var value;
+			let value;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!result) return envObject.setLastError(1);
 				if (!object) return envObject.setLastError(1);
-				var h = emnapiCtx.handleStore.get(object);
-				if (h.value == null) throw new TypeError("Cannot convert undefined or null to object");
-				var v = void 0;
+				const jsValue = emnapiCtx.jsValueFromNapiValue(object);
+				if (jsValue == null) throw new TypeError("Cannot convert undefined or null to object");
+				const type = typeof jsValue;
+				let v;
 				try {
-					v = h.isObject() || h.isFunction() ? h.value : Object(h.value);
+					v = type === "object" && jsValue !== null || type === "function" ? jsValue : Object(jsValue);
 				} catch (_) {
 					return envObject.setLastError(2);
 				}
 				result >>>= 0;
-				value = envObject.ensureHandleId(v[index >>> 0]);
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				value = emnapiCtx.napiValueFromJsValue(v[index >>> 0]);
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, value, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ippip */
 		function napi_delete_element(env, object, index, result) {
-			var r;
+			let r;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!object) return envObject.setLastError(1);
-				var h = emnapiCtx.handleStore.get(object);
-				if (!(h.isObject() || h.isFunction())) return envObject.setLastError(2);
-				if (emnapiCtx.feature.supportReflect) r = Reflect.deleteProperty(h.value, index >>> 0);
+				const jsValue = emnapiCtx.jsValueFromNapiValue(object);
+				const type = typeof jsValue;
+				if (!(type === "object" && jsValue !== null || type === "function")) return envObject.setLastError(2);
+				if (emnapiCtx.features.Reflect) r = emnapiCtx.features.Reflect.deleteProperty(jsValue, index >>> 0);
 				else try {
-					r = delete h.value[index >>> 0];
+					r = delete jsValue[index >>> 0];
 				} catch (_) {
 					r = false;
 				}
 				if (result) {
 					result >>>= 0;
-					var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-						return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-					};
+					var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 					GET_HEAP_DATA_VIEW().setInt8(result, r ? 1 : 0, true);
 				}
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ipppp */
 		function napi_define_properties(env, object, property_count, properties) {
-			var propPtr, attributes;
+			let propPtr, attributes;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
@@ -10490,75 +9296,73 @@ function createNapiModule(options) {
 					if (!properties) return envObject.setLastError(1);
 				}
 				if (!object) return envObject.setLastError(1);
-				var h = emnapiCtx.handleStore.get(object);
-				var maybeObject = h.value;
-				if (!(h.isObject() || h.isFunction())) return envObject.setLastError(2);
-				var propertyName = void 0;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
-				for (var i = 0; i < property_count; i++) {
+				const maybeObject = emnapiCtx.jsValueFromNapiValue(object);
+				const type = typeof maybeObject;
+				if (!(type === "object" && maybeObject !== null || type === "function")) return envObject.setLastError(2);
+				let propertyName;
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
+				for (let i = 0; i < property_count; i++) {
 					propPtr = properties + i * 32;
-					var utf8Name = GET_HEAP_DATA_VIEW().getUint32(propPtr, true);
-					var name_2 = GET_HEAP_DATA_VIEW().getUint32(propPtr + 4, true);
-					var method = GET_HEAP_DATA_VIEW().getUint32(propPtr + 8, true);
-					var getter = GET_HEAP_DATA_VIEW().getUint32(propPtr + 12, true);
-					var setter = GET_HEAP_DATA_VIEW().getUint32(propPtr + 16, true);
-					var value = GET_HEAP_DATA_VIEW().getUint32(propPtr + 20, true);
+					const utf8Name = GET_HEAP_DATA_VIEW().getUint32(propPtr, true);
+					const name = GET_HEAP_DATA_VIEW().getUint32(propPtr + 4, true);
+					const method = GET_HEAP_DATA_VIEW().getUint32(propPtr + 8, true);
+					const getter = GET_HEAP_DATA_VIEW().getUint32(propPtr + 12, true);
+					const setter = GET_HEAP_DATA_VIEW().getUint32(propPtr + 16, true);
+					const value = GET_HEAP_DATA_VIEW().getUint32(propPtr + 20, true);
 					attributes = GET_HEAP_DATA_VIEW().getInt32(propPtr + 24, true);
 					attributes >>>= 0;
-					var data = GET_HEAP_DATA_VIEW().getUint32(propPtr + 28, true);
+					const data = GET_HEAP_DATA_VIEW().getUint32(propPtr + 28, true);
 					if (utf8Name) propertyName = emnapiString.UTF8ToString(utf8Name, -1);
 					else {
-						if (!name_2) return envObject.setLastError(4);
-						propertyName = emnapiCtx.handleStore.get(name_2).value;
+						if (!name) return envObject.setLastError(4);
+						propertyName = emnapiCtx.jsValueFromNapiValue(name);
 						if (typeof propertyName !== "string" && typeof propertyName !== "symbol") return envObject.setLastError(4);
 					}
 					emnapiDefineProperty(envObject, maybeObject, propertyName, method, getter, setter, value, attributes, data);
 				}
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ipp */
 		function napi_object_freeze(env, object) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!object) return envObject.setLastError(1);
-				var h = emnapiCtx.handleStore.get(object);
-				var maybeObject = h.value;
-				if (!(h.isObject() || h.isFunction())) return envObject.setLastError(2);
+				const maybeObject = emnapiCtx.jsValueFromNapiValue(object);
+				const type = typeof maybeObject;
+				if (!(type === "object" && maybeObject !== null || type === "function")) return envObject.setLastError(2);
 				Object.freeze(maybeObject);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ipp */
 		function napi_object_seal(env, object) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!object) return envObject.setLastError(1);
-				var h = emnapiCtx.handleStore.get(object);
-				var maybeObject = h.value;
-				if (!(h.isObject() || h.isFunction())) return envObject.setLastError(2);
+				const maybeObject = emnapiCtx.jsValueFromNapiValue(object);
+				const type = typeof maybeObject;
+				if (!(type === "object" && maybeObject !== null || type === "function")) return envObject.setLastError(2);
 				Object.seal(maybeObject);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -10582,31 +9386,31 @@ function createNapiModule(options) {
 			napi_set_named_property,
 			napi_set_property
 		});
-		/** @__sig ippp */
+		/**
+		* @__sig ippp
+		*/
 		function napi_run_script(env, script, result) {
-			var status;
-			var value;
+			let status;
+			let value;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!script) return envObject.setLastError(1);
 				if (!result) return envObject.setLastError(1);
-				var v8Script = emnapiCtx.handleStore.get(script);
-				if (!v8Script.isString()) return envObject.setLastError(3);
-				var ret = emnapiCtx.handleStore.get(5).value.eval(v8Script.value);
+				const v8Script = emnapiCtx.jsValueFromNapiValue(script);
+				if (typeof v8Script !== "string") return envObject.setLastError(3);
+				const ret = emnapiCtx.jsValueFromNapiValue(6).eval(v8Script);
 				result >>>= 0;
-				value = envObject.ensureHandleId(ret);
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				value = emnapiCtx.napiValueFromJsValue(ret);
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, value, true);
-				status = envObject.getReturnStatus();
+				status = 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 			return status;
@@ -10618,140 +9422,131 @@ function createNapiModule(options) {
 		/** @__sig ippp */
 		function napi_typeof(env, value, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!value) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
-			var v = emnapiCtx.handleStore.get(value);
+			const v = emnapiCtx.jsValueFromNapiValue(value);
+			const type = typeof v;
 			result >>>= 0;
-			var r;
-			if (v.isNumber()) r = 3;
-			else if (v.isBigInt()) r = 9;
-			else if (v.isString()) r = 4;
-			else if (v.isFunction()) r = 7;
-			else if (v.isExternal()) r = 8;
-			else if (v.isObject()) r = 6;
-			else if (v.isBoolean()) r = 2;
-			else if (v.isUndefined()) r = 0;
-			else if (v.isSymbol()) r = 5;
-			else if (v.isNull()) r = 1;
+			let r;
+			if (type === "number") r = 3;
+			else if (type === "bigint") r = 9;
+			else if (type === "string") r = 4;
+			else if (type === "function") r = 7;
+			else if (emnapiCtx.isExternal(v)) r = 8;
+			else if (type === "object" && v !== null) r = 6;
+			else if (type === "boolean") r = 2;
+			else if (type === "undefined") r = 0;
+			else if (type === "symbol") r = 5;
+			else if (v === null) r = 1;
 			else return envObject.setLastError(1);
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setInt32(result, r, true);
 			return envObject.clearLastError();
 		}
 		/** @__sig ippp */
 		function napi_coerce_to_bool(env, value, result) {
-			var v;
+			let v;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!value) return envObject.setLastError(1);
 				if (!result) return envObject.setLastError(1);
-				var handle = emnapiCtx.handleStore.get(value);
+				const jsValue = emnapiCtx.jsValueFromNapiValue(value);
 				result >>>= 0;
-				v = handle.value ? 4 : 3;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				v = jsValue ? 5 : 4;
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, v, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ippp */
 		function napi_coerce_to_number(env, value, result) {
-			var v;
+			let v;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!value) return envObject.setLastError(1);
 				if (!result) return envObject.setLastError(1);
-				var handle = emnapiCtx.handleStore.get(value);
-				if (handle.isBigInt()) throw new TypeError("Cannot convert a BigInt value to a number");
+				const jsValue = emnapiCtx.jsValueFromNapiValue(value);
+				if (typeof jsValue === "bigint") throw new TypeError("Cannot convert a BigInt value to a number");
 				result >>>= 0;
-				v = emnapiCtx.addToCurrentScope(Number(handle.value)).id;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				v = emnapiCtx.napiValueFromJsValue(Number(jsValue));
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, v, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ippp */
 		function napi_coerce_to_object(env, value, result) {
-			var v;
+			let v;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!value) return envObject.setLastError(1);
 				if (!result) return envObject.setLastError(1);
-				var handle = emnapiCtx.handleStore.get(value);
-				if (handle.value == null) throw new TypeError("Cannot convert undefined or null to object");
+				const jsValue = emnapiCtx.jsValueFromNapiValue(value);
+				if (jsValue == null) throw new TypeError("Cannot convert undefined or null to object");
 				result >>>= 0;
-				v = envObject.ensureHandleId(Object(handle.value));
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				v = emnapiCtx.napiValueFromJsValue(Object(jsValue));
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, v, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ippp */
 		function napi_coerce_to_string(env, value, result) {
-			var v;
+			let v;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!value) return envObject.setLastError(1);
 				if (!result) return envObject.setLastError(1);
-				var handle = emnapiCtx.handleStore.get(value);
-				if (handle.isSymbol()) throw new TypeError("Cannot convert a Symbol value to a string");
+				const jsValue = emnapiCtx.jsValueFromNapiValue(value);
+				if (typeof jsValue === "symbol") throw new TypeError("Cannot convert a Symbol value to a string");
 				result >>>= 0;
-				v = emnapiCtx.addToCurrentScope(String(handle.value)).id;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				v = emnapiCtx.napiValueFromJsValue(String(jsValue));
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setUint32(result, v, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ipppp */
 		function napi_instanceof(env, object, constructor, result) {
-			var r;
+			let r;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
@@ -10759,188 +9554,169 @@ function createNapiModule(options) {
 				if (!result) return envObject.setLastError(1);
 				if (!constructor) return envObject.setLastError(1);
 				result >>>= 0;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setInt8(result, 0, true);
-				var ctor = emnapiCtx.handleStore.get(constructor);
-				if (!ctor.isFunction()) return envObject.setLastError(5);
-				r = emnapiCtx.handleStore.get(object).value instanceof ctor.value ? 1 : 0;
+				const ctor = emnapiCtx.jsValueFromNapiValue(constructor);
+				if (typeof ctor !== "function") return envObject.setLastError(5);
+				r = emnapiCtx.jsValueFromNapiValue(object) instanceof ctor ? 1 : 0;
 				GET_HEAP_DATA_VIEW().setInt8(result, r, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ippp */
 		function napi_is_array(env, value, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!value) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
-			var h = emnapiCtx.handleStore.get(value);
+			const jsValue = emnapiCtx.jsValueFromNapiValue(value);
 			result >>>= 0;
-			var r = h.isArray() ? 1 : 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const r = Array.isArray(jsValue) ? 1 : 0;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setInt8(result, r, true);
 			return envObject.clearLastError();
 		}
 		/** @__sig ippp */
 		function napi_is_arraybuffer(env, value, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!value) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
-			var h = emnapiCtx.handleStore.get(value);
+			const h = emnapiCtx.jsValueFromNapiValue(value);
 			result >>>= 0;
-			var r = h.isArrayBuffer() ? 1 : 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const r = h instanceof ArrayBuffer ? 1 : 0;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setInt8(result, r, true);
 			return envObject.clearLastError();
 		}
 		/** @__sig ippp */
 		function node_api_is_sharedarraybuffer(env, value, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!value) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
-			var h = emnapiCtx.handleStore.get(value);
+			const h = emnapiCtx.jsValueFromNapiValue(value);
 			result >>>= 0;
-			var r = typeof SharedArrayBuffer === "function" && h.value instanceof SharedArrayBuffer || Object.prototype.toString.call(h.value) === "[object SharedArrayBuffer]" ? 1 : 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const r = typeof SharedArrayBuffer === "function" && h instanceof SharedArrayBuffer || Object.prototype.toString.call(h) === "[object SharedArrayBuffer]" ? 1 : 0;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setInt8(result, r, true);
 			return envObject.clearLastError();
 		}
 		/** @__sig ippp */
 		function napi_is_date(env, value, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!value) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
-			var h = emnapiCtx.handleStore.get(value);
+			const h = emnapiCtx.jsValueFromNapiValue(value);
 			result >>>= 0;
-			var r = h.isDate() ? 1 : 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const r = h instanceof Date ? 1 : 0;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setInt8(result, r, true);
 			return envObject.clearLastError();
 		}
 		/** @__sig ippp */
 		function napi_is_error(env, value, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!value) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
-			var val = emnapiCtx.handleStore.get(value).value;
+			const val = emnapiCtx.jsValueFromNapiValue(value);
 			result >>>= 0;
-			var r = val instanceof Error ? 1 : 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const r = val instanceof Error ? 1 : 0;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setInt8(result, r, true);
 			return envObject.clearLastError();
 		}
 		/** @__sig ippp */
 		function napi_is_typedarray(env, value, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!value) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
-			var h = emnapiCtx.handleStore.get(value);
+			const h = emnapiCtx.jsValueFromNapiValue(value);
 			result >>>= 0;
-			var r = h.isTypedArray() ? 1 : 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const r = ArrayBuffer.isView(h) && !(h instanceof DataView) ? 1 : 0;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setInt8(result, r, true);
 			return envObject.clearLastError();
 		}
 		/** @__sig ippp */
 		function napi_is_buffer(env, value, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!value) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
-			var h = emnapiCtx.handleStore.get(value);
+			const h = emnapiCtx.jsValueFromNapiValue(value);
 			result >>>= 0;
-			var r = h.isBuffer(emnapiCtx.feature.Buffer) ? 1 : 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const Buffer = emnapiCtx.features.Buffer;
+			const r = ArrayBuffer.isView(h) || typeof Buffer === "function" && Buffer.isBuffer(h) ? 1 : 0;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setInt8(result, r, true);
 			return envObject.clearLastError();
 		}
 		/** @__sig ippp */
 		function napi_is_dataview(env, value, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!value) return envObject.setLastError(1);
 			if (!result) return envObject.setLastError(1);
-			var h = emnapiCtx.handleStore.get(value);
+			const h = emnapiCtx.jsValueFromNapiValue(value);
 			result >>>= 0;
-			var r = h.isDataView() ? 1 : 0;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const r = h instanceof DataView ? 1 : 0;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setInt8(result, r, true);
 			return envObject.clearLastError();
 		}
 		/** @__sig ipppp */
 		function napi_strict_equals(env, lhs, rhs, result) {
-			var r;
+			let r;
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!lhs) return envObject.setLastError(1);
 				if (!rhs) return envObject.setLastError(1);
 				if (!result) return envObject.setLastError(1);
-				var lv = emnapiCtx.handleStore.get(lhs).value;
-				var rv = emnapiCtx.handleStore.get(rhs).value;
+				const lv = emnapiCtx.jsValueFromNapiValue(lhs);
+				const rv = emnapiCtx.jsValueFromNapiValue(rhs);
 				result >>>= 0;
 				r = lv === rv ? 1 : 0;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 				GET_HEAP_DATA_VIEW().setInt8(result, r, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
 		/** @__sig ipp */
 		function napi_detach_arraybuffer(env, arraybuffer) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
 			if (!arraybuffer) return envObject.setLastError(1);
-			var value = emnapiCtx.handleStore.get(arraybuffer).value;
+			const value = emnapiCtx.jsValueFromNapiValue(arraybuffer);
 			if (!(value instanceof ArrayBuffer)) {
 				if (typeof SharedArrayBuffer === "function" && value instanceof SharedArrayBuffer) return envObject.setLastError(20);
 				return envObject.setLastError(19);
 			}
 			try {
-				new emnapiCtx.feature.MessageChannel().port1.postMessage(value, [value]);
+				new emnapiCtx.features.MessageChannel().port1.postMessage(value, [value]);
 			} catch (_) {
 				return envObject.setLastError(9);
 			}
@@ -10949,29 +9725,27 @@ function createNapiModule(options) {
 		/** @__sig ippp */
 		function napi_is_detached_arraybuffer(env, arraybuffer, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			envObject.checkGCAccess();
-			if (!envObject.tryCatch.isEmpty()) return envObject.setLastError(10);
+			if (!envObject.lastException.isEmpty()) return envObject.setLastError(10);
 			if (!envObject.canCallIntoJs()) return envObject.setLastError(envObject.moduleApiVersion >= 10 ? 23 : 10);
 			envObject.clearLastError();
 			try {
 				if (!arraybuffer) return envObject.setLastError(1);
 				if (!result) return envObject.setLastError(1);
-				var h = emnapiCtx.handleStore.get(arraybuffer);
+				const h = emnapiCtx.jsValueFromNapiValue(arraybuffer);
 				result >>>= 0;
-				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-					return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-				};
-				if (h.isArrayBuffer() && h.value.byteLength === 0) try {
-					new Uint8Array(h.value);
+				var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
+				if (h instanceof ArrayBuffer && h.byteLength === 0) try {
+					new Uint8Array(h);
 				} catch (_) {
 					GET_HEAP_DATA_VIEW().setInt8(result, 1, true);
-					return envObject.getReturnStatus();
+					return 0;
 				}
 				GET_HEAP_DATA_VIEW().setInt8(result, 0, true);
-				return envObject.getReturnStatus();
+				return 0;
 			} catch (err) {
-				envObject.tryCatch.setError(err);
+				envObject.lastException.resetTo(err);
 				return envObject.setLastError(10);
 			}
 		}
@@ -10998,12 +9772,10 @@ function createNapiModule(options) {
 		/** @__sig ipp */
 		function napi_get_version(env, result) {
 			if (!env) return 1;
-			var envObject = emnapiCtx.envStore.get(env);
+			const envObject = emnapiEnv;
 			if (!result) return envObject.setLastError(1);
-			var NODE_API_SUPPORTED_VERSION_MAX = 10;
-			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = function() {
-				return HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
-			};
+			const NODE_API_SUPPORTED_VERSION_MAX = 10;
+			var HEAP_DATA_VIEW = new DataView(wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(wasmMemory.buffer);
 			GET_HEAP_DATA_VIEW().setUint32(result, NODE_API_SUPPORTED_VERSION_MAX, true);
 			return envObject.clearLastError();
 		}
@@ -11011,28 +9783,25 @@ function createNapiModule(options) {
 			__proto__: null,
 			napi_get_version
 		});
-		emnapiAWST.init();
 		emnapiExternalMemory.init();
 		emnapiExternalSAB.init();
 		emnapiString.init();
-		emnapiTSFN.init();
 		PThread.init();
-		napiModule.emnapi.syncMemory = $emnapiSyncMemory;
-		napiModule.emnapi.getMemoryAddress = $emnapiGetMemoryAddress;
-		napiModule.emnapi.acquireExternalSharedArrayBuffer = $emnapiAcquireExternalSharedArrayBuffer;
+		addonModule.emnapi.syncMemory = $emnapiSyncMemory;
+		addonModule.emnapi.getMemoryAddress = $emnapiGetMemoryAddress;
+		addonModule.emnapi.acquireExternalSharedArrayBuffer = $emnapiAcquireExternalSharedArrayBuffer;
 		function addImports(mod) {
-			var keys = Object.keys(mod);
-			for (var i = 0; i < keys.length; ++i) {
-				var k = keys[i];
+			const keys = Object.keys(mod);
+			for (let i = 0; i < keys.length; ++i) {
+				const k = keys[i];
 				if (k.indexOf("$") === 0) continue;
-				if (k.indexOf("emnapi_") === 0) napiModule.imports.emnapi[k] = mod[k];
-				else if (k.indexOf("_emnapi_") === 0 || k === "napi_set_last_error" || k === "napi_clear_last_error") napiModule.imports.env[k] = mod[k];
-				else napiModule.imports.napi[k] = mod[k];
+				if (k.indexOf("emnapi_") === 0) addonModule.imports.emnapi[k] = mod[k];
+				else if (k.indexOf("_emnapi_") === 0 || k.indexOf("_v8_") === 0 || k === "napi_set_last_error" || k === "napi_clear_last_error") addonModule.imports.env[k] = mod[k];
+				else addonModule.imports.napi[k] = mod[k];
 			}
 		}
 		addImports(asyncMod);
 		addImports(memoryMod);
-		addImports(asyncWorkMod);
 		addImports(utilMod);
 		addImports(convert2cMod);
 		addImports(convert2napiMod);
@@ -11051,109 +9820,146 @@ function createNapiModule(options) {
 		addImports(scriptMod);
 		addImports(valueOperationMod);
 		addImports(versionMod);
-		napiModule.imports.napi.napi_create_threadsafe_function = napi_create_threadsafe_function;
-		napiModule.imports.napi.napi_get_threadsafe_function_context = napi_get_threadsafe_function_context;
-		napiModule.imports.napi.napi_call_threadsafe_function = napi_call_threadsafe_function;
-		napiModule.imports.napi.napi_acquire_threadsafe_function = napi_acquire_threadsafe_function;
-		napiModule.imports.napi.napi_release_threadsafe_function = napi_release_threadsafe_function;
-		napiModule.imports.napi.napi_unref_threadsafe_function = napi_unref_threadsafe_function;
-		napiModule.imports.napi.napi_ref_threadsafe_function = napi_ref_threadsafe_function;
-		return napiModule;
+		const pluginCtx = {
+			emnapiString,
+			emnapiExternalMemory
+		};
+		Object.keys(initMod).forEach((k) => {
+			Object.defineProperty(pluginCtx, k, {
+				get: () => initMod[k],
+				enumerable: true,
+				configurable: true
+			});
+		});
+		Object.keys(nodeMod).forEach((k) => {
+			Object.defineProperty(pluginCtx, k, {
+				get: () => nodeMod[k],
+				enumerable: true,
+				configurable: true
+			});
+		});
+		Object.keys(utilMod).forEach((k) => {
+			Object.defineProperty(pluginCtx, k, {
+				get: () => utilMod[k],
+				enumerable: true,
+				configurable: true
+			});
+		});
+		addonModule.plugins = (options.plugins ?? []).map((plugin) => {
+			if (typeof plugin === "function") return plugin(pluginCtx);
+			if (typeof plugin === "object" && plugin !== null) return plugin;
+			throw new TypeError("Invalid plugin");
+		});
+		addonModule.plugins.forEach((plugin) => {
+			if (typeof plugin.importObject === "function") {
+				const importObject = plugin.importObject(addonModule.imports);
+				if (importObject) addonModule.imports = importObject;
+			}
+		});
+		return addonModule;
 	})();
 }
-function loadNapiModuleImpl(loadFn, userNapiModule, wasmInput, options) {
-	options = options !== null && options !== void 0 ? options : {};
-	var getMemory = options.getMemory;
-	var getTable = options.getTable;
-	var beforeInit = options.beforeInit;
+const createNapiModule = createAddonModule;
+function loadAddonModuleImpl(loadFn, userAddonModule, wasmInput, options, useLegacyPropertyName = false) {
+	options = options ?? {};
+	const getMemory = options.getMemory;
+	const getTable = options.getTable;
+	const beforeInit = options.beforeInit;
 	if (getMemory != null && typeof getMemory !== "function") throw new TypeError("options.getMemory is not a function");
 	if (getTable != null && typeof getTable !== "function") throw new TypeError("options.getTable is not a function");
 	if (beforeInit != null && typeof beforeInit !== "function") throw new TypeError("options.beforeInit is not a function");
-	var napiModule;
-	var isLoad = typeof userNapiModule === "object" && userNapiModule !== null;
+	let addonModule;
+	const isLoad = typeof userAddonModule === "object" && userAddonModule !== null;
 	if (isLoad) {
-		if (userNapiModule.loaded) throw new Error("napiModule has already loaded");
-		napiModule = userNapiModule;
-	} else napiModule = createNapiModule(options);
-	var wasi = options.wasi;
-	var wasiThreads;
-	var importObject = {
-		env: napiModule.imports.env,
-		napi: napiModule.imports.napi,
-		emnapi: napiModule.imports.emnapi
+		if (userAddonModule.loaded) throw new Error(`${useLegacyPropertyName ? "napiModule" : "addonModule"} has already loaded`);
+		addonModule = userAddonModule;
+	} else addonModule = createAddonModule(options);
+	const wasi = options.wasi;
+	let wasiThreads;
+	let importObject = {
+		env: addonModule.imports.env,
+		napi: addonModule.imports.napi,
+		emnapi: addonModule.imports.emnapi
 	};
 	if (wasi) {
-		wasiThreads = new WASIThreads(napiModule.childThread ? {
+		wasiThreads = new WASIThreads(addonModule.childThread ? {
 			wasi,
 			childThread: true,
-			postMessage: napiModule.postMessage
+			postMessage: addonModule.postMessage
 		} : {
 			wasi,
-			threadManager: napiModule.PThread,
-			waitThreadStart: napiModule.waitThreadStart
+			threadManager: addonModule.PThread,
+			waitThreadStart: addonModule.waitThreadStart
 		});
 		Object.assign(importObject, typeof wasi.getImportObject === "function" ? wasi.getImportObject() : { wasi_snapshot_preview1: wasi.wasiImport });
 		Object.assign(importObject, wasiThreads.getImportObject());
 	}
-	var overwriteImports = options.overwriteImports;
+	const overwriteImports = options.overwriteImports;
 	if (typeof overwriteImports === "function") {
-		var newImportObject = overwriteImports(importObject);
+		const newImportObject = overwriteImports(importObject);
 		if (typeof newImportObject === "object" && newImportObject !== null) importObject = newImportObject;
 	}
-	return loadFn(wasmInput, importObject, function(err, source) {
+	return loadFn(wasmInput, importObject, (err, source) => {
 		if (err) throw err;
-		var originalInstance = source.instance;
-		var instance = originalInstance;
-		var originalExports = originalInstance.exports;
-		var exportMemory = "memory" in originalExports;
-		var importMemory = "memory" in importObject.env;
-		var memory = getMemory ? getMemory(originalExports) : exportMemory ? originalExports.memory : importMemory ? importObject.env.memory : void 0;
+		const originalInstance = source.instance;
+		let instance = originalInstance;
+		const originalExports = originalInstance.exports;
+		const exportMemory = "memory" in originalExports;
+		const importMemory = "memory" in importObject.env;
+		const memory = getMemory ? getMemory(originalExports) : exportMemory ? originalExports.memory : importMemory ? importObject.env.memory : void 0;
 		if (!memory) throw new Error("memory is neither exported nor imported");
-		var table = getTable ? getTable(originalExports) : originalExports.__indirect_function_table;
+		const table = getTable ? getTable(originalExports) : originalExports.__indirect_function_table;
 		if (wasi && !exportMemory) {
-			var exports_1 = Object.create(null);
-			Object.assign(exports_1, originalExports, { memory });
-			instance = { exports: exports_1 };
+			const exports = Object.create(null);
+			Object.assign(exports, originalExports, { memory });
+			instance = { exports };
 		}
-		var module = source.module;
+		const module = source.module;
 		if (wasi) instance = wasiThreads.initialize(instance, module, memory);
-		else napiModule.PThread.setup(module, memory);
-		var emnapiInit = function() {
+		else addonModule.PThread.setup(module, memory);
+		const emnapiInit = () => {
 			if (beforeInit) beforeInit({
 				instance: originalInstance,
 				module
 			});
-			napiModule.init({
+			addonModule.init({
 				instance,
 				module,
 				memory,
 				table
 			});
-			var ret = {
+			const ret = {
 				instance: originalInstance,
 				module,
 				usedInstance: instance
 			};
-			if (!isLoad) ret.napiModule = napiModule;
+			if (!isLoad) {
+				if (useLegacyPropertyName) ret.napiModule = addonModule;
+				else ret.addonModule = addonModule;
+			}
 			return ret;
 		};
-		if (napiModule.PThread.shouldPreloadWorkers()) {
-			var poolReady = napiModule.PThread.loadWasmModuleToAllWorkers();
-			if (loadFn === loadCallback) return poolReady.then(emnapiInit);
-			else throw new Error("Synchronous loading is not supported with worker pool (reuseWorker.size > 0)");
+		if (addonModule.PThread.shouldPreloadWorkers()) {
+			if (loadFn === loadCallback) return addonModule.PThread.loadWasmModuleToAllWorkers().then(emnapiInit);
+			const PThread = addonModule.PThread;
+			const workers = PThread.unusedWorkers.slice();
+			for (let i = 0; i < workers.length; ++i) {
+				const worker = workers[i];
+				if (!worker.whenLoaded) PThread.loadWasmModuleToWorker(worker).then(void 0, () => {});
+			}
 		}
 		return emnapiInit();
 	});
 }
 function loadCallback(wasmInput, importObject, callback) {
-	return load(wasmInput, importObject).then(function(source) {
+	return load(wasmInput, importObject).then((source) => {
 		return callback(null, source);
-	}, function(err) {
+	}, (err) => {
 		return callback(err);
 	});
 }
 function loadSyncCallback(wasmInput, importObject, callback) {
-	var source;
+	let source;
 	try {
 		source = loadSync(wasmInput, importObject);
 	} catch (err) {
@@ -11162,81 +9968,118 @@ function loadSyncCallback(wasmInput, importObject, callback) {
 	return callback(null, source);
 }
 /** @public */
+function loadAddon(addonModule, wasmInput, options) {
+	if (typeof addonModule !== "object" || addonModule === null) throw new TypeError("Invalid addonModule");
+	return loadAddonModuleImpl(loadCallback, addonModule, wasmInput, options);
+}
+/** @public */
+function loadAddonSync(addonModule, wasmInput, options) {
+	if (typeof addonModule !== "object" || addonModule === null) throw new TypeError("Invalid addonModule");
+	return loadAddonModuleImpl(loadSyncCallback, addonModule, wasmInput, options);
+}
+/**
+* @public
+* @deprecated Use loadAddon instead. This API will be removed in 2.0.0-rc.
+*/
 function loadNapiModule(napiModule, wasmInput, options) {
 	if (typeof napiModule !== "object" || napiModule === null) throw new TypeError("Invalid napiModule");
-	return loadNapiModuleImpl(loadCallback, napiModule, wasmInput, options);
+	return loadAddonModuleImpl(loadCallback, napiModule, wasmInput, options, true);
 }
-/** @public */
+/**
+* @public
+* @deprecated Use loadAddonSync instead. This API will be removed in 2.0.0-rc.
+*/
 function loadNapiModuleSync(napiModule, wasmInput, options) {
 	if (typeof napiModule !== "object" || napiModule === null) throw new TypeError("Invalid napiModule");
-	return loadNapiModuleImpl(loadSyncCallback, napiModule, wasmInput, options);
+	return loadAddonModuleImpl(loadSyncCallback, napiModule, wasmInput, options, true);
 }
 /** @public */
+function instantiateAddon(wasmInput, options) {
+	return loadAddonModuleImpl(loadCallback, void 0, wasmInput, options);
+}
+/** @public */
+function instantiateAddonSync(wasmInput, options) {
+	return loadAddonModuleImpl(loadSyncCallback, void 0, wasmInput, options);
+}
+/**
+* @public
+* @deprecated Use instantiateAddon instead. This API will be removed in 2.0.0-rc.
+*/
 function instantiateNapiModule$1(wasmInput, options) {
-	return loadNapiModuleImpl(loadCallback, void 0, wasmInput, options);
+	return loadAddonModuleImpl(loadCallback, void 0, wasmInput, options, true);
 }
-/** @public */
+/**
+* @public
+* @deprecated Use instantiateAddonSync instead. This API will be removed in 2.0.0-rc.
+*/
 function instantiateNapiModuleSync$1(wasmInput, options) {
-	return loadNapiModuleImpl(loadSyncCallback, void 0, wasmInput, options);
+	return loadAddonModuleImpl(loadSyncCallback, void 0, wasmInput, options, true);
 }
 /** @public */
-var MessageHandler$1 = /* @__PURE__ */ function(_super) {
-	__extends(MessageHandler, _super);
-	function MessageHandler(options) {
-		var _this = this;
+var MessageHandler$1 = class extends ThreadMessageHandler {
+	constructor(options) {
 		if (typeof options.onLoad !== "function") throw new TypeError("options.onLoad is not a function");
-		var userOnError = options.onError;
-		_this = _super.call(this, __assign(__assign({}, options), { onError: function(err, type) {
-			var _a;
-			var emnapi_thread_crashed = (_a = _this.instance) === null || _a === void 0 ? void 0 : _a.exports.emnapi_thread_crashed;
-			if (typeof emnapi_thread_crashed === "function") emnapi_thread_crashed();
-			if (typeof userOnError === "function") userOnError(err, type);
-			else throw err;
-		} })) || this;
-		_this.napiModule = void 0;
-		return _this;
+		const userOnError = options.onError;
+		super({
+			...options,
+			onError: (err, type) => {
+				if (typeof userOnError === "function") userOnError(err, type);
+				else throw err;
+			}
+		});
+		this.addonModule = void 0;
+		this.napiModule = void 0;
 	}
-	MessageHandler.prototype.instantiate = function(data) {
-		var _this = this;
-		var source = this.onLoad(data);
-		if (typeof source.then === "function") return source.then(function(result) {
-			_this.napiModule = result.napiModule;
+	beforeReportError(_error, _type) {
+		const emnapi_thread_crashed = this.instance?.exports.emnapi_thread_crashed;
+		if (typeof emnapi_thread_crashed === "function") emnapi_thread_crashed();
+	}
+	instantiate(data) {
+		const source = this.onLoad(data);
+		if (typeof source.then === "function") return source.then((result) => {
+			this.setAddonModule(result);
 			return result;
 		});
-		this.napiModule = source.napiModule;
+		this.setAddonModule(source);
 		return source;
-	};
-	MessageHandler.prototype.handle = function(e) {
-		var _this = this;
-		var _a;
-		_super.prototype.handle.call(this, e);
-		if ((_a = e === null || e === void 0 ? void 0 : e.data) === null || _a === void 0 ? void 0 : _a.__emnapi__) {
-			var type = e.data.__emnapi__.type;
-			var payload_1 = e.data.__emnapi__.payload;
+	}
+	setAddonModule(source) {
+		const addonModule = "addonModule" in source ? source.addonModule : source.napiModule;
+		this.addonModule = addonModule;
+		this.napiModule = addonModule;
+	}
+	handle(e) {
+		super.handle(e);
+		if (e?.data?.__emnapi__) {
+			const type = e.data.__emnapi__.type;
+			const payload = e.data.__emnapi__.payload;
 			try {
-				if (type === "async-worker-init") this.handleAfterLoad(e, function() {
-					_this.napiModule.initWorker(payload_1.arg, payload_1.func);
+				if (type === "async-worker-init") this.handleAfterLoad(e, () => {
+					this.addonModule.initWorker(payload.arg, payload.func);
 				});
 			} catch (err) {
-				this.onError(err, type);
+				this.reportError(err, "async-worker-init");
 			}
 		}
-	};
-	return MessageHandler;
-}(ThreadMessageHandler);
-var version$1 = "1.11.3";
-// node_modules/@emnapi/runtime/dist/emnapi.esm-bundler.js
-var emnapi_esm_bundler_exports = /* @__PURE__ */ __exportAll({
-	ConstHandle: () => ConstHandle,
+	}
+};
+const version$1 = "2.0.0-beta.3";
+// node_modules/@emnapi/runtime/dist/emnapi.js
+var emnapi_exports = /* @__PURE__ */ __exportAll({
+	ArrayStore: () => ArrayStore,
+	BaseArrayStore: () => BaseArrayStore,
 	Context: () => Context,
-	Deferred: () => Deferred,
+	CountIdAllocator: () => CountIdAllocator,
+	CountIdReuseAllocator: () => CountIdReuseAllocator,
+	Disposable: () => Disposable,
 	EmnapiError: () => EmnapiError,
 	Env: () => Env,
 	External: () => External,
 	Finalizer: () => Finalizer,
-	Handle: () => Handle,
+	FunctionTemplate: () => FunctionTemplate,
 	HandleScope: () => HandleScope,
 	HandleStore: () => HandleStore,
+	Isolate: () => Isolate,
 	NAPI_VERSION_EXPERIMENTAL: () => NAPI_VERSION_EXPERIMENTAL,
 	NODE_API_DEFAULT_MODULE_API_VERSION: () => 8,
 	NODE_API_SUPPORTED_VERSION_MAX: () => 10,
@@ -11244,457 +10087,366 @@ var emnapi_esm_bundler_exports = /* @__PURE__ */ __exportAll({
 	NodeEnv: () => NodeEnv,
 	NotSupportBufferError: () => NotSupportBufferError,
 	NotSupportWeakRefError: () => NotSupportWeakRefError,
+	ObjectTemplate: () => ObjectTemplate,
 	Persistent: () => Persistent,
+	PersistentStore: () => PersistentStore,
+	Private: () => Private,
 	RefTracker: () => RefTracker,
 	Reference: () => Reference,
 	ReferenceOwnership: () => ReferenceOwnership,
 	ReferenceWithData: () => ReferenceWithData,
 	ReferenceWithFinalizer: () => ReferenceWithFinalizer,
 	ScopeStore: () => ScopeStore,
-	Store: () => Store,
+	Signature: () => Signature,
+	StrongRef: () => StrongRef,
+	Template: () => Template,
 	TrackedFinalizer: () => TrackedFinalizer,
 	TryCatch: () => TryCatch,
 	createContext: () => createContext$1,
+	deletePrivate: () => deletePrivate,
 	getDefaultContext: () => getDefaultContext$1,
+	getDylinkMetadata: () => getDylinkMetadata,
 	getExternalValue: () => getExternalValue,
+	getInternalField: () => getInternalField,
+	getPrivate: () => getPrivate,
+	hasPrivate: () => hasPrivate,
 	isExternal: () => isExternal,
 	isReferenceType: () => isReferenceType,
+	setInternalField: () => setInternalField,
+	setPrivate: () => setPrivate,
 	version: () => version
 });
-var externalValue = /* @__PURE__ */ new WeakMap();
-/** @public */
-function isExternal(object) {
-	return externalValue.has(object);
+function detectFinalizer() {
+	return typeof FinalizationRegistry !== "undefined" && typeof WeakRef !== "undefined";
 }
-/** @public */ var External = (function() {
-	function External(value) {
-		Object.setPrototypeOf(this, null);
-		externalValue.set(this, value);
-	}
-	External.prototype = null;
-	return External;
-})();
-/** @public */
-function getExternalValue(external) {
-	if (!isExternal(external)) throw new TypeError("not external");
-	return externalValue.get(external);
-}
-var supportNewFunction = /*#__PURE__*/ (function() {
-	var f;
-	try {
-		f = new Function();
-	} catch (_) {
-		return false;
-	}
-	return typeof f === "function";
-})();
-var _global = /*#__PURE__*/ (function() {
-	if (typeof globalThis !== "undefined") return globalThis;
-	var g = (function() {
-		return this;
-	})();
-	if (!g && supportNewFunction) try {
-		g = new Function("return this")();
-	} catch (_) {}
-	if (!g) {
-		if (typeof __webpack_public_path__ === "undefined") {
-			if (typeof global !== "undefined") return global;
+const supportFinalizer = detectFinalizer();
+function detectFeatures(features) {
+	const supportNewFunction = (function() {
+		let f;
+		try {
+			f = new Function();
+		} catch (_) {
+			return false;
 		}
-		if (typeof window !== "undefined") return window;
-		if (typeof self !== "undefined") return self;
+		return typeof f === "function";
+	})();
+	const canSetFunctionName = (function() {
+		try {
+			return Boolean(Object.getOwnPropertyDescriptor(Function.prototype, "name")?.configurable);
+		} catch (_) {
+			return false;
+		}
+	})();
+	const weakSymbol = (function() {
+		try {
+			const sym = Symbol();
+			new WeakRef(sym);
+			(/* @__PURE__ */ new WeakMap()).set(sym, void 0);
+		} catch (_) {
+			return false;
+		}
+		return true;
+	})();
+	const _require = (function() {
+		let nativeRequire;
+		if (typeof __webpack_public_path__ !== "undefined") nativeRequire = (function() {
+			return typeof __non_webpack_require__ !== "undefined" ? __non_webpack_require__ : void 0;
+		})();
+		else nativeRequire = (function() {
+			return typeof __webpack_public_path__ !== "undefined" ? typeof __non_webpack_require__ !== "undefined" ? __non_webpack_require__ : void 0 : typeof __require !== "undefined" ? __require : void 0;
+		})();
+		return nativeRequire;
+	})();
+	function defaultGetGlobalThis() {
+		if (typeof globalThis !== "undefined") return globalThis;
+		let g = (function() {
+			return this;
+		})();
+		if (!g && supportNewFunction) try {
+			g = new Function("return this")();
+		} catch (_) {}
+		if (!g) {
+			if (typeof __webpack_public_path__ === "undefined") {
+				if (typeof global !== "undefined") return global;
+			}
+			if (typeof window !== "undefined") return window;
+			if (typeof self !== "undefined") return self;
+		}
+		throw new Error("Unable to get globalThis");
 	}
-	return g;
-})();
-var TryCatch = /* @__PURE__ */ function() {
-	function TryCatch() {
-		this._exception = void 0;
-		this._caught = false;
+	function defaultWithResolvers() {
+		let ok;
+		let err;
+		return {
+			promise: new this((resolve, reject) => {
+				ok = resolve;
+				err = reject;
+			}),
+			resolve: ok,
+			reject: err
+		};
 	}
-	TryCatch.prototype.isEmpty = function() {
-		return !this._caught;
+	const getGlobalThis = features && "getGlobalThis" in features ? features.getGlobalThis ?? defaultGetGlobalThis : defaultGetGlobalThis;
+	const withResolvers = features && "withResolvers" in features ? features.withResolvers ?? defaultWithResolvers : typeof Promise.withResolvers === "function" ? Promise.withResolvers : defaultWithResolvers;
+	const getBuiltinModule = getGlobalThis?.().process?.getBuiltinModule ?? _require;
+	const ret = {
+		makeDynamicFunction: supportNewFunction ? (...args) => new Function(...args) : void 0,
+		setFunctionName: canSetFunctionName ? (f, name) => {
+			Object.defineProperty(f, "name", { value: name });
+		} : void 0,
+		Reflect: typeof Reflect === "object" ? Reflect : void 0,
+		finalizer: detectFinalizer(),
+		weakSymbol,
+		BigInt: typeof BigInt !== "undefined" ? BigInt : void 0,
+		MessageChannel: typeof MessageChannel === "function" ? MessageChannel : (function() {
+			try {
+				return getBuiltinModule("worker_threads").MessageChannel;
+			} catch (_) {}
+		})(),
+		setImmediate: typeof setImmediate === "function" ? setImmediate.bind(getGlobalThis()) : function(callback) {
+			if (typeof callback !== "function") throw new TypeError("The \"callback\" argument must be of type function");
+			if (ret.MessageChannel) {
+				let channel = new ret.MessageChannel();
+				channel.port1.onmessage = function() {
+					channel.port1.onmessage = null;
+					channel = void 0;
+					callback();
+				};
+				channel.port2.postMessage(null);
+			} else setTimeout(callback, 0);
+		},
+		Buffer: typeof Buffer === "function" ? Buffer : (function() {
+			try {
+				return getBuiltinModule("buffer").Buffer;
+			} catch (_) {}
+		})(),
+		...features,
+		getGlobalThis,
+		withResolvers
 	};
-	TryCatch.prototype.hasCaught = function() {
-		return this._caught;
-	};
-	TryCatch.prototype.exception = function() {
-		return this._exception;
-	};
-	TryCatch.prototype.setError = function(err) {
-		this._caught = true;
-		this._exception = err;
-	};
-	TryCatch.prototype.reset = function() {
-		this._caught = false;
-		this._exception = void 0;
-	};
-	TryCatch.prototype.extractException = function() {
-		var e = this._exception;
-		this.reset();
-		return e;
-	};
-	return TryCatch;
-}();
-var canSetFunctionName = /*#__PURE__*/ (function() {
-	var _a;
-	try {
-		return Boolean((_a = Object.getOwnPropertyDescriptor(Function.prototype, "name")) === null || _a === void 0 ? void 0 : _a.configurable);
-	} catch (_) {
-		return false;
-	}
-})();
-var supportReflect = typeof Reflect === "object";
-var supportFinalizer = typeof FinalizationRegistry !== "undefined" && typeof WeakRef !== "undefined";
-var supportWeakSymbol = /*#__PURE__*/ (function() {
-	try {
-		var sym = Symbol();
-		new WeakRef(sym);
-		(/* @__PURE__ */ new WeakMap()).set(sym, void 0);
-	} catch (_) {
-		return false;
-	}
-	return true;
-})();
-var supportBigInt = typeof BigInt !== "undefined";
+	return ret;
+}
 function isReferenceType(v) {
 	return typeof v === "object" && v !== null || typeof v === "function";
 }
-var _require = /*#__PURE__*/ (function() {
-	var nativeRequire;
-	if (typeof __webpack_public_path__ !== "undefined") nativeRequire = (function() {
-		return typeof __non_webpack_require__ !== "undefined" ? __non_webpack_require__ : void 0;
-	})();
-	else nativeRequire = (function() {
-		return typeof __webpack_public_path__ !== "undefined" ? typeof __non_webpack_require__ !== "undefined" ? __non_webpack_require__ : void 0 : typeof __require !== "undefined" ? __require : void 0;
-	})();
-	return nativeRequire;
-})();
-var _MessageChannel = typeof MessageChannel === "function" ? MessageChannel : /*#__PURE__*/ (function() {
-	try {
-		return _require("worker_threads").MessageChannel;
-	} catch (_) {}
-})();
-var _setImmediate = typeof setImmediate === "function" ? setImmediate.bind(_global) : function(callback) {
-	if (typeof callback !== "function") throw new TypeError("The \"callback\" argument must be of type function");
-	if (_MessageChannel) {
-		var channel_1 = new _MessageChannel();
-		channel_1.port1.onmessage = function() {
-			channel_1.port1.onmessage = null;
-			channel_1 = void 0;
-			callback();
-		};
-		channel_1.port2.postMessage(null);
-	} else setTimeout(callback, 0);
-};
-var _Buffer = typeof Buffer === "function" ? Buffer : /*#__PURE__*/ (function() {
-	try {
-		return _require("buffer").Buffer;
-	} catch (_) {}
-})();
-var version = "1.11.3";
-var NAPI_VERSION_EXPERIMENTAL = 0x7fffffff;
-var Handle = /* @__PURE__ */ function() {
-	function Handle(id, value) {
-		this.id = id;
-		this.value = value;
+function getDylinkMetadata(binary) {
+	let offset = 0;
+	let end = 0;
+	const decoder = new TextDecoder();
+	function getU8() {
+		return binary[offset++];
 	}
-	Handle.prototype.data = function() {
-		return getExternalValue(this.value);
-	};
-	Handle.prototype.isNumber = function() {
-		return typeof this.value === "number";
-	};
-	Handle.prototype.isBigInt = function() {
-		return typeof this.value === "bigint";
-	};
-	Handle.prototype.isString = function() {
-		return typeof this.value === "string";
-	};
-	Handle.prototype.isFunction = function() {
-		return typeof this.value === "function";
-	};
-	Handle.prototype.isExternal = function() {
-		return isExternal(this.value);
-	};
-	Handle.prototype.isObject = function() {
-		return typeof this.value === "object" && this.value !== null;
-	};
-	Handle.prototype.isArray = function() {
-		return Array.isArray(this.value);
-	};
-	Handle.prototype.isArrayBuffer = function() {
-		return this.value instanceof ArrayBuffer;
-	};
-	Handle.prototype.isTypedArray = function() {
-		return ArrayBuffer.isView(this.value) && !(this.value instanceof DataView);
-	};
-	Handle.prototype.isBuffer = function(BufferConstructor) {
-		if (ArrayBuffer.isView(this.value)) return true;
-		BufferConstructor !== null && BufferConstructor !== void 0 || (BufferConstructor = _Buffer);
-		return typeof BufferConstructor === "function" && BufferConstructor.isBuffer(this.value);
-	};
-	Handle.prototype.isDataView = function() {
-		return this.value instanceof DataView;
-	};
-	Handle.prototype.isDate = function() {
-		return this.value instanceof Date;
-	};
-	Handle.prototype.isPromise = function() {
-		return this.value instanceof Promise;
-	};
-	Handle.prototype.isBoolean = function() {
-		return typeof this.value === "boolean";
-	};
-	Handle.prototype.isUndefined = function() {
-		return this.value === void 0;
-	};
-	Handle.prototype.isSymbol = function() {
-		return typeof this.value === "symbol";
-	};
-	Handle.prototype.isNull = function() {
-		return this.value === null;
-	};
-	Handle.prototype.dispose = function() {
-		this.value = void 0;
-	};
-	return Handle;
-}();
-var ConstHandle = /* @__PURE__ */ function(_super) {
-	__extends(ConstHandle, _super);
-	function ConstHandle(id, value) {
-		return _super.call(this, id, value) || this;
-	}
-	ConstHandle.prototype.dispose = function() {};
-	return ConstHandle;
-}(Handle);
-var HandleStore = /* @__PURE__ */ function() {
-	function HandleStore() {
-		this._values = [
-			void 0,
-			HandleStore.UNDEFINED,
-			HandleStore.NULL,
-			HandleStore.FALSE,
-			HandleStore.TRUE,
-			HandleStore.GLOBAL
-		];
-		this._next = HandleStore.MIN_ID;
-	}
-	HandleStore.prototype.push = function(value) {
-		var h;
-		var next = this._next;
-		var values = this._values;
-		if (next < values.length) {
-			h = values[next];
-			h.value = value;
-		} else {
-			h = new Handle(next, value);
-			values[next] = h;
+	function getLEB() {
+		let ret = 0;
+		let mul = 1;
+		while (1) {
+			let byte = binary[offset++];
+			ret += (byte & 127) * mul;
+			mul *= 128;
+			if (!(byte & 128)) break;
 		}
-		this._next++;
-		return h;
-	};
-	HandleStore.prototype.erase = function(start, end) {
-		this._next = start;
-		var values = this._values;
-		for (var i = start; i < end; ++i) values[i].dispose();
-	};
-	HandleStore.prototype.get = function(id) {
-		return this._values[id];
-	};
-	HandleStore.prototype.swap = function(a, b) {
-		var values = this._values;
-		var h = values[a];
-		values[a] = values[b];
-		values[a].id = Number(a);
-		values[b] = h;
-		h.id = Number(b);
-	};
-	HandleStore.prototype.dispose = function() {
-		this._values.length = HandleStore.MIN_ID;
-		this._next = HandleStore.MIN_ID;
-	};
-	HandleStore.UNDEFINED = new ConstHandle(1, void 0);
-	HandleStore.NULL = new ConstHandle(2, null);
-	HandleStore.FALSE = new ConstHandle(3, false);
-	HandleStore.TRUE = new ConstHandle(4, true);
-	HandleStore.GLOBAL = new ConstHandle(5, _global);
-	HandleStore.MIN_ID = 6;
-	return HandleStore;
-}();
-var HandleScope = /* @__PURE__ */ function() {
-	function HandleScope(handleStore, id, parentScope, start, end) {
-		if (end === void 0) end = start;
-		this.handleStore = handleStore;
-		this.id = id;
-		this.parent = parentScope;
-		this.child = null;
-		if (parentScope !== null) parentScope.child = this;
-		this.start = start;
-		this.end = end;
-		this._escapeCalled = false;
-		this.callbackInfo = {
-			thiz: void 0,
-			data: 0,
-			args: void 0,
-			fn: void 0
-		};
+		return ret;
 	}
-	HandleScope.prototype.add = function(value) {
-		var h = this.handleStore.push(value);
-		this.end++;
-		return h;
-	};
-	HandleScope.prototype.addExternal = function(data) {
-		return this.add(new External(data));
-	};
-	HandleScope.prototype.dispose = function() {
-		if (this._escapeCalled) this._escapeCalled = false;
-		if (this.start === this.end) return;
-		this.handleStore.erase(this.start, this.end);
-	};
-	HandleScope.prototype.escape = function(handle) {
-		if (this._escapeCalled) return null;
-		this._escapeCalled = true;
-		if (handle < this.start || handle >= this.end) return null;
-		this.handleStore.swap(handle, this.start);
-		var h = this.handleStore.get(this.start);
-		this.start++;
-		this.parent.end++;
-		return h;
-	};
-	HandleScope.prototype.escapeCalled = function() {
-		return this._escapeCalled;
-	};
-	return HandleScope;
-}();
-var ScopeStore = /* @__PURE__ */ function() {
-	function ScopeStore() {
-		this._rootScope = new HandleScope(null, 0, null, 1, HandleStore.MIN_ID);
-		this.currentScope = this._rootScope;
-		this._values = [void 0];
+	function getString() {
+		let len = getLEB();
+		offset += len;
+		return decoder.decode(binary.subarray(offset - len, offset));
 	}
-	ScopeStore.prototype.get = function(id) {
-		return this._values[id];
+	function getStringList() {
+		let count = getLEB();
+		let rtn = [];
+		while (count--) rtn.push(getString());
+		return rtn;
+	}
+	function failIf(condition, message) {
+		if (condition) throw new Error(message);
+	}
+	if (binary instanceof WebAssembly.Module) {
+		const dylinkSection = WebAssembly.Module.customSections(binary, "dylink.0");
+		failIf(dylinkSection.length === 0, "need dylink section");
+		binary = new Uint8Array(dylinkSection[0]);
+		end = binary.length;
+	} else {
+		var int32View = new Uint32Array(new Uint8Array(binary.subarray(0, 24)).buffer);
+		failIf(!(int32View[0] === 0x6d736100 || int32View[0] === 6386541), "need to see wasm magic number");
+		failIf(binary[8] !== 0, "need the dylink section to be first");
+		offset = 9;
+		var section_size = getLEB();
+		end = offset + section_size;
+		failIf(getString() !== "dylink.0");
+	}
+	var customSection = {
+		neededDynlibs: [],
+		tlsExports: /* @__PURE__ */ new Set(),
+		weakImports: /* @__PURE__ */ new Set(),
+		runtimePaths: [],
+		memorySize: 0,
+		memoryAlign: 0,
+		tableSize: 0,
+		tableAlign: 0
 	};
-	ScopeStore.prototype.openScope = function(handleStore) {
-		var currentScope = this.currentScope;
-		var scope = currentScope.child;
-		if (scope !== null) scope.start = scope.end = currentScope.end;
+	var WASM_DYLINK_MEM_INFO = 1;
+	var WASM_DYLINK_NEEDED = 2;
+	var WASM_DYLINK_EXPORT_INFO = 3;
+	var WASM_DYLINK_IMPORT_INFO = 4;
+	var WASM_DYLINK_RUNTIME_PATH = 5;
+	var WASM_SYMBOL_TLS = 256;
+	var WASM_SYMBOL_BINDING_MASK = 3;
+	var WASM_SYMBOL_BINDING_WEAK = 1;
+	while (offset < end) {
+		var subsectionType = getU8();
+		var subsectionSize = getLEB();
+		if (subsectionType === WASM_DYLINK_MEM_INFO) {
+			customSection.memorySize = getLEB();
+			customSection.memoryAlign = getLEB();
+			customSection.tableSize = getLEB();
+			customSection.tableAlign = getLEB();
+		} else if (subsectionType === WASM_DYLINK_NEEDED) customSection.neededDynlibs = getStringList();
+		else if (subsectionType === WASM_DYLINK_EXPORT_INFO) {
+			let count = getLEB();
+			while (count--) {
+				let symname = getString();
+				if (getLEB() & WASM_SYMBOL_TLS) customSection.tlsExports.add(symname);
+			}
+		} else if (subsectionType === WASM_DYLINK_IMPORT_INFO) {
+			let count = getLEB();
+			while (count--) {
+				getString();
+				let symname = getString();
+				if ((getLEB() & WASM_SYMBOL_BINDING_MASK) === WASM_SYMBOL_BINDING_WEAK) customSection.weakImports.add(symname);
+			}
+		} else if (subsectionType === WASM_DYLINK_RUNTIME_PATH) customSection.runtimePaths = getStringList();
 		else {
-			var id = currentScope.id + 1;
-			scope = new HandleScope(handleStore, id, currentScope, currentScope.end);
-			this._values[id] = scope;
+			console.error("unknown dylink.0 subsection:", subsectionType);
+			offset += subsectionSize;
 		}
-		this.currentScope = scope;
-		return scope;
-	};
-	ScopeStore.prototype.closeScope = function() {
-		var scope = this.currentScope;
-		this.currentScope = scope.parent;
-		scope.dispose();
-	};
-	ScopeStore.prototype.dispose = function() {
-		this.currentScope = this._rootScope;
-		this._values.length = 1;
-	};
-	return ScopeStore;
-}();
-var RefTracker = /* @__PURE__ */ function() {
-	function RefTracker() {
+	}
+	var tableAlign = Math.pow(2, customSection.tableAlign);
+	failIf(tableAlign !== 1, `invalid tableAlign ${tableAlign}`);
+	failIf(offset !== end);
+	return customSection;
+}
+const version = "2.0.0-beta.3";
+const NAPI_VERSION_EXPERIMENTAL = 0x7fffffff;
+const NODE_MODULE_VERSION = 137;
+var Disposable = class {};
+if (typeof Symbol.dispose === "symbol") Object.defineProperty(Disposable.prototype, Symbol.dispose, {
+	value() {
+		this.dispose();
+	},
+	writable: true,
+	enumerable: false,
+	configurable: true
+});
+var RefTracker = class extends Disposable {
+	constructor() {
+		super(...arguments);
 		this._next = null;
 		this._prev = null;
 	}
-	/** @virtual */
-	RefTracker.prototype.dispose = function() {};
-	/** @virtual */
-	RefTracker.prototype.finalize = function() {};
-	RefTracker.prototype.link = function(list) {
+	dispose() {}
+	finalize() {}
+	link(list) {
 		this._prev = list;
 		this._next = list._next;
 		if (this._next !== null) this._next._prev = this;
 		list._next = this;
-	};
-	RefTracker.prototype.unlink = function() {
+	}
+	unlink() {
 		if (this._prev !== null) this._prev._next = this._next;
 		if (this._next !== null) this._next._prev = this._prev;
 		this._prev = null;
 		this._next = null;
-	};
-	RefTracker.finalizeAll = function(list) {
+	}
+	static finalizeAll(list) {
 		while (list._next !== null) list._next.finalize();
-	};
-	return RefTracker;
-}();
-var Finalizer = /* @__PURE__ */ function() {
-	function Finalizer(envObject, _finalizeCallback, _finalizeData, _finalizeHint) {
-		if (_finalizeCallback === void 0) _finalizeCallback = 0;
-		if (_finalizeData === void 0) _finalizeData = 0;
-		if (_finalizeHint === void 0) _finalizeHint = 0;
+	}
+};
+var Finalizer = class Finalizer {
+	constructor(envObject, _finalizeCallback = 0, _finalizeData = 0, _finalizeHint = 0) {
 		this.envObject = envObject;
 		this._finalizeCallback = _finalizeCallback;
 		this._finalizeData = _finalizeData;
 		this._finalizeHint = _finalizeHint;
-		this._makeDynCall_vppp = envObject.makeDynCall_vppp;
+		this._makeDynCall_vppp = envObject.bridge.makeDynCall_vppp;
 	}
-	Finalizer.prototype.callback = function() {
-		return this._finalizeCallback;
-	};
-	Finalizer.prototype.data = function() {
-		return this._finalizeData;
-	};
-	Finalizer.prototype.hint = function() {
-		return this._finalizeHint;
-	};
-	Finalizer.prototype.resetEnv = function() {
-		this.envObject = void 0;
-	};
-	Finalizer.prototype.resetFinalizer = function() {
+	copy() {
+		const newFina = Object.create(Finalizer.prototype);
+		newFina.envObject = this.envObject;
+		newFina._makeDynCall_vppp = this._makeDynCall_vppp;
+		newFina._finalizeCallback = this._finalizeCallback;
+		newFina._finalizeData = this._finalizeData;
+		newFina._finalizeHint = this._finalizeHint;
+		return newFina;
+	}
+	move(target) {
+		target._finalizeCallback = this._finalizeCallback;
+		target._finalizeData = this._finalizeData;
+		target._finalizeHint = this._finalizeHint;
+		target.envObject = this.envObject;
+		target._makeDynCall_vppp = this._makeDynCall_vppp;
 		this._finalizeCallback = 0;
 		this._finalizeData = 0;
 		this._finalizeHint = 0;
-	};
-	Finalizer.prototype.callFinalizer = function() {
-		var finalize_callback = this._finalizeCallback;
-		var finalize_data = this._finalizeData;
-		var finalize_hint = this._finalizeHint;
+		this.dispose();
+	}
+	callback() {
+		return this._finalizeCallback;
+	}
+	data() {
+		return this._finalizeData;
+	}
+	hint() {
+		return this._finalizeHint;
+	}
+	resetEnv() {
+		this.envObject = void 0;
+	}
+	resetFinalizer() {
+		this._finalizeCallback = 0;
+		this._finalizeData = 0;
+		this._finalizeHint = 0;
+	}
+	callFinalizer() {
+		const finalize_callback = this._finalizeCallback;
+		const finalize_data = this._finalizeData;
+		const finalize_hint = this._finalizeHint;
 		this.resetFinalizer();
 		if (!finalize_callback) return;
-		var fini = Number(finalize_callback);
+		const fini = Number(finalize_callback);
 		if (!this.envObject) this._makeDynCall_vppp(fini)(0, finalize_data, finalize_hint);
 		else this.envObject.callFinalizer(fini, finalize_data, finalize_hint);
-	};
-	Finalizer.prototype.dispose = function() {
+	}
+	dispose() {
 		this.envObject = void 0;
 		this._makeDynCall_vppp = void 0;
-	};
-	return Finalizer;
-}();
-var TrackedFinalizer = /* @__PURE__ */ function(_super) {
-	__extends(TrackedFinalizer, _super);
-	function TrackedFinalizer(envObject, finalize_callback, finalize_data, finalize_hint) {
-		var _this = _super.call(this) || this;
-		_this._finalizer = new Finalizer(envObject, finalize_callback, finalize_data, finalize_hint);
-		return _this;
 	}
-	TrackedFinalizer.create = function(envObject, finalize_callback, finalize_data, finalize_hint) {
-		var finalizer = new TrackedFinalizer(envObject, finalize_callback, finalize_data, finalize_hint);
+};
+var TrackedFinalizer = class TrackedFinalizer extends RefTracker {
+	static create(envObject, finalize_callback, finalize_data, finalize_hint) {
+		const finalizer = new TrackedFinalizer(envObject, finalize_callback, finalize_data, finalize_hint);
 		finalizer.link(envObject.finalizing_reflist);
 		return finalizer;
-	};
-	TrackedFinalizer.prototype.data = function() {
+	}
+	constructor(envObject, finalize_callback, finalize_data, finalize_hint) {
+		super();
+		this._finalizer = new Finalizer(envObject, finalize_callback, finalize_data, finalize_hint);
+	}
+	data() {
 		return this._finalizer.data();
-	};
-	TrackedFinalizer.prototype.dispose = function() {
+	}
+	dispose() {
 		if (!this._finalizer) return;
 		this.unlink();
 		this._finalizer.envObject.dequeueFinalizer(this);
 		this._finalizer.dispose();
 		this._finalizer = void 0;
-		_super.prototype.dispose.call(this);
-	};
-	TrackedFinalizer.prototype.finalize = function() {
+		super.dispose();
+	}
+	finalize() {
 		this.unlink();
-		var error;
-		var caught = false;
+		let error;
+		let caught = false;
 		try {
 			this._finalizer.callFinalizer();
 		} catch (err) {
@@ -11703,95 +10455,346 @@ var TrackedFinalizer = /* @__PURE__ */ function(_super) {
 		}
 		this.dispose();
 		if (caught) throw error;
-	};
-	return TrackedFinalizer;
-}(RefTracker);
-function throwNodeApiVersionError(moduleName, moduleApiVersion) {
-	var errorMessage = "".concat(moduleName, " requires Node-API version ").concat(moduleApiVersion, ", but this version of Node.js only supports version ").concat(10, " add-ons.");
-	throw new Error(errorMessage);
-}
+	}
+};
+var CountIdAllocator = class extends Disposable {
+	constructor(initialNext = 1) {
+		super();
+		this.next = initialNext;
+	}
+	aquire() {
+		return this.next++;
+	}
+	release(_) {}
+	dispose() {}
+};
+var CountIdReuseAllocator = class extends CountIdAllocator {
+	constructor() {
+		super(...arguments);
+		this._freeList = [];
+		this._freeListHead = 0;
+	}
+	aquire() {
+		if (this._freeListHead < this._freeList.length) {
+			const id = this._freeList[this._freeListHead++];
+			if (this._freeListHead === this._freeList.length) {
+				this._freeList.length = 0;
+				this._freeListHead = 0;
+			}
+			return id;
+		}
+		return super.aquire();
+	}
+	release(id) {
+		this._freeList.push(id);
+	}
+	dispose() {
+		this._freeList.length = 0;
+		this._freeListHead = 0;
+		super.dispose();
+	}
+};
+var BaseArrayStore = class extends Disposable {
+	constructor(initialCapacity = 1) {
+		super();
+		this._values = [void 0];
+		for (let i = 1; i < initialCapacity; i++) this._values.push(void 0);
+	}
+	assign(id, value) {
+		this._values[id] = value;
+		return value;
+	}
+	deref(id) {
+		return this._values[id];
+	}
+	alloc(factory, ...args) {
+		return factory(...args);
+	}
+	dealloc(id) {
+		this._values[id] = void 0;
+	}
+	dispose() {
+		this._values.forEach((_, i) => this.dealloc(i));
+	}
+};
+var ArrayStore = class extends BaseArrayStore {
+	constructor(initialCapacity = 4) {
+		super(initialCapacity);
+		this._allocator = new CountIdReuseAllocator(1);
+	}
+	insert(value) {
+		const id = this._allocator.aquire();
+		value.id = id;
+		this._values[id] = value;
+	}
+	alloc(factory, ...args) {
+		const value = factory(...args);
+		this.insert(value);
+		return value;
+	}
+	dealloc(id) {
+		this._allocator.release(id);
+		super.dealloc(id);
+	}
+};
+var PersistentStore = class extends ArrayStore {
+	constructor(initialCapacity = 4) {
+		super(initialCapacity);
+		this._recyleList = [];
+		this._recyleListHead = 0;
+	}
+	markUnused(id) {
+		this._recyleList.push(id);
+	}
+	recycle() {
+		while (this._recyleListHead < this._recyleList.length) {
+			const id = this._recyleList[this._recyleListHead++];
+			if (this._recyleListHead === this._recyleList.length) {
+				this._recyleList.length = 0;
+				this._recyleListHead = 0;
+			}
+			this.deref(id).dispose();
+		}
+	}
+};
+var GlobalIdentityStore = class {
+	constructor(isolate) {
+		this._objects = /* @__PURE__ */ new WeakMap();
+		this._primitives = /* @__PURE__ */ new Map();
+		this._bySlot = /* @__PURE__ */ new Map();
+		this._isolate = isolate;
+	}
+	acquire(value) {
+		const objectLike = value !== null && (typeof value === "object" || typeof value === "function");
+		const table = objectLike ? this._objects : this._primitives;
+		let identity = table.get(value);
+		if (identity?.retired) identity = void 0;
+		if (!identity) {
+			const reference = new Persistent(this._isolate, value);
+			if (objectLike) reference.setWeak(void 0, () => {});
+			identity = {
+				reference,
+				count: 0,
+				pending: false,
+				retired: false,
+				objectLike,
+				primitiveValue: objectLike ? void 0 : value
+			};
+			table.set(value, identity);
+			this._bySlot.set(reference.slot(), identity);
+		}
+		identity.count++;
+		identity.pending = false;
+		return identity.reference.slot();
+	}
+	retain(slot) {
+		const identity = this._bySlot.get(Number(slot));
+		if (!identity || identity.retired) return;
+		identity.count++;
+		identity.pending = false;
+	}
+	release(slot) {
+		const identity = this._bySlot.get(Number(slot));
+		if (!identity || identity.retired || identity.count === 0) return;
+		if (--identity.count !== 0 || identity.pending) return;
+		identity.pending = true;
+		Promise.resolve().then(() => {
+			identity.pending = false;
+			if (identity.count !== 0 || identity.retired) return;
+			identity.retired = true;
+			this._bySlot.delete(identity.reference.slot());
+			if (!identity.objectLike) this._primitives.delete(identity.primitiveValue);
+			identity.reference.dispose();
+		});
+	}
+};
+var StrongRef = class extends Disposable {
+	constructor(value) {
+		super();
+		this._value = value;
+	}
+	deref() {
+		return this._value;
+	}
+	dispose() {
+		this._value = void 0;
+	}
+};
+var Persistent = class Persistent extends Disposable {
+	constructor(isolate, ...args) {
+		super();
+		this.id = 0;
+		this._isolate = isolate;
+		isolate.insertRef(this);
+		this._slotId = 0x80000000 + this.id;
+		this.setSlot(args.length === 0 ? void 0 : new StrongRef(args[0]));
+	}
+	dispose() {
+		this.reset();
+		this.deleteSlot();
+		this._isolate.globalHandleStore.dealloc(this.id);
+		this._isolate = void 0;
+		this.id = 0;
+	}
+	copy() {
+		const target = new Persistent(this._isolate);
+		target._param = this._param;
+		target._callback = this._callback;
+		const ref = this.getSlot();
+		if (ref instanceof StrongRef) target.setSlot(new StrongRef(ref.deref()));
+		else if (ref instanceof WeakRef) {
+			const value = ref.deref();
+			if (value === void 0) target.setSlot(void 0);
+			else {
+				target.setSlot(new StrongRef(value));
+				target.setWeak(this._param, this._callback);
+			}
+		} else target.setSlot(void 0);
+		return target;
+	}
+	move(to) {
+		if (this === to) return;
+		to.reset();
+		to._param = this._param;
+		to._callback = this._callback;
+		to._isolate = this._isolate;
+		to.setSlot(this.getSlot());
+		this.reset();
+		this.setSlot(void 0);
+	}
+	slot() {
+		return this._slotId;
+	}
+	getSlot() {
+		return this._isolate.getRefSlotValue(this.slot());
+	}
+	setSlot(ref) {
+		this._isolate.setRefSlotValue(this.slot(), ref);
+	}
+	deleteSlot() {
+		this._isolate.deleteRefSlotValue(this.slot());
+	}
+	setWeak(param, callback) {
+		const ref = this.getSlot();
+		if (!supportFinalizer || ref === void 0 || ref instanceof WeakRef) return;
+		const value = ref.deref();
+		try {
+			Persistent._registry.register(value, this, this);
+			const weakRef = new WeakRef(value);
+			ref.dispose();
+			this.setSlot(weakRef);
+			this._param = param;
+			this._callback = callback;
+		} catch (err) {
+			if (typeof value === "symbol");
+			else throw err;
+		}
+	}
+	clearWeak() {
+		const ref = this.getSlot();
+		if (!supportFinalizer || ref === void 0) return;
+		if (ref instanceof WeakRef) {
+			try {
+				Persistent._registry.unregister(this);
+			} catch (_) {}
+			this._param = void 0;
+			this._callback = void 0;
+			const value = ref.deref();
+			if (value === void 0) this.setSlot(value);
+			else this.setSlot(new StrongRef(value));
+		}
+	}
+	reset() {
+		if (supportFinalizer) try {
+			Persistent._registry.unregister(this);
+		} catch (_) {}
+		this._param = void 0;
+		this._callback = void 0;
+		const ref = this.getSlot();
+		if (ref instanceof StrongRef) ref.dispose();
+		this.setSlot(void 0);
+	}
+	resetTo(value) {
+		this.reset();
+		this.setSlot(new StrongRef(value));
+	}
+	isEmpty() {
+		return this.getSlot() === void 0;
+	}
+	deref() {
+		const ref = this.getSlot();
+		if (ref === void 0) return void 0;
+		return ref.deref();
+	}
+};
+Persistent._registry = supportFinalizer ? new FinalizationRegistry((value) => {
+	value.setSlot(void 0);
+	const callback = value._callback;
+	const param = value._param;
+	value._callback = void 0;
+	value._param = void 0;
+	if (typeof callback === "function") callback(param);
+}) : void 0;
 function handleThrow(envObject, value) {
 	if (envObject.terminatedOrTerminating()) return;
 	throw value;
 }
-var Env = /* @__PURE__ */ function() {
-	function Env(ctx, moduleApiVersion, makeDynCall_vppp, makeDynCall_vp, abort) {
-		this.ctx = ctx;
-		this.moduleApiVersion = moduleApiVersion;
-		this.makeDynCall_vppp = makeDynCall_vppp;
-		this.makeDynCall_vp = makeDynCall_vp;
-		this.abort = abort;
+var Env = class extends Disposable {
+	constructor(ctx, store, bridge) {
+		super();
 		this.openHandleScopes = 0;
 		this.instanceData = null;
-		this.tryCatch = new TryCatch();
 		this.refs = 1;
 		this.reflist = new RefTracker();
 		this.finalizing_reflist = new RefTracker();
-		this.pendingFinalizers = [];
-		this.lastError = {
-			errorCode: 0,
-			engineErrorCode: 0,
-			engineReserved: 0
-		};
+		this.pendingFinalizers = /* @__PURE__ */ new Set();
 		this.inGcFinalizer = false;
 		this._bindingMap = /* @__PURE__ */ new WeakMap();
+		this.ctx = ctx;
+		this.store = store;
 		this.id = 0;
+		this.store.insert(this);
+		this.lastException = new Persistent(ctx.isolate);
+		this.bridge = bridge;
+		this.address = typeof bridge.address === "function" ? bridge.address() : bridge.address;
 	}
-	/** @virtual */
-	Env.prototype.canCallIntoJs = function() {
+	canCallIntoJs() {
 		return true;
-	};
-	Env.prototype.terminatedOrTerminating = function() {
+	}
+	terminatedOrTerminating() {
 		return !this.canCallIntoJs();
-	};
-	Env.prototype.ref = function() {
+	}
+	ref() {
 		this.refs++;
-	};
-	Env.prototype.unref = function() {
+	}
+	unref() {
 		this.refs--;
 		if (this.refs === 0) this.dispose();
-	};
-	Env.prototype.ensureHandle = function(value) {
-		return this.ctx.ensureHandle(value);
-	};
-	Env.prototype.ensureHandleId = function(value) {
-		return this.ensureHandle(value).id;
-	};
-	Env.prototype.clearLastError = function() {
-		var lastError = this.lastError;
-		if (lastError.errorCode !== 0) lastError.errorCode = 0;
-		if (lastError.engineErrorCode !== 0) lastError.engineErrorCode = 0;
-		if (lastError.engineReserved !== 0) lastError.engineReserved = 0;
+	}
+	clearLastError() {
+		this.bridge.setLastError(this.address, 0, 0, 0);
 		return 0;
-	};
-	Env.prototype.setLastError = function(error_code, engine_error_code, engine_reserved) {
-		if (engine_error_code === void 0) engine_error_code = 0;
-		if (engine_reserved === void 0) engine_reserved = 0;
-		var lastError = this.lastError;
-		if (lastError.errorCode !== error_code) lastError.errorCode = error_code;
-		if (lastError.engineErrorCode !== engine_error_code) lastError.engineErrorCode = engine_error_code;
-		if (lastError.engineReserved !== engine_reserved) lastError.engineReserved = engine_reserved;
+	}
+	setLastError(error_code, engine_error_code = 0, engine_reserved = 0) {
+		this.bridge.setLastError(this.address, error_code, engine_error_code, engine_reserved);
 		return error_code;
-	};
-	Env.prototype.getReturnStatus = function() {
-		return !this.tryCatch.hasCaught() ? 0 : this.setLastError(10);
-	};
-	Env.prototype.callIntoModule = function(fn, handleException) {
-		if (handleException === void 0) handleException = handleThrow;
-		var openHandleScopesBefore = this.openHandleScopes;
+	}
+	callIntoModule(fn, handleException = handleThrow) {
+		const openHandleScopesBefore = this.openHandleScopes;
 		this.clearLastError();
-		var r = fn(this);
-		if (openHandleScopesBefore !== this.openHandleScopes) this.abort("open_handle_scopes != open_handle_scopes_before");
-		if (this.tryCatch.hasCaught()) {
-			var err = this.tryCatch.extractException();
+		const r = fn(this);
+		if (openHandleScopesBefore !== this.openHandleScopes) this.bridge.abort("open_handle_scopes != open_handle_scopes_before");
+		if (!this.lastException.isEmpty()) {
+			const err = this.lastException.deref();
+			this.lastException.reset();
 			handleException(this, err);
 		}
 		return r;
-	};
-	Env.prototype.invokeFinalizerFromGC = function(finalizer) {
+	}
+	invokeFinalizerFromGC(finalizer) {
 		if (this.moduleApiVersion !== 0x7fffffff) this.enqueueFinalizer(finalizer);
 		else {
-			var saved = this.inGcFinalizer;
+			const saved = this.inGcFinalizer;
 			this.inGcFinalizer = true;
 			try {
 				finalizer.finalize();
@@ -11799,73 +10802,66 @@ var Env = /* @__PURE__ */ function() {
 				this.inGcFinalizer = saved;
 			}
 		}
-	};
-	Env.prototype.checkGCAccess = function() {
-		if (this.moduleApiVersion === 0x7fffffff && this.inGcFinalizer) this.abort("Finalizer is calling a function that may affect GC state.\nThe finalizers are run directly from GC and must not affect GC state.\nUse `node_api_post_finalizer` from inside of the finalizer to work around this issue.\nIt schedules the call as a new task in the event loop.");
-	};
-	/** @virtual */
-	Env.prototype.enqueueFinalizer = function(finalizer) {
-		if (this.pendingFinalizers.indexOf(finalizer) === -1) this.pendingFinalizers.push(finalizer);
-	};
-	/** @virtual */
-	Env.prototype.dequeueFinalizer = function(finalizer) {
-		var index = this.pendingFinalizers.indexOf(finalizer);
-		if (index !== -1) this.pendingFinalizers.splice(index, 1);
-	};
-	/** @virtual */
-	Env.prototype.deleteMe = function() {
+	}
+	checkGCAccess() {
+		if (this.moduleApiVersion === 0x7fffffff && this.inGcFinalizer) this.bridge.abort("Finalizer is calling a function that may affect GC state.\nThe finalizers are run directly from GC and must not affect GC state.\nUse `node_api_post_finalizer` from inside of the finalizer to work around this issue.\nIt schedules the call as a new task in the event loop.");
+	}
+	enqueueFinalizer(finalizer) {
+		this.pendingFinalizers.add(finalizer);
+	}
+	dequeueFinalizer(finalizer) {
+		this.pendingFinalizers.delete(finalizer);
+	}
+	deleteMe() {
 		RefTracker.finalizeAll(this.finalizing_reflist);
 		RefTracker.finalizeAll(this.reflist);
-		this.tryCatch.extractException();
-		this.ctx.envStore.remove(this.id);
-	};
-	Env.prototype.dispose = function() {
+		this.lastException.reset();
+		this.store.dealloc(this.id);
+		this.bridge.deleteEnv(this.address);
+	}
+	dispose() {
 		if (this.id === 0) return;
 		this.deleteMe();
 		this.finalizing_reflist.dispose();
 		this.reflist.dispose();
 		this.id = 0;
-	};
-	Env.prototype.initObjectBinding = function(value) {
-		var binding = {
+	}
+	initObjectBinding(value) {
+		const binding = {
 			wrapped: 0,
 			tag: null
 		};
 		this._bindingMap.set(value, binding);
 		return binding;
-	};
-	Env.prototype.getObjectBinding = function(value) {
+	}
+	getObjectBinding(value) {
 		if (this._bindingMap.has(value)) return this._bindingMap.get(value);
 		return this.initObjectBinding(value);
-	};
-	Env.prototype.setInstanceData = function(data, finalize_cb, finalize_hint) {
+	}
+	setInstanceData(data, finalize_cb, finalize_hint) {
 		if (this.instanceData) this.instanceData.dispose();
 		this.instanceData = TrackedFinalizer.create(this, finalize_cb, data, finalize_hint);
-	};
-	Env.prototype.getInstanceData = function() {
-		return this.instanceData ? this.instanceData.data() : 0;
-	};
-	return Env;
-}();
-var NodeEnv = /* @__PURE__ */ function(_super) {
-	__extends(NodeEnv, _super);
-	function NodeEnv(ctx, filename, moduleApiVersion, makeDynCall_vppp, makeDynCall_vp, abort, nodeBinding) {
-		var _this = _super.call(this, ctx, moduleApiVersion, makeDynCall_vppp, makeDynCall_vp, abort) || this;
-		_this.filename = filename;
-		_this.nodeBinding = nodeBinding;
-		_this.destructing = false;
-		_this.finalizationScheduled = false;
-		return _this;
 	}
-	NodeEnv.prototype.deleteMe = function() {
+	getInstanceData() {
+		return this.instanceData ? this.instanceData.data() : 0;
+	}
+};
+var NodeEnv = class extends Env {
+	constructor(ctx, store, bridge) {
+		super(ctx, store, bridge);
+		this.destructing = false;
+		this.finalizationScheduled = false;
+		this.bridge = bridge;
+	}
+	deleteMe() {
 		this.destructing = true;
 		this.drainFinalizerQueue();
-		_super.prototype.deleteMe.call(this);
-	};
-	NodeEnv.prototype.canCallIntoJs = function() {
-		return _super.prototype.canCallIntoJs.call(this) && this.ctx.canCallIntoJs();
-	};
-	NodeEnv.prototype.triggerFatalException = function(err) {
+		super.deleteMe();
+	}
+	canCallIntoJs() {
+		return super.canCallIntoJs() && this.ctx.canCallIntoJs();
+	}
+	triggerFatalException(err) {
 		if (this.nodeBinding) this.nodeBinding.napi.fatalException(err);
 		else if (typeof process === "object" && process !== null && typeof process._fatalException === "function") {
 			if (!process._fatalException(err)) {
@@ -11873,646 +10869,1397 @@ var NodeEnv = /* @__PURE__ */ function(_super) {
 				process.exit(1);
 			}
 		} else throw err;
-	};
-	NodeEnv.prototype.callbackIntoModule = function(enforceUncaughtExceptionPolicy, fn) {
-		return this.callIntoModule(fn, function(envObject, err) {
+	}
+	callbackIntoModule(enforceUncaughtExceptionPolicy, fn) {
+		return this.callIntoModule(fn, (envObject, err) => {
 			if (envObject.terminatedOrTerminating()) return;
-			var hasProcess = typeof process === "object" && process !== null;
-			var hasForceFlag = hasProcess ? Boolean(process.execArgv && process.execArgv.indexOf("--force-node-api-uncaught-exceptions-policy") !== -1) : false;
+			const hasProcess = typeof process === "object" && process !== null;
+			const hasForceFlag = hasProcess ? Boolean(process.execArgv && process.execArgv.indexOf("--force-node-api-uncaught-exceptions-policy") !== -1) : false;
 			if (envObject.moduleApiVersion < 10 && !hasForceFlag && !enforceUncaughtExceptionPolicy) {
 				(hasProcess && typeof process.emitWarning === "function" ? process.emitWarning : function(warning, type, code) {
 					if (warning instanceof Error) console.warn(warning.toString());
 					else {
-						var prefix = code ? "[".concat(code, "] ") : "";
-						console.warn("".concat(prefix).concat(type || "Warning", ": ").concat(warning));
+						const prefix = code ? `[${code}] ` : "";
+						console.warn(`${prefix}${type || "Warning"}: ${warning}`);
 					}
 				})("Uncaught Node-API callback exception detected, please run node with option --force-node-api-uncaught-exceptions-policy=true to handle those exceptions properly.", "DeprecationWarning", "DEP0168");
 				return;
 			}
 			envObject.triggerFatalException(err);
 		});
-	};
-	NodeEnv.prototype.callFinalizer = function(cb, data, hint) {
+	}
+	callFinalizer(cb, data, hint) {
 		this.callFinalizerInternal(1, cb, data, hint);
-	};
-	NodeEnv.prototype.callFinalizerInternal = function(forceUncaught, cb, data, hint) {
-		var f = this.makeDynCall_vppp(cb);
-		var env = this.id;
-		var scope = this.ctx.openScope(this);
+	}
+	callFinalizerInternal(forceUncaught, cb, data, hint) {
+		const f = this.bridge.makeDynCall_vppp(cb);
+		const env = this.address;
+		const scope = this.ctx.openScope(this);
 		try {
-			this.callbackIntoModule(Boolean(forceUncaught), function() {
+			this.callbackIntoModule(Boolean(forceUncaught), () => {
 				f(env, data, hint);
 			});
 		} finally {
 			this.ctx.closeScope(this, scope);
 		}
-	};
-	NodeEnv.prototype.enqueueFinalizer = function(finalizer) {
-		var _this = this;
-		_super.prototype.enqueueFinalizer.call(this, finalizer);
+	}
+	enqueueFinalizer(finalizer) {
+		super.enqueueFinalizer(finalizer);
 		if (!this.finalizationScheduled && !this.destructing) {
+			const drain = () => {
+				this.finalizationScheduled = false;
+				this.unref();
+				this.drainFinalizerQueue();
+			};
+			try {
+				this.ctx.features.setImmediate(drain);
+			} catch (_) {
+				if (typeof queueMicrotask === "function") queueMicrotask(drain);
+				else Promise.resolve().then(drain);
+			}
 			this.finalizationScheduled = true;
 			this.ref();
-			_setImmediate(function() {
-				_this.finalizationScheduled = false;
-				_this.unref();
-				_this.drainFinalizerQueue();
-			});
 		}
-	};
-	NodeEnv.prototype.drainFinalizerQueue = function() {
-		while (this.pendingFinalizers.length > 0) this.pendingFinalizers.shift().finalize();
-	};
-	return NodeEnv;
-}(Env);
-function newEnv(ctx, filename, moduleApiVersion, makeDynCall_vppp, makeDynCall_vp, abort, nodeBinding) {
-	moduleApiVersion = typeof moduleApiVersion !== "number" ? 8 : moduleApiVersion;
-	if (moduleApiVersion < 8) moduleApiVersion = 8;
-	else if (moduleApiVersion > 10 && moduleApiVersion !== 0x7fffffff) throwNodeApiVersionError(filename, moduleApiVersion);
-	var env = new NodeEnv(ctx, filename, moduleApiVersion, makeDynCall_vppp, makeDynCall_vp, abort, nodeBinding);
-	ctx.envStore.add(env);
-	ctx.addCleanupHook(env, function() {
-		env.unref();
-	}, 0);
-	return env;
-}
-var EmnapiError = /* @__PURE__ */ function(_super) {
-	__extends(EmnapiError, _super);
-	function EmnapiError(message) {
-		var _newTarget = this.constructor;
-		var _this = _super.call(this, message) || this;
-		var ErrorConstructor = _newTarget;
-		var proto = ErrorConstructor.prototype;
-		if (!(_this instanceof EmnapiError)) {
-			var setPrototypeOf = Object.setPrototypeOf;
-			if (typeof setPrototypeOf === "function") setPrototypeOf.call(Object, _this, proto);
-			else _this.__proto__ = proto;
-			if (typeof Error.captureStackTrace === "function") Error.captureStackTrace(_this, ErrorConstructor);
-		}
-		return _this;
 	}
-	return EmnapiError;
-}(Error);
+	drainFinalizerQueue() {
+		for (const refTracker of this.pendingFinalizers) {
+			this.pendingFinalizers.delete(refTracker);
+			refTracker.finalize();
+		}
+	}
+};
+var EmnapiError = class EmnapiError extends Error {
+	constructor(message) {
+		super(message);
+		const ErrorConstructor = new.target;
+		const proto = ErrorConstructor.prototype;
+		if (!(this instanceof EmnapiError)) {
+			const setPrototypeOf = Object.setPrototypeOf;
+			if (typeof setPrototypeOf === "function") setPrototypeOf.call(Object, this, proto);
+			else this.__proto__ = proto;
+			if (typeof Error.captureStackTrace === "function") Error.captureStackTrace(this, ErrorConstructor);
+		}
+	}
+};
 Object.defineProperty(EmnapiError.prototype, "name", {
 	configurable: true,
 	writable: true,
 	value: "EmnapiError"
 });
-var NotSupportWeakRefError = /* @__PURE__ */ function(_super) {
-	__extends(NotSupportWeakRefError, _super);
-	function NotSupportWeakRefError(api, message) {
-		return _super.call(this, "".concat(api, ": The current runtime does not support \"FinalizationRegistry\" and \"WeakRef\".").concat(message ? " ".concat(message) : "")) || this;
+var NotSupportWeakRefError = class extends EmnapiError {
+	constructor(api, message) {
+		super(`${api}: The current runtime does not support "FinalizationRegistry" and "WeakRef".${message ? ` ${message}` : ""}`);
 	}
-	return NotSupportWeakRefError;
-}(EmnapiError);
+};
 Object.defineProperty(NotSupportWeakRefError.prototype, "name", {
 	configurable: true,
 	writable: true,
 	value: "NotSupportWeakRefError"
 });
-var NotSupportBufferError = /* @__PURE__ */ function(_super) {
-	__extends(NotSupportBufferError, _super);
-	function NotSupportBufferError(api, message) {
-		return _super.call(this, "".concat(api, ": The current runtime does not support \"Buffer\". Consider using buffer polyfill to make sure `globalThis.Buffer` is defined.").concat(message ? " ".concat(message) : "")) || this;
+var NotSupportBufferError = class extends EmnapiError {
+	constructor(api, message) {
+		super(`${api}: The current runtime does not support "Buffer". Consider using buffer polyfill to make sure \`globalThis.Buffer\` is defined.${message ? ` ${message}` : ""}`);
 	}
-	return NotSupportBufferError;
-}(EmnapiError);
+};
 Object.defineProperty(NotSupportBufferError.prototype, "name", {
 	configurable: true,
 	writable: true,
 	value: "NotSupportBufferError"
 });
-var StrongRef = /* @__PURE__ */ function() {
-	function StrongRef(value) {
-		this._value = value;
-	}
-	StrongRef.prototype.deref = function() {
-		return this._value;
-	};
-	StrongRef.prototype.dispose = function() {
-		this._value = void 0;
-	};
-	return StrongRef;
-}();
-var Persistent = /* @__PURE__ */ function() {
-	function Persistent(value) {
-		this._ref = new StrongRef(value);
-	}
-	Persistent.prototype.setWeak = function(param, callback) {
-		if (!supportFinalizer || this._ref === void 0 || this._ref instanceof WeakRef) return;
-		var value = this._ref.deref();
-		try {
-			Persistent._registry.register(value, this, this);
-			var weakRef = new WeakRef(value);
-			this._ref.dispose();
-			this._ref = weakRef;
-			this._param = param;
-			this._callback = callback;
-		} catch (err) {
-			if (typeof value === "symbol");
-			else throw err;
-		}
-	};
-	Persistent.prototype.clearWeak = function() {
-		if (!supportFinalizer || this._ref === void 0) return;
-		if (this._ref instanceof WeakRef) {
-			try {
-				Persistent._registry.unregister(this);
-			} catch (_) {}
-			this._param = void 0;
-			this._callback = void 0;
-			var value = this._ref.deref();
-			if (value === void 0) this._ref = value;
-			else this._ref = new StrongRef(value);
-		}
-	};
-	Persistent.prototype.reset = function() {
-		if (supportFinalizer) try {
-			Persistent._registry.unregister(this);
-		} catch (_) {}
-		this._param = void 0;
-		this._callback = void 0;
-		if (this._ref instanceof StrongRef) this._ref.dispose();
-		this._ref = void 0;
-	};
-	Persistent.prototype.isEmpty = function() {
-		return this._ref === void 0;
-	};
-	Persistent.prototype.deref = function() {
-		if (this._ref === void 0) return void 0;
-		return this._ref.deref();
-	};
-	Persistent._registry = supportFinalizer ? new FinalizationRegistry(function(value) {
-		value._ref = void 0;
-		var callback = value._callback;
-		var param = value._param;
-		value._callback = void 0;
-		value._param = void 0;
-		if (typeof callback === "function") callback(param);
-	}) : void 0;
-	return Persistent;
-}();
 var ReferenceOwnership;
 (function(ReferenceOwnership) {
 	ReferenceOwnership[ReferenceOwnership["kRuntime"] = 0] = "kRuntime";
 	ReferenceOwnership[ReferenceOwnership["kUserland"] = 1] = "kUserland";
 })(ReferenceOwnership || (ReferenceOwnership = {}));
 function canBeHeldWeakly(value) {
-	return value.isObject() || value.isFunction() || value.isSymbol();
+	if (!value) return false;
+	const type = typeof value;
+	return type === "object" || type === "function" || type === "symbol";
 }
-var Reference = /* @__PURE__ */ function(_super) {
-	__extends(Reference, _super);
-	function Reference(envObject, handle_id, initialRefcount, ownership) {
-		var _this = _super.call(this) || this;
-		_this.envObject = envObject;
-		_this._refcount = initialRefcount;
-		_this._ownership = ownership;
-		var handle = envObject.ctx.handleStore.get(handle_id);
-		_this.canBeWeak = canBeHeldWeakly(handle);
-		_this.persistent = new Persistent(handle.value);
-		_this.id = 0;
-		if (initialRefcount === 0) _this._setWeak();
-		return _this;
-	}
-	Reference.weakCallback = function(ref) {
-		ref.persistent.reset();
+var Reference = class Reference extends RefTracker {
+	static weakCallback(ref) {
+		ref.getPersistent().reset();
 		ref.invokeFinalizerFromGC();
-	};
-	Reference.create = function(envObject, handle_id, initialRefcount, ownership, _unused1, _unused2, _unused3) {
-		var ref = new Reference(envObject, handle_id, initialRefcount, ownership);
-		envObject.ctx.refStore.add(ref);
-		ref.link(envObject.reflist);
+	}
+	static create(ctx, envObject, handle_id, initialRefcount, ownership, _unused1, _unused2, _unused3) {
+		const ref = new Reference(ctx, envObject, handle_id, initialRefcount, ownership);
+		if (envObject) ref.link(envObject.reflist);
 		return ref;
-	};
-	Reference.prototype.ref = function() {
-		if (this.persistent.isEmpty()) return 0;
-		if (++this._refcount === 1 && this.canBeWeak) this.persistent.clearWeak();
+	}
+	constructor(ctx, envObject, handle_id, initialRefcount, ownership) {
+		super();
+		this.envObject = envObject;
+		this._refcount = initialRefcount;
+		this._ownership = ownership;
+		const value = envObject ? envObject.ctx.jsValueFromNapiValue(handle_id) : handle_id;
+		this.canBeWeak = canBeHeldWeakly(value);
+		this.ctx = ctx;
+		this.id = new Persistent(ctx.isolate, value).id;
+		ctx.refStore.set(this.id, this);
+		if (initialRefcount === 0) this._setWeak();
+	}
+	getPersistent() {
+		return this.ctx.isolate.getRef(this.id);
+	}
+	ref() {
+		const persistent = this.getPersistent();
+		if (persistent.isEmpty()) return 0;
+		if (++this._refcount === 1 && this.canBeWeak) persistent.clearWeak();
 		return this._refcount;
-	};
-	Reference.prototype.unref = function() {
-		if (this.persistent.isEmpty() || this._refcount === 0) return 0;
+	}
+	unref() {
+		if (this.getPersistent().isEmpty() || this._refcount === 0) return 0;
 		if (--this._refcount === 0) this._setWeak();
 		return this._refcount;
-	};
-	Reference.prototype.get = function(envObject) {
-		if (envObject === void 0) envObject = this.envObject;
-		if (this.persistent.isEmpty()) return 0;
-		var obj = this.persistent.deref();
-		return envObject.ensureHandle(obj).id;
-	};
-	/** @virtual */
-	Reference.prototype.resetFinalizer = function() {};
-	/** @virtual */
-	Reference.prototype.data = function() {
+	}
+	deref() {
+		return this.getPersistent().deref();
+	}
+	get() {
+		const persistent = this.getPersistent();
+		if (persistent.isEmpty()) return 0;
+		return persistent.slot();
+	}
+	resetFinalizer() {}
+	data() {
 		return 0;
-	};
-	Reference.prototype.refcount = function() {
+	}
+	refcount() {
 		return this._refcount;
-	};
-	Reference.prototype.ownership = function() {
+	}
+	ownership() {
 		return this._ownership;
-	};
-	/** @virtual */
-	Reference.prototype.callUserFinalizer = function() {};
-	/** @virtual */
-	Reference.prototype.invokeFinalizerFromGC = function() {
+	}
+	callUserFinalizer() {}
+	invokeFinalizerFromGC() {
 		this.finalize();
-	};
-	Reference.prototype._setWeak = function() {
-		if (this.canBeWeak) this.persistent.setWeak(this, Reference.weakCallback);
-		else this.persistent.reset();
-	};
-	Reference.prototype.finalize = function() {
-		this.persistent.reset();
-		var deleteMe = this._ownership === ReferenceOwnership.kRuntime;
+	}
+	_setWeak() {
+		this.setWeakWithData(this, Reference.weakCallback);
+	}
+	setWeakWithData(data, callback) {
+		const persistent = this.getPersistent();
+		if (this.canBeWeak) persistent.setWeak(data, callback);
+		else persistent.reset();
+	}
+	clearWeak() {
+		this.getPersistent().clearWeak();
+	}
+	finalize() {
+		this.getPersistent().reset();
+		const deleteMe = this._ownership === ReferenceOwnership.kRuntime;
 		this.unlink();
 		this.callUserFinalizer();
 		if (deleteMe) this.dispose();
-	};
-	Reference.prototype.dispose = function() {
+	}
+	dispose() {
 		if (this.id === 0) return;
 		this.unlink();
-		this.persistent.reset();
-		this.envObject.ctx.refStore.remove(this.id);
-		_super.prototype.dispose.call(this);
+		this.ctx.isolate.removeRef(this.id);
+		this.ctx.refStore.delete(this.id);
+		super.dispose();
+		this.ctx = void 0;
 		this.envObject = void 0;
 		this.id = 0;
-	};
-	return Reference;
-}(RefTracker);
-var ReferenceWithData = /* @__PURE__ */ function(_super) {
-	__extends(ReferenceWithData, _super);
-	function ReferenceWithData(envObject, value, initialRefcount, ownership, _data) {
-		var _this = _super.call(this, envObject, value, initialRefcount, ownership) || this;
-		_this._data = _data;
-		return _this;
 	}
-	ReferenceWithData.create = function(envObject, value, initialRefcount, ownership, data) {
-		var reference = new ReferenceWithData(envObject, value, initialRefcount, ownership, data);
-		envObject.ctx.refStore.add(reference);
-		reference.link(envObject.reflist);
+};
+var ReferenceWithData = class ReferenceWithData extends Reference {
+	static create(ctx, envObject, value, initialRefcount, ownership, data) {
+		const reference = new ReferenceWithData(ctx, envObject, value, initialRefcount, ownership, data);
+		if (envObject) reference.link(envObject.reflist);
 		return reference;
-	};
-	ReferenceWithData.prototype.data = function() {
-		return this._data;
-	};
-	return ReferenceWithData;
-}(Reference);
-var ReferenceWithFinalizer = /* @__PURE__ */ function(_super) {
-	__extends(ReferenceWithFinalizer, _super);
-	function ReferenceWithFinalizer(envObject, value, initialRefcount, ownership, finalize_callback, finalize_data, finalize_hint) {
-		var _this = _super.call(this, envObject, value, initialRefcount, ownership) || this;
-		_this._finalizer = new Finalizer(envObject, finalize_callback, finalize_data, finalize_hint);
-		return _this;
 	}
-	ReferenceWithFinalizer.create = function(envObject, value, initialRefcount, ownership, finalize_callback, finalize_data, finalize_hint) {
-		var reference = new ReferenceWithFinalizer(envObject, value, initialRefcount, ownership, finalize_callback, finalize_data, finalize_hint);
-		envObject.ctx.refStore.add(reference);
+	constructor(ctx, envObject, value, initialRefcount, ownership, data) {
+		super(ctx, envObject, value, initialRefcount, ownership);
+		this._data = data;
+	}
+	data() {
+		return this._data;
+	}
+};
+var ReferenceWithFinalizer = class ReferenceWithFinalizer extends Reference {
+	static create(ctx, envObject, value, initialRefcount, ownership, finalize_callback, finalize_data, finalize_hint) {
+		if (!envObject) throw new TypeError("envObject is required for ReferenceWithFinalizer");
+		const reference = new ReferenceWithFinalizer(ctx, envObject, value, initialRefcount, ownership, finalize_callback, finalize_data, finalize_hint);
 		reference.link(envObject.finalizing_reflist);
 		return reference;
-	};
-	ReferenceWithFinalizer.prototype.resetFinalizer = function() {
+	}
+	constructor(ctx, envObject, value, initialRefcount, ownership, finalize_callback, finalize_data, finalize_hint) {
+		super(ctx, envObject, value, initialRefcount, ownership);
+		this._finalizer = new Finalizer(envObject, finalize_callback, finalize_data, finalize_hint);
+	}
+	resetFinalizer() {
 		this._finalizer.resetFinalizer();
-	};
-	ReferenceWithFinalizer.prototype.data = function() {
+	}
+	data() {
 		return this._finalizer.data();
-	};
-	ReferenceWithFinalizer.prototype.callUserFinalizer = function() {
+	}
+	callUserFinalizer() {
 		this._finalizer.callFinalizer();
-	};
-	ReferenceWithFinalizer.prototype.invokeFinalizerFromGC = function() {
+	}
+	invokeFinalizerFromGC() {
 		this._finalizer.envObject.invokeFinalizerFromGC(this);
-	};
-	ReferenceWithFinalizer.prototype.dispose = function() {
+	}
+	dispose() {
 		if (!this._finalizer) return;
 		this._finalizer.envObject.dequeueFinalizer(this);
 		this._finalizer.dispose();
-		_super.prototype.dispose.call(this);
+		super.dispose();
 		this._finalizer = void 0;
-	};
-	return ReferenceWithFinalizer;
-}(Reference);
-var Deferred = /* @__PURE__ */ function() {
-	function Deferred(ctx, value) {
-		Object.defineProperties(this, {
-			id: {
-				configurable: true,
-				enumerable: true,
-				value: 0,
-				writable: true
-			},
-			ctx: {
-				configurable: true,
-				enumerable: true,
-				value: ctx,
-				writable: true
-			},
-			value: {
-				configurable: true,
-				enumerable: true,
-				value,
-				writable: true
+	}
+};
+var HandleStore = class HandleStore extends BaseArrayStore {
+	constructor(features) {
+		super(HandleStore.MIN_ID);
+		this._features = features;
+		this._allocator = new CountIdAllocator(HandleStore.MIN_ID);
+		this.refValues = /* @__PURE__ */ new Map();
+		this._values[2] = void 0;
+		this._values[3] = null;
+		this._values[4] = false;
+		this._values[5] = true;
+		this._values[6] = features.getGlobalThis();
+		this._values[7] = "";
+		const _erase = (start, end) => {
+			for (let i = start; i < end; ++i) this.dealloc(i);
+		};
+		this._erase = this._features.finalizer ? this._features.weakSymbol ? (start, end, weak) => {
+			if (!weak) _erase(start, end);
+			else for (let i = start; i < end; ++i) {
+				const value = this._values[i];
+				const type = typeof value;
+				if (type === "object" && value !== null || type === "function" || type === "symbol" && Symbol.keyFor(value) === void 0) this._values[i] = new WeakRef(value);
 			}
+		} : (start, end, weak) => {
+			if (!weak) _erase(start, end);
+			else for (let i = start; i < end; ++i) {
+				const value = this._values[i];
+				const type = typeof value;
+				if (type === "object" && value !== null || type === "function") this._values[i] = new WeakRef(value);
+			}
+		} : _erase;
+		this._deref = this._features.finalizer ? (id) => {
+			id = Number(id);
+			if (id < 0 || id > 0x7fffffff) {
+				const ref = this.refValues.get(id >>> 0);
+				if (ref === void 0) return void 0;
+				return ref.deref();
+			}
+			const value = this._values[id];
+			if (value instanceof WeakRef && this.isOutOfScope(id)) return value.deref();
+			return value;
+		} : (id) => {
+			id = Number(id);
+			if (id < 0 || id > 0x7fffffff) {
+				const ref = this.refValues.get(id >>> 0);
+				if (ref === void 0) return void 0;
+				return ref.deref();
+			}
+			return this._values[id];
+		};
+	}
+	isOutOfScope(id) {
+		return id >= this._allocator.next;
+	}
+	deepDeref(id) {
+		return this._deref(id);
+	}
+	push(value) {
+		const next = this._allocator.aquire();
+		this._values[next] = value;
+		return next;
+	}
+	erase(start, end, weak) {
+		this._allocator.next = start;
+		this._erase(start, end, weak);
+	}
+	swap(a, b) {
+		const values = this._values;
+		const h = values[a];
+		values[a] = values[b];
+		values[b] = h;
+	}
+};
+HandleStore.MIN_ID = 8;
+const externalValue = /* @__PURE__ */ new WeakMap();
+function isExternal(object) {
+	return externalValue.has(object);
+}
+const External = (() => {
+	function External(value) {
+		Object.setPrototypeOf(this, null);
+		externalValue.set(this, value);
+	}
+	External.prototype = null;
+	return External;
+})();
+function getExternalValue(external) {
+	if (!isExternal(external)) throw new TypeError("not external");
+	return externalValue.get(external);
+}
+var HandleScope = class HandleScope extends Disposable {
+	static create(parentScope, handleStore, start = parentScope?.end ?? 1, end = start) {
+		return new HandleScope(parentScope, handleStore, start, end);
+	}
+	constructor(parentScope, handleStore, start = parentScope?.end ?? 1, end = start) {
+		super();
+		this._escapeCalled = false;
+		this.handleStore = handleStore;
+		this.id = 0;
+		this.parent = parentScope;
+		this.child = null;
+		if (parentScope !== null) parentScope.child = this;
+		this.start = start;
+		this.end = end;
+		this.callbackInfo = {
+			thiz: void 0,
+			holder: void 0,
+			data: 0,
+			args: void 0,
+			fn: void 0
+		};
+	}
+	reuse(parentScope) {
+		this.start = this.end = parentScope.end;
+		this._escapeCalled = false;
+	}
+	add(value) {
+		const h = this.handleStore.push(value);
+		this.end = h + 1;
+		return h;
+	}
+	addExternal(data) {
+		return this.add(new External(data));
+	}
+	dispose() {
+		const weak = this.callbackInfo.fn === void 0;
+		if (!weak) {
+			this.callbackInfo.data = 0;
+			this.callbackInfo.args = void 0;
+			this.callbackInfo.thiz = void 0;
+			this.callbackInfo.holder = void 0;
+			this.callbackInfo.fn = void 0;
+		}
+		if (this.start === this.end) return;
+		this.handleStore.erase(this.start, this.end, weak);
+	}
+	escape(handle) {
+		if (handle < this.start || handle >= this.end) return handle;
+		if (this._escapeCalled) return 0;
+		this._escapeCalled = true;
+		const id = this.start;
+		this.handleStore.swap(handle, id);
+		this.start++;
+		this.parent.end++;
+		return id;
+	}
+	escapeCalled() {
+		return this._escapeCalled;
+	}
+};
+var ScopeStore = class extends BaseArrayStore {
+	constructor() {
+		super();
+		this._rootScope = new HandleScope(null, null, 1, HandleStore.MIN_ID);
+		this.currentScope = this._rootScope;
+	}
+	openScope(handleStore) {
+		const currentScope = this.currentScope;
+		let scope = currentScope.child;
+		if (scope) scope.reuse(currentScope);
+		else {
+			scope = new HandleScope(currentScope, handleStore);
+			const id = currentScope.id + 1;
+			scope.id = id;
+			this._values[id] = scope;
+		}
+		this.currentScope = scope;
+		return scope;
+	}
+	closeScope() {
+		const scope = this.currentScope;
+		this.currentScope = scope.parent;
+		scope.dispose();
+	}
+	isEmpty() {
+		return this.currentScope === this._rootScope;
+	}
+};
+var TryCatch = class TryCatch {
+	constructor(id) {
+		this.id = 0;
+		this._exception = void 0;
+		this._caught = false;
+		this._next = null;
+		this.id = id;
+		this._next = TryCatch.top;
+		TryCatch.top = this;
+		TryCatch._map.set(id, this);
+	}
+	static deref(id) {
+		return this._map.get(id);
+	}
+	static pop() {
+		const top = TryCatch.top;
+		if (top) {
+			TryCatch._map.delete(top.id);
+			TryCatch.top = top._next;
+			top._next = null;
+			top.id = 0;
+			top._exception = void 0;
+			top._caught = false;
+		}
+	}
+	isEmpty() {
+		return !this._caught;
+	}
+	hasCaught() {
+		return this._caught;
+	}
+	exception() {
+		return this._exception;
+	}
+	rethrow(ctx) {
+		if (this._caught) {
+			const e = this.extractException();
+			ctx.setLastException(e);
+			return e;
+		}
+	}
+	setError(err) {
+		this._caught = true;
+		this._exception = err;
+	}
+	reset() {
+		this._caught = false;
+		this._exception = void 0;
+	}
+	extractException() {
+		const e = this._exception;
+		this.reset();
+		return e;
+	}
+};
+TryCatch.top = null;
+TryCatch._map = /* @__PURE__ */ new Map();
+var PropertyAttribute;
+(function(PropertyAttribute) {
+	PropertyAttribute[PropertyAttribute["None"] = 0] = "None";
+	PropertyAttribute[PropertyAttribute["ReadOnly"] = 1] = "ReadOnly";
+	PropertyAttribute[PropertyAttribute["DontEnum"] = 2] = "DontEnum";
+	PropertyAttribute[PropertyAttribute["DontDelete"] = 4] = "DontDelete";
+})(PropertyAttribute || (PropertyAttribute = {}));
+var Template = class Template {
+	constructor(ctx) {
+		this._properties = /* @__PURE__ */ new Map();
+		this.ctx = ctx;
+	}
+	set(name, value, attr) {
+		this._properties.set(name, [value, attr]);
+	}
+	_addPropertiesToInstance(instance) {
+		this._properties.forEach((property, name) => {
+			const [v, attr] = property;
+			if (v instanceof Template) {
+				if ("newInstance" in v) Object.defineProperty(instance, name, {
+					value: v.newInstance(6),
+					writable: !(attr & 1),
+					enumerable: !(attr & 2),
+					configurable: !(attr & 4)
+				});
+				else if ("getFunction" in v) Object.defineProperty(instance, name, {
+					value: v.getFunction(),
+					writable: !(attr & 1),
+					enumerable: !(attr & 2),
+					configurable: !(attr & 4)
+				});
+			} else Object.defineProperty(instance, name, {
+				value: v,
+				writable: !(attr & 1),
+				enumerable: !(attr & 2),
+				configurable: !(attr & 4)
+			});
 		});
 	}
-	Deferred.create = function(ctx, value) {
-		var deferred = new Deferred(ctx, value);
-		ctx.deferredStore.add(deferred);
-		return deferred;
-	};
-	Deferred.prototype.resolve = function(value) {
-		this.value.resolve(value);
-		this.dispose();
-	};
-	Deferred.prototype.reject = function(reason) {
-		this.value.reject(reason);
-		this.dispose();
-	};
-	Deferred.prototype.dispose = function() {
-		this.ctx.deferredStore.remove(this.id);
-		this.id = 0;
-		this.value = null;
-		this.ctx = null;
-	};
-	return Deferred;
-}();
-var Store = /* @__PURE__ */ function() {
-	function Store() {
-		this._values = [void 0];
-		this._values.length = 4;
-		this._size = 1;
-		this._freeList = [];
+};
+function findHolder(obj, target) {
+	let value = obj;
+	while (value != null) {
+		const keys = Reflect.ownKeys(value);
+		for (let i = 0; i < keys.length; i++) {
+			const key = keys[i];
+			const desc = Object.getOwnPropertyDescriptor(value, key);
+			if (desc && (desc.value === target || desc.get === target || desc.set === target)) return value;
+		}
+		value = Object.getPrototypeOf(value);
 	}
-	Store.prototype.add = function(value) {
-		var id;
-		if (this._freeList.length) id = this._freeList.shift();
-		else {
-			id = this._size;
-			this._size++;
-			var capacity = this._values.length;
-			if (id >= capacity) this._values.length = capacity + (capacity >> 1) + 16;
+	return obj;
+}
+const internalField = /* @__PURE__ */ new WeakMap();
+function getInternalFieldCount(instance) {
+	return internalField.get(instance)?.length ?? 0;
+}
+function getInternalField(instance, index) {
+	return internalField.get(instance)?.[index];
+}
+function setInternalField(instance, index, value) {
+	let fields = internalField.get(instance);
+	if (fields) fields[index] = value;
+	else {
+		fields = [];
+		fields[index] = value;
+		internalField.set(instance, fields);
+	}
+}
+var ObjectTemplate = class extends Template {
+	constructor(ctx, Ctor) {
+		super(ctx);
+		this.internalFieldCount = 0;
+		this._accessors = /* @__PURE__ */ new Map();
+		this._instances = /* @__PURE__ */ new WeakSet();
+		this.Ctor = Ctor ?? Object;
+	}
+	setNativeDataProperty(name, getterWrap, setterWrap, getter, setter, data, attribute, getterSideEffectType, setterSideEffectType) {
+		const config = this._createAccessorConfig(name, getterWrap, setterWrap, getter, setter, data, attribute, getterSideEffectType, setterSideEffectType);
+		this._accessors.set(name, config);
+	}
+	setNativeDataPropertyOnInstance(instance, name, getterWrap, setterWrap, getter, setter, data, attribute, getterSideEffectType, setterSideEffectType) {
+		const config = this._createAccessorConfig(name, getterWrap, setterWrap, getter, setter, data, attribute, getterSideEffectType, setterSideEffectType);
+		this._instances.add(instance);
+		this._defineAccessor(instance, config);
+	}
+	setInternalFieldCount(value) {
+		this.internalFieldCount = value;
+	}
+	setNamedPropertyHandler(config) {
+		this._namedPropertyHandler = config;
+	}
+	setIndexedPropertyHandler(config) {
+		this._indexedPropertyHandler = config;
+	}
+	setCallAsFunctionHandler(config) {
+		this._callAsFunctionHandler = config;
+	}
+	_createAccessorWrapper(type, config) {
+		const { ctx } = this;
+		const instances = this._instances;
+		const resolveHolder = (receiver) => {
+			let holder = receiver;
+			while (holder != null && !instances.has(holder)) holder = Object.getPrototypeOf(holder);
+			return holder || receiver;
+		};
+		function accessor(value) {
+			if (type === "setter" && !instances.has(this)) {
+				Object.defineProperty(this, config.name, {
+					value,
+					writable: !(config.attribute & 1),
+					enumerable: !(config.attribute & 2),
+					configurable: !(config.attribute & 4)
+				});
+				return;
+			}
+			const scope = ctx.openScope();
+			const callbackInfo = scope.callbackInfo;
+			let returnValue;
+			try {
+				callbackInfo.data = config.data;
+				callbackInfo.args = type === "getter" ? [] : [value];
+				callbackInfo.thiz = this;
+				callbackInfo.holder = resolveHolder(this);
+				callbackInfo.fn = accessor;
+				const ret = type === "getter" ? config.getterWrap(ctx.napiValueFromJsValue(config.name), ctx.getCurrentScope().id, config.getter) : config.setterWrap(ctx.napiValueFromJsValue(config.name), ctx.napiValueFromJsValue(value), ctx.getCurrentScope().id, config.setter);
+				returnValue = ret ? ctx.jsValueFromNapiValue(ret) : void 0;
+			} catch (err) {
+				ctx.throwException(err);
+			}
+			ctx.closeScope(scope);
+			if (ctx.hasPendingException()) {
+				if (TryCatch.top) TryCatch.top.setError(ctx.getAndClearLastException());
+				else throw ctx.getAndClearLastException();
+			}
+			return returnValue;
 		}
-		value.id = id;
-		this._values[id] = value;
-	};
-	Store.prototype.get = function(id) {
-		return this._values[id];
-	};
-	Store.prototype.has = function(id) {
-		return this._values[id] !== void 0;
-	};
-	Store.prototype.remove = function(id) {
-		var value = this._values[id];
-		if (value) {
-			value.id = 0;
-			this._values[id] = void 0;
-			this._freeList.push(Number(id));
+		return accessor;
+	}
+	applyToInstance(instance) {
+		this._instances.add(instance);
+		const fields = Array(this.internalFieldCount);
+		internalField.set(instance, fields);
+		this._addPropertiesToInstance(instance);
+		this._accessors.forEach((config) => this._defineAccessor(instance, config));
+		if (this._namedPropertyHandler || this._indexedPropertyHandler) {
+			const proxy = this._createPropertyHandlerProxy(instance);
+			this._instances.add(proxy);
+			internalField.set(proxy, fields);
+			return proxy;
 		}
-	};
-	Store.prototype.dispose = function() {
-		for (var i = 1; i < this._size; ++i) {
-			var value = this._values[i];
-			value === null || value === void 0 || value.dispose();
+		return instance;
+	}
+	_createPropertyHandlerProxy(target) {
+		const { ctx } = this;
+		const configuredHandler = this._namedPropertyHandler || this._indexedPropertyHandler;
+		const resolveHandler = (property) => {
+			const index = typeof property === "string" && /^(?:0|[1-9]\d*)$/.test(property) ? Number(property) : void 0;
+			if (index !== void 0 && index <= 0xfffffffe && this._indexedPropertyHandler) return {
+				config: this._indexedPropertyHandler,
+				index
+			};
+			if (typeof property === "string" && this._namedPropertyHandler) return { config: this._namedPropertyHandler };
+		};
+		const invoke = (config, property, receiver, holder, kind, value) => {
+			const wrap = kind === "getter" ? config.getterWrap : kind === "setter" ? config.setterWrap : kind === "query" ? config.queryWrap : kind === "deleter" ? config.deleterWrap : config.enumeratorWrap;
+			if (!wrap) return {
+				intercepted: false,
+				value: void 0
+			};
+			const scope = ctx.openScope();
+			const callbackInfo = scope.callbackInfo;
+			const trap = function() {};
+			callbackInfo.data = config.data;
+			callbackInfo.args = kind === "setter" ? [value] : [];
+			callbackInfo.thiz = receiver;
+			callbackInfo.holder = holder;
+			callbackInfo.fn = trap;
+			let result = 0;
+			try {
+				const propertyValue = typeof property === "number" ? property : ctx.napiValueFromJsValue(property);
+				if (kind === "getter") result = wrap(propertyValue, scope.id, config.getter);
+				else if (kind === "setter") result = wrap(propertyValue, ctx.napiValueFromJsValue(value), scope.id, config.setter);
+				else if (kind === "query") result = wrap(propertyValue, scope.id, config.query);
+				else if (kind === "deleter") result = wrap(propertyValue, scope.id, config.deleter);
+				else result = wrap(scope.id, config.enumerator);
+			} catch (err) {
+				ctx.throwException(err);
+			}
+			const returnValue = result ? ctx.jsValueFromNapiValue(result) : void 0;
+			ctx.closeScope(scope);
+			if (ctx.hasPendingException()) {
+				if (TryCatch.top) TryCatch.top.setError(ctx.getAndClearLastException());
+				else throw ctx.getAndClearLastException();
+			}
+			return {
+				intercepted: Number(result) !== 0,
+				value: returnValue
+			};
+		};
+		const getOwnPropertyDescriptor = (_target, property) => {
+			const handler = resolveHandler(property);
+			if (!handler || !handler.config.queryWrap) return Reflect.getOwnPropertyDescriptor(target, property);
+			const result = invoke(handler.config, handler.index === void 0 ? String(property) : handler.index, target, target, "query");
+			if (!result.intercepted) return Reflect.getOwnPropertyDescriptor(target, property);
+			if (result.value === void 0) return void 0;
+			const attr = Number(result.value);
+			return {
+				value: Reflect.get(target, property, target),
+				writable: !(attr & 1),
+				enumerable: !(attr & 2),
+				configurable: !(attr & 4)
+			};
+		};
+		let proxy;
+		proxy = new Proxy(target, {
+			get(_target, property, receiver) {
+				const handler = resolveHandler(property);
+				if (!handler || !handler.config.getterWrap) return Reflect.get(target, property, receiver);
+				const result = invoke(handler.config, handler.index === void 0 ? String(property) : handler.index, receiver, target, "getter");
+				return result.intercepted ? result.value : Reflect.get(target, property, receiver);
+			},
+			set(_target, property, value, receiver) {
+				const handler = resolveHandler(property);
+				if (!handler || !handler.config.setterWrap) return Reflect.set(target, property, value, receiver);
+				return invoke(handler.config, handler.index === void 0 ? String(property) : handler.index, receiver, target, "setter", value).intercepted ? true : Reflect.set(target, property, value, receiver);
+			},
+			has(_target, property) {
+				const handler = resolveHandler(property);
+				if (!handler || !handler.config.queryWrap) return Reflect.has(target, property);
+				const result = invoke(handler.config, handler.index === void 0 ? String(property) : handler.index, proxy, target, "query");
+				return result.intercepted ? result.value !== void 0 : Reflect.has(target, property);
+			},
+			deleteProperty(_target, property) {
+				const handler = resolveHandler(property);
+				if (!handler || !handler.config.deleterWrap) return Reflect.deleteProperty(target, property);
+				const result = invoke(handler.config, handler.index === void 0 ? String(property) : handler.index, proxy, target, "deleter");
+				return result.intercepted ? Boolean(result.value) : Reflect.deleteProperty(target, property);
+			},
+			ownKeys(_target) {
+				const handler = configuredHandler;
+				if (!handler || !handler.enumeratorWrap) return Reflect.ownKeys(target);
+				const result = invoke(handler, "", proxy, target, "enumerator");
+				if (!Array.isArray(result.value)) return Reflect.ownKeys(target);
+				const keys = result.value.map((key) => typeof key === "number" ? String(key) : key);
+				for (const key of Reflect.ownKeys(target)) {
+					const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+					if (descriptor && !descriptor.configurable && !keys.includes(key)) keys.push(key);
+				}
+				return keys;
+			},
+			getOwnPropertyDescriptor,
+			defineProperty(_target, property, descriptor) {
+				return Reflect.defineProperty(target, property, descriptor);
+			}
+		});
+		return proxy;
+	}
+	_createAccessorConfig(name, getterWrap, setterWrap, getter, setter, data, attribute, getterSideEffectType, setterSideEffectType) {
+		const config = {
+			name,
+			getterWrap,
+			setterWrap,
+			getter,
+			setter,
+			data,
+			attribute,
+			getterSideEffectType,
+			setterSideEffectType,
+			getterFunction: void 0,
+			setterFunction: void 0
+		};
+		config.getterFunction = getter ? this._createAccessorWrapper("getter", config) : void 0;
+		config.setterFunction = setter ? this._createAccessorWrapper("setter", config) : void 0;
+		return config;
+	}
+	_defineAccessor(instance, config) {
+		Object.defineProperty(instance, config.name, {
+			get: config.getterFunction,
+			set: config.setterFunction,
+			enumerable: !(config.attribute & 2),
+			configurable: !(config.attribute & 4)
+		});
+	}
+	newInstance(_context) {
+		const { ctx, Ctor } = this;
+		let instance;
+		if (this._callAsFunctionHandler) {
+			const template = this;
+			instance = function(...args) {
+				const scope = ctx.openScope();
+				const callbackInfo = scope.callbackInfo;
+				callbackInfo.data = template._callAsFunctionHandler.data;
+				callbackInfo.args = args;
+				callbackInfo.thiz = this;
+				callbackInfo.holder = this;
+				callbackInfo.fn = instance;
+				let ret = 0;
+				try {
+					ret = template._callAsFunctionHandler.callbackWrap(scope.id, template._callAsFunctionHandler.callback);
+				} catch (err) {
+					ctx.throwException(err);
+				}
+				const retNumber = typeof ret === "bigint" ? Number(ret) : ret;
+				const returnValue = retNumber === 0 ? 0 : (() => {
+					const value = ctx.jsValueFromNapiValue(ret);
+					return value === void 0 && retNumber !== 1 && retNumber !== 2 ? retNumber >= 4294967296 || typeof ret === "bigint" ? Math.trunc(Number(ret) / 4294967296) : Number(ret) >> 1 : value;
+				})();
+				ctx.closeScope(scope);
+				if (ctx.hasPendingException()) throw ctx.getAndClearLastException();
+				return returnValue;
+			};
+		} else try {
+			instance = new Ctor();
+		} catch (err) {
+			ctx.throwException(err);
 		}
-		this._values = [void 0];
-		this._size = 1;
-		this._freeList = [];
-	};
-	return Store;
-}();
-var kMaxReasonableBytes = BigInt(1) << BigInt(60);
-var kMinReasonableBytes = -kMaxReasonableBytes;
-var ExternalMemory = /* @__PURE__ */ function() {
-	function ExternalMemory(onChange) {
+		this.applyToInstance(instance);
+		return instance;
+	}
+};
+var Signature = class {
+	constructor(receiver) {
+		this.receiver = receiver;
+	}
+};
+var FunctionTemplate = class extends Template {
+	constructor(ctx, callback, v8FunctionCallback, data, signature) {
+		super(ctx);
+		this.ctx = ctx;
+		this.callback = callback;
+		this.v8FunctionCallback = v8FunctionCallback;
+		this.data = data;
+		this.className = void 0;
+		this.signature = signature;
+		this.callHandler = void 0;
+		this._cached = [void 0];
+	}
+	setCallHandler(config) {
+		this.callHandler = config;
+	}
+	setClassName(name) {
+		this.className = name;
+	}
+	instanceTemplate() {
+		if (!this._instanceTemplate) this._instanceTemplate = new ObjectTemplate(this.ctx);
+		return this._instanceTemplate;
+	}
+	prototypeTemplate() {
+		if (!this._prototypeTemplate) this._prototypeTemplate = new ObjectTemplate(this.ctx);
+		return this._prototypeTemplate;
+	}
+	getFunction() {
+		if (this._cached[0]) return this._cached[0];
+		const { ctx, callback, v8FunctionCallback, data, signature, _instanceTemplate } = this;
+		const callHandler = this.callHandler;
+		function _() {
+			if (signature && signature.receiver) {
+				const f = signature.receiver.getFunction();
+				if (!(this instanceof f)) throw new TypeError("Illegal invocation");
+			}
+			const scope = ctx.openScope();
+			const callbackInfo = scope.callbackInfo;
+			let returnValue;
+			try {
+				const callbackThis = _instanceTemplate && this instanceof _ ? _instanceTemplate.applyToInstance(this) : this;
+				callbackInfo.data = callHandler ? callHandler.data : data;
+				callbackInfo.args = arguments;
+				callbackInfo.thiz = callbackThis;
+				callbackInfo.holder = signature ? callbackThis : findHolder(callbackThis, _) || callbackThis;
+				callbackInfo.fn = _;
+				const ret = callHandler ? callHandler.callbackWrap(ctx.getCurrentScope().id, callHandler.callback) : callback ? callback(ctx.getCurrentScope().id, v8FunctionCallback) : 0;
+				if (callHandler) {
+					const retNumber = typeof ret === "bigint" ? Number(ret) : ret;
+					if (retNumber === 0) returnValue = 0;
+					else {
+						const value = ctx.jsValueFromNapiValue(ret);
+						returnValue = value === void 0 && retNumber !== 1 && retNumber !== 2 ? retNumber >= 4294967296 || typeof ret === "bigint" ? Math.trunc(Number(ret) / 4294967296) : Number(ret) >> 1 : value;
+					}
+				} else returnValue = ret ? ctx.jsValueFromNapiValue(ret) : void 0;
+			} catch (err) {
+				if (err !== "unwind") ctx.throwException(err);
+			} finally {
+				ctx.closeScope(scope);
+			}
+			if (ctx.hasPendingException()) {
+				if (TryCatch.top) TryCatch.top.setError(ctx.getAndClearLastException());
+				else throw ctx.getAndClearLastException();
+			}
+			return returnValue;
+		}
+		if (typeof this.className === "string") this.ctx.features.setFunctionName?.(_, this.className);
+		if (this._prototypeTemplate) this._prototypeTemplate.applyToInstance(_.prototype);
+		this._addPropertiesToInstance(_);
+		this._cached[0] = _;
+		return _;
+	}
+};
+const globalPrivateRegistry = /* @__PURE__ */ new Map();
+const map = /* @__PURE__ */ new WeakMap();
+var Private = class Private {
+	constructor(name) {
+		this._name = name;
+	}
+	name() {
+		return this._name;
+	}
+	static forApi(name) {
+		let privateInstance = globalPrivateRegistry.get(name);
+		if (!privateInstance) {
+			privateInstance = new Private(name);
+			globalPrivateRegistry.set(name, privateInstance);
+		}
+		return privateInstance;
+	}
+};
+function setPrivate(obj, key, value) {
+	if (!(key instanceof Private)) throw new TypeError("Expected key to be an instance of Private");
+	let m = map.get(key);
+	if (!m) {
+		m = /* @__PURE__ */ new WeakMap();
+		map.set(key, m);
+	}
+	m.set(obj, value);
+}
+function getPrivate(obj, key) {
+	if (!(key instanceof Private)) throw new TypeError("Expected key to be an instance of Private");
+	const m = map.get(key);
+	if (!m) return;
+	return m.get(obj);
+}
+function hasPrivate(obj, key) {
+	if (!(key instanceof Private)) throw new TypeError("Expected key to be an instance of Private");
+	const m = map.get(key);
+	if (!m) return false;
+	return m.has(obj);
+}
+function deletePrivate(obj, key) {
+	if (!(key instanceof Private)) throw new TypeError("Expected key to be an instance of Private");
+	const m = map.get(key);
+	if (!m || !m.has(obj)) return true;
+	return m.delete(obj);
+}
+const kMaxReasonableBytes = BigInt(1) << BigInt(60);
+const kMinReasonableBytes = -kMaxReasonableBytes;
+var ExternalMemory = class {
+	constructor(onChange) {
 		this.total = BigInt(0);
-		this.onChange = onChange !== null && onChange !== void 0 ? onChange : null;
+		this.onChange = onChange ?? null;
 	}
-	ExternalMemory.prototype.adjust = function(changeInBytes) {
+	adjust(changeInBytes) {
 		changeInBytes = BigInt(changeInBytes);
-		if (!(kMinReasonableBytes <= changeInBytes && changeInBytes < kMaxReasonableBytes)) throw new RangeError("changeInBytes ".concat(changeInBytes, " is out of reasonable range"));
-		var old = this.total;
+		if (!(kMinReasonableBytes <= changeInBytes && changeInBytes < kMaxReasonableBytes)) throw new RangeError(`changeInBytes ${changeInBytes} is out of reasonable range`);
+		const old = this.total;
 		this.total += changeInBytes;
-		var amount = this.total;
-		var onChange = this.onChange;
-		if (changeInBytes) onChange === null || onChange === void 0 || onChange(amount, old, changeInBytes);
+		const amount = this.total;
+		const onChange = this.onChange;
+		if (changeInBytes) onChange?.(amount, old, changeInBytes);
 		return amount;
-	};
-	return ExternalMemory;
-}();
-var CleanupHookCallback = /* @__PURE__ */ function() {
-	function CleanupHookCallback(envObject, fn, arg, order) {
+	}
+};
+var Isolate = class {
+	constructor(options) {
+		this.features = detectFeatures(options?.features);
+		this._globalThis = this.features.getGlobalThis();
+		this._scopeStore = new ScopeStore();
+		this._handleStore = new HandleStore(this.features);
+		this.globalHandleStore = new PersistentStore();
+		this._globalIdentityStore = new GlobalIdentityStore(this);
+		this._lastException = new Persistent(this);
+		this._externalMemory = new ExternalMemory(options?.onExternalMemoryChange);
+	}
+	napiValueFromJsValue(value) {
+		switch (value) {
+			case void 0: return 2;
+			case null: return 3;
+			case false: return 4;
+			case true: return 5;
+			case "": return 7;
+			case this._globalThis: return 6;
+			default: return this._scopeStore.currentScope.add(value);
+		}
+	}
+	jsValueFromNapiValue(napiValue) {
+		return this._handleStore.deepDeref(napiValue);
+	}
+	deleteRefSlotValue(id) {
+		this._handleStore.refValues.delete(Number(id));
+	}
+	getRefSlotValue(id) {
+		return this._handleStore.refValues.get(Number(id));
+	}
+	setRefSlotValue(id, ref) {
+		this._handleStore.refValues.set(Number(id), ref);
+	}
+	createReference(...args) {
+		return new Persistent(this, ...args);
+	}
+	insertRef(persistent) {
+		this.globalHandleStore.insert(persistent);
+	}
+	getRef(ref) {
+		return this.globalHandleStore.deref(ref);
+	}
+	acquireGlobalValueIdentity(value) {
+		return this._globalIdentityStore.acquire(value);
+	}
+	retainGlobalValueIdentity(slot) {
+		this._globalIdentityStore.retain(slot);
+	}
+	releaseGlobalValueIdentity(slot) {
+		this._globalIdentityStore.release(slot);
+	}
+	removeRef(ref, force = false) {
+		if (force || this._scopeStore.isEmpty()) this.globalHandleStore.deref(ref)?.dispose();
+		else this.globalHandleStore.markUnused(ref);
+	}
+	getTryCatch(address) {
+		return TryCatch.deref(address);
+	}
+	pushTryCatch(address) {
+		return new TryCatch(address);
+	}
+	popTryCatch(address) {
+		if (address !== TryCatch.top?.id) throw new Error("TryCatch mismatch");
+		return TryCatch.pop();
+	}
+	setLastException(err) {
+		this._lastException.resetTo(err);
+	}
+	throwException(err) {
+		if (TryCatch.top) TryCatch.top.setError(err);
+		else this.setLastException(err);
+		return err;
+	}
+	hasPendingException() {
+		return !this._lastException.isEmpty();
+	}
+	getAndClearLastException() {
+		const err = this._lastException.deref();
+		this._lastException.reset();
+		return err;
+	}
+	adjustAmountOfExternalAllocatedMemory(changeInBytes) {
+		return this._externalMemory.adjust(changeInBytes);
+	}
+	createSignature(template) {
+		return new Signature(template);
+	}
+	createObjectTemplate(constructor) {
+		return new ObjectTemplate(this, constructor);
+	}
+	setInternalField(obj, index, value) {
+		setInternalField(obj, index, value);
+	}
+	getInternalField(obj, index) {
+		return getInternalField(obj, index);
+	}
+	getInternalFieldCount(obj) {
+		return getInternalFieldCount(obj);
+	}
+	createFunctionTemplate(callback, v8FunctionCallback, data, signature) {
+		return new FunctionTemplate(this, callback, v8FunctionCallback, data, signature);
+	}
+	isScopeEmpty() {
+		return this._scopeStore.isEmpty();
+	}
+	getCurrentScope() {
+		return this._scopeStore.currentScope;
+	}
+	openScope() {
+		return this._scopeStore.openScope(this._handleStore);
+	}
+	closeScope(_scope) {
+		this._scopeStore.closeScope();
+		if (this.isScopeEmpty()) this.globalHandleStore.recycle();
+	}
+	getHandleScope(scope) {
+		return this._scopeStore.deref(scope);
+	}
+	getCallbackInfo(info) {
+		return this._scopeStore.deref(info).callbackInfo;
+	}
+	createExternal(data) {
+		return new External(data);
+	}
+	getExternalValue(external) {
+		return getExternalValue(external);
+	}
+	isExternal(value) {
+		return isExternal(value);
+	}
+	createResolver() {
+		return this.features.withResolvers.call(Promise);
+	}
+	createPrivate(name) {
+		return new Private(name);
+	}
+	getOrCreateGlobalPrivate(name) {
+		return Private.forApi(name);
+	}
+	setPrivate(obj, key, value) {
+		return setPrivate(obj, key, value);
+	}
+	getPrivate(obj, key) {
+		return getPrivate(obj, key);
+	}
+	hasPrivate(obj, key) {
+		return hasPrivate(obj, key);
+	}
+	deletePrivate(obj, key) {
+		return deletePrivate(obj, key);
+	}
+};
+const callbackWrapper = (envObject, callback) => {
+	const napiValue = envObject.callIntoModule(callback);
+	return !napiValue ? void 0 : envObject.ctx.jsValueFromNapiValue(napiValue);
+};
+const withScope = (envObject, thiz, args, data, getFunction, wrapper, callback) => {
+	const scope = envObject.ctx.openScope(envObject);
+	const callbackInfo = scope.callbackInfo;
+	callbackInfo.data = data;
+	callbackInfo.args = args;
+	callbackInfo.thiz = thiz;
+	callbackInfo.fn = getFunction;
+	try {
+		return wrapper(envObject, callback);
+	} catch (e) {
+		if (e !== "unwind") throw e;
+	} finally {
+		envObject.ctx.closeScope(envObject, scope);
+	}
+};
+var CleanupHookCallback = class {
+	constructor(envObject, fn, arg) {
 		this.envObject = envObject;
 		this.fn = fn;
 		this.arg = arg;
-		this.order = order;
 	}
-	return CleanupHookCallback;
-}();
-var CleanupQueue = /* @__PURE__ */ function() {
-	function CleanupQueue() {
+};
+var CleanupQueue = class CleanupQueue {
+	constructor() {
 		this._cleanupHooks = [];
-		this._cleanupHookCounter = 0;
 	}
-	CleanupQueue.prototype.empty = function() {
+	empty() {
 		return this._cleanupHooks.length === 0;
-	};
-	CleanupQueue.prototype.add = function(envObject, fn, arg) {
-		if (this._cleanupHooks.filter(function(hook) {
-			return hook.envObject === envObject && hook.fn === fn && hook.arg === arg;
-		}).length > 0) throw new Error("Can not add same fn and arg twice");
-		this._cleanupHooks.push(new CleanupHookCallback(envObject, fn, arg, this._cleanupHookCounter++));
-	};
-	CleanupQueue.prototype.remove = function(envObject, fn, arg) {
-		for (var i = 0; i < this._cleanupHooks.length; ++i) {
-			var hook = this._cleanupHooks[i];
+	}
+	add(envObject, fn, arg) {
+		if (this._cleanupHookIndex === void 0) {
+			for (let i = 0; i < this._cleanupHooks.length; ++i) {
+				const hook = this._cleanupHooks[i];
+				if (hook.envObject === envObject && hook.fn === fn && hook.arg === arg) throw new Error("Can not add same fn and arg twice");
+			}
+			this._cleanupHooks.push(new CleanupHookCallback(envObject, fn, arg));
+			if (this._cleanupHooks.length > CleanupQueue.INDEX_THRESHOLD) this._createIndex();
+			return;
+		}
+		let envHooks = this._cleanupHookIndex.get(envObject);
+		if (envHooks === void 0) {
+			envHooks = /* @__PURE__ */ new Map();
+			this._cleanupHookIndex.set(envObject, envHooks);
+		}
+		let args = envHooks.get(fn);
+		if (args === void 0) {
+			args = /* @__PURE__ */ new Set();
+			envHooks.set(fn, args);
+		} else if (args.has(arg)) throw new Error("Can not add same fn and arg twice");
+		args.add(arg);
+		this._cleanupHooks.push(new CleanupHookCallback(envObject, fn, arg));
+	}
+	remove(envObject, fn, arg) {
+		for (let i = 0; i < this._cleanupHooks.length; ++i) {
+			const hook = this._cleanupHooks[i];
 			if (hook.envObject === envObject && hook.fn === fn && hook.arg === arg) {
 				this._cleanupHooks.splice(i, 1);
+				this._deleteIndex(hook);
 				return;
 			}
 		}
-	};
-	CleanupQueue.prototype.drain = function() {
-		var hooks = this._cleanupHooks.slice();
-		hooks.sort(function(a, b) {
-			return b.order - a.order;
-		});
-		for (var i = 0; i < hooks.length; ++i) {
-			var cb = hooks[i];
-			if (typeof cb.fn === "number") cb.envObject.makeDynCall_vp(cb.fn)(cb.arg);
+	}
+	drain() {
+		const hooks = this._cleanupHooks.slice();
+		for (let i = hooks.length - 1; i >= 0; --i) {
+			const cb = hooks[i];
+			if (typeof cb.fn === "number") cb.envObject.bridge.makeDynCall_vp(cb.fn)(cb.arg);
 			else cb.fn(cb.arg);
-			this._cleanupHooks.splice(this._cleanupHooks.indexOf(cb), 1);
+			const lastIndex = this._cleanupHooks.length - 1;
+			if (this._cleanupHooks[lastIndex] === cb) {
+				this._cleanupHooks.pop();
+				this._deleteIndex(cb);
+			} else {
+				const index = this._cleanupHooks.lastIndexOf(cb);
+				if (index !== -1) {
+					this._cleanupHooks.splice(index, 1);
+					this._deleteIndex(cb);
+				}
+			}
 		}
-	};
-	CleanupQueue.prototype.dispose = function() {
+		if (this._cleanupHooks.length === 0) this._cleanupHookIndex = void 0;
+	}
+	_createIndex() {
+		const index = /* @__PURE__ */ new WeakMap();
+		for (let i = 0; i < this._cleanupHooks.length; ++i) {
+			const hook = this._cleanupHooks[i];
+			let envHooks = index.get(hook.envObject);
+			if (envHooks === void 0) {
+				envHooks = /* @__PURE__ */ new Map();
+				index.set(hook.envObject, envHooks);
+			}
+			let args = envHooks.get(hook.fn);
+			if (args === void 0) {
+				args = /* @__PURE__ */ new Set();
+				envHooks.set(hook.fn, args);
+			}
+			args.add(hook.arg);
+		}
+		this._cleanupHookIndex = index;
+	}
+	_deleteIndex(hook) {
+		if (this._cleanupHookIndex === void 0) return;
+		const envHooks = this._cleanupHookIndex.get(hook.envObject);
+		const args = envHooks.get(hook.fn);
+		args.delete(hook.arg);
+		if (args.size === 0) envHooks.delete(hook.fn);
+		if (envHooks.size === 0) this._cleanupHookIndex.delete(hook.envObject);
+	}
+	dispose() {
 		this._cleanupHooks.length = 0;
-		this._cleanupHookCounter = 0;
-	};
-	return CleanupQueue;
-}();
-var NodejsWaitingRequestCounter = /* @__PURE__ */ function() {
-	function NodejsWaitingRequestCounter() {
-		this.refHandle = new _MessageChannel().port1;
+		this._cleanupHookIndex = void 0;
+	}
+};
+CleanupQueue.INDEX_THRESHOLD = 16;
+var NodejsWaitingRequestCounter = class {
+	constructor(MessageChannel) {
+		this.refHandle = new MessageChannel().port1;
 		this.count = 0;
 	}
-	NodejsWaitingRequestCounter.prototype.increase = function() {
+	increase() {
 		if (this.count === 0) {
 			if (this.refHandle.ref) this.refHandle.ref();
 		}
 		this.count++;
-	};
-	NodejsWaitingRequestCounter.prototype.decrease = function() {
+	}
+	decrease() {
 		if (this.count === 0) return;
 		if (this.count === 1) {
 			if (this.refHandle.unref) this.refHandle.unref();
 		}
 		this.count--;
-	};
-	return NodejsWaitingRequestCounter;
-}();
-var Context = /* @__PURE__ */ function() {
-	function Context(options) {
-		var _this = this;
+	}
+};
+var Context = class {
+	constructor(options) {
 		this._isStopping = false;
 		this._canCallIntoJs = true;
 		this._suppressDestroy = false;
-		this.envStore = new Store();
-		this.scopeStore = new ScopeStore();
-		this.refStore = new Store();
-		this.deferredStore = new Store();
-		this.handleStore = new HandleStore();
-		this.feature = {
-			supportReflect,
-			supportFinalizer,
-			supportWeakSymbol,
-			supportBigInt,
-			supportNewFunction,
-			canSetFunctionName,
-			setImmediate: _setImmediate,
-			Buffer: _Buffer,
-			MessageChannel: _MessageChannel
-		};
+		this.envStore = new ArrayStore();
+		this.refStore = /* @__PURE__ */ new Map();
+		this.isolate = new Isolate(options);
+		this.features = this.isolate.features;
 		this.cleanupQueue = new CleanupQueue();
-		this._externalMemory = new ExternalMemory(options === null || options === void 0 ? void 0 : options.onExternalMemoryChange);
-		if (typeof process === "object" && process !== null && typeof process.once === "function") {
-			this.refCounter = new NodejsWaitingRequestCounter();
-			process.once("beforeExit", function() {
-				if (!_this._suppressDestroy) _this.destroy();
+		if (typeof process === "object" && process !== null && typeof process.once === "function" && this.features.MessageChannel) {
+			this.refCounter = new NodejsWaitingRequestCounter(this.features.MessageChannel);
+			process.once("beforeExit", () => {
+				if (!this._suppressDestroy) this.destroy();
 			});
 		}
 	}
-	/**
-	* Suppress the destroy on `beforeExit` event in Node.js.
-	* Call this method if you want to keep the context and
-	* all associated {@link Env | Env} alive,
-	* this also means that cleanup hooks will not be called.
-	* After call this method, you should call
-	* {@link Context.destroy | `Context.prototype.destroy`} method manually.
-	*/
-	Context.prototype.suppressDestroy = function() {
+	getIsolate() {
+		return this.isolate;
+	}
+	suppressDestroy() {
 		this._suppressDestroy = true;
-	};
-	Context.prototype.getRuntimeVersions = function() {
+	}
+	getRuntimeVersions() {
 		return {
 			version,
 			NODE_API_SUPPORTED_VERSION_MAX: 10,
 			NAPI_VERSION_EXPERIMENTAL,
-			NODE_API_DEFAULT_MODULE_API_VERSION: 8
+			NODE_API_DEFAULT_MODULE_API_VERSION: 8,
+			NODE_MODULE_VERSION
 		};
-	};
-	Context.prototype.createNotSupportWeakRefError = function(api, message) {
+	}
+	createNotSupportWeakRefError(api, message) {
 		return new NotSupportWeakRefError(api, message);
-	};
-	Context.prototype.createNotSupportBufferError = function(api, message) {
+	}
+	createNotSupportBufferError(api, message) {
 		return new NotSupportBufferError(api, message);
-	};
-	Context.prototype.createReference = function(envObject, handle_id, initialRefcount, ownership) {
-		return Reference.create(envObject, handle_id, initialRefcount, ownership);
-	};
-	Context.prototype.createReferenceWithData = function(envObject, handle_id, initialRefcount, ownership, data) {
-		return ReferenceWithData.create(envObject, handle_id, initialRefcount, ownership, data);
-	};
-	Context.prototype.createReferenceWithFinalizer = function(envObject, handle_id, initialRefcount, ownership, finalize_callback, finalize_data, finalize_hint) {
-		if (finalize_callback === void 0) finalize_callback = 0;
-		if (finalize_data === void 0) finalize_data = 0;
-		if (finalize_hint === void 0) finalize_hint = 0;
-		return ReferenceWithFinalizer.create(envObject, handle_id, initialRefcount, ownership, finalize_callback, finalize_data, finalize_hint);
-	};
-	Context.prototype.createDeferred = function(value) {
-		return Deferred.create(this, value);
-	};
-	Context.prototype.adjustAmountOfExternalAllocatedMemory = function(changeInBytes) {
-		return this._externalMemory.adjust(changeInBytes);
-	};
-	Context.prototype.createEnv = function(filename, moduleApiVersion, makeDynCall_vppp, makeDynCall_vp, abort, nodeBinding) {
-		return newEnv(this, filename, moduleApiVersion, makeDynCall_vppp, makeDynCall_vp, abort, nodeBinding);
-	};
-	Context.prototype.createTrackedFinalizer = function(envObject, finalize_callback, finalize_data, finalize_hint) {
-		return TrackedFinalizer.create(envObject, finalize_callback, finalize_data, finalize_hint);
-	};
-	Context.prototype.getCurrentScope = function() {
-		return this.scopeStore.currentScope;
-	};
-	Context.prototype.addToCurrentScope = function(value) {
-		return this.scopeStore.currentScope.add(value);
-	};
-	Context.prototype.openScope = function(envObject) {
-		var scope = this.scopeStore.openScope(this.handleStore);
-		if (envObject) envObject.openHandleScopes++;
-		return scope;
-	};
-	Context.prototype.closeScope = function(envObject, _scope) {
-		if (envObject && envObject.openHandleScopes === 0) return;
-		this.scopeStore.closeScope();
-		if (envObject) envObject.openHandleScopes--;
-	};
-	Context.prototype.ensureHandle = function(value) {
-		switch (value) {
-			case void 0: return HandleStore.UNDEFINED;
-			case null: return HandleStore.NULL;
-			case true: return HandleStore.TRUE;
-			case false: return HandleStore.FALSE;
-			case _global: return HandleStore.GLOBAL;
+	}
+	createReference(envObject, handle_id, initialRefcount, ownership) {
+		return Reference.create(this, envObject, handle_id, initialRefcount, ownership);
+	}
+	createReferenceWithData(envObject, handle_id, initialRefcount, ownership, data) {
+		return ReferenceWithData.create(this, envObject, handle_id, initialRefcount, ownership, data);
+	}
+	createReferenceWithFinalizer(envObject, handle_id, initialRefcount, ownership, finalize_callback = 0, finalize_data = 0, finalize_hint = 0) {
+		return ReferenceWithFinalizer.create(this, envObject, handle_id, initialRefcount, ownership, finalize_callback, finalize_data, finalize_hint);
+	}
+	createResolver() {
+		return this.isolate.createResolver();
+	}
+	adjustAmountOfExternalAllocatedMemory(changeInBytes) {
+		return this.isolate.adjustAmountOfExternalAllocatedMemory(changeInBytes);
+	}
+	createEnv(filename, moduleApiVersion, bridge, nodeBinding) {
+		moduleApiVersion = typeof moduleApiVersion !== "number" ? 8 : moduleApiVersion;
+		if (moduleApiVersion < 8) moduleApiVersion = 8;
+		else if (moduleApiVersion > 10 && moduleApiVersion !== 0x7fffffff) {
+			const errorMessage = `${filename} requires Node-API version ${moduleApiVersion}, but this version of Node.js only supports version 10 add-ons.`;
+			throw new Error(errorMessage);
 		}
-		return this.addToCurrentScope(value);
-	};
-	Context.prototype.addCleanupHook = function(envObject, fn, arg) {
+		const env = new NodeEnv(this, this.envStore, { ...bridge });
+		env.filename = filename;
+		env.moduleApiVersion = moduleApiVersion;
+		env.nodeBinding = nodeBinding;
+		this.addCleanupHook(env, () => {
+			env.unref();
+		}, 0);
+		return env;
+	}
+	createFunction(envObject, napiCallback, data, name, dynamicExecution) {
+		if (envObject.ctx !== this) throw new Error(`The napi_env (${envObject.address}) is not created by this context`);
+		const callback = (envObject) => {
+			return napiCallback(envObject.address, envObject.ctx.getCurrentScope().id);
+		};
+		let _;
+		const staticFunctionWrapper = (withScope, envObject, data, callbackWrapper, callback) => {
+			return function() {
+				return withScope(envObject, this, arguments, data, _, callbackWrapper, callback);
+			};
+		};
+		let functionWrapper;
+		if (name && dynamicExecution && this.features.makeDynamicFunction) try {
+			functionWrapper = this.features.makeDynamicFunction("withScope", "envObject", "data", "callbackWrapper", "callback", "return function " + name + "(){return withScope(envObject,this,arguments,data," + name + ",callbackWrapper,callback)};");
+		} catch (_) {
+			functionWrapper = staticFunctionWrapper;
+		}
+		else functionWrapper = staticFunctionWrapper;
+		_ = functionWrapper(withScope, envObject, data, callbackWrapper, callback);
+		if (functionWrapper === staticFunctionWrapper && this.features.setFunctionName && name) this.features.setFunctionName(_, name);
+		return _;
+	}
+	createTrackedFinalizer(envObject, finalize_callback, finalize_data, finalize_hint) {
+		return TrackedFinalizer.create(envObject, finalize_callback, finalize_data, finalize_hint);
+	}
+	getCurrentScope() {
+		return this.isolate.getCurrentScope();
+	}
+	openScope(envObject) {
+		const scope = this.isolate.openScope();
+		envObject.openHandleScopes++;
+		return scope;
+	}
+	closeScope(envObject, scope) {
+		this.isolate.closeScope(scope);
+		envObject.openHandleScopes--;
+	}
+	getEnv(env) {
+		return this.envStore.deref(env);
+	}
+	getRef(ref) {
+		return this.refStore.get(Number(ref));
+	}
+	getHandleScope(scope) {
+		return this.isolate.getHandleScope(scope);
+	}
+	getCallbackInfo(info) {
+		return this.isolate.getCallbackInfo(info);
+	}
+	napiValueFromJsValue(value) {
+		return this.isolate.napiValueFromJsValue(value);
+	}
+	jsValueFromNapiValue(napiValue) {
+		return this.isolate.jsValueFromNapiValue(napiValue);
+	}
+	createExternal(data) {
+		return this.isolate.createExternal(data);
+	}
+	getExternalValue(external) {
+		return this.isolate.getExternalValue(external);
+	}
+	isExternal(value) {
+		return this.isolate.isExternal(value);
+	}
+	addCleanupHook(envObject, fn, arg) {
 		this.cleanupQueue.add(envObject, fn, arg);
-	};
-	Context.prototype.removeCleanupHook = function(envObject, fn, arg) {
+	}
+	removeCleanupHook(envObject, fn, arg) {
 		this.cleanupQueue.remove(envObject, fn, arg);
-	};
-	Context.prototype.runCleanup = function() {
+	}
+	runCleanup() {
 		while (!this.cleanupQueue.empty()) this.cleanupQueue.drain();
-	};
-	Context.prototype.increaseWaitingRequestCounter = function() {
-		var _a;
-		(_a = this.refCounter) === null || _a === void 0 || _a.increase();
-	};
-	Context.prototype.decreaseWaitingRequestCounter = function() {
-		var _a;
-		(_a = this.refCounter) === null || _a === void 0 || _a.decrease();
-	};
-	Context.prototype.setCanCallIntoJs = function(value) {
+	}
+	increaseWaitingRequestCounter() {
+		this.refCounter?.increase();
+	}
+	decreaseWaitingRequestCounter() {
+		this.refCounter?.decrease();
+	}
+	setCanCallIntoJs(value) {
 		this._canCallIntoJs = value;
-	};
-	Context.prototype.setStopping = function(value) {
+	}
+	setStopping(value) {
 		this._isStopping = value;
-	};
-	Context.prototype.canCallIntoJs = function() {
+	}
+	canCallIntoJs() {
 		return this._canCallIntoJs && !this._isStopping;
-	};
-	/**
-	* Destroy the context and call cleanup hooks.
-	* Associated {@link Env | Env} will be destroyed.
-	*/
-	Context.prototype.destroy = function() {
+	}
+	getDylinkMetadata(binary) {
+		return getDylinkMetadata(binary);
+	}
+	destroy() {
 		this.setStopping(true);
 		this.setCanCallIntoJs(false);
 		this.runCleanup();
-	};
-	return Context;
-}();
-var defaultContext;
+	}
+};
+let defaultContext;
 function createContext$1(options) {
 	return new Context(options);
 }
@@ -12520,6 +12267,1485 @@ function getDefaultContext$1() {
 	if (!defaultContext) defaultContext = createContext$1();
 	return defaultContext;
 }
+// node_modules/@napi-rs/wasm-runtime/dist/emnapi-plugins.js
+function asyncWork(emnapiPluginCtx) {
+	const { emnapiCtx, emnapiNodeBinding, emnapiAsyncWorkPoolSize } = emnapiPluginCtx;
+	var mod = (function(exports, emnapi_shared, emscripten_runtime) {
+		/**
+		* @__deps $emnapiCtx
+		* @__deps $emnapiEnv
+		* @__deps $emnapiNodeBinding
+		* @__deps $emnapiAsyncWorkPoolSize
+		* @__postset
+		* ```
+		* emnapiAWST.init();
+		* ```
+		*/
+		var emnapiAWST = {
+			idGen: {},
+			values: [void 0],
+			queued: /* @__PURE__ */ new Set(),
+			pending: [],
+			pendingHead: 0,
+			init: function() {
+				const idGen = {
+					nextId: 1,
+					list: [],
+					listHead: 0,
+					generate: function() {
+						let id;
+						if (idGen.listHead < idGen.list.length) {
+							id = idGen.list[idGen.listHead++];
+							if (idGen.listHead === idGen.list.length) {
+								idGen.list.length = 0;
+								idGen.listHead = 0;
+							}
+						} else {
+							id = idGen.nextId;
+							idGen.nextId++;
+						}
+						return id;
+					},
+					reuse: function(id) {
+						idGen.list.push(id);
+					}
+				};
+				emnapiAWST.idGen = idGen;
+				emnapiAWST.values = [void 0];
+				emnapiAWST.queued = /* @__PURE__ */ new Set();
+				emnapiAWST.pending = [];
+				emnapiAWST.pendingHead = 0;
+			},
+			create: function(env, resource, resourceName, execute, complete, data) {
+				let asyncId = 0;
+				let triggerAsyncId = 0;
+				if (emnapiNodeBinding) {
+					const asyncContext = emnapiNodeBinding.node.emitAsyncInit(resource, resourceName, -1);
+					asyncId = asyncContext.asyncId;
+					triggerAsyncId = asyncContext.triggerAsyncId;
+				}
+				const id = emnapiAWST.idGen.generate();
+				emnapiAWST.values[id] = {
+					env,
+					id,
+					resource,
+					asyncId,
+					triggerAsyncId,
+					status: 0,
+					execute,
+					complete,
+					data
+				};
+				return id;
+			},
+			callComplete: function(work, status) {
+				const complete = work.complete;
+				const env = work.env;
+				const data = work.data;
+				const callback = () => {
+					if (!complete) return;
+					const envObject = emnapi_shared.emnapiEnv;
+					const scope = emnapiCtx.openScope(envObject);
+					try {
+						envObject.callbackIntoModule(true, () => {
+							emnapiPluginCtx.wasmTable.get(complete)(env, status, data);
+						});
+					} finally {
+						emnapiCtx.closeScope(envObject, scope);
+					}
+				};
+				if (emnapiNodeBinding) emnapiNodeBinding.node.makeCallback(work.resource, callback, [], {
+					asyncId: work.asyncId,
+					triggerAsyncId: work.triggerAsyncId
+				});
+				else callback();
+			},
+			queue: function(id) {
+				const work = emnapiAWST.values[id];
+				if (!work) return;
+				if (work.status === 0) {
+					work.status = 1;
+					if (emnapiAWST.queued.size >= (Math.abs(emnapiAsyncWorkPoolSize) || 4)) {
+						if (emnapiAWST.pendingHead >= 1024 && emnapiAWST.pendingHead * 2 >= emnapiAWST.pending.length) {
+							emnapiAWST.pending.splice(0, emnapiAWST.pendingHead);
+							emnapiAWST.pendingHead = 0;
+						}
+						emnapiAWST.pending.push(id);
+						return;
+					}
+					emnapiAWST.queued.add(id);
+					const env = work.env;
+					const data = work.data;
+					const execute = work.execute;
+					work.status = 2;
+					emnapiCtx.features.setImmediate(() => {
+						emnapiPluginCtx.wasmTable.get(execute)(env, data);
+						emnapiAWST.queued.delete(id);
+						work.status = 3;
+						emnapiCtx.features.setImmediate(() => {
+							emnapiAWST.callComplete(work, 0);
+						});
+						if (emnapiAWST.pendingHead < emnapiAWST.pending.length) {
+							const nextWorkId = emnapiAWST.pending[emnapiAWST.pendingHead++];
+							if (emnapiAWST.pendingHead === emnapiAWST.pending.length) {
+								emnapiAWST.pending.length = 0;
+								emnapiAWST.pendingHead = 0;
+							}
+							emnapiAWST.values[nextWorkId].status = 0;
+							emnapiAWST.queue(nextWorkId);
+						}
+					});
+				}
+			},
+			cancel: function(id) {
+				const index = emnapiAWST.pending.indexOf(id, emnapiAWST.pendingHead);
+				if (index !== -1) {
+					const work = emnapiAWST.values[id];
+					if (work && work.status === 1) {
+						work.status = 4;
+						emnapiAWST.pending.splice(index, 1);
+						if (emnapiAWST.pendingHead === emnapiAWST.pending.length) {
+							emnapiAWST.pending.length = 0;
+							emnapiAWST.pendingHead = 0;
+						}
+						emnapiCtx.features.setImmediate(() => {
+							emnapiAWST.callComplete(work, 11);
+						});
+						return 0;
+					} else return 9;
+				}
+				return 9;
+			},
+			remove: function(id) {
+				const work = emnapiAWST.values[id];
+				if (!work) return;
+				if (emnapiNodeBinding) emnapiNodeBinding.node.emitAsyncDestroy({
+					asyncId: work.asyncId,
+					triggerAsyncId: work.triggerAsyncId
+				});
+				emnapiAWST.values[id] = void 0;
+				emnapiAWST.idGen.reuse(id);
+			}
+		};
+		const { _emnapi_node_emit_async_init, _emnapi_node_emit_async_destroy, _emnapi_runtime_keepalive_pop, _emnapi_runtime_keepalive_push } = emnapiPluginCtx;
+		var emnapiAWMT = {
+			pool: [],
+			workerReady: null,
+			globalAddress: 0,
+			globalOffset: {
+				idle_threads: 0,
+				q: 4,
+				next: 4,
+				prev: 8,
+				mutex: 12,
+				cond: 16,
+				exit_message: 20,
+				end: 28
+			},
+			offset: {
+				resource: 0,
+				async_id: 8,
+				trigger_async_id: 16,
+				env: 24,
+				status: 28,
+				queue: 32,
+				queue_next: 32,
+				queue_prev: 36,
+				data: 40,
+				execute: 44,
+				complete: 48,
+				end: 52
+			},
+			/**
+			* When another thread grows the shared WebAssembly.Memory, this agent's
+			* cached `wasmMemory.buffer` may still have the old shorter length
+			* (V8 refreshes it lazily). If a pointer derived from shared memory lies
+			* beyond the cached length, `wasmMemory.grow(0)` forces the agent to
+			* observe the current memory size and refreshes the buffer.
+			*/
+			ensureBufferFor(end) {
+				let buffer = emscripten_runtime.wasmMemory.buffer;
+				if (end > buffer.byteLength) {
+					emscripten_runtime.wasmMemory.grow(0);
+					buffer = emscripten_runtime.wasmMemory.buffer;
+				}
+				return buffer;
+			},
+			init() {
+				emnapiAWMT.pool = [];
+				emnapiAWMT.workerReady = null;
+				if (typeof emscripten_runtime.PThread !== "undefined") {
+					emscripten_runtime.PThread.unusedWorkers.forEach(emnapiAWMT.addListener);
+					Object.values(emscripten_runtime.PThread.pthreads).forEach(emnapiAWMT.addListener);
+					const __original_getNewWorker = emscripten_runtime.PThread.getNewWorker;
+					emscripten_runtime.PThread.getNewWorker = function() {
+						const r = __original_getNewWorker.apply(this, arguments);
+						emnapiAWMT.addListener(r);
+						return r;
+					};
+				}
+			},
+			addListener(worker) {
+				if (!worker) return false;
+				if (worker._emnapiAWMTListener) return true;
+				const handler = function(e) {
+					const __emnapi__ = (emscripten_runtime.ENVIRONMENT_IS_NODE ? e : e.data).__emnapi__;
+					if (__emnapi__) {
+						const type = __emnapi__.type;
+						const payload = __emnapi__.payload;
+						if (type === "async-work-complete") emnapiAWMT.callComplete(payload.work, 0);
+					}
+				};
+				const dispose = function() {
+					if (emscripten_runtime.ENVIRONMENT_IS_NODE) worker.off("message", handler);
+					else worker.removeEventListener("message", handler, false);
+					delete worker._emnapiAWMTListener;
+				};
+				worker._emnapiAWMTListener = {
+					handler,
+					dispose
+				};
+				if (emscripten_runtime.ENVIRONMENT_IS_NODE) worker.on("message", handler);
+				else worker.addEventListener("message", handler, false);
+				return true;
+			},
+			initGlobal() {
+				if (!emnapiAWMT.globalAddress) {
+					emnapiAWMT.globalAddress = emscripten_runtime._malloc(emnapiAWMT.globalOffset.end);
+					emnapiAWMT.globalAddress >>>= 0;
+					const size = emnapiAWMT.globalOffset.end;
+					const addr = emnapiAWMT.globalAddress;
+					new Uint8Array(emnapiAWMT.ensureBufferFor(addr + size), addr, size).fill(0);
+					emnapiAWMT.queueInit(emnapiAWMT.globalAddress + emnapiAWMT.globalOffset.q);
+					emnapiAWMT.queueInit(emnapiAWMT.globalAddress + emnapiAWMT.globalOffset.exit_message);
+				}
+			},
+			terminateWorkers() {
+				emnapiAWMT.pool.forEach((w) => {
+					w._emnapiAWMTListener?.dispose();
+					w._emnapiTSFNListener?.dispose();
+					w.terminate();
+				});
+				emnapiAWMT.pool.length = 0;
+			},
+			initWorkers(n) {
+				if (emscripten_runtime.ENVIRONMENT_IS_PTHREAD) return emnapiAWMT.workerReady || (emnapiAWMT.workerReady = Promise.resolve());
+				if (emnapiAWMT.workerReady) return emnapiAWMT.workerReady;
+				if (!("emnapi_async_worker_create" in emscripten_runtime.wasmInstance.exports)) throw new TypeError("`emnapi_async_worker_create` is not exported, please try to add `--export=emnapi_async_worker_create` to linker flags");
+				const emnapi_async_worker_create = emscripten_runtime.wasmInstance.exports.emnapi_async_worker_create;
+				const args = [];
+				emnapiAWMT.initGlobal();
+				for (let i = 0; i < n; ++i) args.push(emnapi_async_worker_create(1, emnapiAWMT.globalAddress));
+				const promises = args.map((index) => {
+					if (index === 0) return Promise.reject(/* @__PURE__ */ new Error("Failed to create async worker"));
+					let worker;
+					if (index < 0) {
+						worker = emnapiAWMT.pool[-index - 1];
+						if (worker) return worker.whenLoaded;
+					}
+					index >>>= 0;
+					const tidOffset = 20;
+					const tid = new DataView(emnapiAWMT.ensureBufferFor(index + tidOffset + 4)).getInt32(index + tidOffset, true);
+					worker = emscripten_runtime.PThread.pthreads[tid];
+					return worker.whenLoaded;
+				});
+				emnapiAWMT.workerReady = Promise.all(promises);
+				return emnapiAWMT.workerReady;
+			},
+			getResource(work) {
+				emnapiAWMT.ensureBufferFor(work + emnapiAWMT.offset.resource + 4);
+				var HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === emnapiPluginCtx.wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer);
+				return GET_HEAP_DATA_VIEW().getUint32(work + emnapiAWMT.offset.resource, true);
+			},
+			getExecute(work) {
+				emnapiAWMT.ensureBufferFor(work + emnapiAWMT.offset.execute + 4);
+				var HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === emnapiPluginCtx.wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer);
+				return GET_HEAP_DATA_VIEW().getUint32(work + emnapiAWMT.offset.execute, true);
+			},
+			getComplete(work) {
+				emnapiAWMT.ensureBufferFor(work + emnapiAWMT.offset.complete + 4);
+				var HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === emnapiPluginCtx.wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer);
+				return GET_HEAP_DATA_VIEW().getUint32(work + emnapiAWMT.offset.complete, true);
+			},
+			getEnv(work) {
+				emnapiAWMT.ensureBufferFor(work + emnapiAWMT.offset.env + 4);
+				var HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === emnapiPluginCtx.wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer);
+				return GET_HEAP_DATA_VIEW().getUint32(work + emnapiAWMT.offset.env, true);
+			},
+			getData(work) {
+				emnapiAWMT.ensureBufferFor(work + emnapiAWMT.offset.data + 4);
+				var HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === emnapiPluginCtx.wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer);
+				return GET_HEAP_DATA_VIEW().getUint32(work + emnapiAWMT.offset.data, true);
+			},
+			getMutex() {
+				const index = emnapiAWMT.globalAddress + emnapiAWMT.globalOffset.mutex;
+				const mutex = {
+					lock() {
+						const isBrowserMain = typeof window !== "undefined" && typeof document !== "undefined" && !emscripten_runtime.ENVIRONMENT_IS_NODE;
+						const i32a = new Int32Array(emnapiAWMT.ensureBufferFor(index + 4), index, 1);
+						if (isBrowserMain) {
+							while (true) if (Atomics.compareExchange(i32a, 0, 0, 10) === 0) return;
+						} else while (true) {
+							if (Atomics.compareExchange(i32a, 0, 0, 10) === 0) return;
+							Atomics.wait(i32a, 0, 10);
+						}
+					},
+					unlock() {
+						const i32a = new Int32Array(emnapiAWMT.ensureBufferFor(index + 4), index, 1);
+						if (Atomics.compareExchange(i32a, 0, 10, 0) !== 10) throw new Error("Tried to unlock while not holding the mutex");
+						Atomics.notify(i32a, 0, 1);
+					},
+					execute(fn) {
+						mutex.lock();
+						try {
+							return fn();
+						} finally {
+							mutex.unlock();
+						}
+					}
+				};
+				return mutex;
+			},
+			getCond() {
+				const index = emnapiAWMT.globalAddress + emnapiAWMT.globalOffset.cond;
+				const mutex = emnapiAWMT.getMutex();
+				return {
+					wait() {
+						const i32a = new Int32Array(emnapiAWMT.ensureBufferFor(index + 4), index, 1);
+						const value = Atomics.load(i32a, 0);
+						mutex.unlock();
+						Atomics.wait(i32a, 0, value);
+						mutex.lock();
+					},
+					signal() {
+						const i32a = new Int32Array(emnapiAWMT.ensureBufferFor(index + 4), index, 1);
+						Atomics.add(i32a, 0, 1);
+						Atomics.notify(i32a, 0, 1);
+					}
+				};
+			},
+			queueInit(q) {
+				emnapiAWMT.ensureBufferFor(q + 4 + 4);
+				var HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === emnapiPluginCtx.wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer);
+				GET_HEAP_DATA_VIEW().setUint32(q, q, true);
+				GET_HEAP_DATA_VIEW().setUint32(q + 4, q, true);
+			},
+			queueInsertTail(h, q) {
+				emnapiAWMT.ensureBufferFor(h + 4 + 4);
+				emnapiAWMT.ensureBufferFor(q + 4 + 4);
+				var HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === emnapiPluginCtx.wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer);
+				GET_HEAP_DATA_VIEW().setUint32(q, h, true);
+				const tempValue = GET_HEAP_DATA_VIEW().getUint32(h + 4, true);
+				GET_HEAP_DATA_VIEW().setUint32(q + 4, tempValue, true);
+				const qprev = GET_HEAP_DATA_VIEW().getUint32(q + 4, true);
+				GET_HEAP_DATA_VIEW().setUint32(qprev, q, true);
+				GET_HEAP_DATA_VIEW().setUint32(h + 4, q, true);
+			},
+			queueRemove(q) {
+				emnapiAWMT.ensureBufferFor(q + 4 + 4);
+				var HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === emnapiPluginCtx.wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer);
+				const qprev = GET_HEAP_DATA_VIEW().getUint32(q + 4, true);
+				const qnext = GET_HEAP_DATA_VIEW().getUint32(q, true);
+				GET_HEAP_DATA_VIEW().setUint32(qprev, qnext, true);
+				GET_HEAP_DATA_VIEW().setUint32(qnext + 4, qprev, true);
+			},
+			queueEmpty(q) {
+				emnapiAWMT.ensureBufferFor(q + 4);
+				var HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === emnapiPluginCtx.wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer);
+				return q == GET_HEAP_DATA_VIEW().getUint32(q, true);
+			},
+			scheduleWork: function(work) {
+				if (!emnapiAWMT.workerReady?.ready) emnapiAWMT.initWorkers(emnapi_shared._emnapi_async_work_pool_size()).then(() => {
+					emnapiAWMT.workerReady.ready = true;
+				}).catch((err) => {
+					emnapiAWMT.workerReady = null;
+					throw err;
+				});
+				_emnapi_runtime_keepalive_push();
+				emnapiCtx.increaseWaitingRequestCounter();
+				const statusBuffer = new Int32Array(emnapiAWMT.ensureBufferFor(work + emnapiAWMT.offset.status + 4), work + emnapiAWMT.offset.status, 1);
+				Atomics.store(statusBuffer, 0, 0);
+				const mutex = emnapiAWMT.getMutex();
+				const cond = emnapiAWMT.getCond();
+				mutex.lock();
+				try {
+					emnapiAWMT.queueInsertTail(emnapiAWMT.globalAddress + emnapiAWMT.globalOffset.q, work + emnapiAWMT.offset.queue);
+				} catch (err) {
+					_emnapi_runtime_keepalive_pop();
+					emnapiCtx.decreaseWaitingRequestCounter();
+					mutex.unlock();
+					throw err;
+				}
+				emnapiAWMT.ensureBufferFor(emnapiAWMT.globalAddress + emnapiAWMT.globalOffset.idle_threads + 4);
+				var HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === emnapiPluginCtx.wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer);
+				if (GET_HEAP_DATA_VIEW().getUint32(emnapiAWMT.globalAddress + emnapiAWMT.globalOffset.idle_threads, true) > 0) cond.signal();
+				mutex.unlock();
+			},
+			cancelWork(work) {
+				let cancelled = false;
+				emnapiAWMT.getMutex().execute(() => {
+					emnapiAWMT.ensureBufferFor(work + emnapiAWMT.offset.status + 4);
+					var HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === emnapiPluginCtx.wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer);
+					cancelled = !emnapiAWMT.queueEmpty(work + emnapiAWMT.offset.queue) && GET_HEAP_DATA_VIEW().getInt32(work + emnapiAWMT.offset.status, true) !== 2;
+					if (cancelled) emnapiAWMT.queueRemove(work + emnapiAWMT.offset.queue);
+				});
+				if (!cancelled) return 9;
+				if (Atomics.compareExchange(new Int32Array(emnapiAWMT.ensureBufferFor(work + emnapiAWMT.offset.status + 4), work + emnapiAWMT.offset.status, 1), 0, 0, 1) !== 0) return 9;
+				emnapiCtx.features.setImmediate(() => {
+					emnapiAWMT.callComplete(work, 11);
+				});
+				return 0;
+			},
+			callComplete: function(work, status) {
+				_emnapi_runtime_keepalive_pop();
+				emnapiCtx.decreaseWaitingRequestCounter();
+				const complete = emnapiAWMT.getComplete(work);
+				const env = emnapiAWMT.getEnv(work);
+				const data = emnapiAWMT.getData(work);
+				const envObject = emnapi_shared.emnapiEnv;
+				const scope = emnapiCtx.openScope(envObject);
+				const callback = () => {
+					if (!complete) return;
+					envObject.callbackIntoModule(true, () => {
+						emnapiPluginCtx.wasmTable.get(complete)(env, status, data);
+					});
+				};
+				try {
+					if (emnapiNodeBinding) {
+						const resource = emnapiAWMT.getResource(work);
+						const resource_value = emnapiCtx.getRef(resource).get();
+						const resourceObject = emnapiCtx.jsValueFromNapiValue(resource_value);
+						const view = new DataView(emnapiAWMT.ensureBufferFor(work + emnapiAWMT.offset.trigger_async_id + 8));
+						const asyncId = view.getFloat64(work + emnapiAWMT.offset.async_id, true);
+						const triggerAsyncId = view.getFloat64(work + emnapiAWMT.offset.trigger_async_id, true);
+						emnapiNodeBinding.node.makeCallback(resourceObject, callback, [], {
+							asyncId,
+							triggerAsyncId
+						});
+					} else callback();
+				} finally {
+					emnapiCtx.closeScope(envObject, scope);
+				}
+			}
+		};
+		emnapiAWST.init();
+		emnapiAWMT.init();
+		/** @__sig ippppppp */
+		var napi_create_async_work = emnapi_shared.singleThreadAsyncWork ? function(env, resource, resource_name, execute, complete, data, result) {
+			if (!env) return 1;
+			const envObject = emnapi_shared.emnapiEnv;
+			envObject.checkGCAccess();
+			if (!execute) return envObject.setLastError(1);
+			if (!result) return envObject.setLastError(1);
+			let resourceObject;
+			if (resource) resourceObject = Object(emnapiCtx.jsValueFromNapiValue(resource));
+			else resourceObject = {};
+			if (!resource_name) return envObject.setLastError(1);
+			const resourceName = String(emnapiCtx.jsValueFromNapiValue(resource_name));
+			const id = emnapiAWST.create(env, resourceObject, resourceName, execute, complete, data);
+			result >>>= 0;
+			var HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === emnapiPluginCtx.wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer);
+			GET_HEAP_DATA_VIEW().setUint32(result, id, true);
+			return envObject.clearLastError();
+		} : function(env, resource, resource_name, execute, complete, data, result) {
+			if (!env) return 1;
+			const envObject = emnapi_shared.emnapiEnv;
+			envObject.checkGCAccess();
+			if (!execute) return envObject.setLastError(1);
+			if (!result) return envObject.setLastError(1);
+			let resourceObject;
+			if (resource) resourceObject = Object(emnapiCtx.jsValueFromNapiValue(resource));
+			else resourceObject = {};
+			if (!resource_name) return envObject.setLastError(1);
+			const sizeofAW = emnapiAWMT.offset.end;
+			let aw = emscripten_runtime._malloc(sizeofAW);
+			if (!aw) return envObject.setLastError(9);
+			aw >>>= 0;
+			new Uint8Array(emnapiAWMT.ensureBufferFor(aw + sizeofAW)).subarray(aw, aw + sizeofAW).fill(0);
+			const s = emnapiCtx.napiValueFromJsValue(resourceObject);
+			const resource_ = emnapiCtx.createReference(envObject, s, 1, 1).id;
+			var HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === emnapiPluginCtx.wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer);
+			GET_HEAP_DATA_VIEW().setUint32(aw, resource_, true);
+			_emnapi_node_emit_async_init(s, resource_name, -1, aw + emnapiAWMT.offset.async_id);
+			GET_HEAP_DATA_VIEW().setUint32(aw + emnapiAWMT.offset.env, env, true);
+			GET_HEAP_DATA_VIEW().setUint32(aw + emnapiAWMT.offset.execute, execute, true);
+			GET_HEAP_DATA_VIEW().setUint32(aw + emnapiAWMT.offset.complete, complete, true);
+			GET_HEAP_DATA_VIEW().setUint32(aw + emnapiAWMT.offset.data, data, true);
+			emnapiAWMT.queueInit(aw + emnapiAWMT.offset.queue);
+			result >>>= 0;
+			GET_HEAP_DATA_VIEW().setUint32(result, aw, true);
+			return envObject.clearLastError();
+		};
+		/** @__sig ipp */
+		var napi_delete_async_work = emnapi_shared.singleThreadAsyncWork ? function(env, work) {
+			if (!env) return 1;
+			const envObject = emnapi_shared.emnapiEnv;
+			envObject.checkGCAccess();
+			if (!work) return envObject.setLastError(1);
+			work >>>= 0;
+			emnapiAWST.remove(work);
+			return envObject.clearLastError();
+		} : function(env, work) {
+			if (!env) return 1;
+			const envObject = emnapi_shared.emnapiEnv;
+			envObject.checkGCAccess();
+			if (!work) return envObject.setLastError(1);
+			work >>>= 0;
+			const resource = emnapiAWMT.getResource(work);
+			emnapiCtx.getRef(resource).dispose();
+			if (emnapiNodeBinding) {
+				const view = new DataView(emnapiAWMT.ensureBufferFor(work + emnapiAWMT.offset.trigger_async_id + 8));
+				const asyncId = view.getFloat64(work + emnapiAWMT.offset.async_id, true);
+				const triggerAsyncId = view.getFloat64(work + emnapiAWMT.offset.trigger_async_id, true);
+				_emnapi_node_emit_async_destroy(asyncId, triggerAsyncId);
+			}
+			emscripten_runtime._free(work);
+			return envObject.clearLastError();
+		};
+		/** @__sig ipp */
+		var napi_queue_async_work = emnapi_shared.singleThreadAsyncWork ? function(env, work) {
+			if (!env) return 1;
+			const envObject = emnapi_shared.emnapiEnv;
+			if (!work) return envObject.setLastError(1);
+			work >>>= 0;
+			emnapiAWST.queue(work);
+			return envObject.clearLastError();
+		} : function(env, work) {
+			if (!env) return 1;
+			const envObject = emnapi_shared.emnapiEnv;
+			if (!work) return envObject.setLastError(1);
+			work >>>= 0;
+			emnapiAWMT.scheduleWork(work);
+			return envObject.clearLastError();
+		};
+		/** @__sig ipp */
+		var napi_cancel_async_work = emnapi_shared.singleThreadAsyncWork ? function(env, work) {
+			if (!env) return 1;
+			const envObject = emnapi_shared.emnapiEnv;
+			if (!work) return envObject.setLastError(1);
+			work >>>= 0;
+			const status = emnapiAWST.cancel(work);
+			if (status === 0) return envObject.clearLastError();
+			return envObject.setLastError(status);
+		} : function(env, work) {
+			if (!env) return 1;
+			const envObject = emnapi_shared.emnapiEnv;
+			if (!work) return envObject.setLastError(1);
+			work >>>= 0;
+			const status = emnapiAWMT.cancelWork(work);
+			if (status === 0) return envObject.clearLastError();
+			return envObject.setLastError(status);
+		};
+		/** @__sig pp */
+		function _emnapi_async_worker(globalAddress) {
+			globalAddress >>>= 0;
+			emnapiAWMT.globalAddress = globalAddress;
+			const mutex = emnapiAWMT.getMutex();
+			const cond = emnapiAWMT.getCond();
+			mutex.lock();
+			const exitMessageAddr = globalAddress + emnapiAWMT.globalOffset.exit_message;
+			const idleThreadsAddr = globalAddress + emnapiAWMT.globalOffset.idle_threads;
+			const workerQueueAddr = globalAddress + emnapiAWMT.globalOffset.q;
+			var HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === emnapiPluginCtx.wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer);
+			for (;;) {
+				emnapiAWMT.ensureBufferFor(workerQueueAddr + 4);
+				while (emnapiAWMT.queueEmpty(workerQueueAddr)) {
+					Atomics.add(new Int32Array(emnapiAWMT.ensureBufferFor(idleThreadsAddr + 4), idleThreadsAddr, 1), 0, 1);
+					cond.wait();
+					Atomics.sub(new Int32Array(emnapiAWMT.ensureBufferFor(idleThreadsAddr + 4), idleThreadsAddr, 1), 0, 1);
+				}
+				const q = GET_HEAP_DATA_VIEW().getUint32(workerQueueAddr, true);
+				if (q === exitMessageAddr) {
+					cond.signal();
+					mutex.unlock();
+					break;
+				}
+				const work = q - emnapiAWMT.offset.queue;
+				emnapiAWMT.queueRemove(q);
+				emnapiAWMT.queueInit(q);
+				mutex.unlock();
+				const statusBuffer = new Int32Array(emnapiAWMT.ensureBufferFor(work + emnapiAWMT.offset.status + 4), work + emnapiAWMT.offset.status, 1);
+				if (Atomics.load(statusBuffer, 0) === 1) emscripten_runtime.abort("unreachable");
+				const execute = emnapiAWMT.getExecute(work);
+				const env = emnapiAWMT.getEnv(work);
+				const data = emnapiAWMT.getData(work);
+				emnapiPluginCtx.wasmTable.get(execute)(env, data);
+				Atomics.store(statusBuffer, 0, 2);
+				(0, emnapi_shared.addonModule.postMessage)({ __emnapi__: {
+					type: "async-work-complete",
+					payload: { work }
+				} });
+				mutex.lock();
+			}
+			return 0;
+		}
+		/** @__sig ipp */
+		function _emnapi_spawn_worker(f, globalAddress) {
+			if (typeof emnapi_shared.onCreateWorker !== "function") throw new TypeError("`options.onCreateWorker` is not a function");
+			const promises = [];
+			const args = [];
+			if (!("emnapi_async_worker_create" in emscripten_runtime.wasmInstance.exports)) throw new TypeError("`emnapi_async_worker_create` is not exported, please try to add `--export=emnapi_async_worker_create` to linker flags");
+			args.push(emscripten_runtime.wasmInstance.exports.emnapi_async_worker_create(0, 0));
+			let ret;
+			try {
+				const worker = emnapi_shared.onCreateWorker({
+					type: "async-work",
+					name: "emnapi-async-worker"
+				});
+				const handleError = () => {
+					if (!worker.loaded) return;
+					Promise.resolve().then(() => {
+						emnapiAWMT.terminateWorkers();
+						emscripten_runtime.PThread.terminateAllThreads();
+					});
+				};
+				if (emscripten_runtime.ENVIRONMENT_IS_NODE) worker.on("error", handleError);
+				else worker.addEventListener("error", handleError, false);
+				const p = emscripten_runtime.PThread.loadWasmModuleToWorker(worker);
+				emnapiAWMT.addListener(worker);
+				if (typeof emnapiPluginCtx.emnapiTSFN !== "undefined") emnapiPluginCtx.emnapiTSFN.addListener(worker);
+				promises.push(p.then(() => {
+					if (typeof worker.unref === "function") worker.unref();
+				}));
+				ret = emnapiAWMT.pool.push(worker) - 1;
+				const arg = args[0];
+				worker.threadBlockBase = arg;
+				worker.postMessage({ __emnapi__: {
+					type: "async-worker-init",
+					payload: {
+						arg,
+						func: [f, globalAddress]
+					}
+				} });
+			} catch (err) {
+				const arg = args[0];
+				emscripten_runtime._free(arg);
+				throw err;
+			}
+			return ret;
+		}
+		function initWorker(startArg, func) {
+			if (emnapi_shared.addonModule.childThread) {
+				if (typeof emscripten_runtime.wasmInstance.exports.emnapi_async_worker_init !== "function") throw new TypeError("`emnapi_async_worker_init` is not exported, please try to add `--export=emnapi_async_worker_init` to linker flags");
+				emscripten_runtime.wasmInstance.exports.emnapi_async_worker_init(startArg);
+				emnapiPluginCtx.wasmTable.get(func[0])(func[1]);
+			} else throw new Error("startThread is only available in child threads");
+		}
+		emnapi_shared.addonModule.initWorker = initWorker;
+		exports._emnapi_async_worker = _emnapi_async_worker;
+		exports._emnapi_spawn_worker = _emnapi_spawn_worker;
+		exports.napi_cancel_async_work = napi_cancel_async_work;
+		exports.napi_create_async_work = napi_create_async_work;
+		exports.napi_delete_async_work = napi_delete_async_work;
+		exports.napi_queue_async_work = napi_queue_async_work;
+		return exports;
+	})({}, emnapiPluginCtx, emnapiPluginCtx);
+	return { importObject: (original) => {
+		Object.keys(mod).forEach((key) => {
+			if (key.startsWith("napi_") || key.startsWith("node_api_")) original.napi[key] = mod[key];
+			else original.env[key] = mod[key];
+		});
+	} };
+}
+function threadsafeFunction(emnapiPluginCtx) {
+	const { emnapiCtx, emnapiNodeBinding, _emnapi_node_emit_async_destroy: __emnapi_node_emit_async_destroy, _emnapi_node_emit_async_init: __emnapi_node_emit_async_init, _emnapi_runtime_keepalive_pop: __emnapi_runtime_keepalive_pop, _emnapi_runtime_keepalive_push: __emnapi_runtime_keepalive_push } = emnapiPluginCtx;
+	var mod = (function(exports, emnapi_shared, emscripten_runtime) {
+		/**
+		* @__deps malloc
+		* @__deps free
+		* @__deps $emnapiCtx
+		* @__deps $emnapiEnv
+		* @__deps $emnapiNodeBinding
+		* @__deps _emnapi_node_emit_async_destroy
+		* @__deps _emnapi_runtime_keepalive_pop
+		* @__postset
+		* ```
+		* emnapiTSFN.init();
+		* ```
+		*/
+		const emnapiTSFN = {
+			_liveSet: {},
+			offset: {
+				__size__: 0,
+				resource: 0,
+				async_id: 0,
+				trigger_async_id: 0,
+				queue_size: 0,
+				is_some: 0,
+				queue: 0,
+				async_pending: 0,
+				async_u_fd: 0,
+				thread_count: 0,
+				state: 0,
+				dispatch_state: 0,
+				context: 0,
+				max_queue_size: 0,
+				ref: 0,
+				env: 0,
+				finalize_data: 0,
+				finalize_cb: 0,
+				call_js_cb: 0,
+				handles_closing: 0,
+				async_ref: 0,
+				mutex: 0,
+				cond: 0
+			},
+			init() {
+				emnapiTSFN._liveSet = /* @__PURE__ */ new Set();
+				emnapiTSFN.offset.__size__ = 184;
+				emnapiTSFN.offset.resource = 0;
+				emnapiTSFN.offset.async_id = 8;
+				emnapiTSFN.offset.trigger_async_id = 16;
+				emnapiTSFN.offset.queue_size = 60;
+				emnapiTSFN.offset.is_some = 24;
+				emnapiTSFN.offset.queue = 64;
+				emnapiTSFN.offset.async_pending = 132;
+				emnapiTSFN.offset.async_u_fd = 96;
+				emnapiTSFN.offset.thread_count = 136;
+				emnapiTSFN.offset.state = 140;
+				emnapiTSFN.offset.dispatch_state = 144;
+				emnapiTSFN.offset.context = 148;
+				emnapiTSFN.offset.max_queue_size = 152;
+				emnapiTSFN.offset.ref = 156;
+				emnapiTSFN.offset.env = 160;
+				emnapiTSFN.offset.finalize_data = 164;
+				emnapiTSFN.offset.finalize_cb = 168;
+				emnapiTSFN.offset.call_js_cb = 172;
+				emnapiTSFN.offset.handles_closing = 176;
+				emnapiTSFN.offset.async_ref = 180;
+				emnapiTSFN.offset.mutex = 32;
+				emnapiTSFN.offset.cond = 56;
+				emnapiTSFN.offset.mutex = emnapiTSFN.offset.mutex + 4;
+				if (typeof emscripten_runtime.PThread !== "undefined") {
+					emscripten_runtime.PThread.unusedWorkers.forEach(emnapiTSFN.addListener);
+					Object.values(emscripten_runtime.PThread.pthreads).forEach(emnapiTSFN.addListener);
+					const __original_getNewWorker = emscripten_runtime.PThread.getNewWorker;
+					emscripten_runtime.PThread.getNewWorker = function() {
+						const r = __original_getNewWorker.apply(this, arguments);
+						emnapiTSFN.addListener(r);
+						return r;
+					};
+				}
+			},
+			addListener(worker) {
+				if (!worker) return false;
+				if (worker._emnapiTSFNListener) return true;
+				const handler = function(e) {
+					const __emnapi__ = (emscripten_runtime.ENVIRONMENT_IS_NODE ? e : e.data).__emnapi__;
+					if (__emnapi__) {
+						const type = __emnapi__.type;
+						const payload = __emnapi__.payload;
+						if (type === "tsfn-send") {
+							const pendng = payload.tsfn + emnapiTSFN.offset.async_pending;
+							if (Atomics.load(new Int32Array(emnapiTSFN.ensureBufferFor(pendng + 4)), pendng >>> 2) !== 0) emnapiTSFN.enqueue(payload.tsfn);
+						}
+					}
+				};
+				const dispose = function() {
+					if (emscripten_runtime.ENVIRONMENT_IS_NODE) worker.off("message", handler);
+					else worker.removeEventListener("message", handler, false);
+					delete worker._emnapiTSFNListener;
+				};
+				worker._emnapiTSFNListener = {
+					handler,
+					dispose
+				};
+				if (emscripten_runtime.ENVIRONMENT_IS_NODE) worker.on("message", handler);
+				else worker.addEventListener("message", handler, false);
+				return true;
+			},
+			/**
+			* When another thread grows the shared WebAssembly.Memory, this agent's
+			* cached `wasmMemory.buffer` may still have the old shorter length
+			* (V8 refreshes it lazily). If a pointer derived from shared memory lies
+			* beyond the cached length, `wasmMemory.grow(0)` forces the agent to
+			* observe the current memory size and refreshes the buffer.
+			*/
+			ensureBufferFor(end) {
+				let buffer = emscripten_runtime.wasmMemory.buffer;
+				if (end > buffer.byteLength) {
+					emscripten_runtime.wasmMemory.grow(0);
+					buffer = emscripten_runtime.wasmMemory.buffer;
+				}
+				return buffer;
+			},
+			initQueue(func) {
+				const size = 8;
+				let queue = emscripten_runtime._malloc(size);
+				if (!queue) return false;
+				queue >>>= 0;
+				new Uint8Array(emnapiTSFN.ensureBufferFor(queue + size), queue, size).fill(0);
+				emnapiTSFN.storeSizeTypeValue(func + emnapiTSFN.offset.queue, queue, false);
+				return true;
+			},
+			destroyQueue(func) {
+				const queue = emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.queue, false);
+				if (queue) {
+					let node = emnapiTSFN.loadSizeTypeValue(queue, false);
+					while (node !== 0) {
+						const next = emnapiTSFN.loadSizeTypeValue(node + 4, false);
+						emscripten_runtime._free(node);
+						node = next;
+					}
+					emscripten_runtime._free(queue);
+				}
+			},
+			pushQueue(func, data) {
+				const queue = emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.queue, false);
+				const head = emnapiTSFN.loadSizeTypeValue(queue, false);
+				const tail = emnapiTSFN.loadSizeTypeValue(queue + 4, false);
+				let node = emscripten_runtime._malloc(8);
+				if (!node) throw new Error("OOM");
+				node >>>= 0;
+				emnapiTSFN.storeSizeTypeValue(node, data, false);
+				emnapiTSFN.storeSizeTypeValue(node + 4, 0, false);
+				if (head === 0 && tail === 0) {
+					emnapiTSFN.storeSizeTypeValue(queue, node, false);
+					emnapiTSFN.storeSizeTypeValue(queue + 4, node, false);
+				} else {
+					emnapiTSFN.storeSizeTypeValue(tail + 4, node, false);
+					emnapiTSFN.storeSizeTypeValue(queue + 4, node, false);
+				}
+				emnapiTSFN.addQueueSize(func);
+			},
+			shiftQueue(func) {
+				const queue = emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.queue, false);
+				const head = emnapiTSFN.loadSizeTypeValue(queue, false);
+				if (head === 0) return 0;
+				const node = head;
+				const next = emnapiTSFN.loadSizeTypeValue(head + 4, false);
+				emnapiTSFN.storeSizeTypeValue(queue, next, false);
+				if (next === 0) emnapiTSFN.storeSizeTypeValue(queue + 4, 0, false);
+				emnapiTSFN.storeSizeTypeValue(node + 4, 0, false);
+				const value = emnapiTSFN.loadSizeTypeValue(node, false);
+				emscripten_runtime._free(node);
+				emnapiTSFN.subQueueSize(func);
+				return value;
+			},
+			push(func, data, mode) {
+				const mutex = emnapiTSFN.getMutex(func);
+				const cond = emnapiTSFN.getCond(func);
+				const waitCondition = () => {
+					const queueSize = emnapiTSFN.getQueueSize(func);
+					const maxSize = emnapiTSFN.getMaxQueueSize(func);
+					return queueSize >= maxSize && maxSize > 0 && emnapiTSFN.getState(func) === 0;
+				};
+				const isBrowserMain = typeof window !== "undefined" && typeof document !== "undefined" && !emscripten_runtime.ENVIRONMENT_IS_NODE;
+				let shouldDelete = false;
+				const ret = mutex.execute(() => {
+					while (waitCondition()) {
+						if (mode === 0) return 15;
+						/**
+						* Browser JS main thread can not use `Atomics.wait`
+						*
+						* Related:
+						* https://github.com/nodejs/node/pull/32689
+						* https://github.com/nodejs/node/pull/33453
+						*/
+						if (isBrowserMain) return 21;
+						cond.wait();
+					}
+					if (emnapiTSFN.getState(func) === 0) {
+						emnapiTSFN.pushQueue(func, data);
+						emnapiTSFN.send(func);
+						return 0;
+					}
+					if (emnapiTSFN.getThreadCount(func) === 0) return 1;
+					emnapiTSFN.subThreadCount(func);
+					if (!(emnapiTSFN.getState(func) === 2 && emnapiTSFN.getThreadCount(func) === 0)) return 16;
+					shouldDelete = true;
+					return 16;
+				});
+				if (shouldDelete) emnapiTSFN.destroy(func);
+				return ret;
+			},
+			getMutex(func) {
+				const index = func + emnapiTSFN.offset.mutex;
+				const mutex = {
+					lock() {
+						const isBrowserMain = typeof window !== "undefined" && typeof document !== "undefined" && !emscripten_runtime.ENVIRONMENT_IS_NODE;
+						const i32a = new Int32Array(emnapiTSFN.ensureBufferFor(index + 4), index, 1);
+						if (isBrowserMain) {
+							while (true) if (Atomics.compareExchange(i32a, 0, 0, 10) === 0) return;
+						} else while (true) {
+							if (Atomics.compareExchange(i32a, 0, 0, 10) === 0) return;
+							Atomics.wait(i32a, 0, 10);
+						}
+					},
+					unlock() {
+						const i32a = new Int32Array(emnapiTSFN.ensureBufferFor(index + 4), index, 1);
+						if (Atomics.compareExchange(i32a, 0, 10, 0) !== 10) throw new Error("Tried to unlock while not holding the mutex");
+						Atomics.notify(i32a, 0, 1);
+					},
+					execute(fn) {
+						mutex.lock();
+						try {
+							return fn();
+						} finally {
+							mutex.unlock();
+						}
+					}
+				};
+				return mutex;
+			},
+			getCond(func) {
+				const index = func + emnapiTSFN.offset.cond;
+				const mutex = emnapiTSFN.getMutex(func);
+				return {
+					wait() {
+						const i32a = new Int32Array(emnapiTSFN.ensureBufferFor(index + 4), index, 1);
+						const value = Atomics.load(i32a, 0);
+						mutex.unlock();
+						Atomics.wait(i32a, 0, value);
+						mutex.lock();
+					},
+					signal() {
+						const i32a = new Int32Array(emnapiTSFN.ensureBufferFor(index + 4), index, 1);
+						Atomics.add(i32a, 0, 1);
+						Atomics.notify(i32a, 0, 1);
+					}
+				};
+			},
+			getQueueSize(func) {
+				return emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.queue_size, true);
+			},
+			addQueueSize(func) {
+				const offset = emnapiTSFN.offset.queue_size;
+				let arr, index;
+				arr = new Uint32Array(emnapiTSFN.ensureBufferFor(func + offset + 4));
+				index = func + offset >>> 2;
+				Atomics.add(arr, index, 1);
+			},
+			subQueueSize(func) {
+				const offset = emnapiTSFN.offset.queue_size;
+				let arr, index;
+				arr = new Uint32Array(emnapiTSFN.ensureBufferFor(func + offset + 4));
+				index = func + offset >>> 2;
+				Atomics.sub(arr, index, 1);
+			},
+			getThreadCount(func) {
+				return emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.thread_count, true);
+			},
+			addThreadCount(func) {
+				const offset = emnapiTSFN.offset.thread_count;
+				let arr, index;
+				arr = new Uint32Array(emnapiTSFN.ensureBufferFor(func + offset + 4));
+				index = func + offset >>> 2;
+				Atomics.add(arr, index, 1);
+			},
+			subThreadCount(func) {
+				const offset = emnapiTSFN.offset.thread_count;
+				let arr, index;
+				arr = new Uint32Array(emnapiTSFN.ensureBufferFor(func + offset + 4));
+				index = func + offset >>> 2;
+				Atomics.sub(arr, index, 1);
+			},
+			getState(func) {
+				return Atomics.load(new Int32Array(emnapiTSFN.ensureBufferFor(func + emnapiTSFN.offset.state + 4)), func + emnapiTSFN.offset.state >>> 2);
+			},
+			setState(func, value) {
+				Atomics.store(new Int32Array(emnapiTSFN.ensureBufferFor(func + emnapiTSFN.offset.state + 4)), func + emnapiTSFN.offset.state >>> 2, value);
+			},
+			getHandlesClosing(func) {
+				return Atomics.load(new Int8Array(emnapiTSFN.ensureBufferFor(func + emnapiTSFN.offset.handles_closing + 1)), func + emnapiTSFN.offset.handles_closing);
+			},
+			setHandlesClosing(func, value) {
+				Atomics.store(new Int8Array(emnapiTSFN.ensureBufferFor(func + emnapiTSFN.offset.handles_closing + 1)), func + emnapiTSFN.offset.handles_closing, value);
+			},
+			getDispatchState(func) {
+				return Atomics.load(new Uint32Array(emnapiTSFN.ensureBufferFor(func + emnapiTSFN.offset.dispatch_state + 4)), func + emnapiTSFN.offset.dispatch_state >>> 2);
+			},
+			getContext(func) {
+				return emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.context, false);
+			},
+			getMaxQueueSize(func) {
+				return emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.max_queue_size, true);
+			},
+			getEnv(func) {
+				return emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.env, false);
+			},
+			getCallJSCb(func) {
+				return emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.call_js_cb, false);
+			},
+			getRef(func) {
+				return emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.ref, false);
+			},
+			getResource(func) {
+				return emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.resource, false);
+			},
+			getFinalizeCb(func) {
+				return emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.finalize_cb, false);
+			},
+			getFinalizeData(func) {
+				return emnapiTSFN.loadSizeTypeValue(func + emnapiTSFN.offset.finalize_data, false);
+			},
+			loadSizeTypeValue(offset, unsigned) {
+				let ret;
+				let arr;
+				if (unsigned) {
+					arr = new Uint32Array(emnapiTSFN.ensureBufferFor(offset + 4));
+					ret = Atomics.load(arr, offset >>> 2);
+					return ret;
+				} else {
+					arr = new Int32Array(emnapiTSFN.ensureBufferFor(offset + 4));
+					ret = Atomics.load(arr, offset >>> 2);
+					return ret;
+				}
+			},
+			storeSizeTypeValue(offset, value, unsigned) {
+				let arr;
+				if (unsigned) {
+					arr = new Uint32Array(emnapiTSFN.ensureBufferFor(offset + 4));
+					Atomics.store(arr, offset >>> 2, value);
+					return;
+				} else {
+					arr = new Int32Array(emnapiTSFN.ensureBufferFor(offset + 4));
+					Atomics.store(arr, offset >>> 2, value >>> 0);
+					return;
+				}
+			},
+			releaseResources(func) {
+				if (emnapiTSFN.getState(func) !== 2) {
+					emnapiTSFN.getEnv(func);
+					const envObject = emnapi_shared.emnapiEnv;
+					const ref = emnapiTSFN.getRef(func);
+					if (ref) emnapiCtx.getRef(ref).dispose();
+					const resource = emnapiTSFN.getResource(func);
+					emnapiCtx.getRef(resource).dispose();
+					emnapiTSFN.ensureBufferFor(func + emnapiTSFN.offset.is_some + 1);
+					var HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === emnapiPluginCtx.wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer);
+					GET_HEAP_DATA_VIEW().setInt8(func + emnapiTSFN.offset.is_some, 0, true);
+					emnapiCtx.removeCleanupHook(envObject, emnapiTSFN.cleanup, func);
+					envObject.unref();
+					const asyncRefAddress = func + emnapiTSFN.offset.async_ref;
+					const asyncRefOffset = asyncRefAddress >>> 2;
+					const arr = new Uint32Array(emnapiTSFN.ensureBufferFor(asyncRefAddress + 4));
+					if (Atomics.load(arr, asyncRefOffset) > 0) {
+						Atomics.store(arr, asyncRefOffset, 0);
+						__emnapi_runtime_keepalive_pop();
+						emnapiCtx.decreaseWaitingRequestCounter();
+					}
+					if (emnapiNodeBinding) {
+						const view = new DataView(emnapiTSFN.ensureBufferFor(func + emnapiTSFN.offset.trigger_async_id + 8));
+						const asyncId = view.getFloat64(func + emnapiTSFN.offset.async_id, true);
+						const triggerAsyncId = view.getFloat64(func + emnapiTSFN.offset.trigger_async_id, true);
+						__emnapi_node_emit_async_destroy(asyncId, triggerAsyncId);
+					}
+				}
+			},
+			destroy(func) {
+				emnapiTSFN._liveSet.delete(func);
+				emnapiTSFN.destroyQueue(func);
+				emnapiTSFN.releaseResources(func);
+				emscripten_runtime._free(func);
+			},
+			emptyQueue(func) {
+				const drainQueue = [];
+				emnapiTSFN.getMutex(func).execute(() => {
+					while (emnapiTSFN.getQueueSize(func) > 0) drainQueue.push(emnapiTSFN.shiftQueue(func));
+				});
+				const callJsCb = emnapiTSFN.getCallJSCb(func);
+				const context = emnapiTSFN.getContext(func);
+				let data;
+				for (let i = 0; i < drainQueue.length; i++) {
+					data = drainQueue[i];
+					if (callJsCb) emnapiPluginCtx.wasmTable.get(callJsCb)(0, 0, context, data);
+				}
+			},
+			maybeDelete(func) {
+				emnapiTSFN.releaseResources(func);
+				let shouldDelete = false;
+				emnapiTSFN.getMutex(func).execute(() => {
+					emnapiTSFN.setState(func, 2);
+					shouldDelete = emnapiTSFN.getThreadCount(func) === 0;
+				});
+				if (shouldDelete) emnapiTSFN.destroy(func);
+			},
+			finalize(func) {
+				emnapiTSFN.getEnv(func);
+				const envObject = emnapi_shared.emnapiEnv;
+				emnapiCtx.openScope(envObject);
+				const finalize = emnapiTSFN.getFinalizeCb(func);
+				const data = emnapiTSFN.getFinalizeData(func);
+				const context = emnapiTSFN.getContext(func);
+				const f = () => {
+					envObject.callFinalizerInternal(0, finalize, data, context);
+				};
+				try {
+					emnapiTSFN.emptyQueue(func);
+					if (finalize) {
+						if (emnapiNodeBinding) {
+							const resource = emnapiTSFN.getResource(func);
+							const resource_value = emnapiCtx.getRef(resource).get();
+							const resourceObject = emnapiCtx.jsValueFromNapiValue(resource_value);
+							const view = new DataView(emnapiTSFN.ensureBufferFor(func + emnapiTSFN.offset.trigger_async_id + 8));
+							const asyncId = view.getFloat64(func + emnapiTSFN.offset.async_id, true);
+							const triggerAsyncId = view.getFloat64(func + emnapiTSFN.offset.trigger_async_id, true);
+							emnapiNodeBinding.node.makeCallback(resourceObject, f, [], {
+								asyncId,
+								triggerAsyncId
+							});
+						} else f();
+					}
+					emnapiTSFN.maybeDelete(func);
+				} finally {
+					emnapiCtx.closeScope(envObject);
+				}
+			},
+			cleanup(func) {
+				emnapiTSFN.closeHandlesAndMaybeDelete(func, 1);
+			},
+			closeHandlesAndMaybeDelete(func, set_closing) {
+				emnapiTSFN.getEnv(func);
+				const envObject = emnapi_shared.emnapiEnv;
+				emnapiCtx.openScope(envObject);
+				try {
+					if (set_closing) emnapiTSFN.getMutex(func).execute(() => {
+						emnapiTSFN.setState(func, 1);
+						if (emnapiTSFN.getMaxQueueSize(func) > 0) emnapiTSFN.getCond(func).signal();
+					});
+					if (emnapiTSFN.getHandlesClosing(func)) return;
+					emnapiTSFN.setHandlesClosing(func, 1);
+					Atomics.store(new Int32Array(emnapiTSFN.ensureBufferFor(func + emnapiTSFN.offset.async_pending + 4)), func + emnapiTSFN.offset.async_pending >>> 2, 1);
+					emnapiCtx.features.setImmediate(() => {
+						emnapiTSFN.finalize(func);
+					});
+				} finally {
+					emnapiCtx.closeScope(envObject);
+				}
+			},
+			dispatchOne(func) {
+				let data = 0;
+				let popped_value = false;
+				let has_more = false;
+				const mutex = emnapiTSFN.getMutex(func);
+				const cond = emnapiTSFN.getCond(func);
+				mutex.execute(() => {
+					if (emnapiTSFN.getState(func) === 0) {
+						let size = emnapiTSFN.getQueueSize(func);
+						if (size > 0) {
+							data = emnapiTSFN.shiftQueue(func);
+							popped_value = true;
+							const maxQueueSize = emnapiTSFN.getMaxQueueSize(func);
+							if (size === maxQueueSize && maxQueueSize > 0) cond.signal();
+							size--;
+						}
+						if (size === 0) {
+							if (emnapiTSFN.getThreadCount(func) === 0) {
+								emnapiTSFN.setState(func, 1);
+								if (emnapiTSFN.getMaxQueueSize(func) > 0) cond.signal();
+								emnapiTSFN.closeHandlesAndMaybeDelete(func, 0);
+							}
+						} else has_more = true;
+					} else emnapiTSFN.closeHandlesAndMaybeDelete(func, 0);
+				});
+				if (popped_value) {
+					const env = emnapiTSFN.getEnv(func);
+					const envObject = emnapi_shared.emnapiEnv;
+					emnapiCtx.openScope(envObject);
+					const f = () => {
+						envObject.callbackIntoModule(false, () => {
+							const callJsCb = emnapiTSFN.getCallJSCb(func);
+							const ref = emnapiTSFN.getRef(func);
+							const js_callback = ref ? emnapiCtx.getRef(ref).get() : 0;
+							if (callJsCb) {
+								const context = emnapiTSFN.getContext(func);
+								emnapiPluginCtx.wasmTable.get(callJsCb)(env, js_callback, context, data);
+							} else {
+								const jsCallback = js_callback ? emnapiCtx.jsValueFromNapiValue(js_callback) : null;
+								if (typeof jsCallback === "function") jsCallback();
+							}
+						});
+					};
+					try {
+						if (emnapiNodeBinding) {
+							const resource = emnapiTSFN.getResource(func);
+							const resource_value = emnapiCtx.getRef(resource).get();
+							const resourceObject = emnapiCtx.jsValueFromNapiValue(resource_value);
+							const view = new DataView(emnapiTSFN.ensureBufferFor(func + emnapiTSFN.offset.trigger_async_id + 8));
+							emnapiNodeBinding.node.makeCallback(resourceObject, f, [], {
+								asyncId: view.getFloat64(func + emnapiTSFN.offset.async_id, true),
+								triggerAsyncId: view.getFloat64(func + emnapiTSFN.offset.trigger_async_id, true)
+							});
+						} else f();
+					} finally {
+						emnapiCtx.closeScope(envObject);
+					}
+				}
+				return has_more;
+			},
+			dispatch(func) {
+				let has_more = true;
+				let iterations_left = 1e3;
+				const dispatchStateAddress = func + emnapiTSFN.offset.dispatch_state;
+				const index = dispatchStateAddress >>> 2;
+				while (has_more && --iterations_left !== 0) {
+					Atomics.store(new Uint32Array(emnapiTSFN.ensureBufferFor(dispatchStateAddress + 4)), index, 1);
+					try {
+						has_more = emnapiTSFN.dispatchOne(func);
+					} catch (err) {
+						if (emnapiTSFN._liveSet.has(func)) {
+							Atomics.exchange(new Uint32Array(emnapiTSFN.ensureBufferFor(dispatchStateAddress + 4)), index, 0);
+							emnapiTSFN.send(func);
+						}
+						throw err;
+					}
+					if (Atomics.exchange(new Uint32Array(emnapiTSFN.ensureBufferFor(dispatchStateAddress + 4)), index, 0) !== 1) has_more = true;
+				}
+				if (has_more) emnapiTSFN.send(func);
+			},
+			enqueue(func) {
+				const pending = func + emnapiTSFN.offset.async_pending;
+				const scheduled = func + emnapiTSFN.offset.async_u_fd;
+				const end = Math.max(pending, scheduled) + 4;
+				const state = () => new Int32Array(emnapiTSFN.ensureBufferFor(end));
+				if (Atomics.exchange(state(), scheduled >>> 2, 1) !== 0) return;
+				emnapiCtx.features.setImmediate(() => {
+					if (!emnapiTSFN._liveSet.has(func)) return;
+					if (Atomics.load(state(), pending >>> 2) === 0) {
+						Atomics.store(state(), scheduled >>> 2, 0);
+						return;
+					}
+					emnapiCtx.features.setImmediate(() => {
+						if (!emnapiTSFN._liveSet.has(func)) return;
+						try {
+							if (Atomics.exchange(state(), pending >>> 2, 0) === 0) return;
+							emnapiTSFN.dispatch(func);
+						} finally {
+							if (emnapiTSFN._liveSet.has(func)) {
+								Atomics.store(state(), scheduled >>> 2, 0);
+								if (Atomics.load(state(), pending >>> 2) !== 0) emnapiTSFN.enqueue(func);
+							}
+						}
+					});
+				});
+			},
+			send(func) {
+				const dispatchStateAddress = func + emnapiTSFN.offset.dispatch_state;
+				if ((Atomics.or(new Uint32Array(emnapiTSFN.ensureBufferFor(dispatchStateAddress + 4)), dispatchStateAddress >>> 2, 2) & 1) === 1) return;
+				const pendng = func + emnapiTSFN.offset.async_pending;
+				if (Atomics.load(new Int32Array(emnapiTSFN.ensureBufferFor(pendng + 4)), pendng >>> 2) !== 0) return;
+				if (Atomics.exchange(new Int32Array(emnapiTSFN.ensureBufferFor(pendng + 4)), pendng >>> 2, 1) === 0) {
+					if (typeof emscripten_runtime.ENVIRONMENT_IS_PTHREAD !== "undefined" && emscripten_runtime.ENVIRONMENT_IS_PTHREAD) postMessage({ __emnapi__: {
+						type: "tsfn-send",
+						payload: { tsfn: func }
+					} });
+					else emnapiTSFN.enqueue(func);
+				}
+			}
+		};
+		emnapiTSFN.init();
+		emnapiPluginCtx.emnapiTSFN = emnapiTSFN;
+		/**
+		* @__deps _emnapi_node_emit_async_init
+		* @__deps _emnapi_runtime_keepalive_push
+		* @__sig ippppppppppp
+		*/
+		function napi_create_threadsafe_function(env, func, async_resource, async_resource_name, max_queue_size, initial_thread_count, thread_finalize_data, thread_finalize_cb, context, call_js_cb, result) {
+			if (!env) return 1;
+			const envObject = emnapi_shared.emnapiEnv;
+			envObject.checkGCAccess();
+			if (!async_resource_name) return envObject.setLastError(1);
+			max_queue_size >>>= 0;
+			initial_thread_count >>>= 0;
+			env >>>= 0;
+			thread_finalize_data >>>= 0;
+			thread_finalize_cb >>>= 0;
+			context >>>= 0;
+			call_js_cb >>>= 0;
+			max_queue_size = max_queue_size >>> 0;
+			initial_thread_count = initial_thread_count >>> 0;
+			if (initial_thread_count === 0) return envObject.setLastError(1);
+			if (!result) return envObject.setLastError(1);
+			let ref = 0;
+			func >>>= 0;
+			if (!func) {
+				if (!call_js_cb) return envObject.setLastError(1);
+			} else {
+				if (typeof emnapiCtx.jsValueFromNapiValue(func) !== "function") return envObject.setLastError(1);
+				ref = emnapiCtx.createReference(envObject, func, 1, 1).id;
+			}
+			let asyncResourceObject;
+			if (async_resource) {
+				asyncResourceObject = emnapiCtx.jsValueFromNapiValue(async_resource);
+				if (asyncResourceObject == null) return envObject.setLastError(2);
+				asyncResourceObject = Object(asyncResourceObject);
+			} else asyncResourceObject = {};
+			const resource = emnapiCtx.napiValueFromJsValue(asyncResourceObject);
+			let asyncResourceName = emnapiCtx.jsValueFromNapiValue(async_resource_name);
+			if (typeof asyncResourceName === "symbol") return envObject.setLastError(3);
+			asyncResourceName = String(asyncResourceName);
+			const resource_name = emnapiCtx.napiValueFromJsValue(asyncResourceName);
+			const sizeofTSFN = emnapiTSFN.offset.__size__;
+			let tsfn = emscripten_runtime._malloc(sizeofTSFN);
+			if (!tsfn) return envObject.setLastError(9);
+			tsfn >>>= 0;
+			new Uint8Array(emnapiTSFN.ensureBufferFor(tsfn + sizeofTSFN)).subarray(tsfn, tsfn + sizeofTSFN).fill(0);
+			const resourceRef = emnapiCtx.createReference(envObject, resource, 1, 1);
+			const resource_ = resourceRef.id;
+			var HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === emnapiPluginCtx.wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer);
+			GET_HEAP_DATA_VIEW().setUint32(tsfn + emnapiTSFN.offset.resource, resource_, true);
+			if (!emnapiTSFN.initQueue(tsfn)) {
+				emscripten_runtime._free(tsfn);
+				resourceRef.dispose();
+				return envObject.setLastError(9);
+			}
+			__emnapi_node_emit_async_init(resource, resource_name, -1, tsfn + emnapiTSFN.offset.async_id);
+			GET_HEAP_DATA_VIEW().setInt8(tsfn + emnapiTSFN.offset.is_some, 1, true);
+			GET_HEAP_DATA_VIEW().setUint32(tsfn + emnapiTSFN.offset.thread_count, initial_thread_count, true);
+			GET_HEAP_DATA_VIEW().setUint32(tsfn + emnapiTSFN.offset.context, context, true);
+			GET_HEAP_DATA_VIEW().setUint32(tsfn + emnapiTSFN.offset.max_queue_size, max_queue_size, true);
+			GET_HEAP_DATA_VIEW().setUint32(tsfn + emnapiTSFN.offset.ref, ref, true);
+			GET_HEAP_DATA_VIEW().setUint32(tsfn + emnapiTSFN.offset.env, env, true);
+			GET_HEAP_DATA_VIEW().setUint32(tsfn + emnapiTSFN.offset.finalize_data, thread_finalize_data, true);
+			GET_HEAP_DATA_VIEW().setUint32(tsfn + emnapiTSFN.offset.finalize_cb, thread_finalize_cb, true);
+			GET_HEAP_DATA_VIEW().setUint32(tsfn + emnapiTSFN.offset.call_js_cb, call_js_cb, true);
+			emnapiCtx.addCleanupHook(envObject, emnapiTSFN.cleanup, tsfn);
+			emnapiTSFN._liveSet.add(tsfn);
+			envObject.ref();
+			__emnapi_runtime_keepalive_push();
+			emnapiCtx.increaseWaitingRequestCounter();
+			GET_HEAP_DATA_VIEW().setUint32(tsfn + emnapiTSFN.offset.async_ref, 1, true);
+			result >>>= 0;
+			GET_HEAP_DATA_VIEW().setUint32(result, tsfn, true);
+			return envObject.clearLastError();
+		}
+		/** @__sig ipp */
+		function napi_get_threadsafe_function_context(func, result) {
+			if (!func || !result) {
+				emscripten_runtime.abort();
+				return 1;
+			}
+			func >>>= 0;
+			result >>>= 0;
+			const context = emnapiTSFN.getContext(func);
+			var HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer), GET_HEAP_DATA_VIEW = () => HEAP_DATA_VIEW.buffer === emnapiPluginCtx.wasmMemory.buffer ? HEAP_DATA_VIEW : HEAP_DATA_VIEW = new DataView(emnapiPluginCtx.wasmMemory.buffer);
+			GET_HEAP_DATA_VIEW().setUint32(result, context, true);
+			return 0;
+		}
+		/** @__sig ippi */
+		function napi_call_threadsafe_function(func, data, mode) {
+			if (!func) {
+				emscripten_runtime.abort();
+				return 1;
+			}
+			func >>>= 0;
+			data >>>= 0;
+			return emnapiTSFN.push(func, data, mode);
+		}
+		/** @__sig ip */
+		function napi_acquire_threadsafe_function(func) {
+			if (!func) {
+				emscripten_runtime.abort();
+				return 1;
+			}
+			func >>>= 0;
+			return emnapiTSFN.getMutex(func).execute(() => {
+				if (emnapiTSFN.getState(func) === 0) {
+					emnapiTSFN.addThreadCount(func);
+					return 0;
+				}
+				return 16;
+			});
+		}
+		/** @__sig ipi */
+		function napi_release_threadsafe_function(func, mode) {
+			if (!func) {
+				emscripten_runtime.abort();
+				return 1;
+			}
+			func >>>= 0;
+			const mutex = emnapiTSFN.getMutex(func);
+			const cond = emnapiTSFN.getCond(func);
+			let shouldDelete = false;
+			const ret = mutex.execute(() => {
+				if (emnapiTSFN.getThreadCount(func) === 0) return 1;
+				emnapiTSFN.subThreadCount(func);
+				if (emnapiTSFN.getThreadCount(func) === 0 || mode === 1) {
+					if (emnapiTSFN.getState(func) === 0) {
+						if (mode === 1) emnapiTSFN.setState(func, 1);
+						if (emnapiTSFN.getState(func) === 1 && emnapiTSFN.getMaxQueueSize(func) > 0) cond.signal();
+						emnapiTSFN.send(func);
+					}
+				}
+				if (!(emnapiTSFN.getState(func) === 2 && emnapiTSFN.getThreadCount(func) === 0)) return 0;
+				shouldDelete = true;
+				return 0;
+			});
+			if (shouldDelete) emnapiTSFN.destroy(func);
+			return ret;
+		}
+		/**
+		* @__deps _emnapi_runtime_keepalive_pop
+		* @__sig ipp
+		*/
+		function napi_unref_threadsafe_function(env, func) {
+			if (!func) {
+				emscripten_runtime.abort();
+				return 1;
+			}
+			func >>>= 0;
+			const asyncRefAddress = func + emnapiTSFN.offset.async_ref;
+			const asyncRefOffset = asyncRefAddress >>> 2;
+			const arr = new Uint32Array(emnapiTSFN.ensureBufferFor(asyncRefAddress + 4));
+			const currentValue = Atomics.load(arr, asyncRefOffset);
+			if (currentValue > 0) {
+				Atomics.store(arr, asyncRefOffset, currentValue - 1);
+				if (currentValue === 1) {
+					__emnapi_runtime_keepalive_pop();
+					emnapiCtx.decreaseWaitingRequestCounter();
+				}
+			}
+			return 0;
+		}
+		/**
+		* @__deps _emnapi_runtime_keepalive_push
+		* @__sig ipp
+		*/
+		function napi_ref_threadsafe_function(env, func) {
+			if (!func) {
+				emscripten_runtime.abort();
+				return 1;
+			}
+			func >>>= 0;
+			const asyncRefAddress = func + emnapiTSFN.offset.async_ref;
+			const asyncRefOffset = asyncRefAddress >>> 2;
+			const arr = new Uint32Array(emnapiTSFN.ensureBufferFor(asyncRefAddress + 4));
+			const currentValue = Atomics.load(arr, asyncRefOffset);
+			if (!currentValue) {
+				__emnapi_runtime_keepalive_push();
+				emnapiCtx.increaseWaitingRequestCounter();
+			}
+			Atomics.store(arr, asyncRefOffset, currentValue + 1);
+			return 0;
+		}
+		exports.napi_acquire_threadsafe_function = napi_acquire_threadsafe_function;
+		exports.napi_call_threadsafe_function = napi_call_threadsafe_function;
+		exports.napi_create_threadsafe_function = napi_create_threadsafe_function;
+		exports.napi_get_threadsafe_function_context = napi_get_threadsafe_function_context;
+		exports.napi_ref_threadsafe_function = napi_ref_threadsafe_function;
+		exports.napi_release_threadsafe_function = napi_release_threadsafe_function;
+		exports.napi_unref_threadsafe_function = napi_unref_threadsafe_function;
+		return exports;
+	})({}, emnapiPluginCtx, emnapiPluginCtx);
+	return { importObject: (original) => {
+		Object.assign(original.napi, mod);
+	} };
+}
+const withAddonModuleAlias = (plugin) => {
+	const compatPlugin = (ctx) => {
+		if (ctx !== null && typeof ctx === "object" && !("addonModule" in ctx) && "napiModule" in ctx) Object.defineProperty(ctx, "addonModule", {
+			get: () => ctx.napiModule,
+			enumerable: false,
+			configurable: true
+		});
+		return plugin(ctx);
+	};
+	Object.defineProperty(compatPlugin, "name", { value: plugin.name });
+	return compatPlugin;
+};
+withAddonModuleAlias(asyncWork);
+withAddonModuleAlias(threadsafeFunction);
 // node_modules/@tybys/wasm-util/dist/wasm-util.esm-bundler.js
 const _WebAssembly = typeof WebAssembly !== "undefined" ? WebAssembly : typeof WXWebAssembly !== "undefined" ? WXWebAssembly : void 0;
 if (!_WebAssembly) throw new Error("WebAssembly is not supported in this environment");
@@ -14627,8 +15853,8 @@ function wasiReturnOnProcExit(rval) {
 	throw kExitCode;
 }
 // node_modules/@napi-rs/wasm-runtime/runtime.js
-const { instantiateNapiModuleSync, instantiateNapiModule, MessageHandler } = emnapi_core_esm_bundler_exports;
-const { createContext, getDefaultContext } = emnapi_esm_bundler_exports;
+const { instantiateNapiModuleSync, instantiateNapiModule, MessageHandler } = emnapi_core_exports;
+const { createContext, getDefaultContext } = emnapi_exports;
 // node_modules/@astrojs/astro2tsx/index.js
 const wasi = new WASI({
 	version: "preview1",
@@ -14666,17 +15892,17 @@ function toSupplementalScripts(tsx) {
 	const modules = tsx.scripts.flatMap((script) => {
 		let extension;
 		switch (script.type) {
-			case "processed-module":
+			case ExtractedScriptType.ProcessedModule:
 				extension = ".mts";
 				break;
-			case "module":
+			case ExtractedScriptType.Module:
 				extension = ".mjs";
 				break;
-			case "inline":
-			case "event-attribute":
-			case "json":
-			case "raw":
-			case "unknown": return [];
+			case ExtractedScriptType.Inline:
+			case ExtractedScriptType.EventAttribute:
+			case ExtractedScriptType.Json:
+			case ExtractedScriptType.Raw:
+			case ExtractedScriptType.Unknown: return [];
 		}
 		return [{
 			text: script.content,
@@ -14690,7 +15916,7 @@ function toSupplementalScripts(tsx) {
 			]]
 		}];
 	});
-	const inlineScripts = tsx.scripts.filter((script) => script.type === "inline" || script.type === "event-attribute" || script.type === "unknown").sort((a, b) => a.position.start - b.position.start);
+	const inlineScripts = tsx.scripts.filter((script) => script.type === ExtractedScriptType.Inline || script.type === ExtractedScriptType.EventAttribute || script.type === ExtractedScriptType.Unknown).sort((a, b) => a.position.start - b.position.start);
 	if (inlineScripts.length === 0) return modules;
 	let text = "";
 	const mappings = [];
@@ -14713,7 +15939,7 @@ function toSupplementalScripts(tsx) {
 function toMapperDiagnostics(tsx, source) {
 	const diagnostics = [];
 	for (const diagnostic of tsx.diagnostics) {
-		if (diagnostic.severity !== 1) continue;
+		if (diagnostic.severity !== DiagnosticSeverity.Error) continue;
 		const start = Math.max(0, Math.min(diagnostic.position.start, source.length));
 		const end = Math.max(start, Math.min(diagnostic.position.end, source.length));
 		diagnostics.push({
