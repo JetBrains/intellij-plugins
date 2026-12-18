@@ -59,10 +59,10 @@ public final class GaugeRunProcessHandler extends ColoredProcessHandler {
       RunManagerImpl manager = new RunManagerImpl(project);
       ConfigurationFactory configFactory = RemoteConfigurationType.getInstance().getConfigurationFactories()[0];
       RemoteConfiguration remoteConfig = new RemoteConfiguration(project, configFactory);
-      remoteConfig.PORT = debugInfo.getPort();
-      remoteConfig.HOST = debugInfo.getHost();
-      remoteConfig.USE_SOCKET_TRANSPORT = true;
-      remoteConfig.SERVER_MODE = false;
+      remoteConfig.setPort(debugInfo.getPort());
+      remoteConfig.setHost(debugInfo.getHost());
+      remoteConfig.setUseSocketTransport(true);
+      remoteConfig.setServerMode(false);
       RunnerAndConfigurationSettingsImpl configuration = new RunnerAndConfigurationSettingsImpl(manager, remoteConfig, false);
       ExecutionEnvironment environment = new ExecutionEnvironment(new DefaultDebugExecutor(), basicProgramRunner, configuration, project);
 
