@@ -2,15 +2,16 @@
 package org.jetbrains.vuejs.libraries.nuxt.library
 
 import com.intellij.javascript.nodejs.library.yarn.pnp.workspaceModel.createStorageFrom
-import com.intellij.openapi.components.serviceAsync
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.startup.ProjectActivity
+import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.platform.backend.workspace.WorkspaceModel
 import com.intellij.platform.workspace.storage.url.VirtualFileUrl
 
+/** Syncs the [NuxtFolderEntity] items at the project start, see [NuxtFolderManager.syncEntities]. */
 internal class NuxtFolderLibraryStartupActivity : ProjectActivity {
   override suspend fun execute(project: Project) {
-    NuxtFolderModelSynchronizer.create(project).sync()
+    NuxtFolderManager.serviceAsync(project).syncEntities()
   }
 }
 
@@ -19,8 +20,9 @@ internal class NuxtFolderModelSynchronizer internal constructor(
   private val nuxtFolderManager: NuxtFolderManager,
 ) {
 
-  suspend fun sync() {
-    val actualEntities: List<NuxtFolderEntityBuilder> = buildActualEntities()
+  /** Makes the [NuxtFolderEntity] items of the workspace model match [nuxtFolders]. */
+  suspend fun sync(nuxtFolders: List<VirtualFile>) {
+    val actualEntities: List<NuxtFolderEntityBuilder> = buildActualEntities(nuxtFolders)
     val workspaceModelEntities: List<NuxtFolderEntity> = getWorkspaceModelEntities()
     if (areEntitiesOutdated(actualEntities, workspaceModelEntities)) {
       LOG.info("Syncing outdated .nuxt/ workspace model (old count: ${workspaceModelEntities.size}, new count: ${actualEntities.size})")
@@ -28,8 +30,8 @@ internal class NuxtFolderModelSynchronizer internal constructor(
     }
   }
 
-  private suspend fun buildActualEntities(): List<NuxtFolderEntityBuilder> {
-    val libraries = nuxtFolderManager.nuxtFolders.map {
+  private suspend fun buildActualEntities(nuxtFolders: List<VirtualFile>): List<NuxtFolderEntityBuilder> {
+    val libraries = nuxtFolders.map {
       NuxtFolderReadyLibrary.create(it)
     }
     return libraries.map {
@@ -56,13 +58,6 @@ internal class NuxtFolderModelSynchronizer internal constructor(
     nuxtFolderManager.updateWorkspaceModel("sync outdated .nuxt/") { _, storage ->
       storage.replaceBySource({ it === NuxtFolderEntity.MyEntitySource }, entitiesStorage)
     }
-  }
-
-  companion object {
-    suspend fun create(project: Project): NuxtFolderModelSynchronizer = NuxtFolderModelSynchronizer(
-      project.serviceAsync<WorkspaceModel>(),
-      NuxtFolderManager.serviceAsync(project),
-    )
   }
 }
 

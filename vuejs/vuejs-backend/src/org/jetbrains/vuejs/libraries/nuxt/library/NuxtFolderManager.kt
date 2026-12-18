@@ -3,7 +3,9 @@ package org.jetbrains.vuejs.libraries.nuxt.library
 
 import com.intellij.lang.javascript.library.JSLibraryUtil
 import com.intellij.lang.javascript.psi.util.JSProjectUtil
+import com.intellij.lang.javascript.technology.JSTechnology
 import com.intellij.openapi.Disposable
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.components.PersistentStateComponent
 import com.intellij.openapi.components.Service
@@ -15,6 +17,8 @@ import com.intellij.openapi.components.serviceAsync
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.diagnostic.debug
 import com.intellij.openapi.diagnostic.logger
+import com.intellij.openapi.extensions.TechnologyFilter
+import com.intellij.openapi.extensions.TechnologyFilterListener
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.roots.ProjectFileIndex
 import com.intellij.openapi.vfs.AsyncFileListener
@@ -37,11 +41,21 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.jetbrains.annotations.TestOnly
 import org.jetbrains.vuejs.libraries.nuxt.NUXT_OUTPUT_FOLDER
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
+/**
+ * Keeps the `.nuxt` folders of [project] and their [NuxtFolderEntity] items.
+ *
+ * The items follow the `javascript` technology of [project], see [JSTechnology].
+ * A project without the technology has no item. The folders stay, so an enable of the technology adds their items again.
+ * Each listener and each coroutine of the manager ends with the manager, also when the Vue plugin unloads.
+ */
 @Service(Service.Level.PROJECT)
 @State(name = "DotNuxtFolderManager", storages = [Storage(StoragePathMacros.CACHE_FILE)])
 internal class NuxtFolderManager(
@@ -56,9 +70,31 @@ internal class NuxtFolderManager(
   private val updatesInProgress: MutableSet<String> = ConcurrentHashMap.newKeySet()
   private val libraryUpdateLimit: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
   private val libraryUpdateJobs: MutableMap<VirtualFile, Job> = HashMap()
+  private val entitySyncLock: Mutex = Mutex()
+
+  /** The state of the `javascript` technology at the last change event. It is null before the first event. */
+  private val lastJavaScriptState: AtomicReference<Boolean?> = AtomicReference(null)
 
   init {
     VirtualFileManager.getInstance().addAsyncFileListener(NuxtFileListener(), this)
+    // Not JSTechnology.onEachState: it collects in the scope of the JavaScript plugin, so it would keep this manager after a Vue unload
+    ApplicationManager.getApplication().messageBus.connect(coroutineScope)
+      .subscribe(TechnologyFilter.TOPIC, TechnologyFilterListener { changedProject ->
+        if (changedProject === project) {
+          onTechnologyChanged()
+        }
+      })
+  }
+
+  /**
+   * The topic tells about a change of each technology of [project].
+   * Only a change of the `javascript` technology starts a sync, because a sync reads each `.nuxt` folder again.
+   */
+  private fun onTechnologyChanged() {
+    val enabled = JSTechnology.isEnabled(project)
+    if (lastJavaScriptState.getAndSet(enabled) != enabled) {
+      coroutineScope.launch { syncEntities() }
+    }
   }
 
   override fun getState(): NuxtFolderManagerState {
@@ -92,12 +128,25 @@ internal class NuxtFolderManager(
   }
 
   fun addIfMissing(nuxtFolder: VirtualFile) {
+    // The scan after an enable of the technology finds the folder again
+    if (!JSTechnology.isEnabled(project)) return
     if (!folders.contains(nuxtFolder) && isAccepted(nuxtFolder, true) && folders.add(nuxtFolder)) {
       LOG.info("Added .nuxt/ folder (${nuxtFolder.path}), total folders: ${folders.size}")
       coroutineScope.launch {
         excludeFolder(nuxtFolder)
         scheduleLibraryUpdate(nuxtFolder)
       }
+    }
+  }
+
+  /**
+   * Makes the [NuxtFolderEntity] items match the `.nuxt` folders and the `javascript` technology of [project].
+   * Without the technology, it removes each item. A change of the technology calls it again.
+   */
+  internal suspend fun syncEntities() {
+    entitySyncLock.withLock {
+      val nuxtFolders = if (JSTechnology.isEnabled(project)) nuxtFolders else emptyList()
+      NuxtFolderModelSynchronizer(project.serviceAsync<WorkspaceModel>(), this).sync(nuxtFolders)
     }
   }
 
@@ -149,6 +198,8 @@ internal class NuxtFolderManager(
 
   private suspend fun addOrUpdateEntity(description: String, library: NuxtFolderLibrary) {
     updateWorkspaceModel(description) { workspaceModel, storage ->
+      // The model applies one update at a time. So after a disable, this update cannot add an item again that the sync removed.
+      if (!JSTechnology.isEnabled(project)) return@updateWorkspaceModel
       val virtualFileUrlManager = workspaceModel.getVirtualFileUrlManager()
       val nuxtFolderUrl = library.nuxtFolder.toVirtualFileUrl(virtualFileUrlManager)
       val entities = storage.getVirtualFileUrlIndex().findEntitiesByVirtualFile(library.nuxtFolder, virtualFileUrlManager)
@@ -174,6 +225,7 @@ internal class NuxtFolderManager(
 
   private inner class NuxtFileListener : AsyncFileListener {
     override fun prepareChange(events: List<VFileEvent>): ChangeApplier? {
+      if (!JSTechnology.isEnabled(project)) return null
       val relevantEvents = events.filter(::isRelevantEvent).nullize() ?: return null
       return object : ChangeApplier {
         override fun afterVfsChange() {
@@ -225,7 +277,7 @@ internal val LOG: Logger = logger<NuxtFolderManager>()
 fun resetDotNuxtFolderManager(project: Project) {
   NuxtFolderManager.getInstance(project).setFolders(emptyList())
   getDotNuxtFolderManagerCoroutineScope(project).launch {
-    NuxtFolderModelSynchronizer.create(project).sync()
+    NuxtFolderManager.getInstance(project).syncEntities()
   }
 }
 
