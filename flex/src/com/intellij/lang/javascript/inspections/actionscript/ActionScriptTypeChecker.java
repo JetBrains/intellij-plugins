@@ -29,6 +29,7 @@ import com.intellij.lang.javascript.validation.JSTypeChecker;
 import com.intellij.lang.javascript.validation.ValidateTypesUtil;
 import com.intellij.lang.javascript.validation.fixes.ActionScriptChangeTypeFix;
 import com.intellij.lang.javascript.validation.fixes.ActionScriptCreateInheritanceFix;
+import com.intellij.lang.javascript.validation.fixes.ActionScriptInsertCastFix;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
@@ -57,6 +58,11 @@ public class ActionScriptTypeChecker extends JSTypeChecker {
   @Override
   protected @Nullable LocalQuickFix createInheritanceFix(@NotNull JSClass expectedClass, @NotNull JSClass actualClass) {
     return new ActionScriptCreateInheritanceFix(actualClass, expectedClass.getQualifiedName(), expectedClass.isInterface());
+  }
+
+  @Override
+  protected @NotNull LocalQuickFix createInsertCastFix(String type, @NotNull JSExpression expression) {
+    return LocalQuickFix.from(new ActionScriptInsertCastFix(type, expression));
   }
 
   @Override
