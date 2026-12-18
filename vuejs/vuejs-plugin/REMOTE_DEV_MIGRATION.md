@@ -17,7 +17,7 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
   - The full plugin depends on the basic plugin. It holds `intellij.vuejs.free`, `intellij.vuejs.backend` and the integration modules. The frontend product does not bundle it.
 - Architecture generation: v2.
 - Root descriptor state: both root descriptors hold only metadata, plugin dependencies, content and `dependencySupport`.
-- Content modules: basic plugin `intellij.vuejs.common`. Full plugin `intellij.vuejs.free`, `intellij.vuejs.backend`, `intellij.vuejs.prettier`, `intellij.vuejs.copyright`, `intellij.vuejs.debugger`, `intellij.vuejs.markdown`, `intellij.vuejs.eslint`, `intellij.vuejs.webpack`.
+- Content modules: basic plugin `intellij.vuejs.common`. Full plugin `intellij.vuejs.free`, `intellij.vuejs.free.trialPromotion`, `intellij.vuejs.backend`, `intellij.vuejs.prettier`, `intellij.vuejs.copyright`, `intellij.vuejs.debugger`, `intellij.vuejs.markdown`, `intellij.vuejs.eslint`, `intellij.vuejs.webpack`.
 - Split modules: none. The action customizations of Vue are in `intellij.javascript.frontend.split` of the JavaScript plugin, together with those of Angular. The unregistered `intellij.vuejs.frontend.split` with an empty descriptor is gone.
 - Evidence: `remote-dev/cwm-guest/resources/META-INF/intellij.platform.frontend.split/product-modules.xml`; `JetBrainsLightBasicPluginExtensionsTest`; `VueBasicPluginProxiedServicesTest`.
 
@@ -86,8 +86,13 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
   - Evidence: the root descriptor
 - Module or descriptor: `intellij.vuejs.free`
   - Effective kind: shared
-  - Runtime role: free tier notification, Vue context web types
+  - Runtime role: Vue context web types
   - Evidence: the descriptor dependencies, fixed in WEB-80007
+- Module or descriptor: `intellij.vuejs.free.trialPromotion`
+  - Effective kind: shared
+  - Runtime role: free tier notification
+  - Compile/runtime dependencies: `intellij.vuejs.common`, `intellij.platform.trialPromotion.common`
+  - Evidence: optional in the plugin descriptor, so it loads only where the trial promotion module is available
 - Module or descriptor: `intellij.vuejs.postcss`
   - Effective kind: shared
   - Runtime role: the PostCSS `<style>` language (`VuePostCssStyleLanguageSupport`) and the Vue commenter

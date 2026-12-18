@@ -47,6 +47,7 @@ ij_plugin(
         "//contrib/vuejs/vuejs-debugger:debugger",
         "//contrib/vuejs/vuejs-markdown:markdown",
         "//contrib/vuejs/vue-free:free",
+        "//contrib/vuejs/vue-free-trialPromotion:free-trialPromotion",
         "//contrib/vuejs/vuejs-postcss:postcss",
         "//contrib/vuejs/vuejs-backend:backend",
         "//contrib/vuejs/vuejs-eslint:eslint",

@@ -47,6 +47,7 @@ dependencies {
 
     pluginModule(implementation(project(":vuejs-common")))
     pluginModule(implementation(project(":vue-free")))
+    pluginModule(implementation(project(":vue-free-trialPromotion")))
     pluginModule(implementation(project(":vuejs-backend")))
     pluginModule(implementation(project(":vuejs-webpack")))
     pluginModule(implementation(project(":vuejs-debugger")))

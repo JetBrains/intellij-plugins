@@ -16,13 +16,11 @@
     <module name="intellij.platform.polySymbols"/>
     <module name="intellij.platform.polySymbols.web"/>
     <module name="intellij.platform.projectModel"/>
-    <module name="intellij.platform.trialPromotion.common"/>
     <module name="intellij.platform.workspace.storage"/>
     <module name="intellij.vuejs.common"/>
   </dependencies>
   <!-- endregion -->
   <extensions defaultExtensionNs="com.intellij">
-    <pluginWithFreeTierEditorNotificationProvider implementation="org.jetbrains.vuejs.editor.VueFreeTierEditorNotificationProvider"/>
     <polySymbols.queryConfigurator implementation="org.jetbrains.vuejs.context.VueFrameworkContextRulesConfigurator"/>
   </extensions>
 </idea-plugin>

@@ -6,7 +6,6 @@ plugins {
 dependencies {
   intellijPlatform {
     bundledPlugins("com.intellij.platform.images")
-    bundledModules("intellij.platform.trialPromotion.common")
   }
 
   implementation(project(":vuejs-common"))

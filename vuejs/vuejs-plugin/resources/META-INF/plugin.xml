@@ -40,6 +40,7 @@
     <module name="intellij.vuejs.markdown"/>
 
     <module name="intellij.vuejs.free"/>
+    <module name="intellij.vuejs.free.trialPromotion"/>
     <module name="intellij.vuejs.postcss"/>
     <module name="intellij.vuejs.backend"/>
     <module name="intellij.vuejs.eslint"/>

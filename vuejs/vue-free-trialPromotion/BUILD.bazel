@@ -1,0 +1,39 @@
+load("@community//build:jps_module.bzl", "jps_module")
+load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+### auto-generated section `build intellij.vuejs.free.trialPromotion` start
+jvm_library(
+    name = "free-trialPromotion",
+    srcs = glob(
+        [
+            "src/**/*.kt",
+            "src/**/*.java",
+            "src/**/*.form",
+        ],
+        allow_empty = True,
+    ),
+    module_name = "intellij.vuejs.free.trialPromotion",
+    resource_strip_prefix = "resources",
+    resources = glob(
+        ["resources/**/*"],
+    ),
+    visibility = ["//visibility:public"],
+    deps = [
+        # do not sort,
+        "//contrib/vuejs/vuejs-common:common",
+        "@community//platform/core-api:core",
+        "@community//platform/core-impl",
+        "@community//platform/util",
+        "@community//platform/polySymbols/shared:polySymbols",
+        "//platform/trialPromotion/common",
+    ],
+)
+### auto-generated section `build intellij.vuejs.free.trialPromotion` end
+
+### auto-generated section `iml intellij.vuejs.free.trialPromotion` start
+jps_module(
+    name = "intellij.vuejs.free.trialPromotion",
+    descriptors = ["resources/intellij.vuejs.free.trialPromotion.xml"],
+    target = "free-trialPromotion",
+)
+### auto-generated section `iml intellij.vuejs.free.trialPromotion` end

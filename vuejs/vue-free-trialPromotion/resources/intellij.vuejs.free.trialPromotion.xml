@@ -1,0 +1,14 @@
+<idea-plugin>
+  <!-- region Generated dependencies - run `Generate Product Layouts` to regenerate -->
+  <dependencies>
+    <module name="intellij.platform.core"/>
+    <module name="intellij.platform.core.impl"/>
+    <module name="intellij.platform.polySymbols"/>
+    <module name="intellij.platform.trialPromotion.common"/>
+    <module name="intellij.vuejs.common"/>
+  </dependencies>
+  <!-- endregion -->
+  <extensions defaultExtensionNs="com.intellij">
+    <pluginWithFreeTierEditorNotificationProvider implementation="org.jetbrains.vuejs.editor.VueFreeTierEditorNotificationProvider"/>
+  </extensions>
+</idea-plugin>

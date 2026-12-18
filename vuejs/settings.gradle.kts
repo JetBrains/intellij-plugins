@@ -17,6 +17,7 @@ pluginManagement {
 
 include(":vuejs-common")
 include(":vue-free")
+include(":vue-free-trialPromotion")
 include(":vuejs-backend")
 include(":vuejs-webpack")
 include(":vuejs-debugger")
