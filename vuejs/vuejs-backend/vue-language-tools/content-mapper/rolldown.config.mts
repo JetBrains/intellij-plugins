@@ -16,13 +16,15 @@ if (ownPackageJson.version !== mapperPackageJson.version) {
   throw new Error(`Make sure that the version in package.json matches the version of official mapper distribution (${mapperPackageJson.version})`)
 }
 
-const typeScriptResolutionFailure = "throw new Error(`Cannot find TS 7.1 from ${directory}: no \\`typescript\\` package with \\`typescript/ast\\` resolves from it.`);"
-const typeScriptResolutionFallback = `
-        const fallbackDirectory = process.env.JETBRAINS_TYPESCRIPT_PACKAGE_DIR;
-        if (fallbackDirectory) {
-            return path.join(fallbackDirectory, 'package.json');
-        }
-        ${typeScriptResolutionFailure}`
+const typeScriptResolutionFailure = `    let resolved;
+    try {
+        resolved = JSON.parse(fs.readFileSync(resolve('typescript/package.json'), 'utf8'));`
+const typeScriptResolutionFallback = `    const fallbackDirectory = process.env.JETBRAINS_TYPESCRIPT_PACKAGE_DIR;
+    if (fallbackDirectory) {
+        return { packageJsonPath: path.join(fallbackDirectory, 'package.json') };
+    }
+${typeScriptResolutionFailure}`
+let typeScriptResolutionPatched = false
 
 export default defineConfig({
   input: path.join(mapperPath, 'server.js'),
@@ -48,8 +50,14 @@ export default defineConfig({
           if (!code.includes(typeScriptResolutionFailure)) {
             throw new Error('Cannot patch loadTypeScript.js: the code has changed')
           }
+          typeScriptResolutionPatched = true
           return code.replace(typeScriptResolutionFailure, typeScriptResolutionFallback)
         },
+      },
+      buildEnd() {
+        if (!typeScriptResolutionPatched) {
+          throw new Error('Cannot patch loadTypeScript.js: the module was not found')
+        }
       },
       writeBundle() {
         const typesPath = resolve('types')
