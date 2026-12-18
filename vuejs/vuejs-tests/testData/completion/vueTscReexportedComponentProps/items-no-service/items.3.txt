@@ -1,0 +1,3 @@
+elevated (tailText=' (__VLS_Props, @my-vue-components/with-reexports-in-umbrella)'; typeText='boolean'; priority=100.0; bold; typeGreyed)
+subtitle (tailText=' (__VLS_Props, @my-vue-components/with-reexports-in-umbrella)'; typeText='string'; priority=100.0; bold; typeGreyed)
+title (tailText=' (__VLS_Props, @my-vue-components/with-reexports-in-umbrella)'; typeText='string'; priority=100.0; bold; typeGreyed)

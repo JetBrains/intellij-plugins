@@ -1,0 +1,2 @@
+disabled (tailText=' (__VLS_Props$1, @my-vue-components/with-declarations-in-umbrella)'; typeText='boolean'; priority=100.0; bold; typeGreyed)
+label (tailText=' (__VLS_Props$1, @my-vue-components/with-declarations-in-umbrella)'; typeText='string'; priority=100.0; bold; typeGreyed)

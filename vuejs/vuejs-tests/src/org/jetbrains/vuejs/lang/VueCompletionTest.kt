@@ -1111,6 +1111,82 @@ abstract class VueCompletionTestBase(
     )
 
   @Test
+  fun testVueTscReexportedComponentList() =
+    vue.doLookupTest(
+      VueTestModule.VUE_3_5_0,
+      additionalDependencies = mapOf("@my-vue-components/with-reexports-in-umbrella" to "*"),
+      configureFileName = "src/App.vue",
+      renderTailText = true,
+      lookupItemFilter = { it.lookupString.startsWith("My") },
+    )
+
+  @Test
+  fun testVueTscReexportedComponentProps() =
+    vue.doLookupTest(
+      VueTestModule.VUE_3_5_0,
+      additionalDependencies = mapOf("@my-vue-components/with-reexports-in-umbrella" to "*"),
+      configureFileName = "src/App.vue",
+      locations = listOf(
+        "<MyLabel <caret>/>",
+        "<MyButton <caret>/>",
+        "<MyCard <caret>/>",
+      ),
+      renderTailText = true,
+      lookupItemFilter = { it.priority >= 100.0 },
+    )
+
+  @Test
+  fun testVueTscReexportedComponentSlots() =
+    vue.doLookupTest(
+      VueTestModule.VUE_3_5_0,
+      additionalDependencies = mapOf("@my-vue-components/with-reexports-in-umbrella" to "*"),
+      configureFileName = "src/App.vue",
+      locations = listOf(
+        "<MyButton><template #<caret>>",
+        "<MyCard><template #<caret>>",
+      ),
+      renderTailText = true,
+    )
+
+  @Test
+  fun testVueTscUmbrellaComponentList() =
+    vue.doLookupTest(
+      VueTestModule.VUE_3_5_0,
+      additionalDependencies = mapOf("@my-vue-components/with-declarations-in-umbrella" to "*"),
+      configureFileName = "src/App.vue",
+      renderTailText = true,
+      lookupItemFilter = { it.lookupString.startsWith("My") },
+    )
+
+  @Test
+  fun testVueTscUmbrellaComponentProps() =
+    vue.doLookupTest(
+      VueTestModule.VUE_3_5_0,
+      additionalDependencies = mapOf("@my-vue-components/with-declarations-in-umbrella" to "*"),
+      configureFileName = "src/App.vue",
+      locations = listOf(
+        "<MyLabel <caret>/>",
+        "<MyButton <caret>/>",
+        "<MyCard <caret>/>",
+      ),
+      renderTailText = true,
+      lookupItemFilter = { it.priority >= 100.0 },
+    )
+
+  @Test
+  fun testVueTscUmbrellaComponentSlots() =
+    vue.doLookupTest(
+      VueTestModule.VUE_3_5_0,
+      additionalDependencies = mapOf("@my-vue-components/with-declarations-in-umbrella" to "*"),
+      configureFileName = "src/App.vue",
+      locations = listOf(
+        "<MyButton><template #<caret>>",
+        "<MyCard><template #<caret>>",
+      ),
+      renderTailText = true,
+    )
+
+  @Test
   fun testStyleVBind() =
     vue.doLookupTest(renderPriority = false, renderTypeText = false)
 

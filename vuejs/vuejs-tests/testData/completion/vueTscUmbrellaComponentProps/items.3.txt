@@ -1,0 +1,3 @@
+elevated (tailText=' (__VLS_Props_2, @my-vue-components/with-declarations-in-umbrella)'; typeText='boolean'; priority=100.0; bold; typeGreyed)
+subtitle (tailText=' (__VLS_Props_2, @my-vue-components/with-declarations-in-umbrella)'; typeText='string'; priority=100.0; bold; typeGreyed)
+title (tailText=' (__VLS_Props_2, @my-vue-components/with-declarations-in-umbrella)'; typeText='string'; priority=100.0; bold; typeGreyed)

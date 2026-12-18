@@ -1,0 +1,2 @@
+disabled (tailText=' (__VLS_Props, @my-vue-components/with-reexports-in-umbrella)'; typeText='boolean'; priority=100.0; bold; typeGreyed)
+label (tailText=' (__VLS_Props, @my-vue-components/with-reexports-in-umbrella)'; typeText='string'; priority=100.0; bold; typeGreyed)

@@ -1,0 +1,3 @@
+MyButton (tailText=null; typeText='@my-vue-components/with-declarations-in-umbrella'; priority=1.0; typeGreyed)
+MyCard (tailText=null; typeText='@my-vue-components/with-declarations-in-umbrella'; priority=1.0; typeGreyed)
+MyLabel (tailText=null; typeText='@my-vue-components/with-declarations-in-umbrella'; priority=1.0; typeGreyed)
