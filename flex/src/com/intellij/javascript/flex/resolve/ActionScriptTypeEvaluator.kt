@@ -1,6 +1,7 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.javascript.flex.resolve
 
+import com.intellij.lang.javascript.DialectDetector
 import com.intellij.lang.javascript.JSElementTypes
 import com.intellij.lang.javascript.JSTokenTypes
 import com.intellij.lang.javascript.evaluation.JSCodeBasedTypeFactory
@@ -593,8 +594,10 @@ internal class ActionScriptTypeEvaluator private constructor(private var context
   private fun evaluateConditionalExpression(expression: JSConditionalExpression) {
     val thenType = expression.thenBranch?.let { getExpressionType(it) ?: JSAnyType.get(expression) }
     val elseType = expression.elseBranch?.let { getExpressionType(it) ?: JSAnyType.get(expression) }
-    if (thenType != null || elseType != null) {
-      addType(TypeScriptTypeRelations.getBestChoiceType(thenType, elseType, expression))
+    when {
+      thenType == null -> addType(elseType)
+      elseType == null -> addType(thenType)
+      else -> addType(JSTypeUtils.getCommonType(thenType, elseType, DialectDetector.dialectOfElement(expression), true))
     }
   }
 
