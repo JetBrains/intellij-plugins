@@ -67,6 +67,7 @@ ij_plugin_module(
         "@lib//:kotlin-stdlib",
         "@community//xml/xml-psi-api:psi",
         "@community//platform/lang-api:lang",
+        "@community//platform/lang-core",
         "@community//platform/ide-core-impl",
         "@community//platform/ide-core",
         "@community//platform/indexing-impl",

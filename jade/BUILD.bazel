@@ -50,6 +50,7 @@ jvm_library(
         "@community//platform/platform-impl:ide-impl",
         "@community//platform/indexing-api:indexing",
         "@community//platform/lang-api:lang",
+        "@community//platform/lang-core",
         "@community//platform/editor-ui-ex:editor-ex",
         "@community//platform/lang-impl",
         "@community//platform/indexing-impl",
