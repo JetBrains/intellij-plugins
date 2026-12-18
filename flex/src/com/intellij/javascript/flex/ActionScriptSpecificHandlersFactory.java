@@ -28,12 +28,12 @@ import com.intellij.lang.javascript.psi.resolve.JSGenericTypesEvaluator;
 import com.intellij.lang.javascript.psi.resolve.JSImportHandler;
 import com.intellij.lang.javascript.psi.resolve.JSResolveProcessorEx;
 import com.intellij.lang.javascript.psi.resolve.JSSinkResolveProcessor;
-import com.intellij.lang.javascript.psi.resolve.JSTypeEvaluator;
 import com.intellij.lang.javascript.psi.resolve.JSTypeGuardEvaluator;
 import com.intellij.lang.javascript.psi.resolve.JSTypeHelper;
 import com.intellij.lang.javascript.psi.resolve.QualifiedItemProcessor;
 import com.intellij.lang.javascript.psi.resolve.ResolveResultSink;
 import com.intellij.lang.javascript.psi.resolve.ResultSink;
+import com.intellij.lang.javascript.psi.resolve.complexity.JSEvaluationTask;
 import com.intellij.lang.javascript.psi.resolve.processors.JSQualifiedItemProcessor;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.util.text.StringUtil;
@@ -52,8 +52,8 @@ import java.util.function.BiFunction;
  */
 public final class ActionScriptSpecificHandlersFactory extends JSDialectSpecificHandlersFactory {
   @Override
-  public @NotNull JSTypeEvaluator newTypeEvaluator(@NotNull JSEvaluateContext context) {
-    return new ActionScriptTypeEvaluator(context);
+  public @NotNull JSEvaluationTask evaluateElementType(@NotNull PsiElement element, @NotNull JSEvaluateContext context) {
+    return ActionScriptTypeEvaluator.evaluate(element, context);
   }
 
   @Override
