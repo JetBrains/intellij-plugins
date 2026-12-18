@@ -72,14 +72,15 @@ object VueTypedEntitiesProvider {
 
     if (typeStub != null) {
       fun visit(stub: Stub) {
-        if (stub is TypeScriptSingleTypeStub
-            && checkTypeName(stub.qualifiedTypeName)) {
-          result = true
-        }
-        else if (stub is TypeScriptTypeArgumentListStub
-                 || stub is TypeScriptUnionOrIntersectionTypeStub
-                 || stub is TypeScriptSingleTypeStub) {
-          stub.childrenStubs.forEach { visit(it) }
+        when (stub) {
+          is TypeScriptSingleTypeStub
+            if checkTypeName(stub.qualifiedTypeName)
+            -> result = true
+
+          is TypeScriptTypeArgumentListStub,
+          is TypeScriptUnionOrIntersectionTypeStub,
+          is TypeScriptSingleTypeStub,
+            -> stub.childrenStubs.forEach { visit(it) }
         }
       }
       visit(typeStub)
@@ -87,14 +88,15 @@ object VueTypedEntitiesProvider {
     else {
       typeElement.accept(object : JSElementVisitor(), PsiRecursiveVisitor {
         override fun visitJSElement(node: JSElement) {
-          if (node is TypeScriptSingleType
-              && checkTypeName(node.qualifiedTypeName)) {
-            result = true
-          }
-          else if (node is TypeScriptTypeArgumentList
-                   || node is TypeScriptUnionOrIntersectionType
-                   || node is TypeScriptSingleType) {
-            node.acceptChildren(this)
+          when (node) {
+            is TypeScriptSingleType
+              if checkTypeName(node.qualifiedTypeName)
+              -> result = true
+
+            is TypeScriptTypeArgumentList,
+            is TypeScriptUnionOrIntersectionType,
+            is TypeScriptSingleType,
+              -> node.acceptChildren(this)
           }
         }
       })
