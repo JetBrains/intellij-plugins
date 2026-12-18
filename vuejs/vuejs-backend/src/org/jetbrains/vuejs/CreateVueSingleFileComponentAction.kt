@@ -5,7 +5,7 @@ import com.intellij.ide.actions.CreateFileFromTemplateAction
 import com.intellij.ide.actions.CreateFileFromTemplateDialog
 import com.intellij.ide.util.PropertiesComponent
 import com.intellij.openapi.actionSystem.DataContext
-import com.intellij.openapi.actionSystem.PlatformDataKeys.PROJECT
+import com.intellij.openapi.actionSystem.LangDataKeys.IDE_VIEW
 import com.intellij.openapi.actionSystem.PlatformDataKeys.PSI_ELEMENT
 import com.intellij.openapi.actionSystem.PlatformDataKeys.PSI_FILE
 import com.intellij.openapi.project.DumbAware
@@ -18,6 +18,14 @@ import org.jetbrains.vuejs.context.hasVueFiles
 import org.jetbrains.vuejs.context.isVueContext
 import org.jetbrains.vuejs.context.supportsScriptSetup
 
+/**
+ * Creates a Vue single-file component in the target directory of the IDE view.
+ *
+ * The project of the target directory owns the new file, as in [CreateFileFromTemplateAction.createFileFromTemplate]. The
+ * action reads the Vue files and the recent templates of that project, and the dialog creates the file in a command of that
+ * project. The project of the data context can be another project. For example, a frame of a JetBrains Light workspace shows
+ * the host and its member projects.
+ */
 class CreateVueSingleFileComponentAction : CreateFileFromTemplateAction(), DumbAware {
   companion object {
 
@@ -27,14 +35,19 @@ class CreateVueSingleFileComponentAction : CreateFileFromTemplateAction(), DumbA
 
   override fun isAvailable(dataContext: DataContext): Boolean =
     super.isAvailable(dataContext)
-    && (PROJECT.getData(dataContext)?.let { hasVueFiles(it) } == true
+    && (IDE_VIEW.getData(dataContext)?.directories?.any { hasVueFiles(it.project) } == true
         || (PSI_ELEMENT.getData(dataContext) ?: PSI_FILE.getData(dataContext))?.let { isVueContext(it) } == true)
+
+  /** The dialog makes a smart pointer to the new file in its project, so it needs the project of the target directory. */
+  override fun createDialogBuilder(project: Project, dataContext: DataContext): CreateFileFromTemplateDialog.Builder =
+    super.createDialogBuilder(IDE_VIEW.getData(dataContext)?.directories?.map { it.project }?.distinct()?.singleOrNull() ?: project,
+                              dataContext)
 
   override fun buildDialog(project: Project, directory: PsiDirectory, builder: CreateFileFromTemplateDialog.Builder) {
     builder
       .setTitle(VueBundle.message("vue.create.single.file.component.action.dialog.title", name))
 
-    val recentNames = PropertiesComponent.getInstance(project).getList(VUE_RECENT_TEMPLATES) ?: emptyList()
+    val recentNames = PropertiesComponent.getInstance(directory.project).getList(VUE_RECENT_TEMPLATES) ?: emptyList()
 
     listOfNotNull(
       VueCreateFromTemplateHandler.VUE_CLASS_API_TEMPLATE_NAME.takeIf { getVueClassComponentLibrary(directory) != null },
