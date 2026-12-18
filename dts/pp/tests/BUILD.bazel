@@ -1,6 +1,13 @@
 load("@community//build:jps_module.bzl", "jps_module")
-load("@community//build:tests-options.bzl", "jps_test")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
+load("//build:intellij_dev_ultimate.bzl", "clion_dev_test")
+
+clion_dev_test(
+    name = "tests_test",
+    test_module = "intellij.dts.pp.tests",
+)
+
+### skip generation section `test intellij.dts.pp.tests`
 
 ### auto-generated section `build intellij.dts.pp.tests` start
 jvm_library(
@@ -46,10 +53,3 @@ jps_module(
     target = "tests_test_lib",
 )
 ### auto-generated section `iml intellij.dts.pp.tests` end
-
-### auto-generated section `test intellij.dts.pp.tests` start
-jps_test(
-    name = "tests_test",
-    runtime_deps = [":tests_test_lib"],
-)
-### auto-generated section `test intellij.dts.pp.tests` end
