@@ -14,12 +14,14 @@ import com.intellij.lang.javascript.psi.ecma6.TypeScriptSingleType
 import com.intellij.lang.javascript.psi.ecma6.TypeScriptType
 import com.intellij.lang.javascript.psi.ecma6.TypeScriptTypeAlias
 import com.intellij.lang.javascript.psi.ecma6.TypeScriptTypeArgumentList
+import com.intellij.lang.javascript.psi.ecma6.TypeScriptTypeofType
 import com.intellij.lang.javascript.psi.ecma6.TypeScriptUnionOrIntersectionType
 import com.intellij.lang.javascript.psi.ecma6.TypeScriptVariable
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement
 import com.intellij.lang.javascript.psi.stubs.JSFrameworkMarkersIndex
 import com.intellij.lang.javascript.psi.stubs.TypeScriptSingleTypeStub
 import com.intellij.lang.javascript.psi.stubs.TypeScriptTypeArgumentListStub
+import com.intellij.lang.javascript.psi.stubs.TypeScriptTypeofTypeStub
 import com.intellij.lang.javascript.psi.stubs.TypeScriptUnionOrIntersectionTypeStub
 import com.intellij.lang.javascript.psi.types.JSModuleTypeImpl
 import com.intellij.lang.javascript.psi.util.JSStubBasedPsiTreeUtil
@@ -37,6 +39,8 @@ import org.jetbrains.vuejs.model.VueLocallyDefinedComponent
 import org.jetbrains.vuejs.model.VueNamedComponent
 
 object VueTypedEntitiesProvider {
+
+  private const val __VLS_export: String = "__VLS_export"
 
   private val vueComponentTypenameRegex = Regex(
     """(import\s*\(\s*['"]vue['"]\s*\)\s*\.\s*|vue\s*\.\s*)?(DefineComponent|ComponentOptionsBase|ComponentOptionsMixin|ComponentCustomProps|__VLS_WithTemplateSlots|__VLS_WithSlots(\$[0-9]+)?)""")
@@ -83,6 +87,10 @@ object VueTypedEntitiesProvider {
     if (typeStub != null) {
       fun visit(stub: Stub) {
         when (stub) {
+          is TypeScriptTypeofTypeStub
+            if (stub.referenceText == __VLS_export)
+            -> result = true
+
           is TypeScriptSingleTypeStub
             if checkTypeName(stub.qualifiedTypeName)
             -> result = true
@@ -99,6 +107,10 @@ object VueTypedEntitiesProvider {
       typeElement.accept(object : JSElementVisitor(), PsiRecursiveVisitor {
         override fun visitJSElement(node: JSElement) {
           when (node) {
+            is TypeScriptTypeofType
+              if (node.referenceText == __VLS_export)
+              -> result = true
+
             is TypeScriptSingleType
               if checkTypeName(node.qualifiedTypeName)
               -> result = true
