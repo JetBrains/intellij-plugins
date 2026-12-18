@@ -104,7 +104,7 @@ object VueTypedEntitiesProvider {
     return result
   }
 
-  private fun checkTypeName(typeName: String?) =
+  private fun checkTypeName(typeName: String?): Boolean =
     typeName != null && typeName.matches(vueComponentTypenameRegex)
 
   fun getComponent(element: PsiElement?): VueNamedComponent? =
