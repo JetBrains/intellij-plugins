@@ -40,10 +40,10 @@ import org.jetbrains.vuejs.model.VueNamedComponent
 
 object VueTypedEntitiesProvider {
 
-  private const val __VLS_export: String = "__VLS_export"
+  private val vlsExportRE: Regex = Regex("""__VLS_export([_$]\d+)?""")
 
-  private val vueComponentTypenameRegex = Regex(
-    """(import\s*\(\s*['"]vue['"]\s*\)\s*\.\s*|vue\s*\.\s*)?(DefineComponent|ComponentOptionsBase|ComponentOptionsMixin|ComponentCustomProps|__VLS_WithTemplateSlots|__VLS_WithSlots(\$[0-9]+)?)""")
+  private val vueComponentTypenameRE = Regex(
+    """(import\s*\(\s*['"]vue['"]\s*\)\s*\.\s*|vue\s*\.\s*)?(DefineComponent|ComponentOptionsBase|ComponentOptionsMixin|ComponentCustomProps|__VLS_WithTemplateSlots|__VLS_WithSlots(\$\d+)?)""")
 
   fun isComponentDefinition(
     definition: JSQualifiedNamedElement,
@@ -88,7 +88,7 @@ object VueTypedEntitiesProvider {
       fun visit(stub: Stub) {
         when (stub) {
           is TypeScriptTypeofTypeStub
-            if (stub.referenceText == __VLS_export)
+            if (isVlsExport(stub.referenceText))
             -> result = true
 
           is TypeScriptSingleTypeStub
@@ -108,7 +108,7 @@ object VueTypedEntitiesProvider {
         override fun visitJSElement(node: JSElement) {
           when (node) {
             is TypeScriptTypeofType
-              if (node.referenceText == __VLS_export)
+              if (isVlsExport(node.referenceText))
               -> result = true
 
             is TypeScriptSingleType
@@ -127,7 +127,10 @@ object VueTypedEntitiesProvider {
   }
 
   private fun checkTypeName(typeName: String?): Boolean =
-    typeName != null && typeName.matches(vueComponentTypenameRegex)
+    typeName != null && vueComponentTypenameRE.matches(typeName)
+
+  private fun isVlsExport(typeName: String?): Boolean =
+    typeName != null && vlsExportRE.matches(typeName)
 
   fun getComponent(element: PsiElement?): VueNamedComponent? =
     resolveElementTo(element, TypeScriptVariable::class, TypeScriptInterfaceClass::class)
