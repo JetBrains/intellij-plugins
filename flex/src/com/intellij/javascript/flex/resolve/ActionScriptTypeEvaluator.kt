@@ -20,7 +20,6 @@ import com.intellij.lang.javascript.psi.JSFieldVariable
 import com.intellij.lang.javascript.psi.JSForInStatement
 import com.intellij.lang.javascript.psi.JSFunction
 import com.intellij.lang.javascript.psi.JSFunctionExpression
-import com.intellij.lang.javascript.psi.JSFunctionItem
 import com.intellij.lang.javascript.psi.JSIndexedPropertyAccessExpression
 import com.intellij.lang.javascript.psi.JSLiteralExpression
 import com.intellij.lang.javascript.psi.JSLiteralExpressionKind
@@ -41,7 +40,6 @@ import com.intellij.lang.javascript.psi.ecmal4.JSPackage
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement
 import com.intellij.lang.javascript.psi.ecmal4.JSSuperExpression
 import com.intellij.lang.javascript.psi.ecmal4.impl.ActionScriptClassImpl
-import com.intellij.lang.javascript.psi.impl.JSFunctionImpl
 import com.intellij.lang.javascript.psi.impl.JSLiteralExpressionImpl
 import com.intellij.lang.javascript.psi.impl.JSOffsetBasedImplicitElement
 import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils
@@ -101,35 +99,6 @@ internal class ActionScriptTypeEvaluator private constructor(private var context
       val evaluator = ActionScriptTypeEvaluator(context)
       evaluator.evaluateElement(element)
       return JSEvaluationTasks.fromList(evaluator.results)
-    }
-
-    /**
-     * Returns the return type of the function.
-     * A method of `Vector` gets the type argument from the qualifier of [place].
-     */
-    @JvmStatic
-    fun getReturnType(function: JSFunctionItem, place: PsiElement?): JSType? {
-      val returnType = JSFunctionImpl.evaluateReturnTypeFromHierarchy(function)
-      if (returnType is JSAnyType && (function.name == "pop" || function.name == "shift")) {
-        val parent = ActionScriptResolveUtil.findParent(function)
-        val classType = (parent as? JSClass)?.jsType
-        if (classType != null && JSTypeUtils.isActionScriptVectorType(classType) && place is JSReferenceExpression) {
-          val qualifier = place.qualifier ?: return returnType
-          val qualifierType = ActionScriptResolveUtil.getQualifiedExpressionType(qualifier, place.containingFile) ?: return returnType
-          val signature = JSResolveUtil.extractGenericSignature(qualifierType) ?: return returnType
-          return JSTypeParser.createType(function.project, signature.genericType, JSTypeSourceFactory.createTypeSource(place))
-        }
-      }
-      else if (JSGenericTypeImpl.isGenericActionScriptVectorType(returnType) && place is JSExpression) {
-        val qualifier = (place as? JSReferenceExpression)?.qualifier ?: return returnType
-        val expressionToCheck = qualifier.context as? JSCallExpression ?: qualifier
-        val expressionType = ActionScriptResolveUtil.getQualifiedExpressionType(expressionToCheck, place.containingFile)
-        if (expressionType != null &&
-            (expressionType == JSCommonTypeNames.VECTOR_CLASS_NAME || expressionType.startsWith(JSCommonTypeNames.VECTOR_CLASS_NAME + ".<"))) {
-          return JSTypeParser.createType(function.project, expressionType, JSTypeSourceFactory.createTypeSource(place))
-        }
-      }
-      return returnType
     }
 
     private fun getExpressionType(expression: JSExpression?): JSType? {
@@ -346,7 +315,7 @@ internal class ActionScriptTypeEvaluator private constructor(private var context
 
   private fun evaluateFunction(function: JSFunction, reference: JSReferenceExpression?) {
     when {
-      function.isGetProperty -> addType(getReturnType(function, reference))
+      function.isGetProperty -> addType(ActionScriptResolveUtil.getReturnTypeInContext(function, reference))
       function.isSetProperty -> addType(JSResolveUtil.getTypeFromSetAccessor(function))
       else -> addType(JSNamedTypeFactory.createFunctionType(JSTypeSourceFactory.createTypeSource(function)))
     }
@@ -463,7 +432,7 @@ internal class ActionScriptTypeEvaluator private constructor(private var context
     }
     val unparenthesized = JSUtils.unparenthesize(methodExpression)
     if (unparenthesized is JSFunctionExpression) {
-      addType(getReturnType(unparenthesized, methodExpression) ?: JSAnyType.get(methodExpression))
+      addType(ActionScriptResolveUtil.getReturnTypeInContext(unparenthesized, methodExpression) ?: JSAnyType.get(methodExpression))
       return
     }
     if (methodExpression !is JSReferenceExpression) {
@@ -480,7 +449,7 @@ internal class ActionScriptTypeEvaluator private constructor(private var context
 
     forEachResolveResult(methodExpression) { element ->
       if (element is JSFunction) {
-        var returnType = getReturnType(element, methodExpression)
+        var returnType = ActionScriptResolveUtil.getReturnTypeInContext(element, methodExpression)
         if (returnType != null && element.isGetProperty) {
           returnType = getCallReturnType(returnType, call, methodExpression)
         }
