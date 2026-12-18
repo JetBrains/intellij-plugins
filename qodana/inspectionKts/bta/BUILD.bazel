@@ -3,6 +3,11 @@ load("@rules_jvm//:jvm.bzl", "jvm_library", "jvm_provided_library")
 
 ### auto-generated section `build intellij.qodana.inspectionKts.bta` start
 jvm_provided_library(
+    name = "community_libraries_kotlinc_libraries-kotlinc-kotlin-build-tools-api_provided",
+    lib = "@community//libraries/kotlinc/kotlin-build-tools-api:libraries-kotlinc-kotlin-build-tools-api",
+)
+
+jvm_provided_library(
     name = "community_libraries_kotlinc_libraries-kotlinc-kotlin-scripting-common_provided",
     lib = "@community//libraries/kotlinc/kotlin-scripting-common:libraries-kotlinc-kotlin-scripting-common",
 )
@@ -36,7 +41,6 @@ jvm_library(
     deps = [
         # do not sort,
         "@lib//:kotlin-stdlib",
-        "@lib//:kotlinc-kotlin-build-tools-api-provided",
         "@community//plugins/kotlin/build-tools-runtime",
         "//contrib/qodana/inspectionKts/api:qodana-inspectionKts-base",
         "@community//platform/analysis-api:analysis",
@@ -47,6 +51,7 @@ jvm_library(
         "@community//platform/core-impl",
         "@community//libraries/kotlinx/coroutines/core",
         "@community//platform/progress/shared:ide-progress",
+        ":community_libraries_kotlinc_libraries-kotlinc-kotlin-build-tools-api_provided",
         ":community_libraries_kotlinc_libraries-kotlinc-kotlin-scripting-common_provided",
         ":community_libraries_kotlinc_libraries-kotlinc-kotlin-scripting-jvm_provided",
     ],
