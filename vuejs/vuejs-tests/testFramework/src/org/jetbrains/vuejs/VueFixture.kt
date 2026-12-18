@@ -1,6 +1,7 @@
 // Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.jetbrains.vuejs
 
+import com.intellij.codeInspection.LocalInspectionTool
 import com.intellij.injected.editor.DocumentWindow
 import com.intellij.javascript.testFramework.web.WebFrameworkFixture
 import com.intellij.javascript.testFramework.web.WebFrameworkTestModule
@@ -201,6 +202,45 @@ open class VueFixture(
   fun disableAstLoadingFilterWhenPluginUsed() {
     if (testMode != VueTestMode.NO_PLUGIN)
       disableAstLoadingFilter()
+  }
+
+  /**
+   * Removes the markers from a `.vue` file before a TypeScript service or the Vue language server reads the file.
+   * The removal applies unless the test runs with [VueTestMode.NO_PLUGIN].
+   */
+  override fun doHighlightingTest(
+    dir: Boolean,
+    dirName: String,
+    extension: String,
+    configureFileName: String,
+    configurators: List<PolySymbolsTestConfigurator>,
+    additionalFiles: List<String>,
+    inspections: Collection<Class<out LocalInspectionTool>>,
+    checkSymbolNames: Boolean,
+    checkWarnings: Boolean,
+    checkWeakWarnings: Boolean,
+    checkInformation: Boolean,
+    checkInjections: Boolean,
+    removeHighlightingMarkersBeforeConfigurators: Boolean,
+    setup: CodeInsightTestFixture.() -> Unit,
+  ) {
+    super.doHighlightingTest(
+      dir = dir,
+      dirName = dirName,
+      extension = extension,
+      configureFileName = configureFileName,
+      configurators = configurators,
+      additionalFiles = additionalFiles,
+      inspections = inspections,
+      checkSymbolNames = checkSymbolNames,
+      checkWarnings = checkWarnings,
+      checkWeakWarnings = checkWeakWarnings,
+      checkInformation = checkInformation,
+      checkInjections = checkInjections,
+      removeHighlightingMarkersBeforeConfigurators = removeHighlightingMarkersBeforeConfigurators
+                                                     || (testMode != VueTestMode.NO_PLUGIN && configureFileName.endsWith(".vue")),
+      setup = setup,
+    )
   }
 
   override fun CodeInsightTestFixture.runHighlightingCheck(
