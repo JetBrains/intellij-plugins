@@ -77,9 +77,9 @@ import com.intellij.lang.javascript.psi.types.primitives.JSVoidType;
 import com.intellij.lang.javascript.validation.ActionScriptImplementedMethodProcessor;
 import com.intellij.lang.javascript.validation.JSAnnotatorProblemReporter;
 import com.intellij.lang.javascript.validation.TypedJSAnnotatingVisitor;
+import com.intellij.lang.javascript.validation.fixes.ActionScriptChangeTypeFix;
 import com.intellij.lang.javascript.validation.fixes.ImplementMethodsFix;
 import com.intellij.lang.javascript.validation.fixes.JSAttributeListWrapper;
-import com.intellij.lang.javascript.validation.fixes.JSChangeTypeFix;
 import com.intellij.lang.javascript.validation.fixes.RemoveASTNodeFix;
 import com.intellij.modcommand.ActionContext;
 import com.intellij.modcommand.ModCommandAction;
@@ -483,7 +483,7 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor {
               .message("javascript.validation.message.function.override.incompatible.signature2", StringUtil.notNullize(baseReturnType));
             myHolder.newAnnotation(HighlightSeverity.ERROR, msg)
               .range(returnTypeExpr != null ? returnTypeExpr.getNode() : node.findNameIdentifier())
-              .withFix(new JSChangeTypeFix(node, baseReturnType, "javascript.fix.message.change.return.type.to.expected"))
+              .withFix(new ActionScriptChangeTypeFix(node, baseReturnType, "javascript.fix.message.change.return.type.to.expected"))
               .create();
           }
           else if (incompatibleSignature == SignatureMatchResult.FUNCTION_KIND_DIFFERS) {
@@ -719,7 +719,7 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor {
             reportingClient.reportError(
               implementationReturnTypeExpr != null ? implementationReturnTypeExpr.getNode() : implementationFunction.findNameIdentifier(),
               msg, ErrorReportingClient.ProblemKind.ERROR,
-              new JSChangeTypeFix(implementationFunction, interfaceReturnType, "javascript.fix.message.change.return.type.to.expected")
+              new ActionScriptChangeTypeFix(implementationFunction, interfaceReturnType, "javascript.fix.message.change.return.type.to.expected")
                 .asIntention());
           }
           else if (incompatibleSignature == SignatureMatchResult.FUNCTION_KIND_DIFFERS) {

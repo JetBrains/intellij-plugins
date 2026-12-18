@@ -1,6 +1,7 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.lang.javascript.inspections.actionscript;
 
+import com.intellij.codeInspection.LocalQuickFix;
 import com.intellij.codeInspection.ProblemHighlightType;
 import com.intellij.javascript.flex.mxml.FlexCommonTypeNames;
 import com.intellij.javascript.flex.resolve.ActionScriptClassResolver;
@@ -13,6 +14,7 @@ import com.intellij.lang.javascript.psi.JSForInStatement;
 import com.intellij.lang.javascript.psi.JSFunction;
 import com.intellij.lang.javascript.psi.JSFunctionExpression;
 import com.intellij.lang.javascript.psi.JSLiteralExpression;
+import com.intellij.lang.javascript.psi.JSNamedElement;
 import com.intellij.lang.javascript.psi.JSParameter;
 import com.intellij.lang.javascript.psi.JSParameterList;
 import com.intellij.lang.javascript.psi.JSReferenceExpression;
@@ -25,6 +27,7 @@ import com.intellij.lang.javascript.psi.resolve.JSClassResolver;
 import com.intellij.lang.javascript.validation.JSProblemReporter;
 import com.intellij.lang.javascript.validation.JSTypeChecker;
 import com.intellij.lang.javascript.validation.ValidateTypesUtil;
+import com.intellij.lang.javascript.validation.fixes.ActionScriptChangeTypeFix;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
@@ -48,6 +51,13 @@ public class ActionScriptTypeChecker extends JSTypeChecker {
 
   public ActionScriptTypeChecker(JSProblemReporter<?> reporter) {
     super(reporter);
+  }
+
+  @Override
+  protected @NotNull LocalQuickFix createChangeTypeFix(@NotNull JSNamedElement element,
+                                                       String typeText,
+                                                       @PropertyKey(resourceBundle = JavaScriptBundle.BUNDLE) String nameKey) {
+    return LocalQuickFix.from(new ActionScriptChangeTypeFix(element, typeText, nameKey));
   }
 
   @Override
