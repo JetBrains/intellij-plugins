@@ -6,6 +6,7 @@ import com.intellij.codeInsight.completion.CompletionParameters
 import com.intellij.execution.ExecutionException
 import com.intellij.execution.process.OSProcessHandler
 import com.intellij.javascript.nodejs.execution.eel.NodeEelRun
+import com.intellij.javascript.nodejs.execution.eel.toNioPathOrThrow
 import com.intellij.javascript.nodejs.interpreter.NodeJsInterpreterManager
 import com.intellij.lang.javascript.service.JSLanguageServiceUtil
 import com.intellij.markdown.utils.convertMarkdownToHtml
@@ -296,21 +297,6 @@ catch (_: URISyntaxException) {
 }
 catch (_: FileSystemNotFoundException) {
   null
-}
-
-/**
- * Returns the NIO path of this file.
- *
- * @throws ExecutionException if the file system of this file has no NIO paths.
- */
-@Throws(ExecutionException::class)
-private fun VirtualFile.toNioPathOrThrow(): Path {
-  try {
-    return toNioPath()
-  }
-  catch (e: UnsupportedOperationException) {
-    throw ExecutionException(PrismaBundle.message("prisma.lsp.prisma8.cli.no.nio.path", presentableUrl), e)
-  }
 }
 
 private fun Either<Boolean, *>?.isOn(): Boolean = this != null && (isRight || left == true)
