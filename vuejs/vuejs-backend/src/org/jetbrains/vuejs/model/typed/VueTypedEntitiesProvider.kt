@@ -41,29 +41,39 @@ object VueTypedEntitiesProvider {
   private val vueComponentTypenameRegex = Regex(
     """(import\s*\(\s*['"]vue['"]\s*\)\s*\.\s*|vue\s*\.\s*)?(DefineComponent|ComponentOptionsBase|ComponentOptionsMixin|ComponentCustomProps|__VLS_WithTemplateSlots|__VLS_WithSlots(\$[0-9]+)?)""")
 
-  fun isComponentDefinition(definition: JSQualifiedNamedElement): Boolean {
-    if (definition.name == null || definition is JSField) return false
-    when (definition) {
-      is TypeScriptVariable -> {
-        val typeElement = definition.typeElement ?: return false
-        if (checkType(typeElement)) {
-          return true
-        }
-        if (typeElement is TypeScriptSingleType) {
-          val aliasedType = typeElement.qualifiedTypeName
-            ?.let { JSStubBasedPsiTreeUtil.resolveLocally(it, typeElement) }
-            ?.asSafely<TypeScriptTypeAlias>()
-            ?.typeDeclaration
+  fun isComponentDefinition(
+    definition: JSQualifiedNamedElement,
+  ): Boolean {
+    definition.name ?: return false
 
-          if (aliasedType != null && checkType(aliasedType)) {
-            return true
-          }
-        }
-        return false
-      }
-      is TypeScriptClass -> return TypeScriptUtil.isDefinitionFile(definition.containingFile)
-      else -> return false
+    return when (definition) {
+      is JSField -> false
+      is TypeScriptVariable -> isComponentDefinition(definition)
+      is TypeScriptClass -> TypeScriptUtil.isDefinitionFile(definition.containingFile)
+      else -> false
     }
+  }
+
+  private fun isComponentDefinition(
+    definition: TypeScriptVariable,
+  ): Boolean {
+    val typeElement = definition.typeElement
+                      ?: return false
+
+    if (checkType(typeElement)) {
+      return true
+    }
+
+    if (typeElement !is TypeScriptSingleType)
+      return false
+
+    val aliasedType = typeElement.qualifiedTypeName
+      ?.let { JSStubBasedPsiTreeUtil.resolveLocally(it, typeElement) }
+      ?.asSafely<TypeScriptTypeAlias>()
+      ?.typeDeclaration
+
+    return aliasedType != null
+           && checkType(aliasedType)
   }
 
   private fun checkType(typeElement: TypeScriptType): Boolean {
