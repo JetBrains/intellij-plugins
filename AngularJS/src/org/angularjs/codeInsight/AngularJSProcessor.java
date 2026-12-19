@@ -3,7 +3,6 @@ package org.angularjs.codeInsight;
 
 import com.intellij.codeInsight.completion.CompletionUtil;
 import com.intellij.lang.injection.InjectedLanguageManager;
-import com.intellij.lang.javascript.flex.XmlBackedJSClassImpl;
 import com.intellij.lang.javascript.index.JSSymbolUtil;
 import com.intellij.lang.javascript.psi.JSArgumentList;
 import com.intellij.lang.javascript.psi.JSDefinitionExpression;
@@ -39,11 +38,13 @@ import com.intellij.psi.PsiLanguageInjectionHost;
 import com.intellij.psi.PsiReference;
 import com.intellij.psi.impl.source.html.HtmlEmbeddedContentImpl;
 import com.intellij.psi.impl.source.resolve.FileContextUtil;
+import com.intellij.psi.search.PsiElementProcessor;
 import com.intellij.psi.util.CachedValueProvider;
 import com.intellij.psi.util.CachedValuesManager;
 import com.intellij.psi.util.PsiModificationTracker;
 import com.intellij.psi.util.PsiTreeUtil;
 import com.intellij.psi.xml.XmlAttribute;
+import com.intellij.psi.xml.XmlAttributeValue;
 import com.intellij.psi.xml.XmlDocument;
 import com.intellij.psi.xml.XmlFile;
 import com.intellij.psi.xml.XmlTag;
@@ -276,7 +277,7 @@ public final class AngularJSProcessor {
 
     for (XmlTag tag : PsiTreeUtil.getChildrenOfTypeAsList(document, XmlTag.class)) {
       ProgressIndicatorProvider.checkCanceled();
-      new XmlBackedJSClassImpl.InjectedScriptsVisitor(tag, null, true, true, visitor, true) {
+      new InjectedScriptsVisitor(visitor) {
         @Override
         public boolean execute(@NotNull PsiElement element) {
           ProgressIndicatorProvider.checkCanceled();
@@ -288,7 +289,7 @@ public final class AngularJSProcessor {
           }
           return super.execute(element);
         }
-      }.go();
+      }.execute(tag);
     }
   }
 
@@ -342,7 +343,7 @@ public final class AngularJSProcessor {
     return attribute != null && CompletionUtil.getOriginalOrSelf(attribute) == CompletionUtil.getOriginalOrSelf(parent);
   }
 
-  private static class AngularInjectedFilesVisitor extends JSResolveUtil.JSInjectedFilesVisitor {
+  private static class AngularInjectedFilesVisitor implements Consumer<PsiElement> {
     private final Collection<? super JSPsiElementBase> myResult;
 
     AngularInjectedFilesVisitor(Collection<? super JSPsiElementBase> result) {
@@ -350,11 +351,7 @@ public final class AngularJSProcessor {
     }
 
     @Override
-    protected void process(JSFile file) {
-      accept(file);
-    }
-
-    protected void accept(PsiElement element) {
+    public void accept(PsiElement element) {
       element.accept(new AngularJSRecursiveVisitor() {
         @Override
         public void visitJSDefinitionExpression(@NotNull JSDefinitionExpression node) {
@@ -378,6 +375,37 @@ public final class AngularJSProcessor {
           super.visitAngularJSRepeatExpression(repeatExpression);
         }
       });
+    }
+  }
+
+  private static class InjectedScriptsVisitor implements PsiElementProcessor<PsiElement> {
+    private final Consumer<? super JSFile> myConsumer;
+
+    InjectedScriptsVisitor(Consumer<? super JSFile> consumer) {
+      myConsumer = consumer;
+    }
+
+    @Override
+    public boolean execute(@NotNull PsiElement element) {
+      if (element instanceof XmlTag tag) {
+        JSResolveUtil.processInjectedFileForTag(tag, (injectedPsi, _) -> {
+          if (injectedPsi instanceof JSFile file) {
+            myConsumer.accept(file);
+          }
+        });
+        tag.processElements(this, null);
+      }
+      else if (element instanceof XmlAttribute attribute) {
+        XmlAttributeValue value = attribute.getValueElement();
+        if (value != null) {
+          InjectedLanguageManager.getInstance(value.getProject()).enumerate(value, (injectedPsi, places) -> {
+            if (places.get(0).getHost() instanceof XmlAttributeValue && injectedPsi instanceof JSFile file) {
+              myConsumer.accept(file);
+            }
+          });
+        }
+      }
+      return true;
     }
   }
 }
