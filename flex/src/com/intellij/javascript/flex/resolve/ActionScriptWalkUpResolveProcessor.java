@@ -71,7 +71,7 @@ public class ActionScriptWalkUpResolveProcessor extends ActionScriptBaseJSSymbol
 
       if (qualifier == null || originalQualifier == null) {
         if (qualifier == null) {
-          final JSImportedElementResolveResult expression = JSImportHandlingUtil.resolveTypeNameUsingImports(refExpr);
+          final JSImportedElementResolveResult expression = ActionScriptResolveUtil.resolveTypeNameUsingImports(refExpr);
 
           if (expression != null) {
             final JSQualifiedName qName =
@@ -94,7 +94,7 @@ public class ActionScriptWalkUpResolveProcessor extends ActionScriptBaseJSSymbol
 
             final String contextQualifierText = JSNamespace.getQualifiedName(ns);
             final PsiElement clazz = contextQualifierText == null ? null :
-                                     JSClassResolver.findClassFromNamespace(contextQualifierText, context);
+                                     ActionScriptResolveUtil.findClassFromNamespace(contextQualifierText, context);
 
             if (clazz instanceof JSClass) {
               myTypeInfo.buildIndexListFromQNameAndCorrectQName(contextQualifierText, false, ns.getJSContext());

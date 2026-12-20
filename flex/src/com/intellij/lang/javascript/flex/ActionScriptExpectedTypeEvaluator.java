@@ -1,6 +1,7 @@
 // Copyright 2000-2021 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license that can be found in the LICENSE file.
 package com.intellij.lang.javascript.flex;
 
+import com.intellij.lang.javascript.psi.ActionScriptTypeUtils;
 import com.intellij.lang.javascript.psi.ExpectedTypeEvaluator;
 import com.intellij.lang.javascript.psi.JSArgumentList;
 import com.intellij.lang.javascript.psi.JSArrayLiteralExpression;
@@ -54,7 +55,7 @@ public class ActionScriptExpectedTypeEvaluator extends ExpectedTypeEvaluator {
     JSType classType = element instanceof JSClass ?
                        ((JSClass)element).getJSType():
                        null;
-    if (classType != null && JSTypeUtils.isActionScriptVectorType(classType)) {
+    if (classType != null && ActionScriptTypeUtils.isActionScriptVectorType(classType)) {
       String name = fun.getName();
       JSType qualifiedExpressionType = null;
 

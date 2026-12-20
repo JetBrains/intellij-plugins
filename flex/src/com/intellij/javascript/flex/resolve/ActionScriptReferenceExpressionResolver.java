@@ -135,7 +135,7 @@ public class ActionScriptReferenceExpressionResolver
       };
 
       localProcessor.setToProcessHierarchy(true);
-      JSReferenceExpressionImpl.doProcessLocalDeclarations(myRef, myQualifier, localProcessor, true, false, null);
+      ActionScriptResolveUtil.doProcessLocalDeclarations(myRef, myQualifier, localProcessor, true, false, null);
 
       PsiElement jsElement = localProcessor.getResult();
       if (myQualifier instanceof JSThisExpression &&
@@ -216,7 +216,7 @@ public class ActionScriptReferenceExpressionResolver
         final JSNamespace ns = JSContextResolver.resolveContext(qualifier);
         final String contextQualifierText = JSNamespace.getQualifiedName(ns);
         final PsiElement clazz = contextQualifierText == null ? null :
-                                 JSClassResolver.findClassFromNamespace(contextQualifierText, context);
+                                 ActionScriptResolveUtil.findClassFromNamespace(contextQualifierText, context);
         if (clazz instanceof JSClass && JSPsiImplUtils.hasModifier((JSClass)clazz, JSAttributeList.ModifierType.DYNAMIC)) {
           haveEncounteredDynamics = true;
         }

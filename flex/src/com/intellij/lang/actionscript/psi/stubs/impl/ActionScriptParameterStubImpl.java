@@ -62,7 +62,7 @@ public final class ActionScriptParameterStubImpl extends JSParameterStubImpl imp
                                        @Nullable String type,
                                        @Nullable String initial,
                                        StubElement parentStub) {
-    super(name, isRest, initial, parentStub,
+    super(name, isRest, initial, parentStub, ActionScriptElementTypes.ACTIONSCRIPT_PARAMETER,
           writeFlag(0, FLAGS_STRUCTURE, IS_FROM_STUB_DUMPER, true) |
           writeFlag(0, FLAGS_STRUCTURE, IS_OPTIONAL_FLAG, initial != null) |
           writeFlag(0, FLAGS_STRUCTURE, IS_TYPE_REST_FLAG, isRest) |

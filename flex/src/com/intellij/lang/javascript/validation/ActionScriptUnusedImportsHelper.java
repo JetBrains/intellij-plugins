@@ -18,6 +18,7 @@ import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClass;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory;
 import com.intellij.lang.javascript.psi.impl.JSReferenceExpressionImpl;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSImportedElementResolveResult;
 import com.intellij.lang.javascript.psi.resolve.JSResolveResult;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
@@ -159,7 +160,7 @@ public final class ActionScriptUnusedImportsHelper {
     for (ResolveResult r : node.multiResolve(false)) {
       // TODO can we get different import statements here?
       if (r instanceof JSResolveResult) {
-        JSImportStatement importStatement = ((JSResolveResult)r).getActionScriptImport();
+        JSImportStatement importStatement = ActionScriptResolveUtil.getActionScriptImport((JSResolveResult)r);
 
         if (importStatement != null && UnusedImportsUtil.isInstance(r.getElement(), UnusedImportsUtil.REFERENCED_ELEMENTS_CLASSES)) {
           String importString = importStatement.getImportText();
@@ -290,7 +291,7 @@ public final class ActionScriptUnusedImportsHelper {
       if (referencedName != null) {
         for (ResolveResult result : JSReferenceExpressionImpl.resolveUnqualified(referencedName, qualifiedReference, null)) {
           if (result instanceof JSResolveResult) {
-            if (!myUnused.contains(((JSResolveResult)result).getActionScriptImport())) {
+            if (!myUnused.contains(ActionScriptResolveUtil.getActionScriptImport((JSResolveResult)result))) {
               PsiElement element = (result).getElement();
               if (qualifiedReference.getParent() instanceof JSNewExpression &&
                   element instanceof JSFunction &&

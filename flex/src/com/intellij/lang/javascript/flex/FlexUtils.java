@@ -311,7 +311,7 @@ public final class FlexUtils {
   }
 
   public static void processMxmlTags(final XmlTag rootTag, boolean isPhysical,
-                                     final JSResolveUtil.JSInjectedFilesVisitor injectedFilesVisitor) {
+                                     final ActionScriptResolveUtil.JSInjectedFilesVisitor injectedFilesVisitor) {
     Processor<XmlTag> processor =
       new XmlBackedJSClassImpl.InjectedScriptsVisitor.InjectingProcessor(injectedFilesVisitor, rootTag, isPhysical);
     String namespace = findMxmlNamespace(rootTag);
@@ -337,7 +337,7 @@ public final class FlexUtils {
           if (document != null) {
             XmlTag rootTag = document.getRootTag();
             if (rootTag != null) {
-              JSResolveUtil.JSInjectedFilesVisitor visitor = new JSResolveUtil.JSInjectedFilesVisitor() {
+              ActionScriptResolveUtil.JSInjectedFilesVisitor visitor = new ActionScriptResolveUtil.JSInjectedFilesVisitor() {
                 @Override
                 protected void process(JSFile file) {
                   if (file != null) {

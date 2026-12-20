@@ -3,6 +3,7 @@ package com.intellij.flex.completion
 
 import com.intellij.codeInsight.lookup.LookupElement
 import com.intellij.flex.util.FlexTestUtils
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil
 import com.intellij.lang.javascript.JSCompletionInTextFieldFixture
 import com.intellij.lang.javascript.JSFixtureOptions
 import com.intellij.lang.javascript.flex.FlexModuleType
@@ -79,7 +80,7 @@ class FlexCompletionInTextFieldFixture(
    * Creates the ActionScript class `Foo` with the function `a` outside the project files, in a read action.
    */
   fun createFakeClass(): JSClass? = runReadActionBlocking {
-    JSPsiImplUtils.findClass(JSChangeUtil.createJSTreeFromText(project, "package {class Foo { function a() {}} }", FlexSupportLoader.ECMA_SCRIPT_L4)!!
+    ActionScriptPsiImplUtil.findClass(JSChangeUtil.createJSTreeFromText(project, "package {class Foo { function a() {}} }", FlexSupportLoader.ECMA_SCRIPT_L4)!!
                                .psi.containingFile as JSFile)
   }
 

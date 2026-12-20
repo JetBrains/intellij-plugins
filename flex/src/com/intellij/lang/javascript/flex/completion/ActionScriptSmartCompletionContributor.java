@@ -23,6 +23,7 @@ import com.intellij.lang.javascript.flex.XmlBackedJSClassImpl;
 import com.intellij.lang.javascript.index.JSPackageIndex;
 import com.intellij.lang.javascript.index.JSPackageIndexInfo;
 import com.intellij.lang.javascript.index.JavaScriptIndex;
+import com.intellij.lang.javascript.psi.ActionScriptTypeUtils;
 import com.intellij.lang.javascript.psi.JSArgumentList;
 import com.intellij.lang.javascript.psi.JSBinaryExpression;
 import com.intellij.lang.javascript.psi.JSCallExpression;
@@ -52,7 +53,6 @@ import com.intellij.lang.javascript.psi.resolve.JSSinkResolveProcessor;
 import com.intellij.lang.javascript.psi.resolve.ResolveProcessor;
 import com.intellij.lang.javascript.psi.types.JSAnyType;
 import com.intellij.lang.javascript.psi.types.JSContext;
-import com.intellij.lang.javascript.psi.types.JSGenericTypeImpl;
 import com.intellij.lang.javascript.psi.types.JSNamedType;
 import com.intellij.lang.javascript.psi.types.JSTypeSourceFactory;
 import com.intellij.lang.javascript.psi.types.primitives.JSBooleanType;
@@ -119,7 +119,7 @@ public final class ActionScriptSmartCompletionContributor extends JSSmartComplet
     if (expectedClassType != null) {
       JSClass clazz = expectedClassType.resolveClass();
 
-      if (clazz != null && !JSGenericTypeImpl.isGenericActionScriptVectorType(expectedClassType)) {
+      if (clazz != null && !ActionScriptTypeUtils.isGenericActionScriptVectorType(expectedClassType)) {
         final Set<String> processedCandidateNames = new HashSet<>(50);
         Query<JSClass> query;
 
@@ -426,7 +426,7 @@ public final class ActionScriptSmartCompletionContributor extends JSSmartComplet
         final XmlTag rootTag = xmlDocument == null ? null : xmlDocument.getRootTag();
         final XmlTag[] tags = rootTag == null ? XmlTag.EMPTY
                                               : MxmlJSClass.findLanguageSubTags(rootTag, FlexPredefinedTagNames.METADATA);
-        JSResolveUtil.JSInjectedFilesVisitor injectedFilesVisitor = new JSResolveUtil.JSInjectedFilesVisitor() {
+        ActionScriptResolveUtil.JSInjectedFilesVisitor injectedFilesVisitor = new ActionScriptResolveUtil.JSInjectedFilesVisitor() {
           @Override
           protected void process(JSFile file) {
             for (PsiElement element : file.getChildren()) {

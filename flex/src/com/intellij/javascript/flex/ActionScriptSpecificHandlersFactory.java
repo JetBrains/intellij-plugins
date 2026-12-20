@@ -22,6 +22,7 @@ import com.intellij.lang.javascript.psi.JSExpression;
 import com.intellij.lang.javascript.psi.JSType;
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
 import com.intellij.lang.javascript.psi.impl.JSReferenceExpressionImpl;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSClassResolver;
 import com.intellij.lang.javascript.psi.resolve.JSEvaluateContext;
 import com.intellij.lang.javascript.psi.resolve.JSGenericTypesEvaluator;
@@ -129,7 +130,7 @@ public final class ActionScriptSpecificHandlersFactory extends JSDialectSpecific
       };
     resolveProcessor.setNeedsAllVariants();
     resolveProcessor.setForceImportsForPlace(!(context instanceof JSReferenceExpressionImpl));
-    JSReferenceExpressionImpl.doProcessLocalDeclarations(context, null, resolveProcessor, true, false, forceInTypeContext);
+    ActionScriptResolveUtil.doProcessLocalDeclarations(context, null, resolveProcessor, true, false, forceInTypeContext);
     return uniqueResultsByQualifiedName(resolveProcessor.getResultsAsResolveResults());
   }
 

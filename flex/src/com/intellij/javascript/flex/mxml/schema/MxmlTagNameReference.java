@@ -2,6 +2,7 @@
 package com.intellij.javascript.flex.mxml.schema;
 
 import com.intellij.lang.ASTNode;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.flex.AnnotationBackedDescriptor;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.psi.JSFile;
@@ -129,7 +130,7 @@ public class MxmlTagNameReference extends TagNameReference {
   private static @Nullable String getNewPackage(final PsiElement element) {
     /*
     if (element instanceof JSFile) {
-      final JSPackageStatement packageStatement = JSPsiImplUtils.findPackageStatement((JSFile)element);
+      final JSPackageStatement packageStatement = ActionScriptPsiImplUtil.findPackageStatement((JSFile)element);
       if (packageStatement != null) {
         final String qualifiedName = packageStatement.getQualifiedName();
         return StringUtil.notNullize(qualifiedName);

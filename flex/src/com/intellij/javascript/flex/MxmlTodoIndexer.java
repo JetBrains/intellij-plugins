@@ -3,6 +3,7 @@ package com.intellij.javascript.flex;
 
 import com.intellij.javascript.flex.mxml.FlexXmlBackedMembersIndex;
 import com.intellij.lang.javascript.psi.JSFile;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.impl.cache.impl.id.PlatformIdTableBuilding;
@@ -22,7 +23,7 @@ public final class MxmlTodoIndexer extends XmlTodoIndexer {
   public @NotNull Map<TodoIndexEntry, Integer> map(final @NotNull FileContent inputData) {
     final Map<TodoIndexEntry, Integer> map = new HashMap<>(super.map(inputData));
     FlexXmlBackedMembersIndex.visitScriptTagInjectedFilesForIndexing((XmlFile)inputData.getPsiFile(),
-                                                                     new JSResolveUtil.JSInjectedFilesVisitor() {
+                                                                     new ActionScriptResolveUtil.JSInjectedFilesVisitor() {
                                                                        @Override
                                                                        protected void process(JSFile file) {
                                                                          VirtualFile injectedFile = file.getViewProvider().getVirtualFile();

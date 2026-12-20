@@ -9,7 +9,9 @@ import com.intellij.lang.javascript.psi.JSFunction;
 import com.intellij.lang.javascript.psi.JSLocalVariable;
 import com.intellij.lang.javascript.psi.JSNamedElement;
 import com.intellij.lang.javascript.psi.JSNewExpression;
+import com.intellij.lang.javascript.psi.JSReferenceExpression;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
+import com.intellij.lang.javascript.psi.impl.JSChangeUtil;
 import com.intellij.lang.javascript.psi.resolve.JSSimpleTypeProcessor;
 import com.intellij.lang.javascript.psi.resolve.JSTypeEvaluator;
 import com.intellij.lang.javascript.psi.types.JSAnyType;
@@ -24,6 +26,9 @@ import com.intellij.testFramework.junit5.fixture.TestFixture;
 import com.intellij.util.Processor;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
+
+import java.util.Arrays;
+import java.util.List;
 
 import static com.intellij.lang.javascript.JSResolveFixture.buildResolveHandler;
 import static com.intellij.lang.javascript.JSResolveFixture.getElement;
@@ -60,6 +65,19 @@ public class ActionScriptResolveTest {
       assertEquals(expected, ((JSNamedElement)element).getName());
       return false;
     };
+  }
+
+  @Test
+  public void testJavaScriptDoesNotResolveToActionScriptLibrary() {
+    JSReferenceExpression context = js.get().configureByFileText("export {};\nfo<caret>o();", "test.js");
+    JSTestUtils.runInBackgroundReadActionAndWaitVoid(() -> {
+      JSReferenceExpression ref = JSChangeUtil.createExpressionPsiWithContext("PI", context, JSReferenceExpression.class);
+      assertNotNull(ref);
+      List<String> targetFiles = Arrays.stream(ref.multiResolve(false))
+        .map(result -> result.getElement() == null ? null : result.getElement().getContainingFile().getName())
+        .toList();
+      assertEquals(List.of(), targetFiles);
+    });
   }
 
   @Test

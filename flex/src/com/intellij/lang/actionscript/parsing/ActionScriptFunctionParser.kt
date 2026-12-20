@@ -338,7 +338,7 @@ class ActionScriptFunctionParser internal constructor(parser: ActionScriptParser
                 parser.expressionParser.proceedWithNamespaceReference(identifier, false)
             ) {
               (identifier.precede().also { identifier = it }).done(JSElementTypes.REFERENCE_EXPRESSION)
-              identifier.precede().done(JSElementTypes.CONDITIONAL_COMPILE_VARIABLE_REFERENCE)
+              identifier.precede().done(ActionScriptElementTypes.CONDITIONAL_COMPILE_VARIABLE_REFERENCE)
               hadConditionalCompileBlock = true
               seenNs = false
             }

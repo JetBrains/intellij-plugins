@@ -10,6 +10,7 @@ import com.intellij.lang.javascript.psi.JSNamedElement;
 import com.intellij.lang.javascript.psi.JSVariable;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClass;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.stubs.JSStubVersionUtil;
 import com.intellij.openapi.vfs.VirtualFile;
@@ -64,7 +65,7 @@ public final class FlexXmlBackedMembersIndex extends ScalarIndexExtension<String
   }
 
   static void process(XmlFile file, Consumer<PsiElement> consumer, boolean isPhysical) {
-    visitScriptTagInjectedFilesForIndexing(file, new JSResolveUtil.JSInjectedFilesVisitor() {
+    visitScriptTagInjectedFilesForIndexing(file, new ActionScriptResolveUtil.JSInjectedFilesVisitor() {
       @Override
       protected void process(JSFile file) {
         ResolveState state = ResolveState.initial().put(XmlBackedJSClass.PROCESS_XML_BACKED_CLASS_MEMBERS_HINT, Boolean.TRUE);

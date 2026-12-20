@@ -140,7 +140,7 @@ public final class ActionScriptTextReferenceResolver {
           typeText = JSTypeUtils.getTypeMatchingNamespace(psiElement.getProject(), typeText);
           String qname = JSImportHandlingUtil.resolveTypeName(typeText, psiElement);
           assert qname != null;
-          PsiElement typeClass = JSClassResolver.findClassFromNamespace(qname, psiElement);
+          PsiElement typeClass = ActionScriptResolveUtil.findClassFromNamespace(qname, psiElement);
           if (typeClass instanceof JSClass) {
             psiElement = typeClass;
           }

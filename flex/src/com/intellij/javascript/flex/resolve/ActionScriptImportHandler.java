@@ -101,7 +101,7 @@ public class ActionScriptImportHandler extends JSImportHandler {
                                        qName.substring( 0, qName.lastIndexOf('.') + 1);
 
             if (!packageName.isEmpty()) {
-              final PsiElement byQName = JSClassResolver.findClassFromNamespace(packageName + name1, context1);
+              final PsiElement byQName = ActionScriptResolveUtil.findClassFromNamespace(packageName + name1, context1);
 
               if (byQName instanceof JSQualifiedNamedElement) {
                 resolved = new JSImportedElementResolveResult(((JSQualifiedNamedElement)byQName).getQualifiedName());
@@ -165,7 +165,7 @@ public class ActionScriptImportHandler extends JSImportHandler {
     PsiElement byQName;
 
     if (packageQualifierText != null) {
-      byQName = JSClassResolver.findClassFromNamespace(packageQualifierText + "." + str, context);
+      byQName = ActionScriptResolveUtil.findClassFromNamespace(packageQualifierText + "." + str, context);
       if (byQName instanceof JSQualifiedNamedElement) {
         return (JSQualifiedNamedElement)byQName;
       }
@@ -191,10 +191,9 @@ public class ActionScriptImportHandler extends JSImportHandler {
   }
 
 
-  @Override
   public @Nullable JSImportedElementResolveResult resolveTypeNameUsingImports(@NotNull JSReferenceExpression expr) {
     if (expr.getQualifier() != null) return null;
-    if (JSResolveUtil.getElementThatShouldBeQualified(expr, null) != null) return null;
+    if (ActionScriptResolveUtil.getElementThatShouldBeQualified(expr, null) != null) return null;
     if (expr.getReferencedName() == null) return null;
 
     return _resolveTypeName(expr.getText(), expr);
@@ -213,7 +212,7 @@ public class ActionScriptImportHandler extends JSImportHandler {
       if (resolveResults.length == 1 && resolveResults[0] instanceof JSResolveResult resolveResult) {
         final PsiElement element = resolveResult.getElement();
         String typeName = ((JSQualifiedNamedElement)element).getQualifiedName();
-        result = new JSImportedElementResolveResult(typeName, element, resolveResult.getActionScriptImport());
+        result = new JSImportedElementResolveResult(typeName, element, ActionScriptResolveUtil.getActionScriptImport(resolveResult));
       }
       map.put(referencedName, result != null ? result: JSImportedElementResolveResult.EMPTY_RESULT);
     }
@@ -222,7 +221,7 @@ public class ActionScriptImportHandler extends JSImportHandler {
   }
 
   private static boolean resolveTypeNameUsingImportsInner(JSResolveProcessorEx resolveProcessor, final PsiNamedElement parent) {
-    final PsiElement element = JSResolveUtil.getClassReferenceForXmlFromContext(parent);
+    final PsiElement element = ActionScriptResolveUtil.getClassReferenceForXmlFromContext(parent);
 
     if (!FlexResolveHelper.ourPsiScopedImportSet.tryResolveImportedClass(parent, resolveProcessor)) return false;
 

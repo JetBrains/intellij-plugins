@@ -47,6 +47,7 @@ import com.intellij.lang.javascript.psi.JSType;
 import com.intellij.lang.javascript.psi.JSTypeUtils;
 import com.intellij.lang.javascript.psi.JSVarStatement;
 import com.intellij.lang.javascript.psi.JSVariable;
+import com.intellij.lang.javascript.psi.ecmal4.ActionScriptElementVisitor;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttribute;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeListOwner;
@@ -123,7 +124,7 @@ import java.util.stream.Stream;
 /**
  * @author Konstantin.Ulitin
  */
-public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor {
+public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor implements ActionScriptElementVisitor {
   private static final String[] EXTENSIONS_TO_CHECK = {
     FlexSupportLoader.ECMA_SCRIPT_L4_FILE_EXTENSION,
     FlexSupportLoader.ECMA_SCRIPT_L4_FILE_EXTENSION2,
@@ -353,7 +354,7 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor {
     PsiElement parent = node.getParent();
 
     if (parent instanceof JSFile) {
-      parent = JSResolveUtil.getClassReferenceForXmlFromContext(parent);
+      parent = ActionScriptResolveUtil.getClassReferenceForXmlFromContext(parent);
       final String name = node.getName();
 
       if (parent instanceof JSClass &&
@@ -690,7 +691,7 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor {
         if (incompatibleSignature != SignatureMatchResult.COMPATIBLE_SIGNATURE) {
           PsiElement parent = ActionScriptResolveUtil.findParent(implementationFunction);
           if (parent instanceof JSFile) {
-            parent = JSResolveUtil.getClassReferenceForXmlFromContext(parent);
+            parent = ActionScriptResolveUtil.getClassReferenceForXmlFromContext(parent);
           }
 
           if (parent != myJsClass) {

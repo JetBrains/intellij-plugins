@@ -9,6 +9,7 @@ import com.intellij.lang.javascript.index.flags.FlagsStructure;
 import com.intellij.lang.javascript.psi.JSType;
 import com.intellij.lang.javascript.psi.JSVariable;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
+import com.intellij.lang.javascript.psi.stubs.impl.ActionScriptQualifiedObjectStubBase;
 import com.intellij.lang.javascript.psi.stubs.impl.JSVariableStubBaseImpl;
 import com.intellij.lang.javascript.psi.types.JSContext;
 import com.intellij.lang.javascript.psi.types.JSTypeParser;
@@ -114,7 +115,7 @@ public final class ActionScriptVariableStubImpl
   }
 
   private boolean doIndexName() {
-    return isUnderPackageOrUnderFile(getParentStub());
+    return ActionScriptQualifiedObjectStubBase.isUnderPackageOrUnderFile(getParentStub());
   }
 
   @Override

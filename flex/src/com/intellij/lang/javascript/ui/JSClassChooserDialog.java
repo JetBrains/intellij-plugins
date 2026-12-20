@@ -11,6 +11,7 @@ import com.intellij.ide.util.gotoByName.GotoClassModel2;
 import com.intellij.ide.util.treeView.AlphaComparator;
 import com.intellij.ide.util.treeView.NodeRenderer;
 import com.intellij.javascript.flex.index.ActionScriptElementFinder;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.psi.JSFile;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
@@ -131,7 +132,7 @@ public final class JSClassChooserDialog extends DialogWrapper {
       if (userObject instanceof PsiFileNode) {
         final PsiFile file = ((PsiFileNode)userObject).getValue();
         if (file instanceof JSFile) {
-          return JSPsiImplUtils.findClass((JSFile)file);
+          return ActionScriptPsiImplUtil.findClass((JSFile)file);
         }
         else if (file instanceof XmlFile) {
           return XmlBackedJSClassFactory.getXmlBackedClass((XmlFile)file);

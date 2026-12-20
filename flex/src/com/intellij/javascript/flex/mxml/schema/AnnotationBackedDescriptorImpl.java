@@ -33,6 +33,7 @@ import com.intellij.lang.javascript.psi.ecmal4.JSAttributeListOwner;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeNameValuePair;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSInheritanceUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveProcessorEx;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
@@ -292,7 +293,7 @@ public class AnnotationBackedDescriptorImpl extends BasicXmlAttributeDescriptor
 
     while (element instanceof XmlFile) {
       XmlTag rootTag = ((XmlFile)element).getDocument().getRootTag();
-      element = JSResolveUtil.getClassFromTagNameInMxml(rootTag.getFirstChild());
+      element = ActionScriptResolveUtil.getClassFromTagNameInMxml(rootTag.getFirstChild());
       if (element instanceof XmlBackedJSClassImpl) {
         element = element.getParent().getContainingFile();
       }
@@ -331,7 +332,7 @@ public class AnnotationBackedDescriptorImpl extends BasicXmlAttributeDescriptor
     }
 
     if (b && parentDescriptorDeclaration instanceof XmlFile) {
-      final JSResolveUtil.JSInjectedFilesVisitor injectedFilesVisitor = new JSResolveUtil.JSInjectedFilesVisitor() {
+      final ActionScriptResolveUtil.JSInjectedFilesVisitor injectedFilesVisitor = new ActionScriptResolveUtil.JSInjectedFilesVisitor() {
         @Override
         protected void process(final JSFile file) {
           ClassBackedElementDescriptor.processAttributes(file, itemsProcessor);
@@ -343,7 +344,7 @@ public class AnnotationBackedDescriptorImpl extends BasicXmlAttributeDescriptor
         XmlTag rootTag = ((XmlFile)element).getDocument().getRootTag();
         FlexUtils.processMxmlTags(rootTag, true, injectedFilesVisitor);
         if (result[0] != null) break;
-        element = JSResolveUtil.getClassFromTagNameInMxml(rootTag.getFirstChild());
+        element = ActionScriptResolveUtil.getClassFromTagNameInMxml(rootTag.getFirstChild());
         if (element instanceof XmlBackedJSClassImpl) {
           element = element.getParent().getContainingFile();
         }

@@ -382,7 +382,7 @@ internal class ActionScriptTypeEvaluator private constructor(private var context
       }
       return
     }
-    val jsClass = JSResolveUtil.getClassFromTagNameInMxml(PsiTreeUtil.getParentOfType(token, XmlTag::class.java, false))
+    val jsClass = ActionScriptResolveUtil.getClassFromTagNameInMxml(PsiTreeUtil.getParentOfType(token, XmlTag::class.java, false))
     val name = jsClass?.qualifiedName ?: return
     addType(JSNamedType.createType(name, JSTypeSourceFactory.createTypeSource(jsClass, false), JSContext.UNKNOWN))
   }
@@ -393,7 +393,7 @@ internal class ActionScriptTypeEvaluator private constructor(private var context
       // the vector literal: new <T>[...]
       val source = JSTypeSourceFactory.createTypeSource(methodExpression)
       var type: JSType = JSNamedType.createType(JSCommonTypeNames.VECTOR_CLASS_NAME, source, JSContext.INSTANCE)
-      val itemType = newExpression.arrayInitializingType
+      val itemType = ActionScriptResolveUtil.getArrayInitializingType(newExpression)
       if (itemType != null) {
         val itemTypeName = JSImportHandlingUtil.resolveTypeName(itemType.text, newExpression)
         val itemJSType = JSTypeParser.createType(newExpression.project, itemTypeName, source) ?: JSAnyType.get(source)

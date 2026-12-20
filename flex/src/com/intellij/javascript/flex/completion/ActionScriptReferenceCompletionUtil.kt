@@ -16,6 +16,7 @@ import com.intellij.lang.javascript.psi.JSIndexedPropertyAccessExpression
 import com.intellij.lang.javascript.psi.JSReferenceExpression
 import com.intellij.lang.javascript.psi.ecmal4.JSSuperExpression
 import com.intellij.lang.javascript.psi.impl.JSReferenceExpressionImpl
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil
 import com.intellij.lang.javascript.psi.resolve.BaseJSSymbolProcessor
 import com.intellij.lang.javascript.psi.resolve.CompletionResultSink
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil
@@ -55,7 +56,7 @@ object ActionScriptReferenceCompletionUtil {
 
       val localProcessor = ActionScriptSinkResolveProcessor(sink)
 
-      JSReferenceExpressionImpl.doProcessLocalDeclarations(expression, qualifier, localProcessor, true, true, null)
+      ActionScriptResolveUtil.doProcessLocalDeclarations(expression, qualifier, localProcessor, true, true, null)
       if (sink.isOverflow) {
         JSCompletionUtil.handleOverflow(resultSet)
       }

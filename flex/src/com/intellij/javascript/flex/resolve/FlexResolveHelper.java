@@ -4,6 +4,7 @@ package com.intellij.javascript.flex.resolve;
 import com.intellij.javascript.flex.css.FlexCssSupport;
 import com.intellij.javascript.flex.mxml.MxmlJSClassProvider;
 import com.intellij.lang.ASTNode;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.dialects.JSDialectSpecificHandlersFactory;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.flex.ImportUtils;
@@ -208,7 +209,7 @@ public final class FlexResolveHelper implements JSResolveHelper {
           qualifiedElement = (JSQualifiedNamedElement)element;
         }
         else if (element instanceof JSFile) {
-          qualifiedElement = JSPsiImplUtils.findQualifiedElement((JSFile)element);
+          qualifiedElement = ActionScriptPsiImplUtil.findQualifiedElement((JSFile)element);
         }
         else if (element instanceof XmlFile) {
           qualifiedElement = XmlBackedJSClassFactory.getXmlBackedClass(((XmlFile)element));

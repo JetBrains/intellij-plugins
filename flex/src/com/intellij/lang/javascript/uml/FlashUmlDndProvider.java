@@ -1,6 +1,7 @@
 package com.intellij.lang.javascript.uml;
 
 import com.intellij.diagram.extras.providers.DiagramDnDProvider;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.psi.JSFile;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory;
 import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
@@ -26,7 +27,7 @@ public class FlashUmlDndProvider implements DiagramDnDProvider<Object> {
       result = FlashUmlVfsResolver.getQualifiedNameStatic(o);
     }
     else if (o instanceof JSFile) {
-      result = JSPsiImplUtils.findQualifiedElement((JSFile)o);
+      result = ActionScriptPsiImplUtil.findQualifiedElement((JSFile)o);
     }
     else if (o instanceof XmlFile) {
       result = XmlBackedJSClassFactory.getXmlBackedClass((XmlFile)o);

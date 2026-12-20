@@ -9,6 +9,7 @@ import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.JSPackageStatement;
 import com.intellij.lang.javascript.psi.ecmal4.JSUseNamespaceDirective;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClass;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.ResolveProcessor;
 import com.intellij.openapi.util.Ref;
@@ -117,7 +118,7 @@ public final class ActionScriptFlexResolveUtil {
 
         if (b && psiNamedElement instanceof JSFile && (context = psiNamedElement.getContext()) != null) {
           PsiFile containingFile = context.getContainingFile();
-          if (containingFile instanceof XmlFile) b = JSResolveUtil.processAllGlobalsInXmlFile(this, (XmlFile)containingFile, context);
+          if (containingFile instanceof XmlFile) b = ActionScriptResolveUtil.processAllGlobalsInXmlFile(this, (XmlFile)containingFile, context);
         }
       }
       return b;

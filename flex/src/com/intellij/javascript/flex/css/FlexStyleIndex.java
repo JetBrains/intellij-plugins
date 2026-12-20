@@ -210,7 +210,7 @@ public final class FlexStyleIndex extends FileBasedIndexExtension<String, Set<Fl
     XmlTag rootTag = getRootTag(file);
     if (rootTag != null) {
       final String classQName = getQualifiedNameByMxmlFile(virtualFile, file.getProject());
-      final JSResolveUtil.JSInjectedFilesVisitor jsFilesVisitor = new JSResolveUtil.JSInjectedFilesVisitor() {
+      final ActionScriptResolveUtil.JSInjectedFilesVisitor jsFilesVisitor = new ActionScriptResolveUtil.JSInjectedFilesVisitor() {
         @Override
         protected void process(JSFile file) {
           indexAttributes(file, classQName, true, map);

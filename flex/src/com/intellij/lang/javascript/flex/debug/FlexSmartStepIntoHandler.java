@@ -9,6 +9,7 @@ import com.intellij.lang.javascript.psi.JSDefinitionExpression;
 import com.intellij.lang.javascript.psi.JSFile;
 import com.intellij.lang.javascript.psi.JSFunction;
 import com.intellij.lang.javascript.psi.JSReferenceExpression;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
@@ -82,7 +83,7 @@ final class FlexSmartStepIntoHandler extends XSmartStepIntoHandler<PsiBackedSmar
     if (injectionHost != null) {
       visited.add(injectionHost);
 
-      InjectedLanguageManager.getInstance(injectionHost.getProject()).enumerate(injectionHost, new JSResolveUtil.JSInjectedFilesVisitor() {
+      InjectedLanguageManager.getInstance(injectionHost.getProject()).enumerate(injectionHost, new ActionScriptResolveUtil.JSInjectedFilesVisitor() {
         @Override
         protected void process(JSFile file) {
           Document document = PsiDocumentManager.getInstance(file.getProject()).getDocument(file);

@@ -5,6 +5,7 @@ package com.intellij.lang.javascript.uml;
 import com.intellij.diagram.AbstractDiagramElementManager;
 import com.intellij.diagram.presentation.DiagramState;
 import com.intellij.javascript.flex.resolve.FlexResolveHelper;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.DialectDetector;
 import com.intellij.lang.javascript.flex.FlexBundle;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
@@ -23,6 +24,7 @@ import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory;
 import com.intellij.lang.javascript.psi.ecmal4.impl.ActionScriptClassImpl;
 import com.intellij.lang.javascript.psi.impl.JSFunctionImpl;
 import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.openapi.actionSystem.CommonDataKeys;
 import com.intellij.openapi.actionSystem.DataContext;
@@ -82,7 +84,7 @@ public class FlashUmlElementManager extends AbstractDiagramElementManager<Object
       return true;
     }
     if (element instanceof JSFile) {
-      return JSPsiImplUtils.findQualifiedElement((JSFile)element) instanceof JSClass;
+      return ActionScriptPsiImplUtil.findQualifiedElement((JSFile)element) instanceof JSClass;
     }
 
     return false;
@@ -110,12 +112,12 @@ public class FlashUmlElementManager extends AbstractDiagramElementManager<Object
           element = enclosing;
         }
         else if (enclosing instanceof JSFile) {
-          final XmlBackedJSClass clazz = JSResolveUtil.getXmlBackedClass((JSFile)enclosing);
+          final XmlBackedJSClass clazz = ActionScriptResolveUtil.getXmlBackedClass((JSFile)enclosing);
           if (clazz != null) {
             return clazz;
           }
 
-          JSElement qualified = JSPsiImplUtils.findQualifiedElement((JSFile)enclosing);
+          JSElement qualified = ActionScriptPsiImplUtil.findQualifiedElement((JSFile)enclosing);
           if (qualified instanceof JSClass) {
             return qualified;
           }
@@ -191,7 +193,7 @@ public class FlashUmlElementManager extends AbstractDiagramElementManager<Object
     }
     else if (element instanceof JSFile) {
       //noinspection ConstantConditions
-      return JSPsiImplUtils.findQualifiedElement((JSFile)element).getName();
+      return ActionScriptPsiImplUtil.findQualifiedElement((JSFile)element).getName();
     }
     else if (element instanceof XmlFile && FlexSupportLoader.isFlexMxmFile((PsiFile)element)) {
       return ((XmlFile)element).getVirtualFile().getNameWithoutExtension();

@@ -47,7 +47,7 @@ public class JavaScriptImplementMethodsHandlerForFlex extends BaseJSGenerateHand
 
   @Override
   protected boolean isValidForTarget(PsiElement jsClass) {
-    return jsClass instanceof JSClass && !((JSClass)jsClass).isInterface() && !DialectDetector.isJavaScriptFamily(jsClass);
+    return jsClass instanceof JSClass && !((JSClass)jsClass).isInterface() && DialectDetector.isActionScript(jsClass);
   }
 
   @Override

@@ -9,6 +9,7 @@ import com.intellij.ide.fileTemplates.FileTemplateUtil;
 import com.intellij.ide.fileTemplates.impl.BundledFileTemplate;
 import com.intellij.lang.ASTNode;
 import com.intellij.lang.LanguageNamesValidation;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.DialectDetector;
 import com.intellij.lang.javascript.JSTokenTypes;
 import com.intellij.lang.javascript.JavaScriptBundle;
@@ -29,7 +30,7 @@ import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClass;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory;
-import com.intellij.lang.javascript.psi.ecmal4.impl.JSIconProvider;
+import com.intellij.lang.javascript.psi.ecmal4.impl.ActionScriptIconProvider;
 import com.intellij.lang.javascript.psi.impl.JSChangeUtil;
 import com.intellij.lang.javascript.psi.impl.JSPsiElementFactory;
 import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
@@ -445,7 +446,7 @@ public class ActionScriptCreateClassOrInterfaceFix extends FixAndIntentionAction
 
         PsiElement createdFile = doCreateClass(className, packageName, targetDirectory, templateName, additionalTemplateProperties);
         JSClass createdClass =
-          createdFile instanceof JSFile ? JSPsiImplUtils.findClass((JSFile)createdFile) : XmlBackedJSClassFactory.getXmlBackedClass(
+          createdFile instanceof JSFile ? ActionScriptPsiImplUtil.findClass((JSFile)createdFile) : XmlBackedJSClassFactory.getXmlBackedClass(
             ((XmlFile)createdFile));
 
         Collection<String> toImport = new ArrayList<>();
@@ -645,10 +646,10 @@ public class ActionScriptCreateClassOrInterfaceFix extends FixAndIntentionAction
   public static Icon getTemplateIcon(FileTemplate t) {
     if (ACTION_SCRIPT_CLASS_TEMPLATE_NAME.equals(t.getName()) ||
         ACTION_SCRIPT_CLASS_WITH_SUPERS_TEMPLATE_NAME.equals(t.getName())) {
-      return JSIconProvider.AS_INSTANCE.getClassIcon();
+      return ActionScriptIconProvider.INSTANCE.getClassIcon();
     }
     if (ACTION_SCRIPT_INTERFACE_TEMPLATE_NAME.equals(t.getName())) {
-      return JSIconProvider.AS_INSTANCE.getInterfaceIcon();
+      return ActionScriptIconProvider.INSTANCE.getInterfaceIcon();
     }
     return FileTypeManager.getInstance().getFileTypeByExtension(t.getExtension()).getIcon();
   }

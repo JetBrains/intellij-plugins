@@ -2,6 +2,7 @@
 package com.intellij.lang.javascript.flex;
 
 import com.intellij.flex.model.bc.OutputType;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.flex.projectStructure.model.FlexBuildConfiguration;
 import com.intellij.lang.javascript.flex.projectStructure.model.FlexBuildConfigurationManager;
 import com.intellij.lang.javascript.flex.projectStructure.model.impl.FlexProjectConfigurationEditor;
@@ -73,7 +74,7 @@ public final class FlexRefactoringListenerProvider implements RefactoringElement
       return XmlBackedJSClassFactory.getXmlBackedClass((XmlFile)element);
     }
     if (element instanceof JSFile) {
-      return JSPsiImplUtils.findClass((JSFile)element);
+      return ActionScriptPsiImplUtil.findClass((JSFile)element);
     }
     return null;
   }

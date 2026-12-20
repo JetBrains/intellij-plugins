@@ -10,6 +10,7 @@ import com.intellij.lang.javascript.index.flags.FlagsStructure;
 import com.intellij.lang.javascript.psi.JSFunction;
 import com.intellij.lang.javascript.psi.JSType;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
+import com.intellij.lang.javascript.psi.stubs.impl.ActionScriptQualifiedObjectStubBase;
 import com.intellij.lang.javascript.psi.stubs.impl.JSFunctionStubBaseImpl;
 import com.intellij.lang.javascript.psi.types.JSContext;
 import com.intellij.lang.javascript.psi.types.JSTypeParser;
@@ -106,7 +107,7 @@ public final class ActionScriptFunctionStubImpl
   private boolean doIndexName() {
     IElementType type = getElementType();
     if (!JSElementTypes.FUNCTION_DECLARATIONS.contains(type)) return false;
-    return isUnderPackageOrUnderFile(this);
+    return ActionScriptQualifiedObjectStubBase.isUnderPackageOrUnderFile(this);
   }
 
   @Override

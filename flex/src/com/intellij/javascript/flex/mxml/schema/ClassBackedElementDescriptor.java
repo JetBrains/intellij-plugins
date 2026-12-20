@@ -582,7 +582,7 @@ public class ClassBackedElementDescriptor extends IconProvider implements XmlEle
                                      final Map<String, Map<String, AnnotationBackedDescriptor>> packageToInternalDescriptors,
                                      final XmlTag rootTag) {
     if (rootTag != null) {
-      final JSResolveUtil.JSInjectedFilesVisitor injectedFilesVisitor = new JSResolveUtil.JSInjectedFilesVisitor() {
+      final ActionScriptResolveUtil.JSInjectedFilesVisitor injectedFilesVisitor = new ActionScriptResolveUtil.JSInjectedFilesVisitor() {
         @Override
         protected void process(final JSFile file) {
           collectMyAttributes(file, map, packageToInternalDescriptors);
@@ -1026,7 +1026,7 @@ public class ClassBackedElementDescriptor extends IconProvider implements XmlEle
       final XmlTag rootTag = xmlFile.getRootTag();
       if (rootTag != null) {
         for (XmlTag metadataTag : rootTag.findSubTags(FlexPredefinedTagNames.METADATA, FlexSupportLoader.MXML_URI3)) {
-          JSResolveUtil.processInjectedFileForTag(metadataTag, new JSResolveUtil.JSInjectedFilesVisitor() {
+          JSResolveUtil.processInjectedFileForTag(metadataTag, new ActionScriptResolveUtil.JSInjectedFilesVisitor() {
             @Override
             protected void process(final JSFile file) {
               for (PsiElement elt : file.getChildren()) {

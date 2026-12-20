@@ -163,12 +163,12 @@ class ActionScriptAccessibilityProcessingHandler(_place: PsiElement?, skipNsReso
     resolveProcessor: ActionScriptSinkResolveProcessor<*>,
     attributeList: JSAttributeList?
   ): Boolean {
-    if (!resolveProcessor.getResultSink().isActionScript) return false
+    if (!ActionScriptResolveUtil.isActionScript(resolveProcessor.getResultSink())) return false
 
     var attributeNs = ActionScriptPsiImplUtil.getNamespace(attributeList)
     if (attributeNs != null) {
       var resolvedNs = ActionScriptPsiImplUtil.resolveNamespaceValue(attributeList)
-      if (resolvedNs == null && !resolveProcessor.getResultSink().isActionScript) {
+      if (resolvedNs == null && !ActionScriptResolveUtil.isActionScript(resolveProcessor.getResultSink())) {
         resolvedNs = attributeNs // AS3
       }
       attributeNs = resolvedNs

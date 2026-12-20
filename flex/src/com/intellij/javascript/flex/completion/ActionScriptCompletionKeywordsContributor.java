@@ -13,6 +13,7 @@ import com.intellij.lang.javascript.psi.JSReferenceExpression;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeNameValuePair;
 import com.intellij.lang.javascript.psi.ecmal4.JSImportStatement;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.psi.PsiElement;
 import org.jetbrains.annotations.NonNls;
@@ -60,14 +61,14 @@ public class ActionScriptCompletionKeywordsContributor extends JSCompletionKeywo
     if (parent instanceof JSReferenceExpression &&
         ((JSReferenceExpression)parent).getQualifier() == null &&
         (JSResolveUtil.isExprInTypeContext((JSReferenceExpression)parent) ||
-         grandParent instanceof JSExpressionStatement && (JSResolveUtil.isPlaceWhereNsCanBe(grandParent) ||
+         grandParent instanceof JSExpressionStatement && (ActionScriptResolveUtil.isPlaceWhereNsCanBe(grandParent) ||
                                                           grandGrandParent instanceof JSFile && grandGrandParent.getContext() == null) ||
          grandParent instanceof JSAttributeList ||
          parent instanceof JSAttributeNameValuePair
         )
       ) {
       if (!(grandParent instanceof JSImportStatement) &&
-          (grandParent instanceof JSAttributeList || grandParent != null && JSResolveUtil.isPlaceWhereNsCanBe(grandParent) ||
+          (grandParent instanceof JSAttributeList || grandParent != null && ActionScriptResolveUtil.isPlaceWhereNsCanBe(grandParent) ||
            grandGrandParent instanceof JSFile) &&
           (!(grandParent instanceof JSFunction) || ((JSFunction)grandParent).getReturnTypeElement() != parent)
         ) {
@@ -80,7 +81,7 @@ public class ActionScriptCompletionKeywordsContributor extends JSCompletionKeywo
       return false;
     }
     if (parent != null && grandParent != null &&
-        JSResolveUtil.isInPlaceWhereTypeCanBeDuringCompletion(parent) && JSResolveUtil.isPlaceWhereNsCanBe(grandParent)
+        JSResolveUtil.isInPlaceWhereTypeCanBeDuringCompletion(parent) && ActionScriptResolveUtil.isPlaceWhereNsCanBe(grandParent)
       ) {
       consumer.consume(JSLookupPriority.KEYWORDS_PRIORITY, false, JSKeywordsCompletionProvider.TYPE_LITERAL_VALUES);
       consumer.consume(JSLookupPriority.KEYWORDS_PRIORITY, false, FUNCTION);

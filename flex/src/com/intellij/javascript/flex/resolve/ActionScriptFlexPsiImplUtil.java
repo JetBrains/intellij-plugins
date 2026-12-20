@@ -21,12 +21,7 @@ import org.jetbrains.annotations.Nullable;
 
 public final class ActionScriptFlexPsiImplUtil {
   private static final ResolveProcessor.ProcessingOptions ourNsProcessingOptions =
-    new JSResolveUtil.StructureProcessingOptions() {
-      @Override
-      public boolean toProcessPackageImports(PsiElement lastParent, JSPackageStatementImpl packageStatement) {
-        return lastParent != null;
-      }
-    };
+    new JSResolveUtil.StructureProcessingOptions();
 
   public static @Nullable String calcNamespaceReference(PsiElement element) {
     String nsName = null;

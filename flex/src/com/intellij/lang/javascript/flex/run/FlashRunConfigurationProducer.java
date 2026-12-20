@@ -9,6 +9,7 @@ import com.intellij.execution.configurations.ConfigurationTypeUtil;
 import com.intellij.execution.configurations.RunConfiguration;
 import com.intellij.flex.model.bc.OutputType;
 import com.intellij.flex.model.bc.TargetPlatform;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.flex.FlexModuleType;
 import com.intellij.lang.javascript.flex.projectStructure.model.FlexBuildConfiguration;
 import com.intellij.lang.javascript.flex.projectStructure.model.FlexBuildConfigurationManager;
@@ -160,7 +161,7 @@ public final class FlashRunConfigurationProducer extends LazyRunConfigurationPro
   private static @Nullable JSClass getJSClass(final @Nullable PsiElement sourceElement) {
     PsiElement element = PsiTreeUtil.getNonStrictParentOfType(sourceElement, JSClass.class, JSFile.class, XmlFile.class);
     if (element instanceof JSFile) {
-      element = JSPsiImplUtils.findClass((JSFile)element);
+      element = ActionScriptPsiImplUtil.findClass((JSFile)element);
     }
     else if (element instanceof XmlFile) {
       element = XmlBackedJSClassFactory.getXmlBackedClass((XmlFile)element);

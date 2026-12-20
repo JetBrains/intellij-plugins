@@ -2,6 +2,7 @@
 package com.intellij.javascript.flex.refactoring;
 
 import com.intellij.lang.ASTNode;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.injection.InjectedLanguageManager;
 import com.intellij.lang.javascript.JSLanguageDialect;
 import com.intellij.lang.javascript.JSTokenTypes;
@@ -13,6 +14,7 @@ import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.JSPackageStatement;
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
 import com.intellij.lang.javascript.psi.impl.JSChangeUtil;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.ResolveProcessor;
 import com.intellij.openapi.roots.ProjectRootManager;
@@ -34,8 +36,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import static com.intellij.lang.javascript.psi.impl.JSPsiImplUtils.differentPackageName;
-import static com.intellij.lang.javascript.psi.impl.JSPsiImplUtils.findPackageStatement;
-import static com.intellij.lang.javascript.psi.impl.JSPsiImplUtils.findQualifiedElement;
+import static com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil.findPackageStatement;
+import static com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil.findQualifiedElement;
 import static com.intellij.lang.javascript.psi.impl.JSPsiImplUtils.isEmpty;
 
 /**
@@ -187,7 +189,7 @@ public final class RenameMoveUtils {
         if (hasReferencesToOldPackage.get().booleanValue()) return;
 
         if (element instanceof PsiLanguageInjectionHost) {
-          InjectedLanguageManager.getInstance(element.getProject()).enumerate(element, new JSResolveUtil.JSInjectedFilesVisitor() {
+          InjectedLanguageManager.getInstance(element.getProject()).enumerate(element, new ActionScriptResolveUtil.JSInjectedFilesVisitor() {
             @Override
             protected void process(JSFile file) {
               checkIfFileHasReferencesToOldPackage(file, expectedPackageNameFromFile, hasReferencesToOldPackage);

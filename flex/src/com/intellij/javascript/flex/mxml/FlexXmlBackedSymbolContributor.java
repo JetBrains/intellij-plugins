@@ -7,7 +7,7 @@ import com.intellij.lang.javascript.navigation.DumbAwareChooseByNameContributor;
 import com.intellij.javascript.flex.navigation.ActionScriptClassContributor;
 import com.intellij.lang.javascript.psi.JSNamedElement;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
-import com.intellij.lang.javascript.structureView.JSStructureItemPresentation;
+import com.intellij.lang.javascript.structureView.ActionScriptStructureItemPresentation;
 import com.intellij.navigation.ItemPresentation;
 import com.intellij.navigation.NavigationItem;
 import com.intellij.navigation.PsiElementNavigationItem;
@@ -135,7 +135,7 @@ public final class FlexXmlBackedSymbolContributor extends DumbAwareChooseByNameC
 
     @Override
     public Icon getIcon(boolean open) {
-      return JSStructureItemPresentation.getIcon(PsiTreeUtil.getParentOfType(myElement, XmlTag.class));
+      return ActionScriptStructureItemPresentation.getIcon(PsiTreeUtil.getParentOfType(myElement, XmlTag.class));
     }
 
     @Override

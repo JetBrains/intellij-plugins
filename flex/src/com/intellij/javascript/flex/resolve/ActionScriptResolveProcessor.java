@@ -135,12 +135,10 @@ public abstract class ActionScriptResolveProcessor extends JSResolveProcessorBas
     this.toProcessHierarchy = toProcessHierarchy;
   }
 
-  @Override
   public boolean isToProcessActionScriptImplicits() {
     return toProcessActionScriptImplicits;
   }
 
-  @Override
   public void setToProcessActionScriptImplicits(boolean toProcessActionScriptImplicits) {
     this.toProcessActionScriptImplicits = toProcessActionScriptImplicits;
   }

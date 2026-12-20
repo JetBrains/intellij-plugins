@@ -9,8 +9,10 @@ import com.intellij.lang.javascript.stubs.factories.actionscript.ActionScriptFun
 import com.intellij.lang.javascript.stubs.factories.actionscript.ActionScriptFunctionStubFactory
 import com.intellij.lang.javascript.stubs.factories.actionscript.ActionScriptParameterStubFactory
 import com.intellij.lang.javascript.stubs.factories.actionscript.ActionScriptVariableStubFactory
+import com.intellij.lang.javascript.stubs.factories.actionscript.JSImportStatementStubFactory
 import com.intellij.lang.javascript.stubs.factories.actionscript.JSIncludeDirectiveStubFactory
 import com.intellij.lang.javascript.stubs.factories.actionscript.JSNamespaceDeclarationStubFactory
+import com.intellij.lang.javascript.stubs.factories.actionscript.JSPackageStatementStubFactory
 import com.intellij.lang.javascript.stubs.factories.actionscript.JSUseNamespaceDirectiveStubFactory
 import com.intellij.lang.javascript.stubs.register
 import com.intellij.lang.javascript.stubs.serializers.JSFileStubSerializer
@@ -20,8 +22,10 @@ import com.intellij.lang.javascript.stubs.serializers.actionscript.ActionScriptF
 import com.intellij.lang.javascript.stubs.serializers.actionscript.ActionScriptFunctionStubSerializer
 import com.intellij.lang.javascript.stubs.serializers.actionscript.ActionScriptParameterStubSerializer
 import com.intellij.lang.javascript.stubs.serializers.actionscript.ActionScriptVariableStubSerializer
+import com.intellij.lang.javascript.stubs.serializers.actionscript.JSImportStatementStubSerializer
 import com.intellij.lang.javascript.stubs.serializers.actionscript.JSIncludeDirectiveStubSerializer
 import com.intellij.lang.javascript.stubs.serializers.actionscript.JSNamespaceDeclarationStubSerializer
+import com.intellij.lang.javascript.stubs.serializers.actionscript.JSPackageStatementStubSerializer
 import com.intellij.lang.javascript.stubs.serializers.actionscript.JSUseNamespaceDirectiveStubSerializer
 import com.intellij.psi.stubs.StubRegistry
 import com.intellij.psi.stubs.StubRegistryExtension
@@ -62,6 +66,12 @@ class ActionScriptStubRegistryExtension : StubRegistryExtension {
 
       ActionScriptClassStubFactory(),
       ActionScriptClassStubSerializer(),
+
+      JSPackageStatementStubFactory(),
+      JSPackageStatementStubSerializer(),
+
+      JSImportStatementStubFactory(),
+      JSImportStatementStubSerializer(),
     )
 
     actionScriptStubs.forEach(registry::register)

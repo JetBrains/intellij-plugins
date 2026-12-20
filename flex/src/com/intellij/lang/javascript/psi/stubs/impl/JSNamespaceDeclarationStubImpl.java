@@ -47,7 +47,7 @@ public final class JSNamespaceDeclarationStubImpl extends JSQualifiedObjectStubB
   }
 
   private boolean doIndexName() {
-    return isUnderPackageOrUnderFile(this);
+    return ActionScriptQualifiedObjectStubBase.isUnderPackageOrUnderFile(this);
   }
 
   @Override

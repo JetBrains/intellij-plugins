@@ -35,6 +35,7 @@ import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
 import com.intellij.lang.javascript.psi.ecmal4.impl.ActionScriptDocReferenceSet;
 import com.intellij.lang.javascript.psi.ecmal4.impl.ActionScriptReferenceSet;
 import com.intellij.lang.javascript.psi.impl.JSReferenceSet;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.ImplicitJSVariableImpl;
 import com.intellij.lang.javascript.psi.resolve.JSResolveResult;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
@@ -133,7 +134,7 @@ public class ActionScriptPsiExtensionsImpl implements ActionScriptPsiExtensions 
             }
             else {
               final ResolveResult[] resultsAsResolveResults = ((ResolveResultSink)processor.getResultSink()).getResultsAsResolveResults();
-              if (resultsAsResolveResults.length != 0) importElement = ((JSResolveResult)resultsAsResolveResults[0]).getActionScriptImport();
+              if (resultsAsResolveResults.length != 0) importElement = ActionScriptResolveUtil.getActionScriptImport((JSResolveResult)resultsAsResolveResults[0]);
             }
           }
         }

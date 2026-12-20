@@ -10,6 +10,7 @@ import com.intellij.diagram.DiagramPsiScopeManager;
 import com.intellij.diagram.DiagramScopeManager;
 import com.intellij.diagram.actions.DiagramCreateNewElementAction;
 import com.intellij.diagram.actions.DiagramCreateNewNodeElementAction;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.flex.FlexBundle;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.psi.JSFile;
@@ -87,7 +88,7 @@ public final class FlashUmlProvider extends DiagramProvider<Object> {
                                                     @Nullable VirtualFile file,
                                                     @NotNull DiagramPresentationModel presentationModel) {
     if (element instanceof JSFile) {
-      element = JSPsiImplUtils.findQualifiedElement((JSFile)element);
+      element = ActionScriptPsiImplUtil.findQualifiedElement((JSFile)element);
     }
     else if (element instanceof XmlFile && FlexSupportLoader.isFlexMxmFile((PsiFile)element)) {
       element = XmlBackedJSClassFactory.getXmlBackedClass((XmlFile)element);

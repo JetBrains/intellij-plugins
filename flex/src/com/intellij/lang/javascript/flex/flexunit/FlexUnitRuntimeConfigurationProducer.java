@@ -6,6 +6,7 @@ import com.intellij.execution.actions.LazyRunConfigurationProducer;
 import com.intellij.execution.configurations.ConfigurationFactory;
 import com.intellij.execution.configurations.ConfigurationTypeUtil;
 import com.intellij.flex.model.bc.TargetPlatform;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.JavaScriptSupportLoader;
 import com.intellij.lang.javascript.flex.FlexModuleType;
 import com.intellij.lang.javascript.flex.FlexUtils;
@@ -193,7 +194,7 @@ public final class FlexUnitRuntimeConfigurationProducer extends LazyRunConfigura
         return parent;
       }
       if (parent instanceof JSFile) {
-        return JSPsiImplUtils.findClass((JSFile)parent);
+        return ActionScriptPsiImplUtil.findClass((JSFile)parent);
       }
     }
     else if (element instanceof PsiDirectory) {

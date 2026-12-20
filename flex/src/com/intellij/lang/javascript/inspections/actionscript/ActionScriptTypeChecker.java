@@ -200,7 +200,7 @@ public class ActionScriptTypeChecker extends JSTypeChecker {
           Map<String,String> eventsMap = ActionScriptSmartCompletionContributor.getEventsMap(clazz);
           String qName = eventsMap.get(type);
           if (qName != null) {
-            PsiElement classFromNamespace = JSClassResolver.findClassFromNamespace(qName, clazz);
+            PsiElement classFromNamespace = ActionScriptResolveUtil.findClassFromNamespace(qName, clazz);
             if (classFromNamespace instanceof JSClass) return (JSClass)classFromNamespace;
             // if uncomment next 2 lines then the following event listener parameter won't be highlighted with warning
             // new Sprite().addEventListener(ErrorEvent.ERROR, function(e:AccelerometerEvent):void{})

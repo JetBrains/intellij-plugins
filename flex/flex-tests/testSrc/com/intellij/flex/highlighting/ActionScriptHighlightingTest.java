@@ -41,6 +41,7 @@ import com.intellij.lang.javascript.psi.JSNamedElement;
 import com.intellij.lang.javascript.psi.JSReferenceExpression;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.impl.ActionScriptClassImpl;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSClassResolver;
 import com.intellij.lang.javascript.validation.fixes.ActionScriptCreateClassOrInterfaceFix;
 import com.intellij.openapi.actionSystem.ActionManager;
@@ -1437,10 +1438,10 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
       PsiElement elt = JSTestUtils.invokeShowImplementations(JSClass.class, at, 1, false);
 
       assertNull(ActionScriptClassResolver.findClassByQNameStatic("BaseType", elt));
-      PsiElement byQName = JSClassResolver.findClassFromNamespace("BaseType", elt);
+      PsiElement byQName = ActionScriptResolveUtil.findClassFromNamespace("BaseType", elt);
       assertEquals(fileName, byQName.getContainingFile().getName());
 
-      byQName = JSClassResolver.findClassFromNamespace("DerivedType", elt);
+      byQName = ActionScriptResolveUtil.findClassFromNamespace("DerivedType", elt);
       assertEquals(fileName, byQName.getContainingFile().getName());
     }, fileName, getTestName(false) + "_2.js2");
   }

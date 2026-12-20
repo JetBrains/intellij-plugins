@@ -24,6 +24,9 @@
     <!-- Optional CSS integration; implemented by the intellij.flex.css content module (WEB-78192). -->
     <extensionPoint qualifiedName="com.intellij.flex.cssSupport"
                     interface="com.intellij.javascript.flex.css.FlexCssSupport" dynamic="true"/>
+    <extensionPoint qualifiedName="JavaScript.xmlBackedClassProvider"
+                    interface="com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassProvider"
+                    dynamic="true"/>
   </extensionPoints>
 
   <!-- region Generated dependencies - run `Generate Product Layouts` to regenerate -->
@@ -159,6 +162,8 @@
                          implementationClass="com.intellij.lang.javascript.refactoring.ECMAL4NamesValidator"/>
     <lang.findUsagesProvider language="ECMA Script Level 4"
                              implementationClass="com.intellij.lang.actionscript.ActionScriptFindUsagesProvider"/>
+    <lang.elementManipulator forClass="com.intellij.lang.javascript.psi.ecmal4.impl.JSIncludeDirectiveImpl"
+                             implementationClass="com.intellij.lang.javascript.psi.manipulators.JSIncludeDirectiveManipulator"/>
     <fileType.fileViewProviderFactory filetype="SWF"
                                       implementationClass="com.intellij.javascript.flex.compiled.SwfFileViewProviderFactory"/>
     <filetype.decompiler filetype="SWF" implementationClass="com.intellij.javascript.flex.compiled.SwfFileDecompiler"/>
@@ -223,6 +228,8 @@
     <liveTemplateContext contextId="MXML" implementation="com.intellij.lang.javascript.flex.MxmlTemplateContextType"/>
     <liveTemplateContext contextId="AS_STATEMENT" baseContextId="ACTION_SCRIPT" implementation="com.intellij.lang.javascript.ActionScriptStatementContextType"/>
     <defaultLiveTemplates file="liveTemplates/actionscript_iterations.xml"/>
+    <liveTemplateMacro implementation="com.intellij.lang.javascript.macro.JSComponentTypeOfMacro"/>
+    <methodHierarchyProvider language="Mxml" implementationClass="com.intellij.lang.javascript.hierarchy.method.JSMethodHierarchyProvider"/>
     <defaultLiveTemplates file="liveTemplates/actionscript_miscellaneous.xml"/>
     <liveTemplateOptionalProcessor implementation="com.intellij.lang.javascript.FlexShortenFQNamesProcessor"/>
     <lang.refactoringSupport language="JavaScript"
@@ -271,16 +278,16 @@
     <lang.importOptimizer language="Mxml" implementationClass="com.intellij.lang.javascript.flex.ECMAScriptImportOptimizer"/>
 
     <applicationService serviceInterface="com.intellij.lang.javascript.flex.ActionScriptExtensions"
-                        serviceImplementation="com.intellij.javascript.flex.ActionScriptExtensionsImpl"
-                        overrides="true"/>
+                        serviceImplementation="com.intellij.javascript.flex.ActionScriptExtensionsImpl"/>
     <applicationService serviceInterface="com.intellij.lang.javascript.flex.ActionScriptPsiExtensions"
-                        serviceImplementation="com.intellij.javascript.flex.ActionScriptPsiExtensionsImpl"
-                        overrides="true"/>
+                        serviceImplementation="com.intellij.javascript.flex.ActionScriptPsiExtensionsImpl"/>
+    <applicationService serviceInterface="com.intellij.lang.javascript.index.JSPackageIndexSupport"
+                        serviceImplementation="com.intellij.lang.javascript.index.BackendJSPackageIndexSupport"/>
+    <fileBasedIndex implementation="com.intellij.lang.javascript.index.JSPackageIndex"/>
     <xml.elementDescriptorProvider implementation="com.intellij.lang.javascript.psi.e4x.impl.ActionScriptXmlElementDescriptorProvider"
                                    order="first"/>
     <applicationService serviceInterface="com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory"
-                        serviceImplementation="com.intellij.lang.javascript.flex.XmlBackedJSClassFactoryImpl"
-                        overrides="true"/>
+                        serviceImplementation="com.intellij.lang.javascript.flex.XmlBackedJSClassFactoryImpl"/>
 
     <localInspection language="ECMA Script Level 4" shortName="FlexUnitClassInProductSourceInspection"
                      bundle="messages.FlexBundle"
@@ -404,6 +411,8 @@
     <classInheritorsProvider implementation="com.intellij.javascript.flex.mxml.XmlBackedClassInheritorsProvider"/>
     <elementScopeProvider implementation="com.intellij.lang.javascript.flex.ActionScriptResolveScopeProvider"/>
     <xmlBackedClassProvider implementation="com.intellij.javascript.flex.mxml.MxmlJSClassProvider"/>
+    <iconProvider language="ECMA Script Level 4"
+                  implementationClass="com.intellij.lang.javascript.psi.ecmal4.impl.ActionScriptIconProvider"/>
     <smartCompletionContributor language="ECMA Script Level 4" implementationClass="com.intellij.lang.javascript.flex.completion.ActionScriptSmartCompletionContributor"/>
     <dialectSpecificHandlersFactory language="ECMA Script Level 4" implementationClass="com.intellij.javascript.flex.ActionScriptSpecificHandlersFactory"/>
     <handlersFactory language="ECMA Script Level 4" implementationClass="com.intellij.javascript.flex.ActionScriptHandlersFactory"/>

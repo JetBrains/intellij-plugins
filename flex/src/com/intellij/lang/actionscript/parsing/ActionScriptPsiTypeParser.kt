@@ -2,6 +2,7 @@
 package com.intellij.lang.actionscript.parsing
 
 import com.intellij.lang.PsiBuilder
+import com.intellij.lang.actionscript.ActionScriptElementTypes
 import com.intellij.lang.javascript.JSElementTypes
 import com.intellij.lang.javascript.JSKeywordSets
 import com.intellij.lang.javascript.JSTokenTypes
@@ -149,7 +150,7 @@ internal class ActionScriptPsiTypeParser(parser: ActionScriptParser) : ActionScr
     builder.advanceLexer()
     parseType()
     checkMatches(builder, JSTokenTypes.GT, "javascript.parser.message.expected.gt")
-    genericTypeSignature.done(JSElementTypes.GENERIC_SIGNATURE)
+    genericTypeSignature.done(ActionScriptElementTypes.GENERIC_SIGNATURE)
   }
 
   @NlsContexts.ParsingError

@@ -5,7 +5,7 @@ import com.intellij.diagram.DiagramDataModel;
 import com.intellij.lang.javascript.JavaScriptBundle;
 import com.intellij.lang.javascript.flex.FlexBundle;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
-import com.intellij.lang.javascript.psi.ecmal4.impl.JSIconProvider;
+import com.intellij.lang.javascript.psi.ecmal4.impl.ActionScriptIconProvider;
 import com.intellij.lang.javascript.validation.fixes.ActionScriptCreateClassOrInterfaceFix;
 import com.intellij.lang.javascript.validation.fixes.CreateClassParameters;
 import com.intellij.openapi.actionSystem.AnActionEvent;
@@ -25,7 +25,7 @@ public class NewActionScriptClassUmlAction extends NewJSClassUmlActionBase {
   public NewActionScriptClassUmlAction() {
     super(FlexBundle.messagePointer("new.actionscript.class.uml.action.text"), FlexBundle
             .messagePointer("new.actionscript.class.action.description"),
-          JSIconProvider.AS_INSTANCE.getClassIcon());
+          ActionScriptIconProvider.INSTANCE.getClassIcon());
   }
 
   @Override

@@ -2,6 +2,7 @@
 package com.intellij.lang.javascript.flex.flexunit;
 
 import com.intellij.javascript.flex.index.ActionScriptElementFinder;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.injection.InjectedLanguageManager;
 import com.intellij.lang.javascript.index.JSIndexKeys;
 import com.intellij.lang.javascript.psi.JSFile;
@@ -129,7 +130,7 @@ public final class FlexUnitTestFinder implements TestFinder {
     }
 
     if (psiFile instanceof JSFile) {
-      return JSPsiImplUtils.findClass((JSFile)psiFile);
+      return ActionScriptPsiImplUtil.findClass((JSFile)psiFile);
     }
     else if (psiFile instanceof XmlFile) {
       return XmlBackedJSClassFactory.getXmlBackedClass((XmlFile)psiFile);

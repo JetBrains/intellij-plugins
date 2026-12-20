@@ -15,6 +15,7 @@ import com.intellij.lang.javascript.JSTestOptions;
 import com.intellij.lang.javascript.psi.JSFile;
 import com.intellij.lang.javascript.psi.JSFunction;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSInheritanceUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.search.JSFunctionsSearch;
@@ -144,7 +145,7 @@ public class FlexLineMarkersTest extends ActionScriptDaemonAnalyzerTestCase {
         assertEquals("foo", ((JSFunction)function).getName());
         PsiElement clazz = function.getParent();
         if (clazz instanceof JSFile) {
-          clazz = JSResolveUtil.getXmlBackedClass((JSFile)clazz);
+          clazz = ActionScriptResolveUtil.getXmlBackedClass((JSFile)clazz);
         }
         classNames.add(((JSClass)clazz).getName());
       }
@@ -171,7 +172,7 @@ public class FlexLineMarkersTest extends ActionScriptDaemonAnalyzerTestCase {
         assertEquals("bar", ((JSFunction)function).getName());
         PsiElement clazz = function.getParent();
         if (clazz instanceof JSFile) {
-          clazz = JSResolveUtil.getXmlBackedClass((JSFile)clazz);
+          clazz = ActionScriptResolveUtil.getXmlBackedClass((JSFile)clazz);
         }
         classNames.add(((JSClass)clazz).getName());
       }

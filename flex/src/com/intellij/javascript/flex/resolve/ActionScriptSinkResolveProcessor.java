@@ -114,7 +114,7 @@ public class ActionScriptSinkResolveProcessor<T extends ResultSink> extends Acti
         if (constructor == null) return true;
 
 
-        if (myResultSink.isActionScript()) {
+        if (ActionScriptResolveUtil.isActionScript(myResultSink)) {
           element = constructor;
         }
       }
@@ -145,7 +145,7 @@ public class ActionScriptSinkResolveProcessor<T extends ResultSink> extends Acti
       // TODO: fix this hack
       if (!accessibilityProcessingHandler.isProcessStatics() && expression instanceof JSReferenceExpression &&
           ((JSReferenceExpression)expression).getQualifier() == null &&
-          !myResultSink.isActionScript() &&
+          !ActionScriptResolveUtil.isActionScript(myResultSink) &&
           (myToStopOnAssignment || !(JSResolveUtil.isEcmaScript5(element) && DialectDetector.dialectOfElement(element) != OTHER))
       ) {
         toProcess = true;
@@ -185,7 +185,7 @@ public class ActionScriptSinkResolveProcessor<T extends ResultSink> extends Acti
   }
 
   protected boolean checkAccessibleInActionScript(@NotNull PsiElement element) {
-    if (!myResultSink.isActionScript()) return true;
+    if (!ActionScriptResolveUtil.isActionScript(myResultSink)) return true;
     if (myPackageName == null) {
       myPackageName = place != null ? JSResolveUtil.getPackageNameFromPlace(place) : "";
     }
@@ -301,7 +301,7 @@ public class ActionScriptSinkResolveProcessor<T extends ResultSink> extends Acti
   }
 
   protected void handleActionScriptFunctionExpressionEvents(@NotNull Event event, Object associated) {
-    if (!getResultSink().isActionScript()) {
+    if (!ActionScriptResolveUtil.isActionScript(getResultSink())) {
       return;
     }
 

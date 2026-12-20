@@ -2,6 +2,7 @@
 package com.intellij.lang.javascript.psi.ecmal4.impl;
 
 import com.intellij.lang.actionscript.ActionScriptTextReferenceResolver;
+import com.intellij.lang.javascript.DialectDetector;
 import com.intellij.lang.javascript.psi.impl.JSTextReference;
 import com.intellij.lang.javascript.psi.resolve.JSResolveResult;
 import com.intellij.psi.PsiFile;
@@ -28,9 +29,8 @@ public class ActionScriptTextReference extends JSTextReference {
     return (ActionScriptReferenceSet)super.getSet();
   }
 
-  @Override
   public boolean useActionScriptIndex(@NotNull PsiFile psiFile) {
-    return super.useActionScriptIndex(psiFile) || isOnlyFqns();
+    return DialectDetector.isActionScript(psiFile) || isOnlyFqns();
   }
 
   @Override

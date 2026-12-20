@@ -27,7 +27,7 @@ import com.intellij.lang.javascript.psi.JSType;
 import com.intellij.lang.javascript.psi.JSVariable;
 import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
 import com.intellij.lang.javascript.types.TypeFromUsageDetector;
-import com.intellij.lang.javascript.validation.fixes.BaseCreateFix;
+import com.intellij.lang.javascript.validation.fixes.ActionScriptBaseCreateFix;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.fileEditor.FileEditorManager;
@@ -118,7 +118,7 @@ public final class JSUntypedDeclarationInspection extends JSInspection {
       JSType detectedTypeFromUsage = TypeFromUsageDetector.detectTypeFromUsage(parent);
 
       if (detectedTypeFromUsage != null) {
-        BaseCreateFix.addTypeVariable(t, "a", anchor, detectedTypeFromUsage.getTypeText(JSType.TypeTextFormat.CODE));
+        ActionScriptBaseCreateFix.addTypeVariable(t, "a", anchor, detectedTypeFromUsage.getTypeText(JSType.TypeTextFormat.CODE));
       }
       else {
         String defaultValue = "uint";

@@ -18,6 +18,7 @@ import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClass;
 import com.intellij.lang.javascript.psi.impl.JSOffsetBasedImplicitElement;
 import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
 import com.intellij.lang.javascript.psi.impl.JSReferenceExpressionImpl;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSClassResolver;
 import com.intellij.lang.javascript.psi.resolve.JSEvaluateContext;
 import com.intellij.lang.javascript.psi.resolve.QualifiedItemProcessor.TypeResolveState;
@@ -108,7 +109,7 @@ public class ActionScriptQualifiedItemProcessor<T extends ResultSink> extends Ac
 
     final PsiElement placeParent = place.getParent();
     boolean setTypeContext = placeParent instanceof JSReferenceListMember;
-    PsiElement clazz = JSClassResolver.findClassFromNamespace(typeString, place);
+    PsiElement clazz = ActionScriptResolveUtil.findClassFromNamespace(typeString, place);
     if (!(clazz instanceof XmlBackedJSClass)) {
       JSClass resolvedFromType = type.resolveClass();
       if (clazz == null || resolvedFromType instanceof XmlBackedJSClass) {

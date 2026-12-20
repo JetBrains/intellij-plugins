@@ -14,6 +14,7 @@ import com.intellij.lang.javascript.psi.ecmal4.JSAttributeNameValuePair;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.JSReferenceList;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.ImplicitJSFieldImpl;
 import com.intellij.lang.javascript.psi.resolve.JSResolveProcessorEx;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
@@ -125,7 +126,7 @@ public class MxmlJSClass extends XmlBackedJSClassImpl {
   private static @NotNull List<JSField> computeSkinComponentPredefinedFields(XmlFile file) {
     List<JSField> vars = new SmartList<>();
     for (XmlTag t : file.getDocument().getRootTag().findSubTags(FlexPredefinedTagNames.METADATA, FlexSupportLoader.MXML_URI3)) {
-      JSResolveUtil.processInjectedFileForTag(t, new JSResolveUtil.JSInjectedFilesVisitor() {
+      JSResolveUtil.processInjectedFileForTag(t, new ActionScriptResolveUtil.JSInjectedFilesVisitor() {
         @Override
         protected void process(JSFile file) {
           for (PsiElement elt : file.getChildren()) {

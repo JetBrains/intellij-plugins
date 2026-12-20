@@ -895,7 +895,7 @@ class ActionScriptStatementParser internal constructor(parser: ActionScriptParse
     else {
       parseBlockAndAttachStatementsDirectly()
     }
-    _package.done(JSElementTypes.PACKAGE_STATEMENT)
+    _package.done(ActionScriptElementTypes.PACKAGE_STATEMENT)
   }
 
   private fun parseImportStatement() {
@@ -925,7 +925,7 @@ class ActionScriptStatementParser internal constructor(parser: ActionScriptParse
       checkForSemicolon()
     }
     finally {
-      importStatement.done(JSElementTypes.IMPORT_STATEMENT)
+      importStatement.done(ActionScriptElementTypes.IMPORT_STATEMENT)
     }
   }
 

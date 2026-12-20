@@ -2,6 +2,7 @@ package com.intellij.lang.javascript.psi.stubs.impl;
 
 
 import com.intellij.lang.actionscript.ActionScriptElementTypes;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.ecmal4.impl.ActionScriptAttributeListImpl;
 import com.intellij.psi.stubs.StubElement;
@@ -17,7 +18,8 @@ public final class ActionScriptAttributeListStubImpl extends JSAttributeListStub
   public ActionScriptAttributeListStubImpl(JSAttributeList clazz,
                                            StubElement parent,
                                            @NotNull IElementType elementType) {
-    super(clazz, parent, elementType);
+    super(clazz, parent, elementType, ActionScriptPsiImplUtil.getNamespace(clazz),
+          ActionScriptPsiImplUtil.getConditionalCompileVariableReference(clazz) != null);
   }
 
   public ActionScriptAttributeListStubImpl(StubInputStream dataStream,
