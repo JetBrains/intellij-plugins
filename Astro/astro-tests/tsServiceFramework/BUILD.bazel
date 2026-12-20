@@ -26,6 +26,7 @@ jvm_library(
         "@community//platform/testRunner/plugin",
         "//plugins/ultimate-plugin",
         "@community//platform/problemsView/plugin",
+        "@community//platform/problemsView/collector",
         "@community//platform/vcs/plugin",
         "@community//platform/structuralsearch/plugin",
     ],
