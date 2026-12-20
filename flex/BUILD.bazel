@@ -1,5 +1,5 @@
 load("@community//build:jps_module.bzl", "jps_module")
-load("@community//platform/build-scripts/bazel-rules:dev_plugin_remainder.bzl", "dist_complex_plugin")
+load("@community//platform/build-scripts/bazel-rules:dev_plugin.bzl", "dev_plugin")
 load("@community//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin_module.bzl", "ij_plugin_module")
@@ -33,31 +33,24 @@ dist_plugin(
     module_labels = {"intellij.flex": "//contrib/flex"},
 )
 
-dist_complex_plugin(
-    artifact_inputs = {
-        "//contrib/flex:flex.jar": "intellij.flex",
-    },
-    descriptor = "//contrib/flex:intellij.flex_dev_descriptor",
-    independent_artifacts = [
+dev_plugin(
+    name = "intellij.flex_component",
+    content_module_jars = [
         "//contrib/flex/css:css_content_module_jar",
-        "//contrib/flex/jps-plugin:jps_content_module_jar",
         "//contrib/flex/flex-shared:shared_content_module_jar",
+        "//contrib/flex/jps-plugin:jps_content_module_jar",
     ],
-    independent_destinations = {
+    descriptor = "//contrib/flex:intellij.flex_dev_descriptor",
+    extra_file_targets = {"//contrib/flex:dist_resources": "//contrib/flex:dist_resources"},
+    jars = {"lib/flex.jar": ["intellij.flex"]},
+    main_module = "intellij.flex",
+    module_jar_paths = {
         "intellij.flex.jps": "lib/intellij.flex.jps.jar",
         "intellij.flex.shared": "lib/intellij.flex.shared.jar",
     },
-    main_module = "intellij.flex",
-    remainder_files = {
-        "lib/flex.jar": ["intellij.flex"],
-    },
-    remainder_trees = ["lib"],
-    source_tree_prefixes = {
-        "module-resource:0:source": "contrib/flex/lib",
-    },
-    source_tree_targets = {
-        "module-resource:0:source": "//contrib/flex:dist_resources",
-    },
+    modules = {"//contrib/flex": "intellij.flex"},
+    plugin_directory = "plugins/flex",
+    source_trees = ["{\"destination\":\"lib\",\"target\":\"//contrib/flex:dist_resources\",\"prefix\":\"contrib/flex/lib\"}"],
     stamp_class_modes = ["frontend"],
 )
 ### auto-generated section `dev intellij.flex` end
