@@ -194,7 +194,8 @@ private class AstroTypeScriptGoServiceConfigurator : PolySymbolsTestConfigurator
     runInEdtAndWait {
       PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
     }
-    TypeScriptServiceTestMixin.setUpTypeScriptService(fixture) {
+    // Keep the TypeScript Go proxy version selected by the configurator.
+    TypeScriptServiceTestMixin.setUpTypeScriptService(fixture, explicitServicePathOverride = null) {
       it::class == TypeScriptGoLspService::class
     }
   }
