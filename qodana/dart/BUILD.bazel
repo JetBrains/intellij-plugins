@@ -1,16 +1,11 @@
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
-load("@community//platform/build-scripts/bazel-rules:content_module_jar.bzl", "content_module_jar")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 
 exports_files(
     ["resources/intellij.qodana.dart.xml"],
     visibility = ["//visibility:public"],
 )
-
-### auto-generated section `dev intellij.qodana.dart` start
-content_module_jar(module = ":dart")
-### auto-generated section `dev intellij.qodana.dart` end
 
 ### auto-generated section `build intellij.qodana.dart` start
 jvm_library(

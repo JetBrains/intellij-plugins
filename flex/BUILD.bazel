@@ -36,9 +36,9 @@ dist_plugin(
 dev_plugin(
     name = "intellij.flex_component",
     content_module_jars = [
-        "//contrib/flex/css:css_content_module_jar",
-        "//contrib/flex/flex-shared:shared_content_module_jar",
-        "//contrib/flex/jps-plugin:jps_content_module_jar",
+        "//contrib/flex/css",
+        "//contrib/flex/flex-shared:shared",
+        "//contrib/flex/jps-plugin:jps",
     ],
     descriptor = "//contrib/flex:intellij.flex_dev_descriptor",
     extra_file_targets = {"//contrib/flex:dist_resources": "//contrib/flex:dist_resources"},

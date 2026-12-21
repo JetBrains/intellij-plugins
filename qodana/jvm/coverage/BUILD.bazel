@@ -1,6 +1,5 @@
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
-load("@community//platform/build-scripts/bazel-rules:content_module_jar.bzl", "content_module_jar")
 load("@community//plugins/kotlin:kotlin_test_dependencies.bzl", "all_test_dep_targets")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 
@@ -11,10 +10,6 @@ jps_test(
 )
 
 ### skip generation section `test intellij.qodana.jvm.coverage.tests`
-
-### auto-generated section `dev intellij.qodana.jvm.coverage` start
-content_module_jar(module = ":coverage")
-### auto-generated section `dev intellij.qodana.jvm.coverage` end
 
 ### auto-generated section `build intellij.qodana.jvm.coverage` start
 jvm_library(

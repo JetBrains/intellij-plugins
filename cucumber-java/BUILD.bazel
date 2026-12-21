@@ -19,10 +19,8 @@ dist_plugin(
         "lib/cucumber-java.jar",
     ],
     content_module_jar_labels = {
-        "intellij.cucumber.jvmFormatter": "//build/dist-content-module-jars:intellij.cucumber.jvmFormatter_content_module_jar",
-        "intellij.cucumber.jvmFormatter3": "//build/dist-content-module-jars:intellij.cucumber.jvmFormatter3_content_module_jar",
-        "intellij.cucumber.jvmFormatter4": "//build/dist-content-module-jars:intellij.cucumber.jvmFormatter4_content_module_jar",
-        "intellij.cucumber.jvmFormatter5": "//build/dist-content-module-jars:intellij.cucumber.jvmFormatter5_content_module_jar",
+        "intellij.libraries.hamcrest": "@community//libraries/hamcrest:hamcrest_content_module_jar",
+        "intellij.libraries.junit4": "@community//libraries/junit4:junit4_content_module_jar",
     },
     content_modules = {
         "intellij.libraries.junit4": "@community//libraries/junit4",

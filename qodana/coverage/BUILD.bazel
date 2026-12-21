@@ -1,12 +1,7 @@
 load("@community//build:jps_module.bzl", "jps_module")
-load("@community//platform/build-scripts/bazel-rules:content_module_jar.bzl", "content_module_jar")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 
 ### skip generation section `test intellij.qodana.coverage.tests`
-
-### auto-generated section `dev intellij.qodana.coverage` start
-content_module_jar(module = ":coverage")
-### auto-generated section `dev intellij.qodana.coverage` end
 
 ### auto-generated section `build intellij.qodana.coverage` start
 jvm_library(

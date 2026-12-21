@@ -1,10 +1,5 @@
 load("@community//build:jps_module.bzl", "jps_module")
-load("@community//platform/build-scripts/bazel-rules:content_module_jar.bzl", "content_module_jar")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
-
-### auto-generated section `dev intellij.qodana.jvm.dev` start
-content_module_jar(module = ":dev")
-### auto-generated section `dev intellij.qodana.jvm.dev` end
 
 ### auto-generated section `build intellij.qodana.jvm.dev` start
 jvm_library(
