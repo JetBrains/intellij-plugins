@@ -175,6 +175,7 @@
                            implementationClass="com.intellij.javascript.flex.compiled.DecompiledSwfParserDefinition"/>
     <lang.documentationProvider language="ECMA Script Level 4" implementationClass="com.intellij.javascript.flex.documentation.FlexDocumentationProvider"/>
     <lang.rearranger language="ECMA Script Level 4" implementationClass="com.intellij.lang.actionscript.arrangement.ActionScriptRearranger"/>
+    <lang.formatter language="ECMA Script Level 4" implementationClass="com.intellij.lang.javascript.formatter.ActionScriptFormattingModelBuilder"/>
 
     <psi.referenceContributor language="XML" implementation="com.intellij.javascript.flex.FlexConfigXmlReferenceContributor"/>
     <psi.referenceContributor language="ECMA Script Level 4" implementation="com.intellij.javascript.flex.ActionScriptReferenceContributor"/>
