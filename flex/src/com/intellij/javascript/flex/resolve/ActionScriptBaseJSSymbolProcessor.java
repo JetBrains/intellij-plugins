@@ -216,7 +216,7 @@ public abstract class ActionScriptBaseJSSymbolProcessor {
   }
 
   protected void addPackageScope(final @Nullable JSClass jsClass, final @Nullable PsiElement expression) {
-    final String packageQualifier = JSResolveUtil.findPackageStatementQualifier(expression);
+    final String packageQualifier = expression != null ? ActionScriptResolveUtil.findPackageStatementQualifier(expression) : null;
 
     if (packageQualifier != null) {
       myTypeInfo.buildIndexListFromQNameAndCorrectQName(packageQualifier);

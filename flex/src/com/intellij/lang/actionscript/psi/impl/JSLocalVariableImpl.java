@@ -2,12 +2,15 @@
 package com.intellij.lang.actionscript.psi.impl;
 
 import com.intellij.lang.ASTNode;
+import com.intellij.lang.actionscript.ActionScriptTokenSets;
 import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.psi.JSElementVisitor;
 import com.intellij.lang.javascript.psi.JSFunction;
 import com.intellij.lang.javascript.psi.JSLocalVariable;
+import com.intellij.lang.javascript.psi.JSType;
 import com.intellij.lang.javascript.psi.JSVariable;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
+import com.intellij.lang.javascript.psi.impl.JSVarStatementBase;
 import com.intellij.lang.javascript.psi.impl.JSVariableBaseImpl;
 import com.intellij.lang.javascript.psi.stubs.JSVariableStub;
 import com.intellij.psi.PsiElement;
@@ -21,12 +24,19 @@ import com.intellij.psi.util.PsiTreeUtil;
 import com.intellij.ui.IconManager;
 import com.intellij.ui.PlatformIcons;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import javax.swing.Icon;
 
 public final class JSLocalVariableImpl extends JSVariableBaseImpl<JSVariableStub<JSVariable>, JSVariable> implements JSLocalVariable {
   public JSLocalVariableImpl(final ASTNode node) {
     super(node);
+  }
+
+  @Override
+  public JSAttributeList getAttributeList() {
+    PsiElement parent = getParent();
+    return parent instanceof JSVarStatementBase varStatement ? ActionScriptTokenSets.getVarStatementAttributeList(varStatement) : null;
   }
 
   @Override
@@ -66,6 +76,11 @@ public final class JSLocalVariableImpl extends JSVariableBaseImpl<JSVariableStub
   @Override
   public PsiElement getTypeElement() {
     return ActionScriptPsiImplUtil.getTypeElementFromDeclaration(this);
+  }
+
+  @Override
+  public @Nullable JSType doGetExplicitlyDeclaredType() {
+    return ActionScriptPsiImplUtil.getExplicitlyDeclaredType(this);
   }
 
   @Override

@@ -95,7 +95,7 @@ class ActionScriptAccessibilityProcessingHandler(_place: PsiElement?, skipNsReso
     if (element !is JSAttributeListOwner) return true
     val attributeList = (element as JSAttributeListOwner).getAttributeList()
 
-    if (JSResolveUtil.getClassOfContext(place) !== JSResolveUtil.getClassOfContext(element)) {
+    if (ActionScriptResolveUtil.getClassOfContext(place) !== ActionScriptResolveUtil.getClassOfContext(element)) {
       if (!acceptPrivateMembers) {
         if (attributeList != null && attributeList.getAccessType() == JSAttributeList.AccessType.PRIVATE) {
           resolveProcessor.addPossibleCandidateResult(element, JSResolveResult.ProblemKind.PRIVATE_MEMBER_IS_NOT_ACCESSIBLE)
@@ -242,7 +242,7 @@ class ActionScriptAccessibilityProcessingHandler(_place: PsiElement?, skipNsReso
     if (parent is JSClass) {
       val jsClass: JSClass = getRealElement(parent)
       if (!isProcessingInheritedClasses && !myClassScopeExplicitlySet) {
-        configureCurrentClassScope(JSResolveUtil.getClassOfContext(place))
+        configureCurrentClassScope(ActionScriptResolveUtil.getClassOfContext(place))
       }
 
       if (acceptPrivateMembers) {

@@ -8,6 +8,7 @@ import com.intellij.lang.ParserDefinition
 import com.intellij.lang.ParserDefinition.SpaceRequirements
 import com.intellij.lang.PsiParser
 import com.intellij.lang.actionscript.parsing.ActionScriptParser
+import com.intellij.lang.actionscript.psi.impl.ActionScriptFileImpl
 import com.intellij.lang.javascript.BasicJavaScriptElementFactory
 import com.intellij.lang.javascript.FlexFileElementTypes
 import com.intellij.lang.javascript.JSElementTypes
@@ -59,7 +60,7 @@ open class ECMAL4ParserDefinition : ASTFactory(), ParserDefinition {
   }
 
   override fun createFile(viewProvider: FileViewProvider): PsiFile {
-    return elementFactory.createFile(viewProvider, fileNodeType.language)
+    return ActionScriptFileImpl(viewProvider, fileNodeType.language)
   }
 
   override fun spaceExistenceTypeBetweenTokens(left: ASTNode, right: ASTNode): SpaceRequirements {

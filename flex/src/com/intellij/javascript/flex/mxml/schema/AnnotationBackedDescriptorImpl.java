@@ -34,7 +34,6 @@ import com.intellij.lang.javascript.psi.ecmal4.JSAttributeNameValuePair;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
-import com.intellij.lang.javascript.psi.resolve.JSInheritanceUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveProcessorEx;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.ResolveResultSink;
@@ -869,7 +868,7 @@ public class AnnotationBackedDescriptorImpl extends BasicXmlAttributeDescriptor
     final PsiElement iStyleClient = ActionScriptClassResolver.findClassByQNameStatic(I_STYLE_CLIENT_CLASS, attributeOrTag);
 
     if (!(declaration instanceof JSClass) || !(iStyleClient instanceof JSClass)
-        || !JSInheritanceUtil.isParentClass((JSClass)declaration,
+        || !ActionScriptResolveUtil.isParentClass((JSClass)declaration,
                                             (JSClass)iStyleClient)) {
       return FlexBundle.message("clear.directive.IStyleClient.error");
     }

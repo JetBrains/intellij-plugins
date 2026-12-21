@@ -586,7 +586,7 @@ internal class ActionScriptTypeEvaluator private constructor(private var context
   }
 
   private fun evaluateSuperExpression(expression: JSSuperExpression) {
-    val superClass = JSResolveUtil.getClassOfContext(expression)?.superClasses?.firstOrNull() ?: return
+    val superClass = ActionScriptResolveUtil.getClassOfContext(expression)?.superClasses?.firstOrNull() ?: return
     val name = superClass.qualifiedName ?: return
     addType(JSNamedTypeFactory.createType(name, JSTypeSourceFactory.createTypeSource(superClass), JSContext.UNKNOWN))
   }

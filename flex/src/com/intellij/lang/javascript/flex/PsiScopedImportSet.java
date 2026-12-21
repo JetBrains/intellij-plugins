@@ -1,7 +1,7 @@
 // Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.lang.javascript.flex;
 
-import com.intellij.lang.javascript.JSExtendedLanguagesTokenSetProvider;
+import com.intellij.lang.actionscript.ActionScriptTokenSets;
 import com.intellij.lang.javascript.psi.JSFile;
 import com.intellij.lang.javascript.psi.JSFunction;
 import com.intellij.lang.javascript.psi.ecmal4.JSImportStatement;
@@ -41,7 +41,7 @@ public final class PsiScopedImportSet extends ScopedImportSet {
       if (file != null && (visitedIncludes == null || !visitedIncludes.contains(file))) {
         if(visitedIncludes == null) visitedIncludes = new HashSet<>();
         visitedIncludes.add(file);
-        children = JSStubBasedPsiTreeUtil.getChildrenByType(file, JSExtendedLanguagesTokenSetProvider.SOURCE_ELEMENTS);
+        children = JSStubBasedPsiTreeUtil.getChildrenByType(file, ActionScriptTokenSets.SOURCE_ELEMENTS);
       }
     } else
     if (owner instanceof JSFile || owner instanceof JSStubElementImpl) {

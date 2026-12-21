@@ -102,7 +102,7 @@ public class ActionScriptPsiExtensionsImpl implements ActionScriptPsiExtensions 
 
           if (qName != null &&
               qName.indexOf('.') != -1 &&
-              !(JSResolveUtil.getPackageName(element).equals(JSResolveUtil.getPackageNameFromPlace(place))) &&
+              !(ActionScriptResolveUtil.getPackageName(element).equals(ActionScriptResolveUtil.getPackageNameFromPlace(place))) &&
               !UnusedImportsUtil.isSomeNodeThatShouldNotHaveImportsWhenQualified((JSReferenceExpression)placeTopParent, element)
           ) {
             ActionScriptSinkResolveProcessor<?> processor =

@@ -16,10 +16,13 @@
 package com.intellij.lang.javascript.psi.ecmal4.impl;
 
 import com.intellij.lang.ASTNode;
+import com.intellij.lang.Language;
 import com.intellij.lang.actionscript.ActionScriptElementTypes;
+import com.intellij.lang.actionscript.ActionScriptTokenSets;
 import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.JSElementTypes;
 import com.intellij.lang.javascript.JSTokenTypes;
+import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.psi.JSElementVisitor;
 import com.intellij.lang.javascript.psi.JSNamespace;
 import com.intellij.lang.javascript.psi.JSQualifiedName;
@@ -34,7 +37,6 @@ import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.stubs.JSNamespaceDeclarationStub;
 import com.intellij.lang.javascript.psi.types.JSContext;
 import com.intellij.lang.javascript.psi.types.JSNamedTypeFactory;
-import com.intellij.lang.javascript.psi.util.JSUtils;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiElementVisitor;
 import com.intellij.psi.ResolveState;
@@ -50,6 +52,15 @@ import org.jetbrains.annotations.Nullable;
 import javax.swing.Icon;
 
 public final class JSNamespaceDeclarationImpl extends JSStubbedStatementImpl<JSNamespaceDeclarationStub> implements JSNamespaceDeclaration {
+
+  /**
+   * Returns ActionScript for the elements of decompiled SWF files too. The language of such a file is not a JavaScript dialect.
+   */
+  @Override
+  public @NotNull Language getLanguage() {
+    return FlexSupportLoader.ECMA_SCRIPT_L4;
+  }
+
   public JSNamespaceDeclarationImpl(final ASTNode node) {
     super(node);
   }
@@ -73,7 +84,7 @@ public final class JSNamespaceDeclarationImpl extends JSStubbedStatementImpl<JSN
 
   @Override
   public JSAttributeList getAttributeList() {
-    return JSUtils.getAttributeList(this);
+    return ActionScriptTokenSets.getAttributeList(this);
   }
 
   @Override
@@ -116,7 +127,7 @@ public final class JSNamespaceDeclarationImpl extends JSStubbedStatementImpl<JSN
     final JSNamespaceDeclarationStub stub = getGreenStub();
     if (stub != null) return stub.getNamespace();
 
-    return JSPsiImplUtils.getNamespace(this);
+    return ActionScriptPsiImplUtil.getNamespace(this);
   }
 
   @Override

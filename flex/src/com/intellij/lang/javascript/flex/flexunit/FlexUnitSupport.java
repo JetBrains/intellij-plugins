@@ -14,7 +14,7 @@ import com.intellij.lang.javascript.psi.ecmal4.JSAttribute;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeNameValuePair;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
-import com.intellij.lang.javascript.psi.resolve.JSInheritanceUtil;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.types.primitives.JSVoidType;
 import com.intellij.lang.javascript.validation.ValidateTypesUtil;
 import com.intellij.openapi.diagnostic.Logger;
@@ -107,19 +107,19 @@ public final class FlexUnitSupport {
   }
 
   public boolean isFlexUnit1Subclass(JSClass clazz) {
-    return JSInheritanceUtil.isParentClass(clazz, flexUnit1TestClass);
+    return ActionScriptResolveUtil.isParentClass(clazz, flexUnit1TestClass);
   }
 
   public boolean isFlexUnit1SuiteSubclass(JSClass clazz) {
-    return JSInheritanceUtil.isParentClass(clazz, flexUnit1TestSuite);
+    return ActionScriptResolveUtil.isParentClass(clazz, flexUnit1TestSuite);
   }
 
   public boolean isFlunitSubclass(JSClass clazz) {
-    return flunitTestClass != null && JSInheritanceUtil.isParentClass(clazz, flunitTestClass);
+    return flunitTestClass != null && ActionScriptResolveUtil.isParentClass(clazz, flunitTestClass);
   }
 
   public boolean isFlunitSuiteSubclass(JSClass clazz) {
-    return flunitTestSuite != null && JSInheritanceUtil.isParentClass(clazz, flunitTestSuite);
+    return flunitTestSuite != null && ActionScriptResolveUtil.isParentClass(clazz, flunitTestSuite);
   }
 
   public boolean isPotentialTestClass(@NotNull JSClass clazz) {

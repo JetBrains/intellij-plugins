@@ -7,6 +7,7 @@ import com.intellij.codeInsight.documentation.DocumentationManagerProtocol;
 import com.intellij.codeInsight.documentation.PlatformDocumentationUtil;
 import com.intellij.ide.BrowserUtil;
 import com.intellij.javascript.flex.resolve.ActionScriptClassResolver;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.documentation.DocumentationMarkup;
 import com.intellij.lang.javascript.documentation.JSDocumentationBuilder;
 import com.intellij.lang.javascript.documentation.JSDocumentationCommentGenerator;
@@ -25,7 +26,6 @@ import com.intellij.lang.javascript.psi.ecmal4.JSPackage;
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
 import com.intellij.lang.javascript.psi.ecmal4.impl.ActionScriptDocReferenceSet;
 import com.intellij.lang.javascript.psi.impl.JSOffsetBasedImplicitElement;
-import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.module.Module;
@@ -659,7 +659,7 @@ public final class FlexDocumentationProvider extends JSDocumentationProvider {
 
     final Ref<JSQualifiedNamedElement> withAsdoc = new Ref<>();
     final PsiElement sourceElement =
-      JSPsiImplUtils.findTopLevelNavigatableElementWithSource(element, candidate -> {
+      ActionScriptPsiImplUtil.findTopLevelNavigatableElementWithSource(element, candidate -> {
         if (withAsdoc.isNull()) {
           ProjectFileIndex projectFileIndex = ProjectRootManager.getInstance(candidate.getProject()).getFileIndex();
           String relPath = getAsDocRelativePath(candidate);

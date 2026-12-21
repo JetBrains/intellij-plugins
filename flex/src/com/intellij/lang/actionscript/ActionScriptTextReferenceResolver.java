@@ -87,7 +87,7 @@ public final class ActionScriptTextReferenceResolver {
         boolean isOnlyFqns = isOnlyFqns(referenceSet);
 
         if (!isOnlyFqns && (referenceSet.getElement() instanceof JSDocTagType || referenceSet.getElement() instanceof JSDocTagNamepath)) {
-          String packageName = JSResolveUtil.getPackageName(nearestClass);
+          String packageName = ActionScriptResolveUtil.getPackageName(nearestClass);
           processor.setForcedPackageName(packageName);
           String classQName = !packageName.isEmpty() ? packageName + "." + reference.getCanonicalText() : reference.getCanonicalText();
           PsiElement clazz =
@@ -151,7 +151,7 @@ public final class ActionScriptTextReferenceResolver {
           packageName = ((JSPackage)psiElement).getQualifiedName();
         }
         else if (psiElement instanceof JSClass) {
-          packageName = JSResolveUtil.getPackageName(psiElement);
+          packageName = ActionScriptResolveUtil.getPackageName(psiElement);
         }
         if (packageName != null) processor.setForcedPackageName(packageName);
         if (psiElement instanceof JSClass) {

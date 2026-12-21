@@ -254,7 +254,7 @@ public class ClassBackedElementDescriptor extends IconProvider implements XmlEle
       resultList.addAll(myDescriptors.values());
 
       if (!myPackageToInternalDescriptors.isEmpty()) {
-        final String contextPackage = JSResolveUtil.getPackageNameFromPlace(_context);
+        final String contextPackage = ActionScriptResolveUtil.getPackageNameFromPlace(_context);
         final Map<String, AnnotationBackedDescriptor> internalDescriptors = myPackageToInternalDescriptors.get(contextPackage);
         if (internalDescriptors != null) {
           resultList.addAll(internalDescriptors.values());
@@ -389,7 +389,7 @@ public class ClassBackedElementDescriptor extends IconProvider implements XmlEle
     XmlElementDescriptor descriptor = myDescriptors != null ? myDescriptors.get(localName) : null;
 
     if (descriptor == null && myPackageToInternalDescriptors != null && !myPackageToInternalDescriptors.isEmpty()) {
-      final String contextPackage = JSResolveUtil.getPackageNameFromPlace(childTag);
+      final String contextPackage = ActionScriptResolveUtil.getPackageNameFromPlace(childTag);
       final Map<String, AnnotationBackedDescriptor> internalDescriptors = myPackageToInternalDescriptors.get(contextPackage);
       if (internalDescriptors != null) {
         descriptor = internalDescriptors.get(localName);
@@ -466,7 +466,7 @@ public class ClassBackedElementDescriptor extends IconProvider implements XmlEle
     final Collection<AnnotationBackedDescriptor> descriptors = new ArrayList<>(myDescriptors.values());
 
     if (_context != null && !myPackageToInternalDescriptors.isEmpty()) {
-      final String contextPackage = JSResolveUtil.getPackageNameFromPlace(_context);
+      final String contextPackage = ActionScriptResolveUtil.getPackageNameFromPlace(_context);
       final Map<String, AnnotationBackedDescriptor> internalDescriptors = myPackageToInternalDescriptors.get(contextPackage);
       if (internalDescriptors != null) {
         descriptors.addAll(internalDescriptors.values());
@@ -751,7 +751,7 @@ public class ClassBackedElementDescriptor extends IconProvider implements XmlEle
 
     if (previousDescriptor == null || !previousDescriptor.isPreferredTo(descriptor)) {
       if (isPackageLocalVisibility) {
-        final String packageName = JSResolveUtil.getPackageNameFromPlace(jsNamedElement);
+        final String packageName = ActionScriptResolveUtil.getPackageNameFromPlace(jsNamedElement);
         if (packageName != null) {
           Map<String, AnnotationBackedDescriptor> descriptorMap = packageToInternalDescriptors.get(packageName);
           if (descriptorMap == null) {
@@ -981,7 +981,7 @@ public class ClassBackedElementDescriptor extends IconProvider implements XmlEle
       for (final XmlElementDescriptor descriptor : context.getDescriptorsWithAllowedDeclaration()) {
         if (descriptor instanceof ClassBackedElementDescriptor && !((ClassBackedElementDescriptor)descriptor).predefined) {
           final PsiElement decl = descriptor.getDeclaration();
-          if (decl instanceof JSClass && JSInheritanceUtil.isParentClass((JSClass)decl, jsClass, false)) {
+          if (decl instanceof JSClass && ActionScriptResolveUtil.isParentClass((JSClass)decl, jsClass, false)) {
             result.add(descriptor);
           }
         }
@@ -1234,7 +1234,7 @@ public class ClassBackedElementDescriptor extends IconProvider implements XmlEle
     }
 
     if (descriptor == null && context != null && !myPackageToInternalDescriptors.isEmpty()) {
-      final String contextPackage = JSResolveUtil.getPackageNameFromPlace(context);
+      final String contextPackage = ActionScriptResolveUtil.getPackageNameFromPlace(context);
       final Map<String, AnnotationBackedDescriptor> internalDescriptors = myPackageToInternalDescriptors.get(contextPackage);
       if (internalDescriptors != null) {
         descriptor = internalDescriptors.get(attributeName);

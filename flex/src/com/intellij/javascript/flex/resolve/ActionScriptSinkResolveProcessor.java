@@ -187,7 +187,7 @@ public class ActionScriptSinkResolveProcessor<T extends ResultSink> extends Acti
   protected boolean checkAccessibleInActionScript(@NotNull PsiElement element) {
     if (!ActionScriptResolveUtil.isActionScript(myResultSink)) return true;
     if (myPackageName == null) {
-      myPackageName = place != null ? JSResolveUtil.getPackageNameFromPlace(place) : "";
+      myPackageName = place != null ? ActionScriptResolveUtil.getPackageNameFromPlace(place) : "";
     }
     if (myForcedPackage ? !ActionScriptResolveUtil.isAccessibleFromActionScriptPackage(element, myPackageName) :
         !ActionScriptResolveUtil.isAccessibleFromCurrentActionScriptPackage(element, myPackageName, place)) {

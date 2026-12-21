@@ -1,18 +1,23 @@
 package com.intellij.lang.actionscript.psi.impl;
 
 import com.intellij.lang.ASTNode;
+import com.intellij.lang.Language;
 import com.intellij.lang.actionscript.ActionScriptElementTypes;
+import com.intellij.lang.actionscript.ActionScriptTokenSets;
 import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.actionscript.psi.ActionScriptUseScopeProvider;
 import com.intellij.lang.actionscript.psi.stubs.ActionScriptVariableStub;
+import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.psi.JSField;
+import com.intellij.lang.javascript.psi.JSNamespace;
 import com.intellij.lang.javascript.psi.JSReferenceExpression;
 import com.intellij.lang.javascript.psi.JSType;
 import com.intellij.lang.javascript.psi.JSVariable;
+import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.JSPackageStatement;
-import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
 import com.intellij.lang.javascript.psi.impl.JSUseScopeProvider;
+import com.intellij.lang.javascript.psi.impl.JSVarStatementBase;
 import com.intellij.lang.javascript.psi.impl.JSVariableImpl;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.psi.PsiElement;
@@ -29,12 +34,36 @@ import org.jetbrains.annotations.Nullable;
 public final class ActionScriptVariableImpl
   extends JSVariableImpl<ActionScriptVariableStub, JSVariable> implements JSField {
 
+  /**
+   * Returns ActionScript for the elements of decompiled SWF files too. The language of such a file is not a JavaScript dialect.
+   */
+  @Override
+  public @NotNull Language getLanguage() {
+    return FlexSupportLoader.ECMA_SCRIPT_L4;
+  }
+
   public ActionScriptVariableImpl(ASTNode node) {
     super(node);
   }
 
   public ActionScriptVariableImpl(ActionScriptVariableStub stub) {
     super(stub, ActionScriptElementTypes.ACTIONSCRIPT_VARIABLE);
+  }
+
+  @Override
+  public JSAttributeList getAttributeList() {
+    PsiElement parent = getParent();
+    return parent instanceof JSVarStatementBase varStatement ? ActionScriptTokenSets.getVarStatementAttributeList(varStatement) : null;
+  }
+
+  @Override
+  public @NotNull JSNamespace calculateSymbolNamespace() {
+    return ActionScriptPsiImplUtil.calculateSymbolNamespace(this);
+  }
+
+  @Override
+  public boolean calculateNamespaceExplicitlyDeclared() {
+    return ActionScriptPsiImplUtil.calculateNamespaceExplicitlyDeclared(this);
   }
 
   @Override
@@ -48,7 +77,7 @@ public final class ActionScriptVariableImpl
         return jsVariable != null ? jsVariable : this;
       }
     }
-    return JSPsiImplUtils.findTopLevelNavigatableElement(this);
+    return ActionScriptPsiImplUtil.findTopLevelNavigatableElement(this);
   }
 
   @Override
@@ -91,6 +120,11 @@ public final class ActionScriptVariableImpl
   @Override
   public PsiElement getTypeElement() {
     return ActionScriptPsiImplUtil.getTypeElementFromDeclaration(this);
+  }
+
+  @Override
+  public @Nullable JSType doGetExplicitlyDeclaredType() {
+    return ActionScriptPsiImplUtil.getExplicitlyDeclaredType(this);
   }
 
   @Override

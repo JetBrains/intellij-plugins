@@ -102,7 +102,7 @@ public final class ActionScriptClassResolver extends JSClassResolver {
     final PsiElement parentClass = findClassByQNameStatic(className, clazz.getResolveScope());
     if (!(parentClass instanceof JSClass)) return false;
 
-    return JSInheritanceUtil.isParentClass(clazz, (JSClass)parentClass, strict);
+    return ActionScriptResolveUtil.isParentClass(clazz, (JSClass)parentClass, strict);
   }
 
   @Override

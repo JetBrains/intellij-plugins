@@ -16,17 +16,19 @@
 package com.intellij.lang.javascript.psi.ecmal4.impl;
 
 import com.intellij.lang.ASTNode;
+import com.intellij.lang.Language;
 import com.intellij.lang.actionscript.ActionScriptElementTypes;
 import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.actionscript.psi.ActionScriptUseScopeProvider;
 import com.intellij.lang.actionscript.psi.impl.ActionScriptFunctionImpl;
 import com.intellij.lang.javascript.JSTokenTypes;
 import com.intellij.lang.javascript.documentation.JSDocumentationUtils;
+import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.psi.JSFile;
 import com.intellij.lang.javascript.psi.JSQualifiedName;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
-import com.intellij.lang.javascript.psi.resolve.JSImportHandlingUtil;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.stubs.JSClassStub;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.ResolveState;
@@ -44,6 +46,14 @@ import javax.swing.Icon;
  * @author Maxim.Mossienko
  */
 public class ActionScriptClassImpl extends ActionScriptClassBase<JSClassStub<JSClass>> {
+
+  /**
+   * Returns ActionScript for the elements of decompiled SWF files too. The language of such a file is not a JavaScript dialect.
+   */
+  @Override
+  public @NotNull Language getLanguage() {
+    return FlexSupportLoader.ECMA_SCRIPT_L4;
+  }
 
   // Used in StructureViewTestUtil via reflection
   @SuppressWarnings("UnusedDeclaration")
@@ -84,7 +94,7 @@ public class ActionScriptClassImpl extends ActionScriptClassBase<JSClassStub<JSC
     boolean b = super.processDeclarations(processor, substitutor, lastParent, place);
 
     if (b && lastParent != null && lastParent.getParent() == this && getParent() instanceof JSFile) {
-      b = JSImportHandlingUtil.tryResolveImports(processor, this, place);
+      b = ActionScriptResolveUtil.tryResolveImports(processor, this, place);
     }
     return b;
   }
@@ -125,7 +135,7 @@ public class ActionScriptClassImpl extends ActionScriptClassBase<JSClassStub<JSC
 
   @Override
   public @NotNull PsiElement getNavigationElement() {
-    return JSPsiImplUtils.findTopLevelNavigatableElement(this);
+    return ActionScriptPsiImplUtil.findTopLevelNavigatableElement(this);
   }
 
   @Override

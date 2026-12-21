@@ -28,7 +28,6 @@ import com.intellij.lang.javascript.psi.impl.JSChangeUtil;
 import com.intellij.lang.javascript.psi.impl.JSOffsetBasedImplicitElement;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSImportHandler;
-import com.intellij.lang.javascript.psi.resolve.JSImportHandlingUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveProcessorEx;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.stubs.JSClassStub;
@@ -135,6 +134,11 @@ public class XmlBackedJSClassImpl extends ActionScriptClassBase<JSClassStub<?>> 
 
   protected JSLanguageDialect getClassLanguage() {
     return FlexSupportLoader.ECMA_SCRIPT_L4;
+  }
+
+  @Override
+  public @NotNull Language getLanguage() {
+    return getClassLanguage();
   }
 
   @Override
@@ -298,7 +302,7 @@ public class XmlBackedJSClassImpl extends ActionScriptClassBase<JSClassStub<?>> 
         lastParent == this && // resolve imports only from our parent, in particular resolving package reference should get proper scope
         ActionScriptResolveUtil.shouldProcessImports(place, processor)
     ) {
-      b = JSImportHandlingUtil.tryResolveImports(processor, this, place);
+      b = ActionScriptResolveUtil.tryResolveImports(processor, this, place);
       if (!b) return false;
       b = doImportFromScripts(processor, place);
     }
@@ -325,7 +329,7 @@ public class XmlBackedJSClassImpl extends ActionScriptClassBase<JSClassStub<?>> 
       }
 
       boolean b = processInjectedFiles(file -> {
-        if (JSImportHandlingUtil.isAdequatePlaceForImport(file, place, processor)) {
+        if (ActionScriptResolveUtil.isAdequatePlaceForImport(file, place, processor)) {
           final JSImportHandler importHandler = JSDialectSpecificHandlersFactory.forElement(file).getImportHandler();
           if (useImports && !importHandler.importClass(processor, file)) return false;
           adequatePlace.set(true);

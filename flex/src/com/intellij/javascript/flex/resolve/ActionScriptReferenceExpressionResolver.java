@@ -82,7 +82,7 @@ public class ActionScriptReferenceExpressionResolver
     if (myReferencedName == null) return ResolveResult.EMPTY_ARRAY;
 
     PsiElement currentParent = JSResolveUtil.getTopReferenceParent(myParent);
-    if (JSResolveUtil.isSelfReference(currentParent, myRef)) {
+    if (ActionScriptResolveUtil.isSelfReference(currentParent, myRef)) {
       if (!(currentParent instanceof JSPackageStatement) || myParent == currentParent) {
         return new ResolveResult[] { new JSResolveResult( currentParent) };
       }
@@ -120,7 +120,7 @@ public class ActionScriptReferenceExpressionResolver
       return ResolveResult.EMPTY_ARRAY;
     }
 
-    ResolveResultSink resultSink = new ResolveResultSink(myRef, myReferencedName);
+    ResolveResultSink resultSink = new ActionScriptResolveResultSink(myRef, myReferencedName);
     ActionScriptSinkResolveProcessor<ResolveResultSink> localProcessor;
     if (myUnqualifiedOrLocalResolve) {
       final PsiElement topParent = JSResolveUtil.getTopReferenceParent(myParent);

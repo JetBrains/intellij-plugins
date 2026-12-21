@@ -13,4 +13,9 @@ public interface ActionScriptFunctionStub extends JSFunctionStub<ActionScriptFun
   boolean isFromStubDumper();
 
   @Nullable JSType getStubDumperReturnType(@NotNull PsiElement sourceElement);
+
+  /**
+   * Returns the return type that the source code of the function declares, or {@code null} if it declares no return type.
+   */
+  @Nullable JSType getDeclaredReturnType(@NotNull PsiElement sourceElement);
 }

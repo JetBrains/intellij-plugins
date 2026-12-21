@@ -4,7 +4,7 @@ package com.intellij.javascript.flex.resolve;
 import com.intellij.lang.javascript.psi.JSExpression;
 import com.intellij.lang.javascript.psi.JSType;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
-import com.intellij.lang.javascript.psi.resolve.JSInheritanceUtil;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSTypeHelper;
 import com.intellij.lang.javascript.psi.types.JSNamedType;
 import com.intellij.lang.javascript.psi.types.JSSpecialNamedTypeImpl;
@@ -57,7 +57,7 @@ public final class ActionScriptTypeHelper extends JSTypeHelper {
       return areNamedTypesAssignable(lOpType, (JSNamedType)rOpType, processingContext);
     }
     if (jsClass != null && clazz != null) {
-      return JSInheritanceUtil.isParentClass(jsClass, clazz, false, jsClass);
+      return ActionScriptResolveUtil.isParentClass(jsClass, clazz, false, jsClass);
     }
     if (clazz == null) {
       return false;

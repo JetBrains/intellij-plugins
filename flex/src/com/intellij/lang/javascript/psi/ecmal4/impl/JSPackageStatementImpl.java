@@ -16,10 +16,12 @@
 package com.intellij.lang.javascript.psi.ecmal4.impl;
 
 import com.intellij.lang.ASTNode;
+import com.intellij.lang.Language;
 import com.intellij.lang.actionscript.ActionScriptElementTypes;
+import com.intellij.lang.actionscript.ActionScriptTokenSets;
 import com.intellij.lang.javascript.JSElementTypes;
-import com.intellij.lang.javascript.JSExtendedLanguagesTokenSetProvider;
 import com.intellij.lang.javascript.JSTokenTypes;
+import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.psi.JSElementVisitor;
 import com.intellij.lang.javascript.psi.JSFile;
 import com.intellij.lang.javascript.psi.JSNamespace;
@@ -33,7 +35,8 @@ import com.intellij.lang.javascript.psi.ecmal4.JSPackageStatement;
 import com.intellij.lang.javascript.psi.impl.JSChangeUtil;
 import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
 import com.intellij.lang.javascript.psi.impl.JSStubbedStatementImpl;
-import com.intellij.lang.javascript.psi.resolve.JSImportHandlingUtil;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptScopeNamesCache;
 import com.intellij.lang.javascript.psi.resolve.JSResolveProcessorEx;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.ResolveProcessor;
@@ -48,6 +51,8 @@ import com.intellij.psi.PsiWhiteSpace;
 import com.intellij.psi.ResolveState;
 import com.intellij.psi.codeStyle.CodeStyleManager;
 import com.intellij.psi.scope.PsiScopeProcessor;
+import com.intellij.psi.tree.TokenSet;
+import com.intellij.util.ArrayFactory;
 import com.intellij.util.IncorrectOperationException;
 import org.jetbrains.annotations.NonNls;
 import org.jetbrains.annotations.NotNull;
@@ -61,12 +66,30 @@ import java.io.IOException;
 public final class JSPackageStatementImpl extends JSStubbedStatementImpl<JSPackageStatementStub>
   implements JSPackageStatement {
 
+  /**
+   * Returns ActionScript for the elements of decompiled SWF files too. The language of such a file is not a JavaScript dialect.
+   */
+  @Override
+  public @NotNull Language getLanguage() {
+    return FlexSupportLoader.ECMA_SCRIPT_L4;
+  }
+
   public JSPackageStatementImpl(final ASTNode node) {
     super(node);
   }
 
   public JSPackageStatementImpl(final JSPackageStatementStub stub) {
     super(stub, ActionScriptElementTypes.PACKAGE_STATEMENT);
+  }
+
+  @Override
+  public <Psi extends PsiElement> Psi @NotNull [] getStubOrPsiChildren(@NotNull TokenSet filter, Psi @NotNull [] array) {
+    return super.getStubOrPsiChildren(ActionScriptTokenSets.withActionScriptTypes(filter), array);
+  }
+
+  @Override
+  public <Psi extends PsiElement> Psi @NotNull [] getStubOrPsiChildren(@NotNull TokenSet filter, @NotNull ArrayFactory<? extends Psi> f) {
+    return super.getStubOrPsiChildren(ActionScriptTokenSets.withActionScriptTypes(filter), f);
   }
 
   @Override
@@ -105,7 +128,7 @@ public final class JSPackageStatementImpl extends JSStubbedStatementImpl<JSPacka
 
   @Override
   public JSSourceElement[] getStatements() {
-    return getStubOrPsiChildren(JSExtendedLanguagesTokenSetProvider.SOURCE_ELEMENTS, JSSourceElement.ARRAY_FACTORY);
+    return getStubOrPsiChildren(ActionScriptTokenSets.SOURCE_ELEMENTS, JSSourceElement.ARRAY_FACTORY);
   }
 
   @Override
@@ -153,7 +176,7 @@ public final class JSPackageStatementImpl extends JSStubbedStatementImpl<JSPacka
     }
 
     if (packageProcessingOptions instanceof JSResolveUtil.StructureProcessingOptions && lastParent != null) {
-      boolean b = JSResolveUtil.processDeclarationsInScope(this, processor, ResolveState.initial(), lastParent, place);
+      boolean b = ActionScriptScopeNamesCache.processDeclarationsInScope(this, processor, ResolveState.initial(), lastParent, place);
       if (!b) return false;
     }
     boolean toProcessPackageImports = packageProcessingOptions instanceof JSResolveUtil.StructureProcessingOptions
@@ -161,7 +184,7 @@ public final class JSPackageStatementImpl extends JSStubbedStatementImpl<JSPacka
                                       : lastParent != null && this == lastParent.getParent();
     if (toProcessPackageImports) {
       processor.handleEvent(PsiScopeProcessor.Event.SET_DECLARATION_HOLDER, this);
-      return JSImportHandlingUtil.tryResolveImports(processor, this, place);
+      return ActionScriptResolveUtil.tryResolveImports(processor, this, place);
     } else {
       return true;
     }

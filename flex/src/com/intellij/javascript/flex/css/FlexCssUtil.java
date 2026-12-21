@@ -1,6 +1,7 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.javascript.flex.css;
 
+import com.intellij.lang.actionscript.ActionScriptTokenSets;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeListOwner;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
@@ -54,7 +55,7 @@ public final class FlexCssUtil {
 
   public static void collectAllIncludes(PsiElement element, Set<? super String> result) {
     if (element instanceof JSClass) {
-      for (PsiElement elt : JSResolveUtil.getStubbedChildren(element.getParent())) {
+      for (PsiElement elt : JSResolveUtil.getStubbedChildren(element.getParent(), ActionScriptTokenSets.OUR_STUBBED_FILTER)) {
         if (elt == element) break;
         if (elt instanceof JSIncludeDirective) {
           String text = ((JSIncludeDirective)elt).getIncludeText();
@@ -63,7 +64,7 @@ public final class FlexCssUtil {
       }
     }
 
-    for (PsiElement elt : JSResolveUtil.getStubbedChildren(element)) {
+    for (PsiElement elt : JSResolveUtil.getStubbedChildren(element, ActionScriptTokenSets.OUR_STUBBED_FILTER)) {
       if (elt instanceof JSIncludeDirective) {
         String text = ((JSIncludeDirective)elt).getIncludeText();
         if (text != null) result.add(text);

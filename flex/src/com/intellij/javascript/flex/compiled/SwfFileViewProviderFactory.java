@@ -4,9 +4,9 @@ package com.intellij.javascript.flex.compiled;
 import com.intellij.javascript.flex.FlexApplicationComponent;
 import com.intellij.lang.Language;
 import com.intellij.lang.LanguageUtil;
+import com.intellij.lang.actionscript.psi.impl.ActionScriptFileImpl;
 import com.intellij.lang.javascript.JSLanguageDialect;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
-import com.intellij.lang.javascript.psi.impl.JSFileImpl;
 import com.intellij.lang.javascript.psi.stubs.impl.JSFileCachedData;
 import com.intellij.openapi.fileTypes.FileType;
 import com.intellij.openapi.project.Project;
@@ -51,7 +51,7 @@ public final class SwfFileViewProviderFactory implements FileViewProviderFactory
     }
   }
 
-  static class CompiledJSFile extends JSFileImpl implements PsiCompiledFile {
+  static class CompiledJSFile extends ActionScriptFileImpl implements PsiCompiledFile {
     private static final JSFileCachedData EMPTY = new JSFileCachedData();
 
     CompiledJSFile(FileViewProvider fileViewProvider) {

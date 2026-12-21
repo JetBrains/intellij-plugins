@@ -4,8 +4,8 @@ import com.intellij.lang.javascript.dialects.JSDialectSpecificHandlersFactory;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSClassResolver;
-import com.intellij.lang.javascript.psi.resolve.JSInheritanceUtil;
 import com.intellij.openapi.project.DumbService;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.Condition;
@@ -55,7 +55,7 @@ public class PublicInheritorFilter implements Condition<JSClass> {
           final JSAttributeList attributeList = jsClass.getAttributeList();
           return attributeList != null &&
                  attributeList.getAccessType() == JSAttributeList.AccessType.PUBLIC &&
-                 JSInheritanceUtil.isParentClass(jsClass, (JSClass)superClass, myStrict, myScope);
+                 ActionScriptResolveUtil.isParentClass(jsClass, (JSClass)superClass, myStrict, myScope);
         };
         myCondition = myCaching ? Conditions.cached(condition) : condition;
       }

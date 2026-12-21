@@ -161,7 +161,7 @@ public class ActionScriptImportHandler extends JSImportHandler {
     JSNamedElement fileLocalElement = findFileLocalElement(str, context);
     if (fileLocalElement != null) return fileLocalElement;
 
-    final String packageQualifierText = JSResolveUtil.findPackageStatementQualifier(context);
+    final String packageQualifierText = ActionScriptResolveUtil.findPackageStatementQualifier(context);
     PsiElement byQName;
 
     if (packageQualifierText != null) {

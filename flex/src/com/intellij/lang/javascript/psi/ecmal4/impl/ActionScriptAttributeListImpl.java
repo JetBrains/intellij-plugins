@@ -2,10 +2,12 @@ package com.intellij.lang.javascript.psi.ecmal4.impl;
 
 
 import com.intellij.lang.ASTNode;
+import com.intellij.lang.Language;
 import com.intellij.lang.actionscript.ActionScriptElementTypes;
 import com.intellij.lang.javascript.JSElementTypes;
 import com.intellij.lang.javascript.JSTokenTypes;
 import com.intellij.lang.javascript.flex.ActionScriptPsiExtensions;
+import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.psi.JSElement;
 import com.intellij.lang.javascript.psi.JSElementType;
 import com.intellij.lang.javascript.psi.JSReferenceExpression;
@@ -37,6 +39,27 @@ import java.util.Map;
 
 @SuppressWarnings("SynchronizeOnThis")
 public final class ActionScriptAttributeListImpl extends JSAttributeListImpl {
+
+  /**
+   * Returns ActionScript for the elements of decompiled SWF files too. The language of such a file is not a JavaScript dialect.
+   */
+  @Override
+  public @NotNull Language getLanguage() {
+    return FlexSupportLoader.ECMA_SCRIPT_L4;
+  }
+
+  /**
+   * Returns the explicit access type, or the implicit one.
+   * An ActionScript declaration without an access modifier is internal, except a member of an interface.
+   */
+  @Override
+  public @NotNull AccessType getAccessType() {
+    AccessType explicitAccessType = getExplicitAccessType();
+    if (explicitAccessType != null) return explicitAccessType;
+    PsiElement owner = getContext();
+    PsiElement ownerContext = owner == null ? null : owner.getContext();
+    return ownerContext instanceof JSClass jsClass && jsClass.isInterface() ? AccessType.PUBLIC : AccessType.PACKAGE_LOCAL;
+  }
 
   private volatile JSAttribute[] myAttributes;
 

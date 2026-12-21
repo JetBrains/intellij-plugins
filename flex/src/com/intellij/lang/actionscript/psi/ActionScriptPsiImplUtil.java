@@ -1,38 +1,153 @@
 package com.intellij.lang.actionscript.psi;
 
 import com.intellij.lang.ASTNode;
+import com.intellij.lang.actionscript.ActionScriptTokenSets;
+import com.intellij.lang.javascript.DialectDetector;
 import com.intellij.lang.javascript.JSElementTypes;
-import com.intellij.lang.javascript.JSExtendedLanguagesTokenSetProvider;
 import com.intellij.lang.javascript.JSTokenTypes;
+import com.intellij.lang.javascript.ProjectFileIndexSupport;
+import com.intellij.lang.javascript.StubIndexSupport;
 import com.intellij.lang.javascript.documentation.JSDocumentationUtils;
+import com.intellij.lang.javascript.flex.FlexSupportLoader;
+import com.intellij.lang.javascript.index.JSIndexKeys;
+import com.intellij.lang.javascript.index.JSSymbolUtil;
 import com.intellij.lang.javascript.psi.JSElement;
+import com.intellij.lang.javascript.psi.JSEmbeddedContent;
+import com.intellij.lang.javascript.psi.JSExecutionScope;
 import com.intellij.lang.javascript.psi.JSFile;
+import com.intellij.lang.javascript.psi.JSFunction;
 import com.intellij.lang.javascript.psi.JSNamedElement;
+import com.intellij.lang.javascript.psi.JSNamespace;
+import com.intellij.lang.javascript.psi.JSQualifiedName;
+import com.intellij.lang.javascript.psi.JSQualifiedNameImpl;
 import com.intellij.lang.javascript.psi.JSReferenceExpression;
+import com.intellij.lang.javascript.psi.JSSourceElement;
+import com.intellij.lang.javascript.psi.JSType;
+import com.intellij.lang.javascript.psi.JSVarStatement;
+import com.intellij.lang.javascript.psi.JSVariable;
 import com.intellij.lang.javascript.psi.StubUnsafe;
+import com.intellij.lang.javascript.psi.ecma6.TypeScriptModule;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttribute;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeListOwner;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.JSConditionalCompileVariableReference;
+import com.intellij.lang.javascript.psi.ecmal4.JSNamespaceDeclaration;
 import com.intellij.lang.javascript.psi.ecmal4.JSPackageStatement;
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
+import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory;
 import com.intellij.lang.javascript.psi.ecmal4.impl.ActionScriptAttributeListImpl;
+import com.intellij.lang.javascript.psi.impl.JSCachingNamespaceOwner;
+import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
+import com.intellij.lang.javascript.psi.impl.JSUseScopeProvider;
+import com.intellij.lang.javascript.psi.jsdoc.JSDocComment;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
+import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
+import com.intellij.lang.javascript.psi.types.JSNamedTypeFactory;
 import com.intellij.lang.javascript.psi.util.JSStubBasedPsiTreeUtil;
+import com.intellij.openapi.project.DumbService;
+import com.intellij.openapi.roots.LibraryOrSdkOrderEntry;
+import com.intellij.openapi.roots.OrderEntry;
+import com.intellij.openapi.roots.OrderRootType;
+import com.intellij.openapi.roots.ProjectFileIndex;
+import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.psi.PsiComment;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
 import com.intellij.psi.impl.source.PsiFileImpl;
+import com.intellij.psi.search.GlobalSearchScope;
 import com.intellij.psi.tree.TokenSet;
+import com.intellij.psi.util.PsiTreeUtil;
+import com.intellij.psi.xml.XmlFile;
+import com.intellij.util.Consumer;
 import com.intellij.util.IncorrectOperationException;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.Collection;
+import java.util.Iterator;
+import java.util.Objects;
 
 /**
  * See com.intellij.javascript.flex.resolve.ActionScriptFlexPsiImplUtil
  */
 public final class ActionScriptPsiImplUtil {
+
+  /**
+   * ActionScript variant of {@link JSPsiImplUtils#getNamespaceParent(JSNamedElement)}: a package gives the namespace, an AS class does not.
+   */
+  public static @Nullable JSQualifiedNamedElement getNamespaceParent(@NotNull JSNamedElement element) {
+    PsiElement responsibleParent = element.getParent();
+
+    if (responsibleParent instanceof JSVarStatement) {
+      responsibleParent = responsibleParent.getParent();
+    }
+
+    if (responsibleParent instanceof JSPackageStatement ||
+        responsibleParent instanceof TypeScriptModule ||
+        (responsibleParent instanceof JSClass && !DialectDetector.isActionScript(responsibleParent))) {
+      return (JSQualifiedNamedElement)responsibleParent;
+    }
+    return null;
+  }
+
+  public static @Nullable JSNamespace getNamespaceFromParent(@NotNull JSNamedElement element) {
+    JSQualifiedNamedElement parent = getNamespaceParent(element);
+    return parent != null ? JSNamedTypeFactory.buildProvidedNamespace(parent, true, null) : null;
+  }
+
+  /**
+   * ActionScript variant of {@link JSPsiImplUtils#getNamespace(JSNamedElement)}.
+   */
+  public static @Nullable JSQualifiedName getNamespace(final @NotNull JSNamedElement element) {
+    JSQualifiedName result = JSPsiImplUtils.getPrefixFromName(element);
+    JSNamespace namespaceFromParent = getNamespaceFromParent(element);
+    if (namespaceFromParent != null && !namespaceFromParent.isLocal()) {
+      result = JSQualifiedNameImpl.concat(namespaceFromParent.getQualifiedName(), result);
+    }
+    return result;
+  }
+
+  /**
+   * ActionScript variant of {@link JSCachingNamespaceOwner#calculateSymbolNamespace()}.
+   */
+  public static @NotNull JSNamespace calculateSymbolNamespace(@NotNull JSCachingNamespaceOwner element) {
+    JSQualifiedName name = JSPsiImplUtils.getPrefixFromName(element);
+    JSNamespace parentNamespace = getNamespaceFromParent(element);
+    if (parentNamespace != null) {
+      name = JSQualifiedNameImpl.concat(parentNamespace.getQualifiedName(), name);
+    }
+    boolean isStrict = parentNamespace != null;
+    final PsiElement declarationScope = PsiTreeUtil.getContextOfType(element, JSExecutionScope.class, JSClass.class);
+    boolean isLocal = (parentNamespace != null && parentNamespace.isLocal())
+                      || JSUseScopeProvider.getUseScopeElement(element) != null;
+    if (isLocal) {
+      PsiComment comment = JSDocumentationUtils.findDocComment(element);
+      if (comment instanceof JSDocComment docComment) {
+        isLocal = !(docComment.isClassExplicitly() || docComment.getExplicitName() != null);
+      }
+    }
+    if (declarationScope instanceof JSFile || declarationScope instanceof JSEmbeddedContent || declarationScope instanceof JSFunction) {
+      isStrict = true;
+    }
+
+    return JSNamedTypeFactory.createNamespace(name, JSSymbolUtil.getContext(element, element.useTypesFromJSDoc()), element, isStrict, true,
+                                              isLocal);
+  }
+
+  /**
+   * ActionScript variant of {@link JSCachingNamespaceOwner#calculateNamespaceExplicitlyDeclared()}.
+   */
+  public static boolean calculateNamespaceExplicitlyDeclared(@NotNull JSCachingNamespaceOwner element) {
+    final PsiElement declarationScope = PsiTreeUtil.getContextOfType(element, JSExecutionScope.class, JSClass.class);
+    if (declarationScope instanceof JSFile || declarationScope instanceof JSEmbeddedContent || declarationScope instanceof JSFunction) {
+      return true;
+    }
+
+    JSQualifiedNamedElement parent = getNamespaceParent(element);
+    return parent != null && getNamespaceFromParent(element) != null && parent.isNamespaceExplicitlyDeclared();
+  }
 
   private static final TokenSet ourTypeFilter =
     TokenSet.orSet(TokenSet.create(JSElementTypes.REFERENCE_EXPRESSION), JSDocumentationUtils.ourPrimitiveTypeFilter);
@@ -46,6 +161,22 @@ public final class ActionScriptPsiImplUtil {
     }
 
     return null;
+  }
+
+  /**
+   * Returns the type of the AS type element after the colon.
+   */
+  public static @Nullable JSType getTypeFromDeclaration(@NotNull JSElement element) {
+    return JSPsiImplUtils.getTypeFromElement(getTypeElementFromDeclaration(element), element);
+  }
+
+  /**
+   * Returns the type of the AS type element after the colon, else the type from the JSDoc comment.
+   */
+  public static @Nullable JSType getExplicitlyDeclaredType(@NotNull JSVariable variable) {
+    JSType type = JSPsiImplUtils.getTypeFromElement(getTypeElementFromDeclaration(variable), variable);
+    if (type != null) return type;
+    return JSDocumentationUtils.findTypeFromComments(variable);
   }
 
   public static boolean isDeprecatedFromAttribute(@NotNull JSAttributeListOwner owner) {
@@ -108,7 +239,7 @@ public final class ActionScriptPsiImplUtil {
   public static @Nullable JSPackageStatement findPackageStatement(JSFile file) {
     JSPackageStatement packageStatement = null;
 
-    PsiElement[] statements = JSStubBasedPsiTreeUtil.getChildrenByType(file, JSExtendedLanguagesTokenSetProvider.SOURCE_ELEMENTS);
+    PsiElement[] statements = JSStubBasedPsiTreeUtil.getChildrenByType(file, ActionScriptTokenSets.SOURCE_ELEMENTS);
     for (PsiElement statement : statements) {
       if (statement instanceof JSPackageStatement) {
         packageStatement = (JSPackageStatement)statement;
@@ -128,5 +259,122 @@ public final class ActionScriptPsiImplUtil {
   public static @Nullable JSQualifiedNamedElement findQualifiedElement(JSFile file) {
     final JSNamedElement mainDeclaredElement = ActionScriptResolveUtil.findMainDeclaredElement((PsiFileImpl)file);
     return mainDeclaredElement instanceof JSQualifiedNamedElement ? (JSQualifiedNamedElement)mainDeclaredElement : null;
+  }
+
+  /**
+   * Returns the source element of an ActionScript top-level element from a library.
+   * Unlike {@link JSPsiImplUtils#findTopLevelNavigatableElement}, it finds the element in the package statement and the MXML class.
+   */
+  public static @NotNull PsiElement findTopLevelNavigatableElement(@NotNull JSQualifiedNamedElement jsClass) {
+    if (DumbService.getInstance(jsClass.getProject()).isDumb()) return jsClass;
+
+    PsiElement sourceElement = findTopLevelNavigatableElementWithSource(jsClass, null);
+    if (sourceElement != null) {
+      return sourceElement;
+    }
+    return jsClass;
+  }
+
+  public static @Nullable PsiElement findTopLevelNavigatableElementWithSource(final @NotNull JSQualifiedNamedElement jsClass,
+                                                                              @Nullable Consumer<? super JSQualifiedNamedElement> candidatesConsumer) {
+    if (candidatesConsumer != null) candidatesConsumer.consume(jsClass);
+
+    final PsiFile containingFile = jsClass.getContainingFile();
+    final VirtualFile vFile = containingFile == null ? null : containingFile.getVirtualFile();
+    ProjectFileIndexSupport fileIndex;
+    if (vFile != null && ((fileIndex = ProjectFileIndexSupport.getInstance(jsClass.getProject())).isInSourceContent(vFile) ||
+                          fileIndex.isInLibrarySource(vFile))) {
+      return jsClass;
+    }
+
+    PsiElement sourceElement = findNavigatableElementForLibraryClass(jsClass);
+    if (sourceElement != null) {
+      return sourceElement;
+    }
+
+    GlobalSearchScope searchScope = JSResolveUtil.getResolveScope(jsClass);
+    final String qName = jsClass.getQualifiedName();
+    if (qName == null) return null;
+    final Collection<JSQualifiedNamedElement> candidates =
+      StubIndexSupport.getInstance().getElements(JSIndexKeys.JS_QUALIFIED_ELEMENT_INDEX_KEY, qName, jsClass.getProject(), searchScope,
+                                                 JSQualifiedNamedElement.class);
+    for (Iterator<JSQualifiedNamedElement> i = candidates.iterator(); i.hasNext(); ) {
+      if (!qName.equals(i.next().getQualifiedName())) {
+        i.remove();
+      }
+    }
+
+    for (JSQualifiedNamedElement candidate : candidates) {
+      if (candidate == jsClass) continue;
+
+      if (candidatesConsumer != null) candidatesConsumer.consume(candidate);
+
+      PsiElement candidateSourceElement = findNavigatableElementForLibraryClass(candidate);
+      if (candidateSourceElement != null) {
+        return candidateSourceElement;
+      }
+    }
+    return null;
+  }
+
+  private static @Nullable PsiElement findNavigatableElementForLibraryClass(JSQualifiedNamedElement jsClass) {
+    PsiElement sourceElement = findActionScriptSourceForLibraryClass(jsClass);
+    return sourceElement != null ? sourceElement : findMxmlSourceForLibraryClass(jsClass);
+  }
+
+  /**
+   * Finds the MXML or FXG source file of a library class in the source roots of its libraries and SDKs.
+   * The JavaScript lookup finds only the {@code .as} source files.
+   */
+  private static @Nullable PsiElement findMxmlSourceForLibraryClass(@NotNull JSQualifiedNamedElement jsClass) {
+    PsiFile containingFile = jsClass.getContainingFile();
+    VirtualFile vFile = containingFile == null ? null : containingFile.getVirtualFile();
+    if (vFile == null) return null;
+    ProjectFileIndex fileIndex = ProjectFileIndex.getInstance(jsClass.getProject());
+    if (fileIndex.getClassRootForFile(vFile) == null) return null;
+
+    String qName = jsClass.getQualifiedName();
+    String packageName = qName == null ? null : StringUtil.getPackageName(qName);
+    String relativePath = StringUtil.isEmpty(packageName) ? jsClass.getName() : packageName.replace('.', '/') + '/' + jsClass.getName();
+    for (OrderEntry entry : fileIndex.getOrderEntriesForFile(vFile)) {
+      if (!(entry instanceof LibraryOrSdkOrderEntry)) continue;
+      for (VirtualFile root : entry.getFiles(OrderRootType.SOURCES)) {
+        VirtualFile source = root.findFileByRelativePath(relativePath + FlexSupportLoader.MXML_FILE_EXTENSION_DOT);
+        if (source == null) source = root.findFileByRelativePath(relativePath + FlexSupportLoader.FXG_FILE_EXTENSION_DOT);
+        if (source == null) continue;
+        PsiFile psiSource = jsClass.getManager().findFile(source);
+        if (psiSource instanceof XmlFile xmlFile) {
+          PsiElement xmlBackedClass = XmlBackedJSClassFactory.getXmlBackedClass(xmlFile);
+          if (xmlBackedClass != null) return xmlBackedClass;
+        }
+      }
+    }
+    return null;
+  }
+
+  private static @Nullable PsiElement findActionScriptSourceForLibraryClass(JSQualifiedNamedElement jsClass) {
+    return ProjectFileIndexSupport.getInstance(jsClass.getProject()).findNavigatableElementForLibraryClass(jsClass, (VirtualFile source) -> {
+        PsiFile psiSource = jsClass.getManager().findFile(source);
+
+        if (psiSource instanceof JSFile) {
+          JSPackageStatement statement = findPackageStatement((JSFile)psiSource);
+
+          if (statement != null) {
+            for (JSSourceElement el : statement.getStatements()) {
+              if (el.getClass() == jsClass.getClass() && Objects.equals(jsClass.getName(), el.getName())) {
+                return el;
+              }
+              if (jsClass instanceof JSVariable && el instanceof JSNamespaceDeclaration) {
+                if (Objects.equals(jsClass.getQualifiedName(), ((JSNamespaceDeclaration)el).getQualifiedName())) {
+                  return el;
+                }
+              }
+            }
+          }
+          return psiSource;
+        }
+
+        return null;
+      }, (VirtualFile source) -> null);
   }
 }

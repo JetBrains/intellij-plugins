@@ -4,9 +4,14 @@ package com.intellij.lang.actionscript.psi.impl;
 import com.intellij.lang.ASTNode;
 import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.documentation.JSDocumentationUtils;
+import com.intellij.lang.javascript.psi.JSParameterList;
+import com.intellij.lang.javascript.psi.JSReferenceExpression;
 import com.intellij.lang.javascript.psi.JSType;
 import com.intellij.lang.javascript.psi.impl.JSFunctionExpressionImpl;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptScopeNamesCache;
+import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
+import com.intellij.lang.javascript.psi.resolve.ResolveProcessor;
 import com.intellij.lang.javascript.psi.stubs.JSFunctionExpressionStub;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.ResolveState;
@@ -35,6 +40,32 @@ public final class ActionScriptFunctionExpressionImpl extends JSFunctionExpressi
     }
 
     return super.processOuterDeclarations(processor, state, place);
+  }
+
+  @Override
+  protected boolean processInnerAndBodyDeclarations(@NotNull PsiScopeProcessor processor,
+                                                    @NotNull ResolveState state,
+                                                    PsiElement lastParent,
+                                                    @NotNull PsiElement place,
+                                                    ResolveProcessor.ProcessingOptions funInternalDefsProcessingOptions) {
+    if (place instanceof JSReferenceExpression) {
+      boolean b = ActionScriptResolveUtil.tryResolveImports(processor, this, place);
+      if (!b || JSResolveUtil.isExprInStrictTypeContext((JSReferenceExpression)place)) {
+        return b;
+      }
+    }
+
+    if (funInternalDefsProcessingOptions.toProcessFunctionArguments()) {
+      JSParameterList parameterList = getParameterList();
+      if (!processArguments(parameterList, processor, state, lastParent, place)) return false;
+      if (!processImplicitArguments(processor, state)) return false;
+    }
+
+    boolean result = ActionScriptScopeNamesCache.processDeclarationsInScope(this, processor, state, lastParent, place);
+    if (result) {
+      processor.handleEvent(PsiScopeProcessor.Event.SET_DECLARATION_HOLDER, this);
+    }
+    return result;
   }
 
   @Override

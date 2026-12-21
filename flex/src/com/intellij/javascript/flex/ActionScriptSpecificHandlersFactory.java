@@ -19,7 +19,9 @@ import com.intellij.lang.javascript.index.JSIndexContentBuilder;
 import com.intellij.lang.javascript.psi.ExpectedTypeEvaluator;
 import com.intellij.lang.javascript.psi.JSExpectedTypeKind;
 import com.intellij.lang.javascript.psi.JSExpression;
+import com.intellij.lang.javascript.psi.JSSourceElement;
 import com.intellij.lang.javascript.psi.JSType;
+import com.intellij.lang.javascript.psi.ecmal4.JSPackageStatement;
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
 import com.intellij.lang.javascript.psi.impl.JSReferenceExpressionImpl;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
@@ -36,7 +38,6 @@ import com.intellij.lang.javascript.psi.resolve.ResolveResultSink;
 import com.intellij.lang.javascript.psi.resolve.ResultSink;
 import com.intellij.lang.javascript.psi.resolve.complexity.JSEvaluationTask;
 import com.intellij.lang.javascript.psi.resolve.processors.JSQualifiedItemProcessor;
-import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
@@ -52,6 +53,14 @@ import java.util.function.BiFunction;
  * @author Konstantin.Ulitin
  */
 public final class ActionScriptSpecificHandlersFactory extends JSDialectSpecificHandlersFactory {
+  /**
+   * Returns null for a package statement, because a package statement is not a statement anchor.
+   */
+  @Override
+  public @Nullable PsiElement adjustStatementAnchor(@Nullable JSSourceElement currentAnchor, @NotNull PsiElement referenceExpression) {
+    return currentAnchor instanceof JSPackageStatement ? null : currentAnchor;
+  }
+
   @Override
   public @NotNull JSEvaluationTask evaluateElementType(@NotNull PsiElement element, @NotNull JSEvaluateContext context) {
     return ActionScriptTypeEvaluator.evaluate(element, context);
@@ -136,8 +145,6 @@ public final class ActionScriptSpecificHandlersFactory extends JSDialectSpecific
 
   @Override
   public <T extends ResultSink> QualifiedItemProcessor<T> createQualifiedItemProcessor(@NotNull T sink, @NotNull PsiElement place) {
-    Logger.getInstance(ActionScriptSpecificHandlersFactory.class).error(
-      "Use ActionScriptQualifiedItemProcessor directly, or createJSQualifiedItemProcessor");
     return super.createQualifiedItemProcessor(sink, place);
   }
 

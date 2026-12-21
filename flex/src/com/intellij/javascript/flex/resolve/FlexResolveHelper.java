@@ -24,6 +24,7 @@ import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClass;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory;
 import com.intellij.lang.javascript.psi.impl.JSChangeUtil;
 import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.roots.PackageIndex;
@@ -107,7 +108,7 @@ public final class FlexResolveHelper implements JSResolveHelper {
       }
     }
 
-    final String packageQualifierText = JSResolveUtil.findPackageStatementQualifier(file);
+    final String packageQualifierText = ActionScriptResolveUtil.findPackageStatementQualifier(file);
     final Project project = file.getProject();
     GlobalSearchScope scope = JSResolveUtil.getResolveScope(file);
     final MxmlAndFxgFilesProcessor filesProcessor = new MxmlAndFxgFilesProcessor() {
@@ -224,7 +225,7 @@ public final class FlexResolveHelper implements JSResolveHelper {
         ref.getParent().getNode().replaceChild(ref.getNode(), newChild);
         ref = (JSReferenceExpression)newChild.getPsi();
       }
-      if (doImport && qName.indexOf('.') != -1 && !StringUtil.getPackageName(qName).equals(JSResolveUtil.getPackageNameFromPlace(ref))) {
+      if (doImport && qName.indexOf('.') != -1 && !StringUtil.getPackageName(qName).equals(ActionScriptResolveUtil.getPackageNameFromPlace(ref))) {
         final SmartPsiElementPointer<JSReferenceExpression> refPointer =
           SmartPointerManager.getInstance(ref.getProject()).createSmartPsiElementPointer(ref);
         ImportUtils.doImport(ref, qName, false);

@@ -3,9 +3,11 @@ package com.intellij.lang.javascript.psi.resolve;
 import com.intellij.javascript.flex.resolve.ActionScriptImportHandler;
 import com.intellij.lang.ASTNode;
 import com.intellij.lang.actionscript.ActionScriptElementTypes;
+import com.intellij.lang.actionscript.ActionScriptTokenSets;
 import com.intellij.lang.actionscript.psi.ActionScriptConditionalCompileBlock;
 import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.actionscript.psi.impl.ActionScriptFunctionImpl;
+import com.intellij.lang.actionscript.psi.impl.ActionScriptVariableImpl;
 import com.intellij.lang.ecmascript6.resolve.ES6PsiUtil;
 import com.intellij.lang.javascript.DialectDetector;
 import com.intellij.lang.javascript.DialectOptionHolder;
@@ -15,6 +17,7 @@ import com.intellij.lang.javascript.StubIndexSupport;
 import com.intellij.lang.javascript.dialects.JSDialectSpecificHandlersFactory;
 import com.intellij.lang.javascript.flex.ActionScriptPsiExtensions;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
+import com.intellij.lang.javascript.flex.JSResolveHelper;
 import com.intellij.lang.javascript.flex.XmlBackedJSClassImpl;
 import com.intellij.lang.javascript.index.JSIndexKeys;
 import com.intellij.lang.javascript.index.JSPackageIndexInfo;
@@ -25,6 +28,7 @@ import com.intellij.lang.javascript.psi.JSArgumentList;
 import com.intellij.lang.javascript.psi.JSBinaryExpression;
 import com.intellij.lang.javascript.psi.JSBlockStatement;
 import com.intellij.lang.javascript.psi.JSCallExpression;
+import com.intellij.lang.javascript.psi.JSDefinitionExpression;
 import com.intellij.lang.javascript.psi.JSElement;
 import com.intellij.lang.javascript.psi.JSExpression;
 import com.intellij.lang.javascript.psi.JSExpressionCodeFragment;
@@ -38,6 +42,7 @@ import com.intellij.lang.javascript.psi.JSNewExpression;
 import com.intellij.lang.javascript.psi.JSParenthesizedExpression;
 import com.intellij.lang.javascript.psi.JSProperty;
 import com.intellij.lang.javascript.psi.JSPsiElementBase;
+import com.intellij.lang.javascript.psi.JSQualifiedName;
 import com.intellij.lang.javascript.psi.JSReferenceExpression;
 import com.intellij.lang.javascript.psi.JSThisExpression;
 import com.intellij.lang.javascript.psi.JSType;
@@ -49,6 +54,7 @@ import com.intellij.lang.javascript.psi.ecma6.TypeScriptEnum;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttribute;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeListOwner;
+import com.intellij.lang.javascript.psi.ecmal4.JSAttributeNameValuePair;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.JSImportStatement;
 import com.intellij.lang.javascript.psi.ecmal4.JSIncludeDirective;
@@ -56,6 +62,7 @@ import com.intellij.lang.javascript.psi.ecmal4.JSNamespaceDeclaration;
 import com.intellij.lang.javascript.psi.ecmal4.JSPackage;
 import com.intellij.lang.javascript.psi.ecmal4.JSPackageStatement;
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
+import com.intellij.lang.javascript.psi.ecmal4.JSReferenceList;
 import com.intellij.lang.javascript.psi.ecmal4.JSReferenceListMember;
 import com.intellij.lang.javascript.psi.ecmal4.JSSuperExpression;
 import com.intellij.lang.javascript.psi.ecmal4.JSUseNamespaceDirective;
@@ -64,8 +71,10 @@ import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory;
 import com.intellij.lang.javascript.psi.ecmal4.impl.JSPackageWrapper;
 import com.intellij.lang.javascript.psi.impl.JSFunctionImpl;
 import com.intellij.lang.javascript.psi.impl.JSPsiElementFactory;
+import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
 import com.intellij.lang.javascript.psi.impl.JSReferenceExpressionImpl;
 import com.intellij.lang.javascript.psi.impl.JSVariableBaseImpl;
+import com.intellij.lang.javascript.psi.jsdoc.JSDocTagType;
 import com.intellij.lang.javascript.psi.stubs.impl.JSImplicitElementImpl;
 import com.intellij.lang.javascript.psi.types.JSAnyType;
 import com.intellij.lang.javascript.psi.types.JSContext;
@@ -86,6 +95,7 @@ import com.intellij.psi.PsiCodeFragment;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
 import com.intellij.psi.PsiLanguageInjectionHost;
+import com.intellij.psi.PsiNamedElement;
 import com.intellij.psi.PsiWhiteSpace;
 import com.intellij.psi.ResolveState;
 import com.intellij.psi.impl.source.PsiFileImpl;
@@ -137,6 +147,66 @@ import static com.intellij.lang.javascript.psi.JSCommonTypeNames.XML_LIST_CLASS_
  * See com.intellij.javascript.flex.resolve.ActionScriptFlexResolveUtil
  */
 public final class ActionScriptResolveUtil {
+
+  public static boolean tryResolveImports(final PsiScopeProcessor processor, PsiNamedElement parent, @NotNull PsiElement place) {
+    if (!isAdequatePlaceForImport(parent, place, processor)) return true;
+
+    final JSImportHandler importHandler = JSDialectSpecificHandlersFactory.forElement(parent).getImportHandler();
+    return importHandler.importClass(processor, parent);
+  }
+
+  public static boolean isAdequatePlaceForImport(final PsiNamedElement parent, @NotNull PsiElement place, final PsiScopeProcessor processor) {
+    PsiFile containingFile = parent.getContainingFile();
+    if (containingFile instanceof JSFile && !containingFile.getLanguage().isKindOf(FlexSupportLoader.ECMA_SCRIPT_L4)) {
+      return false;
+    }
+
+    if (processor instanceof JSResolveProcessorEx processorEx && processorEx.isForceImportsForPlace()) return true;
+
+    if (place instanceof JSReferenceExpression) {
+      final PsiElement placeParent = place.getParent();
+
+      if (placeParent instanceof JSReferenceExpression) {
+        final PsiElement currentParent = JSResolveUtil.getTopReferenceParent(placeParent);
+
+        if (isSelfReference(currentParent, place) ||
+            currentParent instanceof JSReferenceListMember ||
+            currentParent instanceof JSReferenceList
+           ) {
+          return false;
+        }
+      }
+    }
+    else if (place instanceof JSDocTagType ||
+             place instanceof JSAttributeNameValuePair ||
+             place instanceof XmlAttributeValue ||
+             place instanceof XmlTag
+    ) {
+      // further conditions to come
+    }
+    else if (!(place instanceof JSFile)) {
+      for (JSResolveHelper helper : JSResolveHelper.EP_NAME.getExtensionList()) {
+        if (helper.isAdequatePlaceForImport(place)) return true;
+      }
+      return false;
+    }
+
+    return true;
+  }
+
+  public static boolean isSelfReference(@NotNull PsiElement element) {
+    return isSelfReference(element.getParent(), element);
+  }
+
+  /**
+   * ActionScript variant of {@link JSResolveUtil#isSelfReference(PsiElement, PsiElement)}.
+   */
+  public static boolean isSelfReference(final PsiElement currentParent, PsiElement elt) {
+    if (JSResolveUtil.isSelfReference(currentParent, elt)) return true;
+    return currentParent instanceof JSPackageStatement && ((JSPackageStatement)currentParent).getNameIdentifier() == elt ||
+           currentParent instanceof JSNamespaceDeclaration && ((JSNamespaceDeclaration)currentParent).getNameIdentifier() == elt ||
+           currentParent instanceof ActionScriptVariableImpl && ((JSVariable)currentParent).getNameIdentifier() == elt;
+  }
   public static final String AS3_NAMESPACE = "AS3";
 
   private static final @NonNls String SCRIPT_TAG_NAME = "Script";
@@ -253,7 +323,7 @@ public final class ActionScriptResolveUtil {
                                                          processorEx.isTypeContext() &&
                                                          (place instanceof JSReferenceExpression) &&
                                                          (place.getParent() instanceof JSNewExpression) &&
-                                                         JSResolveUtil.getClassOfContext(place) != JSResolveUtil.getClassOfContext(function);
+                                                         getClassOfContext(place) != getClassOfContext(function);
     if (resolvingNewExpressionInOtherASClass && function.isConstructor()) {
       return true;
     }
@@ -284,7 +354,7 @@ public final class ActionScriptResolveUtil {
                                                          boolean withIncludedFiles) {
     if (jsClass instanceof JSClass) {
       if (OBJECT_CLASS_NAME.equals((((JSClass)jsClass).getQualifiedName()))) return true;
-      final PsiElement[] elements = JSResolveUtil.getStubbedChildren(jsClass.getContext());
+      final PsiElement[] elements = JSResolveUtil.getStubbedChildren(jsClass.getContext(), ActionScriptTokenSets.OUR_STUBBED_FILTER);
       int ind = elements.length - 1;
       while(ind >=0 && elements[ind] != jsClass) --ind;
       -- ind;
@@ -307,7 +377,7 @@ public final class ActionScriptResolveUtil {
       }
     }
 
-    final PsiElement[] elements = JSResolveUtil.getStubbedChildren(jsClass);
+    final PsiElement[] elements = JSResolveUtil.getStubbedChildren(jsClass, ActionScriptTokenSets.OUR_STUBBED_FILTER);
     Ref<PsiElement> continuePassElement = new Ref<>();
 
     for(int i = forward ?  0 : elements.length - 1; i < elements.length && i >= 0; i += (forward ? 1:-1)) {
@@ -349,7 +419,7 @@ public final class ActionScriptResolveUtil {
 
   public static boolean processAttributeList(final MetaDataProcessor processor, final PsiElement el,
                                              final JSAttributeList attributeList, boolean forward, boolean withIncludedFiles) {
-    final PsiElement[] elements = JSResolveUtil.getStubbedChildren(attributeList);
+    final PsiElement[] elements = JSResolveUtil.getStubbedChildren(attributeList, ActionScriptTokenSets.OUR_STUBBED_FILTER);
     for(int i = forward ?  0 : elements.length - 1; i < elements.length && i >= 0; i += (forward ? 1:-1)) {
       final PsiElement cur = elements[i];
 
@@ -989,7 +1059,7 @@ public final class ActionScriptResolveUtil {
     }
 
     if (!isAccessibleFromActionScriptPackage(element, packageName2)) {
-      return (JSResolveUtil.getPackageName(element).isEmpty() || packageName2.isEmpty()) &&
+      return (getPackageName(element).isEmpty() || packageName2.isEmpty()) &&
              ((isFileLocalSymbol(element) && isFileLocalSymbolAccessible(element, place)) ||
               ResolveProcessor.toSkipPackageLocalCheck(place));
     }
@@ -1024,7 +1094,7 @@ public final class ActionScriptResolveUtil {
           return true;
         }
 
-        String packageName2 = JSResolveUtil.getPackageName(element);
+        String packageName2 = getPackageName(element);
         if (!forcedPackageName.equals(packageName2)) {
           return false;
         }
@@ -1052,7 +1122,7 @@ public final class ActionScriptResolveUtil {
   }
 
   public static boolean isAccessibleFromCurrentActionScriptPackage(PsiElement element, PsiElement place) {
-    return isAccessibleFromCurrentActionScriptPackage(element, place != null ? JSResolveUtil.getPackageNameFromPlace(place) : null, place);
+    return isAccessibleFromCurrentActionScriptPackage(element, place != null ? getPackageNameFromPlace(place) : null, place);
   }
 
   public static boolean isActionScriptClassMemberExceptOverride(@NotNull JSPsiElementBase member) {
@@ -1096,6 +1166,70 @@ public final class ActionScriptResolveUtil {
   }
 
   /**
+   * Returns the package of the class or of the package statement that contains the context.
+   */
+  public static @Nullable String findPackageStatementQualifier(@NotNull PsiElement context) {
+    if (context instanceof JSClass jsClass) {
+      String qName = jsClass.getQualifiedName();
+      if (qName != null) {
+        int i = qName.lastIndexOf('.');
+        return i != -1 ? qName.substring(0, i) : null;
+      }
+    }
+    JSPackageStatement packageStatement = PsiTreeUtil.getNonStrictParentOfType(context, JSPackageStatement.class);
+    return packageStatement != null ? packageStatement.getQualifiedName() : null;
+  }
+
+  @SuppressWarnings("unchecked")
+  private static final Class<? extends JSQualifiedNamedElement>[] PACKAGE_ELEMENTS =
+    new Class[]{JSVariable.class, JSNamespaceDeclaration.class, JSPackageStatement.class, JSPackage.class, JSFunction.class,
+      JSClass.class};
+
+  /**
+   * Returns the package of the ActionScript code at the place. For the code of an MXML file, returns the package of the file.
+   * Returns null for an MXML file outside the source roots.
+   */
+  public static @Nullable String getPackageNameFromPlace(@NotNull PsiElement place) {
+    JSQualifiedNamedElement namedElement = PsiTreeUtil.getContextOfType(place, false, PACKAGE_ELEMENTS);
+
+    while (namedElement instanceof JSFunction || namedElement instanceof JSVariable || namedElement instanceof JSDefinitionExpression) {
+      PsiElement namedElementParent = findParent(namedElement);
+      if (namedElementParent instanceof JSQualifiedNamedElement qualifiedParent) {
+        namedElement = qualifiedParent;
+      }
+      else {
+        namedElement = PsiTreeUtil.getContextOfType(namedElementParent, true, JSQualifiedNamedElement.class);
+      }
+    }
+
+    if (namedElement == null) {
+      PsiFile containingFile = place.getContainingFile().getOriginalFile();
+      PsiElement context = containingFile.getContext();
+      if (context != null) containingFile = context.getContainingFile().getOriginalFile();
+      if (FlexSupportLoader.isMxmlOrFxgFile(containingFile)) {
+        return JSResolveUtil.getExpectedPackageNameFromFile(containingFile.getVirtualFile(), containingFile.getProject());
+      }
+    }
+    String packageName = namedElement instanceof JSPackageStatement
+                         ? namedElement.getQualifiedName()
+                         : namedElement != null ? getPackageName(namedElement) : "";
+    return packageName != null ? packageName : "";
+  }
+
+  /**
+   * Returns the package of the ActionScript element, or the package of its class for a class member.
+   */
+  public static @NotNull String getPackageName(PsiElement element) {
+    PsiElement parent = findParent(element);
+    if (parent instanceof JSClass) return getPackageName(parent);
+    DialectOptionHolder dialect = DialectDetector.dialectOfElement(element);
+    if (dialect != DialectOptionHolder.ECMA_4 && (dialect == null || !dialect.isTypeScript)) return "";
+
+    JSQualifiedName namespace = ((JSQualifiedNamedElement)element).getNamespace();
+    return namespace != null ? namespace.getQualifiedName() : "";
+  }
+
+  /**
    * Consider using a more specialized method.
    */
   @StubSafe
@@ -1120,9 +1254,106 @@ public final class ActionScriptResolveUtil {
         }
       }
     }
-    return parent instanceof JSFile ? JSResolveUtil.findParentClass((JSFile)parent) : parent;
+    return parent instanceof JSFile ? findParentClass((JSFile)parent) : parent;
   }
 
+
+  /**
+   * The ActionScript variant of {@link JSResolveUtil#findParentClass}. It also finds the class of an MXML file.
+   */
+  public static PsiElement findParentClass(final @NotNull JSFile file) {
+    JSClass xmlBackedClass = getXmlBackedClass(file);
+    if (xmlBackedClass != null) {
+      return xmlBackedClass;
+    }
+
+    PsiElement forcedContext = JSResolveUtil.getContext(file);
+    if (forcedContext instanceof JSClass) {
+      return forcedContext;
+    }
+
+    if (forcedContext instanceof JSFile jsFile) {
+      return findParentClass(jsFile);
+    }
+
+    if (forcedContext instanceof PsiFile psiFile && FlexSupportLoader.isFlexMxmFile(psiFile)) {
+      return XmlBackedJSClassFactory.getXmlBackedClass((XmlFile)forcedContext);
+    }
+
+    if (forcedContext instanceof XmlElement) {
+      PsiFile containingFile = forcedContext.getContainingFile();
+      if (FlexSupportLoader.isFlexMxmFile(containingFile)) {
+        return XmlBackedJSClassFactory.getXmlBackedClass((XmlFile)containingFile);
+      }
+    }
+
+    if (forcedContext != null) {
+      JSClass jsClass = PsiTreeUtil.getParentOfType(forcedContext, JSClass.class);
+      if (jsClass != null) return jsClass;
+      PsiFile containingFile = forcedContext.getContainingFile();
+      if (containingFile instanceof JSFile jsFile && containingFile != file) {
+        return findParentClass(jsFile);
+      }
+    }
+    return file;
+  }
+
+  /**
+   * The ActionScript variant of {@link JSResolveUtil#getClassOfContext(PsiElement)}. It also finds the class of an MXML file.
+   */
+  @Contract("null -> null")
+  public static @Nullable JSClass getClassOfContext(@Nullable PsiElement node) {
+    return getClassOfContext(node, false);
+  }
+
+  public static @Nullable JSClass getClassOfContext(@Nullable PsiElement node, boolean strict) {
+    if (node == null) return null;
+    if (strict) {
+      JSFunction fun = JSPsiImplUtils.getParentFunctionThroughLambdas(node);
+      if (fun != null) {
+        PsiElement parent = findParent(fun);
+        return parent instanceof JSClass ? (JSClass)parent : null;
+      }
+    }
+
+    final JSClass jsClass = PsiTreeUtil.getContextOfType(node, JSClass.class);
+    if (jsClass != null) {
+      return jsClass;
+    }
+    final PsiElement context = getClassReferenceForXmlFromContext(node.getContainingFile());
+    return context instanceof JSClass ? (JSClass)context : null;
+  }
+
+  /**
+   * The ActionScript variant of {@link JSInheritanceUtil#isParentClass(JSClass, JSClass, boolean, GlobalSearchScope)}.
+   * It resolves the super classes in the given scope.
+   */
+  public static boolean isParentClass(final @NotNull JSClass clazz,
+                                      final @NotNull JSClass parentClass,
+                                      boolean strict,
+                                      final @NotNull GlobalSearchScope resolveScope) {
+    if (!strict && clazz.isEquivalentTo(parentClass)) return true;
+    if (JSInheritanceUtil.getEnforcedScope() != null) {
+      return JSInheritanceUtil.isParentClass(clazz, parentClass, strict, resolveScope);
+    }
+    return JSInheritanceUtil.withEnforcedScope(() -> JSInheritanceUtil.isParentClass(clazz, parentClass, strict, resolveScope),
+                                               resolveScope);
+  }
+
+  public static boolean isParentClass(final @NotNull JSClass clazz,
+                                      final @NotNull JSClass parentClass,
+                                      boolean strict,
+                                      @Nullable PsiElement context) {
+    return isParentClass(clazz, parentClass, strict, JSResolveUtil.getResolveScope(context != null ? context : clazz));
+  }
+
+  public static boolean isParentClass(final @NotNull JSClass clazz, final @NotNull JSClass parentClass, boolean strict) {
+    return isParentClass(clazz, parentClass, strict, JSResolveUtil.getResolveScope(clazz));
+  }
+
+  public static boolean isParentClass(@NotNull JSClass clazz, @NotNull JSClass parentClass) {
+    return isParentClass(clazz, parentClass, true);
+  }
 
   public enum GlobalSymbolsAcceptanceState {
     ACCEPT_ONLY_CLASSES, ACCEPT_NO_CLASSES, ACCEPT_NAMESPACE_DECLARATIONS, WHATEVER
@@ -1252,9 +1483,9 @@ public final class ActionScriptResolveUtil {
                                                 boolean completion,
                                                 Boolean forceInTypeContext,
                                                 PsiElement forceStopElement) {
-    JSClass jsClass = JSResolveUtil.getClassOfContext(context, qualifier instanceof JSThisExpression);
+    JSClass jsClass = getClassOfContext(context, qualifier instanceof JSThisExpression);
     if (qualifier instanceof JSThisExpression && ES6PsiUtil.isInsideDecorator(qualifier)) {
-      jsClass = JSResolveUtil.getClassOfContext(jsClass, true); // todo consider ClassHeritage, are there edge cases there?
+      jsClass = getClassOfContext(jsClass, true); // todo consider ClassHeritage, are there edge cases there?
     }
 
     final boolean inTypeContext = JSReferenceExpressionImpl.isTypeContext(context, forceInTypeContext);

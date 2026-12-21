@@ -16,8 +16,10 @@
 package com.intellij.lang.javascript.psi.ecmal4.impl;
 
 import com.intellij.lang.ASTNode;
+import com.intellij.lang.Language;
 import com.intellij.lang.actionscript.ActionScriptElementTypes;
 import com.intellij.lang.javascript.JSElementTypes;
+import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.psi.JSElementVisitor;
 import com.intellij.lang.javascript.psi.ecmal4.ActionScriptElementVisitor;
 import com.intellij.lang.javascript.psi.ecmal4.JSImportStatement;
@@ -33,6 +35,15 @@ import org.jetbrains.annotations.NotNull;
  * @author Maxim.Mossienko
  */
 public final class JSImportStatementImpl extends JSStubbedStatementImpl<JSImportStatementStub> implements JSImportStatement {
+
+  /**
+   * Returns ActionScript for the elements of decompiled SWF files too. The language of such a file is not a JavaScript dialect.
+   */
+  @Override
+  public @NotNull Language getLanguage() {
+    return FlexSupportLoader.ECMA_SCRIPT_L4;
+  }
+
   public JSImportStatementImpl(final ASTNode node) {
     super(node);
   }

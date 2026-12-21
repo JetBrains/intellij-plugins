@@ -20,6 +20,7 @@ import com.intellij.openapi.roots.ProjectRootManager;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiCodeFragment;
 import com.intellij.psi.PsiElement;
+import com.intellij.psi.PsiFile;
 import com.intellij.psi.impl.ResolveScopeManager;
 import com.intellij.psi.search.GlobalSearchScope;
 import org.jetbrains.annotations.NotNull;
@@ -45,7 +46,7 @@ final class ActionScriptResolveScopeProvider extends JSResolveScopeProvider impl
       if (forced != null) return forced;
     }
 
-    if (!DialectDetector.isActionScript(element)) return null;
+    if (!DialectDetector.isActionScript(element) && !isInMxmlOrFxgFile(element)) return null;
 
     Project project = element.getProject();
     VirtualFile file = JSResolveUtil.getFileForScopeEvaluation(element);
@@ -96,6 +97,11 @@ final class ActionScriptResolveScopeProvider extends JSResolveScopeProvider impl
   @Override
   protected boolean isApplicablePredefinedLibraryFile(@NotNull VirtualFile predefinedLibraryFile) {
     return isApplicable(predefinedLibraryFile);
+  }
+
+  private static boolean isInMxmlOrFxgFile(@NotNull PsiElement element) {
+    PsiFile file = element.getContainingFile();
+    return file != null && FlexSupportLoader.isMxmlOrFxgFile(file);
   }
 
   private static boolean isApplicable(final @NotNull VirtualFile file) {
