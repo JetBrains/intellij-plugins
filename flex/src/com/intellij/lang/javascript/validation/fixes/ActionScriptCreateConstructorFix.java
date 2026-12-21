@@ -17,7 +17,6 @@ import com.intellij.lang.javascript.psi.ecmal4.JSSuperExpression;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClass;
 import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
-import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.refactoring.FormatFixer;
 import com.intellij.openapi.application.WriteAction;
 import com.intellij.openapi.editor.Editor;
@@ -35,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 
-public final class ActionScriptCreateConstructorFix extends CreateJSFunctionIntentionAction {
+public final class ActionScriptCreateConstructorFix extends ActionScriptCreateFunctionIntentionAction {
 
   private final @NotNull SmartPsiElementPointer<JSClass> myClass;
   private final @NotNull SmartPsiElementPointer<JSCallExpression> myNode;
@@ -43,7 +42,7 @@ public final class ActionScriptCreateConstructorFix extends CreateJSFunctionInte
 
   private ActionScriptCreateConstructorFix(@NotNull JSClass clazz,
                                            @NotNull JSCallExpression node) {
-    super(clazz.getName(), true, false);
+    super(clazz.getName(), true);
     SmartPointerManager manager = SmartPointerManager.getInstance(clazz.getProject());
     myClass = manager.createSmartPsiElementPointer(clazz);
     myNode = manager.createSmartPsiElementPointer(node);
@@ -66,6 +65,11 @@ public final class ActionScriptCreateConstructorFix extends CreateJSFunctionInte
   }
 
   @Override
+  protected boolean produceDeclarationInScope(PsiElement element) {
+    return true;
+  }
+
+  @Override
   public @NotNull String getName() {
     return FlexBundle.message("actionscript.create.constructor.intention.name", myName);
   }
@@ -84,7 +88,7 @@ public final class ActionScriptCreateConstructorFix extends CreateJSFunctionInte
       }
     }
     if (!FileModificationService.getInstance().preparePsiElementForWrite(jsClass)) return;
-    final Editor finalEditor = getEditor(jsClass.getProject(), jsClass.getContainingFile());
+    final Editor finalEditor = BaseCreateFix.getEditor(jsClass.getProject(), jsClass.getContainingFile());
     WriteAction.run(() -> {
       if (!toImport.isEmpty()) {
         FormatFixer formatFixer = ImportUtils.insertImportStatements(jsClass, toImport);
@@ -92,7 +96,7 @@ public final class ActionScriptCreateConstructorFix extends CreateJSFunctionInte
           formatFixer.fixFormat();
         }
       }
-      super.applyFix(project, psiElement, jsClass.getContainingFile(), finalEditor);
+      doApplyFix(project, psiElement, jsClass.getContainingFile(), finalEditor);
     });
   }
 
@@ -123,8 +127,8 @@ public final class ActionScriptCreateConstructorFix extends CreateJSFunctionInte
     JSClass contextClass;
     JSClass jsClass = myClass.getElement();
     return jsClass.getAttributeList().getAccessType() == JSAttributeList.AccessType.PUBLIC ||
-           (contextClass = JSResolveUtil.getClassOfContext(myNode.getElement())) != null &&
-           JSPsiImplUtils.differentPackageName(JSResolveUtil.getPackageName(jsClass), JSResolveUtil.getPackageName(contextClass));
+           (contextClass = ActionScriptResolveUtil.getClassOfContext(myNode.getElement())) != null &&
+           JSPsiImplUtils.differentPackageName(ActionScriptResolveUtil.getPackageName(jsClass), ActionScriptResolveUtil.getPackageName(contextClass));
   }
 
   public static @Nullable ActionScriptCreateConstructorFix createIfApplicable(@NotNull JSCallExpression node) {
@@ -144,7 +148,7 @@ public final class ActionScriptCreateConstructorFix extends CreateJSFunctionInte
       if (!(methodExpression instanceof JSSuperExpression)) {
         return null;
       }
-      JSClass containingClass = JSResolveUtil.getClassOfContext(node);
+      JSClass containingClass = ActionScriptResolveUtil.getClassOfContext(node);
       if (containingClass == null) {
         return null;
       }

@@ -11,7 +11,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Supplier;
 
-public final class CreateJSEventMethod extends CreateJSFunctionIntentionActionBase {
+public final class CreateJSEventMethod extends ActionScriptCreateFunctionIntentionActionBase {
   private final Supplier<String> myEventTypeGenerator;
 
   public CreateJSEventMethod(String invokedName, Supplier<String> eventTypeGenerator) {

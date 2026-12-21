@@ -19,6 +19,7 @@ import com.intellij.lang.javascript.psi.ecmal4.JSPackageStatement;
 import com.intellij.lang.javascript.psi.ecmal4.JSReferenceList;
 import com.intellij.lang.javascript.validation.fixes.ActionScriptCreateClassOrInterfaceFix;
 import com.intellij.lang.javascript.validation.fixes.CreateClassParameters;
+import com.intellij.lang.javascript.validation.fixes.ActionScriptImplementMethodsFix;
 import com.intellij.lang.javascript.validation.fixes.ImplementMethodsFix;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.WriteAction;
@@ -207,7 +208,7 @@ public final class CreateJSSubclassIntention extends PsiElementBaseIntentionActi
     public void execute() {
       Collection<JSChooserElementNode> candidates = new ArrayList<>();
       collectCandidates(myClass, candidates);
-      ImplementMethodsFix fix = new ImplementMethodsFix(myClass);
+      ImplementMethodsFix fix = new ActionScriptImplementMethodsFix(myClass);
       for(JSChooserElementNode el: candidates) {
         fix.addElementToProcess((JSFunction)el.getPsiElement());
       }

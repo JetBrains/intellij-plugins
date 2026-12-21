@@ -8,11 +8,11 @@ import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.psi.PsiElement;
 import org.jetbrains.annotations.NotNull;
 
-public class CreateFieldByMxmlAttributeFix extends CreateJSVariableIntentionAction {
+public class CreateFieldByMxmlAttributeFix extends ActionScriptCreateVariableIntentionAction {
   private final String myAttributeValue;
 
   public CreateFieldByMxmlAttributeFix(final String referencedName, final String attributeValue) {
-    super(referencedName, true, false, false);
+    super(referencedName, true, false);
     myAttributeValue = attributeValue;
   }
 

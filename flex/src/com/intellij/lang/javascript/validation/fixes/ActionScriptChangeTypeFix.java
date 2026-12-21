@@ -6,7 +6,7 @@ import com.intellij.lang.javascript.flex.ECMAScriptImportOptimizer;
 import com.intellij.lang.javascript.flex.ImportUtils;
 import com.intellij.lang.javascript.psi.JSNamedElement;
 import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
-import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.modcommand.ActionContext;
 import com.intellij.modcommand.ModPsiUpdater;
 import com.intellij.openapi.util.text.StringUtil;
@@ -30,7 +30,7 @@ public final class ActionScriptChangeTypeFix extends JSChangeTypeFix {
   protected void invoke(@NotNull ActionContext context, @NotNull JSNamedElement startElement, @NotNull ModPsiUpdater updater) {
     super.invoke(context, startElement, updater);
 
-    String currentPackage = JSResolveUtil.getPackageNameFromPlace(startElement);
+    String currentPackage = ActionScriptResolveUtil.getPackageNameFromPlace(startElement);
     if (myTypeQName != null && myTypeQName.contains(".") &&
         JSPsiImplUtils.differentPackageName(StringUtil.getPackageName(myTypeQName), currentPackage)) {
       ImportUtils.doImport(startElement, myTypeQName, true);

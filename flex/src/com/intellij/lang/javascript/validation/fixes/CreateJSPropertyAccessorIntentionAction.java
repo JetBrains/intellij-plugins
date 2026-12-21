@@ -10,7 +10,7 @@ import com.intellij.psi.PsiElement;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class CreateJSPropertyAccessorIntentionAction extends CreateJSFunctionIntentionActionBase {
+public class CreateJSPropertyAccessorIntentionAction extends ActionScriptCreateFunctionIntentionActionBase {
   private final boolean myIsGetter;
   public CreateJSPropertyAccessorIntentionAction(String name, boolean getter) {
     super(name, getter ? "javascript.create.get.property.intention.name" : "javascript.create.set.property.intention.name");

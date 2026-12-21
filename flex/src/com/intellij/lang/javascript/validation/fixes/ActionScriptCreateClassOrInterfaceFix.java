@@ -257,7 +257,7 @@ public class ActionScriptCreateClassOrInterfaceFix extends FixAndIntentionAction
                   getName(), myConstructorArguments == null, templateAttributes,
                   jsClass1 -> {
                     if (myAddImportForCreatedClass) {
-                      String contextPackage = JSResolveUtil.findPackageStatementQualifier(myContext);
+                      String contextPackage = ActionScriptResolveUtil.findPackageStatementQualifier(myContext);
                       if (StringUtil.isNotEmpty(myPackageName) && !myPackageName.equals(contextPackage)) {
                         ImportUtils.doImport(myContext, StringUtil.getQualifiedName(myPackageName, StringUtil.notNullize(myClassNameToCreate)), true);
                       }
@@ -306,7 +306,7 @@ public class ActionScriptCreateClassOrInterfaceFix extends FixAndIntentionAction
       Template template = templateManager.createTemplate("", "");
       template.setToReformat(true);
       JSReferenceExpression referenceExpression = (JSReferenceExpression)myContext;
-      CreateJSFunctionIntentionAction.addParameters(template, arguments, referenceExpression, jsClassContainingFile);
+      ActionScriptCreateFunctionIntentionAction.addParameters(template, arguments, referenceExpression, jsClassContainingFile);
       Editor editor = BaseCreateFix.getEditor(project, jsClassContainingFile);
       if (editor == null) {
         return false;
@@ -321,7 +321,7 @@ public class ActionScriptCreateClassOrInterfaceFix extends FixAndIntentionAction
       if (lbrace == null) {
         return false; // broken template
       }
-      new CreateJSFunctionIntentionAction(jsClass.getName(), true, false) {
+      new ActionScriptCreateFunctionIntentionAction(jsClass.getName(), true) {
         @Override
         protected @NotNull Pair<JSReferenceExpression, PsiElement> calculateAnchors(@NotNull PsiElement psiElement1) {
           return Pair.create(((JSReferenceExpression)myContext), lbrace.getPsi());
@@ -333,7 +333,7 @@ public class ActionScriptCreateClassOrInterfaceFix extends FixAndIntentionAction
 
         @Override
         public void applyFix(Project project, PsiElement psiElement, @NotNull PsiFile file, @Nullable Editor editor) {
-          super.applyFix(project, psiElement, file, editor);
+          doApplyFix(project, psiElement, file, editor);
         }
       }.applyFix(project, myContext, jsClassContainingFile, null);
     }
