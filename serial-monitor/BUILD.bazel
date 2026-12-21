@@ -14,12 +14,10 @@ dev_plugin(
     name = "intellij.serial.monitor_component",
     archive_trees = ["{\"destination\":\"bin\",\"items\":[{\"target\":\"@jserialcomm_natives//:files\"}]}"],
     descriptor = "//contrib/serial-monitor:intellij.serial.monitor_dev_descriptor",
-    extra_file_targets = {"@jserialcomm_natives//:files": "@jserialcomm_natives//:files"},
     jars = {
         "lib/serial-monitor.jar": ["intellij.serial.monitor"],
         "lib/jSerialComm-2.11.4.jar": ["@ultimate_lib//:jetbrains-intellij-deps-j_serial_comm"],
     },
-    libraries = ["@ultimate_lib//:jetbrains-intellij-deps-j_serial_comm"],
     main_module = "intellij.serial.monitor",
     modules = {"//contrib/serial-monitor": "intellij.serial.monitor"},
     plugin_directory = "plugins/serial-monitor",

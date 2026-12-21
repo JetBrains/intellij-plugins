@@ -41,7 +41,6 @@ dev_plugin(
         "//contrib/flex/jps-plugin:jps",
     ],
     descriptor = "//contrib/flex:intellij.flex_dev_descriptor",
-    extra_file_targets = {"//contrib/flex:dist_resources": "//contrib/flex:dist_resources"},
     jars = {"lib/flex.jar": ["intellij.flex"]},
     main_module = "intellij.flex",
     module_jar_paths = {
