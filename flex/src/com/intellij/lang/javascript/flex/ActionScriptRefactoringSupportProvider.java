@@ -2,6 +2,7 @@
 package com.intellij.lang.javascript.flex;
 
 import com.intellij.lang.javascript.refactoring.JavascriptRefactoringSupportProvider;
+import com.intellij.lang.javascript.refactoring.introduceField.ActionScriptIntroduceFieldHandler;
 import com.intellij.lang.javascript.refactoring.introduceVariable.ActionScriptIntroduceVariableHandler;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
@@ -21,6 +22,11 @@ public final class ActionScriptRefactoringSupportProvider extends JavascriptRefa
   @Override
   public @Nullable RefactoringActionHandler getIntroduceVariableHandler() {
     return new ActionScriptIntroduceVariableHandler();
+  }
+
+  @Override
+  public @Nullable RefactoringActionHandler getIntroduceFieldHandler() {
+    return new ActionScriptIntroduceFieldHandler();
   }
 
   @Override

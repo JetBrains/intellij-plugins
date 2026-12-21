@@ -2,43 +2,43 @@
 package com.intellij.flex.refactoring;
 
 import com.intellij.flex.util.FlexTestUtils;
-import com.intellij.lang.javascript.JSCodeInsightFixture;
-import com.intellij.lang.javascript.JSFixtureOptions;
 import com.intellij.lang.javascript.flex.FlexModuleType;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.refactoring.introduceField.JSIntroduceFieldSettings;
-import com.intellij.lang.javascript.refactoring.introduceField.MockJSIntroduceFieldHandler;
-import com.intellij.lang.javascript.refactoring.introduceVariable.JSIntroduceVariableFixture;
 import com.intellij.openapi.project.Project;
 import com.intellij.refactoring.util.CommonRefactoringUtil;
 import com.intellij.testFramework.EdtTestUtil;
+import com.intellij.testFramework.PlatformTestUtil;
 import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
 import com.intellij.testFramework.junit5.TestApplication;
 import com.intellij.testFramework.junit5.fixture.TestFixture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 
-import static com.intellij.lang.javascript.JSTestFixtures.jsProjectFixture;
 import static com.intellij.lang.javascript.refactoring.introduceField.JSIntroduceFieldSettings.InitializationPlace.Constructor;
 import static com.intellij.lang.javascript.refactoring.introduceField.JSIntroduceFieldSettings.InitializationPlace.CurrentMethod;
 import static com.intellij.lang.javascript.refactoring.introduceField.JSIntroduceFieldSettings.InitializationPlace.FieldDeclaration;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @TestApplication
 public class FlexIntroduceFieldTest {
   private static final String BASE_PATH = "refactoring/introduceField/";
 
-  private static final TestFixture<Project> projectFixture = jsProjectFixture();
-  private final TestFixture<JSCodeInsightFixture> js =
-    JSCodeInsightFixture.Companion.jsCodeInsightFixture(projectFixture, new JSFixtureOptions(FlexTestUtils.getTestDataPath(BASE_PATH))
-      .withModuleType(FlexModuleType.MODULE_TYPE_ID));
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture(FlexModuleType.MODULE_TYPE_ID);
+  private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+  private String testName;
 
   @BeforeEach
-  void setUp() {
-    CodeInsightTestFixture fixture = js.get().getFixture();
+  void setUp(TestInfo testInfo) {
+    CodeInsightTestFixture fixture = codeInsightFixture.get();
+    fixture.setTestDataPath(FlexTestUtils.getTestDataPath(BASE_PATH));
+    testName = PlatformTestUtil.getTestName(testInfo.getTestMethod().orElseThrow().getName(), false);
     FlexTestUtils.allowFlexVfsRootsFor(fixture.getTestRootDisposable(), BASE_PATH);
-    FlexTestUtils.setupFlexSdk(fixture.getModule(), js.get().getTestName(false), getClass(), fixture.getTestRootDisposable());
+    FlexTestUtils.setupFlexSdk(fixture.getModule(), testName, getClass(), fixture.getTestRootDisposable());
   }
 
   private void doTest(String ext) {
@@ -49,14 +49,17 @@ public class FlexIntroduceFieldTest {
                       JSAttributeList.AccessType accessType,
                       JSIntroduceFieldSettings.InitializationPlace initializationPlace,
                       String ext) {
-    CodeInsightTestFixture fixture = js.get().getFixture();
-    String fileName = js.get().getTestName(false);
+    CodeInsightTestFixture fixture = codeInsightFixture.get();
+    EdtTestUtil.runInEdtAndWait(() -> fixture.configureByFile(testName + "." + ext));
+    introduce(new TestActionScriptIntroduceFieldHandler("created", replaceAll, accessType, initializationPlace));
+    EdtTestUtil.runInEdtAndWait(() -> fixture.checkResultByFile(testName + "_after." + ext));
+  }
+
+  private void introduce(TestActionScriptIntroduceFieldHandler handler) {
+    CodeInsightTestFixture fixture = codeInsightFixture.get();
     EdtTestUtil.runInEdtAndWait(() -> {
-      fixture.configureByFile(fileName + "." + ext);
-      new MockJSIntroduceFieldHandler("created", replaceAll, accessType, initializationPlace)
-        .invoke(fixture.getProject(), fixture.getEditor(), fixture.getFile(), null);
-      JSIntroduceVariableFixture.waitIntroduceHandler();
-      fixture.checkResultByFile(fileName + "_after." + ext);
+      handler.invoke(fixture.getProject(), fixture.getEditor(), fixture.getFile(), null);
+      ActionScriptIntroduceVariableTestUtil.waitForHandler();
     });
   }
 
@@ -76,13 +79,11 @@ public class FlexIntroduceFieldTest {
 
   @Test
   public void testNoIntroduce() {
-    CodeInsightTestFixture fixture = js.get().getFixture();
-    EdtTestUtil.runInEdtAndWait(() -> {
-      fixture.configureByFile(js.get().getTestName(false) + ".js2");
-      assertThrows(CommonRefactoringUtil.RefactoringErrorHintException.class,
-                   () -> new MockJSIntroduceFieldHandler("foo", false, JSAttributeList.AccessType.PACKAGE_LOCAL, CurrentMethod)
-                     .invoke(fixture.getProject(), fixture.getEditor(), fixture.getFile(), null));
-    });
+    CodeInsightTestFixture fixture = codeInsightFixture.get();
+    EdtTestUtil.runInEdtAndWait(() -> fixture.configureByFile(testName + ".js2"));
+    assertThrows(CommonRefactoringUtil.RefactoringErrorHintException.class,
+                 () -> introduce(new TestActionScriptIntroduceFieldHandler("foo", false, JSAttributeList.AccessType.PACKAGE_LOCAL,
+                                                                          CurrentMethod)));
   }
 
   @Test
