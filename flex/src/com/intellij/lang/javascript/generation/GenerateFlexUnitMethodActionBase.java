@@ -6,6 +6,7 @@ import com.intellij.codeInsight.template.TemplateManager;
 import com.intellij.lang.javascript.flex.XmlBackedJSClassImpl;
 import com.intellij.lang.javascript.flex.flexunit.FlexUnitSupport;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
+import com.intellij.lang.javascript.validation.fixes.ActionScriptCreateMembersFix;
 import com.intellij.lang.javascript.validation.fixes.BaseCreateMembersFix;
 import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.project.Project;
@@ -22,7 +23,7 @@ import org.jetbrains.annotations.NotNull;
 public abstract class GenerateFlexUnitMethodActionBase extends ActionScriptBaseJSGenerateAction {
   @Override
   protected @NotNull BaseJSGenerateHandler getGenerateHandler() {
-    return new BaseJSGenerateHandler() {
+    return new ActionScriptBaseJSGenerateHandler() {
 
       @Override
       protected @NlsContexts.DialogTitle String getTitle() {
@@ -31,7 +32,7 @@ public abstract class GenerateFlexUnitMethodActionBase extends ActionScriptBaseJ
 
       @Override
       protected BaseCreateMembersFix createFix(PsiElement clazz) {
-        return new BaseCreateMembersFix(clazz) {
+        return new ActionScriptCreateMembersFix(clazz) {
 
           @Override
           public void invoke(@NotNull Project project, Editor editor, PsiFile file) throws IncorrectOperationException {

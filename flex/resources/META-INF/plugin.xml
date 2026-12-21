@@ -185,7 +185,11 @@
     <psi.fileReferenceHelper implementation="com.intellij.lang.javascript.flex.FlexFileReferenceHelper"/>
     <lookup.charFilter implementation="com.intellij.lang.javascript.flex.ActionScriptCharFilter"/>
     <codeInsight.overrideMethod language="Mxml"
-                                implementationClass="com.intellij.lang.javascript.generation.JavaScriptOverrideMethodsHandler"/>
+                                implementationClass="com.intellij.lang.javascript.generation.ActionScriptOverrideMethodsHandler"/>
+    <codeInsight.overrideMethod language="ECMA Script Level 4"
+                                implementationClass="com.intellij.lang.javascript.generation.ActionScriptOverrideMethodsHandler"/>
+    <codeInsight.implementMethod language="ECMA Script Level 4"
+                                 implementationClass="com.intellij.lang.javascript.generation.JavaScriptImplementMethodsHandlerForFlex"/>
     <codeInsight.implementMethod language="Mxml"
                                  implementationClass="com.intellij.lang.javascript.generation.JavaScriptImplementMethodsHandlerForFlex"/>
     <codeInsight.implementMethod language="JavaScript"
@@ -452,6 +456,8 @@
             overrides="true"/>
     <action id="Generate.GetSetAccessor.JavaScript"
             class="com.intellij.lang.javascript.generation.ActionScriptGenerateGetSetAccessorAction" overrides="true"/>
+    <action id="Generate.Constructor.JavaScript" class="com.intellij.lang.javascript.generation.ActionScriptGenerateConstructorAction"
+            overrides="true"/>
   </actions>
   <actions>
     <action id="TalkToFdb.Flex.Debug" class="com.intellij.lang.javascript.flex.debug.SendCommandToDebuggerAction"

@@ -35,9 +35,10 @@ import com.intellij.lang.javascript.psi.ecmal4.JSAttributeNameValuePair;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.impl.JSChangeUtil;
 import com.intellij.lang.javascript.psi.impl.PublicInheritorFilter;
-import com.intellij.lang.javascript.psi.resolve.JSInheritanceUtil;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.ui.JSClassChooserDialog;
+import com.intellij.lang.javascript.validation.fixes.ActionScriptCreateMembersFix;
 import com.intellij.lang.javascript.validation.fixes.BaseCreateMembersFix;
 import com.intellij.lang.refactoring.NamesValidator;
 import com.intellij.openapi.application.ApplicationManager;
@@ -68,7 +69,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.text.MessageFormat;
 
-public class ActionScriptGenerateEventHandler extends BaseJSGenerateHandler {
+public class ActionScriptGenerateEventHandler extends ActionScriptBaseJSGenerateHandler {
 
   @Override
   protected @NlsContexts.DialogTitle String getTitle() {
@@ -169,7 +170,7 @@ public class ActionScriptGenerateEventHandler extends BaseJSGenerateHandler {
       return null;
     }
 
-    final PsiElement jsClass = BaseJSGenerateHandler.findClassOrObjectLiteral(psiFile, editor, null);
+    final PsiElement jsClass = ActionScriptGenerateUtil.findClassOrObjectLiteral(psiFile, editor);
     if (!(jsClass instanceof JSClass) || !ActionScriptEventDispatchUtils.isEventDispatcher((JSClass)jsClass)) {
       return null;
     }
@@ -220,13 +221,13 @@ public class ActionScriptGenerateEventHandler extends BaseJSGenerateHandler {
 
   public static boolean isEventClass(final JSClass jsClass) {
     final PsiElement eventClass = ActionScriptClassResolver.findClassByQNameStatic(FlexCommonTypeNames.FLASH_EVENT_FQN, jsClass);
-    if ((eventClass instanceof JSClass) && JSInheritanceUtil.isParentClass(jsClass, (JSClass)eventClass)) {
+    if ((eventClass instanceof JSClass) && ActionScriptResolveUtil.isParentClass(jsClass, (JSClass)eventClass)) {
       return true;
     }
 
     final PsiElement eventClass2 =
       ActionScriptClassResolver.findClassByQNameStatic(FlexCommonTypeNames.STARLING_EVENT_FQN, jsClass);
-    if ((eventClass2 instanceof JSClass) && JSInheritanceUtil.isParentClass(jsClass, (JSClass)eventClass2)) {
+    if ((eventClass2 instanceof JSClass) && ActionScriptResolveUtil.isParentClass(jsClass, (JSClass)eventClass2)) {
       return true;
     }
 
@@ -239,7 +240,7 @@ public class ActionScriptGenerateEventHandler extends BaseJSGenerateHandler {
     return unquoted.substring(dotIndex + 1).replaceAll("[^\\p{Alnum}]", "_");
   }
 
-  public static class GenerateEventHandlerFix extends BaseCreateMembersFix {
+  public static class GenerateEventHandlerFix extends ActionScriptCreateMembersFix {
     private boolean inMxmlEventAttributeValue;
     private boolean inEventListenerCall;
     private PsiElement handlerCallerAnchorInArgumentList;

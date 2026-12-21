@@ -8,6 +8,7 @@ import com.intellij.lang.javascript.psi.JSVariable;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.resolve.JSInheritanceUtil;
 import com.intellij.lang.javascript.psi.resolve.JSOverrideHandler;
+import com.intellij.lang.javascript.validation.fixes.ActionScriptCreateMembersFix;
 import com.intellij.lang.javascript.validation.fixes.BaseCreateMembersFix;
 import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.project.Project;
@@ -23,7 +24,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 
-class ActionScriptGenerateToStringHandler extends BaseJSGenerateHandler {
+class ActionScriptGenerateToStringHandler extends ActionScriptBaseJSGenerateHandler {
 
   @Override
   protected @NlsContexts.DialogTitle String getTitle() {
@@ -33,7 +34,7 @@ class ActionScriptGenerateToStringHandler extends BaseJSGenerateHandler {
   @Override
   protected BaseCreateMembersFix createFix(final PsiElement jsClass) {
 
-    return new BaseCreateMembersFix<JSVariable>(jsClass) {
+    return new ActionScriptCreateMembersFix<JSVariable>(jsClass) {
       @Override
       public void invoke(final @NotNull Project project, final Editor editor, final PsiFile file) throws IncorrectOperationException {
         evalAnchor(editor, file);

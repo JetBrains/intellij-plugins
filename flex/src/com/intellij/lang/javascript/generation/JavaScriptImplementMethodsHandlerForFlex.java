@@ -11,7 +11,7 @@ import com.intellij.lang.javascript.psi.JSFunction;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.validation.ActionScriptImplementedMethodProcessor;
 import com.intellij.lang.javascript.validation.fixes.BaseCreateMembersFix;
-import com.intellij.lang.javascript.validation.fixes.ImplementMethodsFix;
+import com.intellij.lang.javascript.validation.fixes.ActionScriptImplementMethodsFix;
 import com.intellij.openapi.util.NlsContexts;
 import com.intellij.psi.PsiElement;
 import org.jetbrains.annotations.NotNull;
@@ -22,7 +22,7 @@ import java.util.Collection;
 /**
  * as only
  */
-public class JavaScriptImplementMethodsHandlerForFlex extends BaseJSGenerateHandler {
+public class JavaScriptImplementMethodsHandlerForFlex extends ActionScriptBaseJSGenerateHandler {
   @Override
   protected void collectCandidates(final PsiElement clazz, final Collection<JSChooserElementNode> candidates) {
     for(JSFunction fun: ActionScriptImplementedMethodProcessor.collectFunctionsToImplement((JSClass)clazz)) {
@@ -42,8 +42,9 @@ public class JavaScriptImplementMethodsHandlerForFlex extends BaseJSGenerateHand
 
   @Override
   protected BaseCreateMembersFix createFix(final PsiElement clazz) {
-    return new ImplementMethodsFix((JSClass)clazz);
+    return new ActionScriptImplementMethodsFix((JSClass)clazz);
   }
+
 
   @Override
   protected boolean isValidForTarget(PsiElement jsClass) {
