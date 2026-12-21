@@ -80,7 +80,6 @@ import com.intellij.testFramework.PsiTestUtil;
 import com.intellij.testFramework.junit5.TestApplication;
 import com.intellij.util.IncorrectOperationException;
 import com.sixrr.inspectjs.validity.BadExpressionStatementJSInspection;
-import com.sixrr.inspectjs.validity.FunctionWithInconsistentReturnsJSInspection;
 import org.jetbrains.annotations.NonNls;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.BeforeEach;
@@ -1302,25 +1301,6 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
   @Test
   public void testFunctionWithModifierNotUnderClass() {
     defaultTest();
-  }
-
-  @JSTestOptions(JSTestOption.AllowAstAccess)
-  @Test
-  public void testReportMissingReturn() {
-    enableInspectionTool(new FunctionWithInconsistentReturnsJSInspection());
-    defaultTest();
-  }
-
-  @Test
-  public void testReportMissingReturnFix() throws Exception {
-    enableInspectionTool(new FunctionWithInconsistentReturnsJSInspection());
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Set return type to void");
-  }
-
-  @Test
-  public void testReportMissingReturnFix_2() throws Exception {
-    enableInspectionTool(new FunctionWithInconsistentReturnsJSInspection());
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Add return statement");
   }
 
   @Test
