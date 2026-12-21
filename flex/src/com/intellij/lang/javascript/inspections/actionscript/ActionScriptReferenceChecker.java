@@ -5,18 +5,18 @@ import com.intellij.codeInsight.highlighting.ReadWriteAccessDetector;
 import com.intellij.codeInspection.LocalQuickFix;
 import com.intellij.codeInspection.ProblemHighlightType;
 import com.intellij.javascript.flex.mxml.FlexCommonTypeNames;
-import com.intellij.lang.javascript.DialectDetector;
-import com.intellij.lang.javascript.dialects.JSLanguageFeature;
+import com.intellij.lang.javascript.DialectOptionHolder;
+import com.intellij.lang.javascript.ecmascript6.JSInsertThisFix;
 import com.intellij.lang.javascript.findUsages.JSReadWriteAccessDetector;
 import com.intellij.lang.javascript.flex.AddImportECMAScriptClassOrFunctionAction;
 import com.intellij.lang.javascript.flex.FlexModuleType;
 import com.intellij.lang.javascript.flex.ImportUtils;
-import com.intellij.lang.javascript.highlighting.JSFixFactory;
 import com.intellij.lang.javascript.psi.JSArgumentList;
 import com.intellij.lang.javascript.psi.JSCallExpression;
 import com.intellij.lang.javascript.psi.JSDefinitionExpression;
 import com.intellij.lang.javascript.psi.JSExpression;
 import com.intellij.lang.javascript.psi.JSFunction;
+import com.intellij.lang.javascript.psi.JSNewExpression;
 import com.intellij.lang.javascript.psi.JSReferenceExpression;
 import com.intellij.lang.javascript.psi.JSType;
 import com.intellij.lang.javascript.psi.JSVariable;
@@ -34,7 +34,12 @@ import com.intellij.lang.javascript.validation.TypedJSReferenceChecker;
 import com.intellij.lang.javascript.validation.fixes.ActionScriptCreateClassOrInterfaceFix;
 import com.intellij.lang.javascript.validation.fixes.CreateFlexMobileViewIntentionAndFix;
 import com.intellij.lang.javascript.validation.fixes.CreateJSEventMethod;
-import com.intellij.lang.javascript.validation.fixes.CreateJSFunctionIntentionAction;
+import com.intellij.lang.javascript.validation.fixes.ActionScriptCreateFunctionFromArgumentIntentionAction;
+import com.intellij.lang.javascript.validation.fixes.ActionScriptCreateFunctionIntentionAction;
+import com.intellij.lang.javascript.validation.fixes.ActionScriptCreateParameterIntentionAction;
+import com.intellij.lang.javascript.validation.fixes.ActionScriptCreateVariableIntentionAction;
+import com.intellij.lang.javascript.validation.fixes.CreateJSFunctionFromArgumentIntentionAction;
+import com.intellij.lang.javascript.validation.fixes.CreateJSParameterIntentionAction;
 import com.intellij.lang.javascript.validation.fixes.CreateJSPropertyAccessorIntentionAction;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.module.ModuleType;
@@ -86,7 +91,7 @@ public final class ActionScriptReferenceChecker extends TypedJSReferenceChecker 
       final JSExpression[] params = callExpression.getArguments();
 
       if (params.length >= 1 && PsiTreeUtil.isAncestor(params[0], nameIdentifier, true)) {
-        final String contextPackage = JSResolveUtil.getPackageNameFromPlace(callExpression);
+        final String contextPackage = ActionScriptResolveUtil.getPackageNameFromPlace(callExpression);
         final String fqn = StringUtil.getQualifiedName(contextPackage, nameIdentifier.getText());
 
         final CreateFlexMobileViewIntentionAndFix fix = new CreateFlexMobileViewIntentionAndFix(fqn, nameIdentifier, true);
@@ -103,8 +108,27 @@ public final class ActionScriptReferenceChecker extends TypedJSReferenceChecker 
     return null;
   }
 
+  /**
+   * Returns null instead of {@link ProblemHighlightType#LIKE_UNKNOWN_SYMBOL}, because ActionScript does not report such a reference.
+   */
   @Override
   public @Nullable ProblemHighlightType getUnresolvedReferenceHighlightType(@NotNull JSReferenceExpression node) {
+    ProblemHighlightType type = calcUnresolvedReferenceHighlightType(node);
+    return type == ProblemHighlightType.LIKE_UNKNOWN_SYMBOL ? null : type;
+  }
+
+  @Override
+  protected boolean suggestCreateVarFromUsage(JSReferenceExpression node) {
+    JSExpression qualifier = node.getQualifier();
+    JSClass targetClass = qualifier == null
+                          ? ActionScriptResolveUtil.getClassOfContext(node)
+                          : qualifier instanceof JSReferenceExpression
+                            ? ActionScriptResolveUtil.findClassOfQualifier(qualifier, node.getContainingFile())
+                            : null;
+    return targetClass == null || !targetClass.isInterface();
+  }
+
+  private @Nullable ProblemHighlightType calcUnresolvedReferenceHighlightType(@NotNull JSReferenceExpression node) {
     JSExpression qualifier = node.getQualifier();
 
     if (qualifier != null) {
@@ -193,7 +217,31 @@ public final class ActionScriptReferenceChecker extends TypedJSReferenceChecker 
     final JSExpression qualifier = node.getQualifier();
     final String referencedName = node.getReferenceName();
 
-    inTypeContext = super.addCreateFromUsageFixes(node, resolveResults, fixes, inTypeContext, ecma);
+    inTypeContext = super.addCreateFromUsageFixes(node, resolveResults, fixes, inTypeContext, true);
+    // the JavaScript checker does not see the class of an MXML file, so it suggests a variable instead of a field
+    boolean fieldInMxml = qualifier == null &&
+                          JSResolveUtil.getClassOfContext(node) == null &&
+                          ActionScriptResolveUtil.getClassOfContext(node) != null;
+    boolean fieldAdded = false;
+    for (int i = 0; i < fixes.size(); i++) {
+      Object fix = fixes.get(i);
+      if (fix instanceof CreateJSParameterIntentionAction && referencedName != null) {
+        fixes.set(i, new ActionScriptCreateParameterIntentionAction(node, referencedName));
+      }
+      else if (fix instanceof CreateJSFunctionFromArgumentIntentionAction) {
+        fixes.set(i, new ActionScriptCreateFunctionFromArgumentIntentionAction(referencedName, qualifier));
+      }
+      else if (fieldInMxml && fix instanceof ActionScriptCreateVariableIntentionAction variableFix && !variableFix.isField()) {
+        if (variableFix.isConstant()) {
+          fixes.set(i, new ActionScriptCreateVariableIntentionAction(referencedName, true, true));
+        }
+        else if (!fieldAdded) {
+          fixes.add(i, new ActionScriptCreateVariableIntentionAction(referencedName, true, false));
+          i++;
+          fieldAdded = true;
+        }
+      }
+    }
     if (!(nodeParent instanceof JSArgumentList) && nodeParent.getParent() instanceof JSCallExpression) {
       inTypeContext = true;
     }
@@ -216,7 +264,7 @@ public final class ActionScriptReferenceChecker extends TypedJSReferenceChecker 
 
       if (!inTypeContext && JSReadWriteAccessDetector.ourInstance.getExpressionAccess(node) == ReadWriteAccessDetector.Access.Read) {
         canHaveTypeFix = true;
-        fixes.add(new CreateJSFunctionIntentionAction(referencedName, true, false));
+        fixes.add(new ActionScriptCreateFunctionIntentionAction(referencedName, true));
       }
 
       if (canHaveTypeFix) fixes.add(new AddImportECMAScriptClassOrFunctionAction(null, node));
@@ -237,13 +285,69 @@ public final class ActionScriptReferenceChecker extends TypedJSReferenceChecker 
     }
     if (!(isNewExpression)) {
       //foo() -> AS methods are callable without this -> method
-      quickFixes.add(JSFixFactory.getInstance().createJSFunctionIntentionAction(methodExpression.getReferenceName(), true, false, false));
-      if (DialectDetector.hasFeature(methodExpression, JSLanguageFeature.ARROW_FUNCTIONS)) {
-        quickFixes.add(JSFixFactory.getInstance().createJSArrowFunctionIntentionAction(methodExpression.getReferenceName(), true, false, false));
-      }
+      quickFixes.add(new ActionScriptCreateFunctionIntentionAction(methodExpression.getReferenceName(), true));
     }
 
     super.addCreateFromUsageFixesForCall(methodExpression, isNewExpression, resolveResults, quickFixes);
+  }
+
+  @Override
+  protected void addFunctionFixes(@NotNull JSReferenceExpression node,
+                                  @NotNull List<? super @NotNull LocalQuickFix> quickFixes,
+                                  @Nullable String refName,
+                                  DialectOptionHolder dialect,
+                                  JSExpression qualifier) {
+    if (qualifier != null) {
+      quickFixes.add(new ActionScriptCreateFunctionIntentionAction(refName, true));
+      if (refName != null) {
+        addSurroundWithTypeGuardFix(qualifier, quickFixes, refName);
+      }
+    }
+    else if (ActionScriptResolveUtil.getClassOfContext(node) != null && !JSInsertThisFix.isThisFixAvailable(node)) {
+      quickFixes.add(new ActionScriptCreateFunctionIntentionAction(refName, true));
+    }
+  }
+
+  @Override
+  protected @NotNull LocalQuickFix createJSVariableIntentionAction(String referencedName,
+                                                                   boolean isField,
+                                                                   boolean isConstant,
+                                                                   boolean isModuleScope) {
+    return new ActionScriptCreateVariableIntentionAction(referencedName, isField, isConstant);
+  }
+
+  /**
+   * Adds the create-from-usage fixes for a call qualifier, such as {@code getFoo().bar()}.
+   * ActionScript knows the type of a call, but the JavaScript checker suggests no fixes for such a qualifier.
+   */
+  @Override
+  protected void reportUnresolvedReference(ResolveResult @NotNull [] resolveResults,
+                                           @NotNull JSReferenceExpression referenceExpression,
+                                           @NotNull List<LocalQuickFix> quickFixes,
+                                           @NotNull String message,
+                                           boolean isFunction,
+                                           boolean inTypeContext) {
+    if (isFunction &&
+        quickFixes.isEmpty() &&
+        referenceExpression.getQualifier() instanceof JSCallExpression &&
+        !hasInsufficientVisibilityOrArgumentMismatch(resolveResults)) {
+      boolean isNewExpression = referenceExpression.getParent() instanceof JSNewExpression;
+      addCreateFromUsageFixesForCall(referenceExpression, isNewExpression, resolveResults, quickFixes);
+    }
+    super.reportUnresolvedReference(resolveResults, referenceExpression, quickFixes, message, isFunction, inTypeContext);
+  }
+
+  private static boolean hasInsufficientVisibilityOrArgumentMismatch(ResolveResult @NotNull [] resolveResults) {
+    for (ResolveResult r : resolveResults) {
+      if (!r.isValidResult() && r instanceof JSResolveResult jsResult) {
+        JSResolveResult.ProblemKind problemKind = jsResult.getResolveProblemKind();
+        if (problemKind == JSResolveResult.ProblemKind.ARGUMENT_TYPES_MISMATCH ||
+            ArrayUtil.contains(problemKind, JSResolveResult.INSUFFICIENT_VISIBILITY_PROBLEM_KEYS)) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   private static boolean canHaveImportTo(ResolveResult[] resolveResults) {

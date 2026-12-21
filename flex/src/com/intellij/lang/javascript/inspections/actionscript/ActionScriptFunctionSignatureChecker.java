@@ -24,6 +24,7 @@ import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.types.JSAnyType;
 import com.intellij.lang.javascript.psi.types.JSGenericTypeEvaluationFunction;
 import com.intellij.lang.javascript.psi.types.JSNamedType;
+import com.intellij.lang.javascript.psi.types.JSTypeSubstitutor;
 import com.intellij.lang.javascript.psi.types.primitives.JSObjectType;
 import com.intellij.lang.javascript.validation.JSFunctionSignatureChecker;
 import com.intellij.lang.javascript.validation.JSTypeChecker;
@@ -55,6 +56,13 @@ public class ActionScriptFunctionSignatureChecker extends JSFunctionSignatureChe
 
   @Override
   public void checkConstructorCall(@NotNull JSCallExpression node, @NotNull JSClass target) {
+    if (node.getMethodExpression() instanceof JSSuperExpression) {
+      JSFunction constructor = target.getConstructor();
+      if (constructor != null) {
+        checkFunctionInternal(node, constructor, JSTypeSubstitutor.EMPTY, LocalQuickFix.EMPTY_ARRAY);
+        return;
+      }
+    }
     if (node instanceof JSNewExpression || node.getMethodExpression() instanceof JSSuperExpression) {
       final JSArgumentList argumentList = node.getArgumentList();
       final JSExpression[] expressions = argumentList != null ? argumentList.getArguments() : JSExpression.EMPTY_ARRAY;
@@ -75,7 +83,26 @@ public class ActionScriptFunctionSignatureChecker extends JSFunctionSignatureChe
     return JSNamedType.isNamedTypeWithName(type, "Class") ||
            inNewExpression && type instanceof JSObjectType ||
            isClassReferenceInCall(context) ||
+           isCallWithoutCallableCheck(context) ||
            JSTypeUtils.hasFunctionType(type, false, null);
+  }
+
+  /**
+   * The type evaluation of ActionScript is limited, so the callable check skips some calls.
+   * These are the calls of an expression that is not a reference, the E4X filter queries
+   * and the instantiations of an interface, which {@link #processMethodExpressionResolveResult} reports.
+   */
+  private static boolean isCallWithoutCallableCheck(@Nullable PsiElement context) {
+    if (!(context instanceof JSCallExpression call)) return false;
+    if (!(call.getMethodExpression() instanceof JSReferenceExpression methodExpression)) return true;
+    if (call.getArgumentList() instanceof JSE4XFilterQueryArgumentList) return true;
+    if (!(call instanceof JSNewExpression)) return false;
+    for (ResolveResult result : methodExpression.multiResolve(false)) {
+      PsiElement element = result.getElement();
+      if (JSResolveUtil.isConstructorFunction(element)) element = element.getParent();
+      if (element instanceof JSClass jsClass && jsClass.isInterface()) return true;
+    }
+    return false;
   }
 
   /**

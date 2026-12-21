@@ -22,7 +22,7 @@ import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.JSPackageStatement;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
-import com.intellij.lang.javascript.refactoring.JSChangeVisibilityUtil;
+import com.intellij.lang.javascript.validation.fixes.ActionScriptCreateMembersUtil;
 import com.intellij.openapi.project.Project;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.util.PsiTreeUtil;
@@ -60,7 +60,7 @@ public final class JSImplicitlyInternalDeclarationInspection extends JSInspectio
     if (fun != null) return;
     ASTNode nameIdentifier = node.findNameIdentifier();
     if (nameIdentifier == null) return;
-    JSClass clazz = JSResolveUtil.getClassOfContext(node);
+    JSClass clazz = ActionScriptResolveUtil.getClassOfContext(node);
     if (clazz == null) {
       PsiElement parent = ActionScriptResolveUtil.findParent(node);
       if (!(parent instanceof JSPackageStatement)) return;
@@ -84,7 +84,7 @@ public final class JSImplicitlyInternalDeclarationInspection extends JSInspectio
           @Override
           public void applyFix(@NotNull Project project, @NotNull ProblemDescriptor descriptor) {
             PsiElement anchor = descriptor.getPsiElement();
-            JSChangeVisibilityUtil.setVisibility((JSAttributeListOwner)anchor.getParent(), JSAttributeList.AccessType.PACKAGE_LOCAL);
+            ActionScriptCreateMembersUtil.setVisibility((JSAttributeListOwner)anchor.getParent(), JSAttributeList.AccessType.PACKAGE_LOCAL);
           }
         }
       );

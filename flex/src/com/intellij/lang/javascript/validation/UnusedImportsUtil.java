@@ -15,7 +15,6 @@ import com.intellij.lang.javascript.psi.ecmal4.JSNamespaceDeclaration;
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
 import com.intellij.lang.javascript.psi.ecmal4.JSReferenceListMember;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
-import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.openapi.util.Couple;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.psi.PsiElement;
@@ -102,7 +101,7 @@ public final class UnusedImportsUtil {
       return Couple.of(false, false);
     }
 
-    JSClass clazz = JSResolveUtil.getClassOfContext(node);
+    JSClass clazz = ActionScriptResolveUtil.getClassOfContext(node);
     boolean canBeReplaced = clazz == null || !StringUtil.getShortName(node.getText()).equals(clazz.getName()) || clazz == resolve;
     return Couple.of(isInstance(element, QUALIFIED_REFERENCE_NEEDS_IMPORT), canBeReplaced);
   }

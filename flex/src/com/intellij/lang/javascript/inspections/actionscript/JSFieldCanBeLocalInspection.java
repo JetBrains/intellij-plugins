@@ -25,7 +25,7 @@ import com.intellij.lang.javascript.psi.JSSwitchStatement;
 import com.intellij.lang.javascript.psi.JSVariable;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
-import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiElementVisitor;
@@ -92,7 +92,7 @@ public final class JSFieldCanBeLocalInspection extends JSInspection {
       final boolean ok = ReferencesSearch.search(field, new LocalSearchScope(topLevelFile)).forEach(reference -> {
 
         final PsiElement element = reference.getElement();
-        if (JSResolveUtil.isSelfReference(element)) return true;
+        if (ActionScriptResolveUtil.isSelfReference(element)) return true;
         if (!(element instanceof JSReferenceExpression)) return false;
         if (((JSReferenceExpression)element).getQualifier() != null) return false;
 

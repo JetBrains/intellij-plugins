@@ -123,7 +123,7 @@ public final class ActionScriptUnusedImportsHelper {
 
   private void process(JSReferenceExpression node) {
     if (node.getQualifier() == null) {
-      String thisPackage = JSResolveUtil.findPackageStatementQualifier(node);
+      String thisPackage = ActionScriptResolveUtil.findPackageStatementQualifier(node);
       registerUsedImportsFromResolveResults(node, thisPackage);
     }
     else {

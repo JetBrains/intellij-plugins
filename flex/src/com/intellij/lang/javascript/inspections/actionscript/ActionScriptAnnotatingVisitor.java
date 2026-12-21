@@ -4,6 +4,7 @@ package com.intellij.lang.javascript.inspections.actionscript;
 import com.intellij.codeInsight.daemon.impl.quickfix.RenameElementFix;
 import com.intellij.codeInsight.daemon.impl.quickfix.RenameFileModCommand;
 import com.intellij.codeInsight.intention.IntentionAction;
+import com.intellij.codeInspection.LocalQuickFix;
 import com.intellij.codeInspection.ProblemHighlightType;
 import com.intellij.javascript.flex.resolve.ActionScriptClassResolver;
 import com.intellij.lang.ASTNode;
@@ -28,6 +29,7 @@ import com.intellij.lang.javascript.inspections.actionscript.fixes.ActionScriptC
 import com.intellij.lang.javascript.presentable.JSFormatUtil;
 import com.intellij.lang.javascript.psi.JSCallExpression;
 import com.intellij.lang.javascript.psi.JSCommonTypeNames;
+import com.intellij.lang.javascript.psi.JSElement;
 import com.intellij.lang.javascript.psi.JSExecutionScope;
 import com.intellij.lang.javascript.psi.JSExpression;
 import com.intellij.lang.javascript.psi.JSFile;
@@ -67,7 +69,6 @@ import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.ImplicitJSVariableImpl;
 import com.intellij.lang.javascript.psi.resolve.JSCollectMembersToImplementProcessor;
 import com.intellij.lang.javascript.psi.resolve.JSImportHandlingUtil;
-import com.intellij.lang.javascript.psi.resolve.JSInheritanceUtil;
 import com.intellij.lang.javascript.psi.resolve.JSOverrideHandler;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.types.JSAnyType;
@@ -76,10 +77,14 @@ import com.intellij.lang.javascript.psi.types.JSTypeImpl;
 import com.intellij.lang.javascript.psi.types.primitives.JSStringType;
 import com.intellij.lang.javascript.psi.types.primitives.JSVoidType;
 import com.intellij.lang.javascript.validation.ActionScriptImplementedMethodProcessor;
+import com.intellij.lang.javascript.validation.DuplicatesCheckUtil;
 import com.intellij.lang.javascript.validation.JSAnnotatorProblemReporter;
+import com.intellij.lang.javascript.validation.JSNavigateToAlreadyDeclaredVariableFix;
 import com.intellij.lang.javascript.validation.TypedJSAnnotatingVisitor;
 import com.intellij.lang.javascript.validation.fixes.ActionScriptChangeTypeFix;
-import com.intellij.lang.javascript.validation.fixes.ImplementMethodsFix;
+import com.intellij.lang.javascript.validation.fixes.ActionScriptAttributeListWrapper;
+import com.intellij.lang.javascript.validation.fixes.ActionScriptImplementMethodsFix;
+import com.intellij.lang.javascript.validation.fixes.ActionScriptSetElementVisibilityFix;
 import com.intellij.lang.javascript.validation.fixes.JSAttributeListWrapper;
 import com.intellij.lang.javascript.validation.fixes.RemoveASTNodeFix;
 import com.intellij.modcommand.ActionContext;
@@ -96,6 +101,7 @@ import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiComment;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
+import com.intellij.psi.PsiNameIdentifierOwner;
 import com.intellij.psi.PsiReference;
 import com.intellij.psi.PsiWhiteSpace;
 import com.intellij.psi.search.GlobalSearchScope;
@@ -135,6 +141,28 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
 
   public ActionScriptAnnotatingVisitor(@NotNull PsiElement psiElement, @NotNull AnnotationHolder holder) {
     super(psiElement, holder);
+  }
+
+  @Override
+  protected void checkAccessorAccessTypeMatch(@NotNull JSFunction function,
+                                              @NotNull JSFunction getter,
+                                              @PropertyKey(resourceBundle = JavaScriptBundle.BUNDLE) String s) {
+    JSAttributeList getterAttrList = getter.getAttributeList();
+    JSAttributeList attributeList = function.getAttributeList();
+    boolean different = attributeList != null && getterAttrList != null
+                        ? attributeList.getAccessType() != getterAttrList.getAccessType()
+                        : attributeList != getterAttrList;
+    if (!different) return;
+
+    PsiElement typeElement = attributeList != null ? attributeList.findAccessTypeElement() : null;
+    JSAttributeList.AccessType getterAccessType =
+      getterAttrList != null ? getterAttrList.getAccessType() : JSAttributeList.AccessType.PACKAGE_LOCAL;
+    JSAttributeList.AccessType attributeListAccessType =
+      attributeList != null ? attributeList.getAccessType() : JSAttributeList.AccessType.PACKAGE_LOCAL;
+    myProblemReporter.registerGenericError(typeElement != null ? typeElement : function.getNameIdentifier(),
+                                           JavaScriptBundle.message(s, JSFormatUtil.formatVisibility(getterAccessType)),
+                                           new ActionScriptSetElementVisibilityFix(function, getterAccessType, null),
+                                           new ActionScriptSetElementVisibilityFix(getter, attributeListAccessType, null));
   }
 
   @Override
@@ -310,7 +338,7 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
 
           if (baseClass instanceof JSClass) {
             resolvedBaseClasses.add(baseClassFqn);
-            if (JSInheritanceUtil.isParentClass((JSClass)resolved, (JSClass)baseClass, false, scope)) {
+            if (ActionScriptResolveUtil.isParentClass((JSClass)resolved, (JSClass)baseClass, false, scope)) {
               correctClass = true;
               break;
             }
@@ -450,11 +478,11 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
             ModCommandAction fix;
             if (overrideNs != null) {
               newVisibility = overrideNs;
-              fix = JSFixFactory.getInstance().createChangeVisibilityFix(node, null ,overrideNs);
+              fix = new ActionScriptSetElementVisibilityFix(node, null ,overrideNs);
             }
             else {
               newVisibility = JSFormatUtil.formatVisibility(overrideAttrList.getAccessType());
-              fix = JSFixFactory.getInstance().createChangeVisibilityFix(node, overrideAttrList.getAccessType() ,null);
+              fix = new ActionScriptSetElementVisibilityFix(node, overrideAttrList.getAccessType() ,null);
             }
             myHolder.newAnnotation(HighlightSeverity.ERROR, JavaScriptBundle
               .message("javascript.validation.message.function.override.incompatible.access.modifier", newVisibility))
@@ -656,13 +684,13 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
 
   public static void checkActionScriptImplementedMethods(final @NotNull JSClass jsClass, final ErrorReportingClient reportingClient) {
     final JSCollectMembersToImplementProcessor implementedMethodProcessor = new ActionScriptImplementedMethodProcessor(jsClass) {
-      ImplementMethodsFix implementMethodsFix = null;
+      ActionScriptImplementMethodsFix implementMethodsFix = null;
 
       @Override
       protected void addNonImplementedFunction(final JSFunction function) {
         final ASTNode node = myJsClass.findNameIdentifier();
         if (node == null) return;
-        if (implementMethodsFix == null) implementMethodsFix = new ImplementMethodsFix(myJsClass);
+        if (implementMethodsFix == null) implementMethodsFix = new ActionScriptImplementMethodsFix(myJsClass);
         implementMethodsFix.addElementToProcess(function);
         String messageId = JSClosureCompilerSyntaxInspection.getNotImplementedTextId(false, function.isGetProperty(),
                            function.isSetProperty());
@@ -682,7 +710,7 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
           reportingClient.reportError(node,
                                       JavaScriptBundle.message("javascript.validation.message.interface.method.invalid.access.modifier"),
                                       ErrorReportingClient.ProblemKind.ERROR,
-                                      JSFixFactory.getInstance().createChangeVisibilityFix(implementationFunction, JSAttributeList.AccessType.PUBLIC, null).asIntention()
+                                      new ActionScriptSetElementVisibilityFix(implementationFunction, JSAttributeList.AccessType.PUBLIC, null).asIntention()
           );
         }
 
@@ -823,6 +851,23 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
 
   private void checkClass(JSClass jsClass) {
     checkDuplicates(jsClass);
+  }
+
+  /**
+   * Reports the ActionScript duplicate of {@code element} instead of the JavaScript one.
+   * A duplicate declaration of ActionScript is a compiler error, except for local variables and parameters.
+   */
+  @Override
+  protected void reportDuplicateError(@NotNull PsiElement element, @Nullable DuplicatesCheckUtil.JSDuplicatesCheckError error) {
+    ActionScriptDuplicatesCheckUtil.Duplicate duplicate = ActionScriptDuplicatesCheckUtil.checkDuplicates(element);
+    if (duplicate == null || !duplicate.isError()) return;
+    PsiElement nameIdentifier = element instanceof PsiNameIdentifierOwner owner ? owner.getNameIdentifier() : null;
+    if (nameIdentifier == null) nameIdentifier = element;
+    IntentionAction[] actions = duplicate.duplicateElement() instanceof JSElement duplicateElement
+                                ? new IntentionAction[]{new JSNavigateToAlreadyDeclaredVariableFix(duplicateElement).asIntention()}
+                                : IntentionAction.EMPTY_ARRAY;
+    myProblemReporter.registerProblem(nameIdentifier, null, duplicate.message(), ProblemHighlightType.GENERIC_ERROR, null,
+                                      LocalQuickFix.EMPTY_ARRAY, actions);
   }
 
   @Override
@@ -1152,7 +1197,7 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
 
     @Override
     protected void invoke(@NotNull ActionContext context, @NotNull JSFunction myNode, @NotNull ModPsiUpdater updater) {
-      JSAttributeListWrapper w = new JSAttributeListWrapper(myNode);
+      JSAttributeListWrapper w = new ActionScriptAttributeListWrapper(myNode);
       w.overrideModifier(JSAttributeList.ModifierType.OVERRIDE, true);
       w.applyTo(myNode);
     }

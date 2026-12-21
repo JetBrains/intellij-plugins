@@ -14,6 +14,7 @@ import com.intellij.codeInspection.ProblemHighlightType;
 import com.intellij.codeInspection.ProblemsHolder;
 import com.intellij.ide.util.PsiNavigationSupport;
 import com.intellij.lang.ASTNode;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.DialectDetector;
 import com.intellij.lang.javascript.JSTokenTypes;
 import com.intellij.lang.javascript.flex.FlexBundle;
@@ -25,7 +26,6 @@ import com.intellij.lang.javascript.psi.JSNamedElement;
 import com.intellij.lang.javascript.psi.JSParameter;
 import com.intellij.lang.javascript.psi.JSType;
 import com.intellij.lang.javascript.psi.JSVariable;
-import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
 import com.intellij.lang.javascript.types.TypeFromUsageDetector;
 import com.intellij.lang.javascript.validation.fixes.ActionScriptBaseCreateFix;
 import com.intellij.openapi.application.ApplicationManager;
@@ -66,7 +66,7 @@ public final class JSUntypedDeclarationInspection extends JSInspection {
     ASTNode nameIdentifier = node.findNameIdentifier();
 
     if ((nameIdentifier != null || node instanceof JSFunction) &&
-        JSPsiImplUtils.getTypeFromDeclaration(node) == null &&
+        ActionScriptPsiImplUtil.getTypeFromDeclaration(node) == null &&
         (!(node instanceof JSParameter) || !((JSParameter)node).isRest())
       ) {
       if (node instanceof JSFunctionExpression &&

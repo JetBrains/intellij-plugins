@@ -5,25 +5,37 @@ import com.intellij.codeInspection.LocalQuickFix;
 import com.intellij.codeInspection.ProblemHighlightType;
 import com.intellij.javascript.flex.mxml.FlexCommonTypeNames;
 import com.intellij.javascript.flex.resolve.ActionScriptClassResolver;
+import com.intellij.lang.javascript.DialectDetector;
+import com.intellij.lang.javascript.DialectOptionHolder;
+import com.intellij.lang.javascript.JSTokenTypes;
 import com.intellij.lang.javascript.JavaScriptBundle;
 import com.intellij.lang.javascript.flex.FlexBundle;
 import com.intellij.lang.javascript.flex.completion.ActionScriptSmartCompletionContributor;
+import com.intellij.lang.javascript.psi.JSArrayLiteralExpression;
 import com.intellij.lang.javascript.psi.JSCallExpression;
+import com.intellij.lang.javascript.psi.JSCommonTypeNames;
 import com.intellij.lang.javascript.psi.JSExpression;
 import com.intellij.lang.javascript.psi.JSForInStatement;
 import com.intellij.lang.javascript.psi.JSFunction;
 import com.intellij.lang.javascript.psi.JSFunctionExpression;
 import com.intellij.lang.javascript.psi.JSLiteralExpression;
 import com.intellij.lang.javascript.psi.JSNamedElement;
+import com.intellij.lang.javascript.psi.JSNewExpression;
 import com.intellij.lang.javascript.psi.JSParameter;
 import com.intellij.lang.javascript.psi.JSParameterList;
 import com.intellij.lang.javascript.psi.JSReferenceExpression;
+import com.intellij.lang.javascript.psi.JSSpreadExpression;
 import com.intellij.lang.javascript.psi.JSType;
 import com.intellij.lang.javascript.psi.JSVarStatement;
 import com.intellij.lang.javascript.psi.JSVariable;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSClassResolver;
+import com.intellij.lang.javascript.psi.resolve.JSInheritanceUtil;
+import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
+import com.intellij.lang.javascript.psi.types.JSAnyType;
+import com.intellij.lang.javascript.psi.types.JSContext;
+import com.intellij.lang.javascript.psi.types.JSNamedType;
 import com.intellij.lang.javascript.validation.JSProblemReporter;
 import com.intellij.lang.javascript.validation.JSTypeChecker;
 import com.intellij.lang.javascript.validation.ValidateTypesUtil;
@@ -34,10 +46,14 @@ import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
 import com.intellij.psi.util.PsiTreeUtil;
+import com.intellij.util.ProcessingContext;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.PropertyKey;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 
 import static com.intellij.lang.javascript.psi.JSCommonTypeNames.ANY_TYPE;
@@ -52,12 +68,106 @@ import static com.intellij.lang.javascript.validation.ValidateTypesUtil.getHighl
 public class ActionScriptTypeChecker extends JSTypeChecker {
 
   public ActionScriptTypeChecker(JSProblemReporter<?> reporter) {
-    super(reporter);
+    super(withErrorAsDefaultLevel(reporter));
+  }
+
+  /**
+   * Reports a type problem without an explicit highlight type as an error, because ActionScript is a statically typed language.
+   */
+  private static @NotNull JSProblemReporter<?> withErrorAsDefaultLevel(@NotNull JSProblemReporter<?> reporter) {
+    return (place, rangeWithinElement, message, highlightType, fixes) ->
+      reporter.registerProblem(place, rangeWithinElement, message,
+                               highlightType != null ? highlightType : ProblemHighlightType.GENERIC_ERROR, fixes);
   }
 
   @Override
   protected @Nullable LocalQuickFix createInheritanceFix(@NotNull JSClass expectedClass, @NotNull JSClass actualClass) {
     return new ActionScriptCreateInheritanceFix(actualClass, expectedClass.getQualifiedName(), expectedClass.isInterface());
+  }
+
+  @Override
+  public boolean checkExpressionIsAssignableToTypeAndReportError(JSExpression expr,
+                                                                 @Nullable JSType jsType,
+                                                                 @Nullable PsiElement typeOwner,
+                                                                 @NotNull String problemKey,
+                                                                 @Nullable ProcessingContext context,
+                                                                 @Nullable JSType expressionJSType) {
+    if (expressionJSType != null && !skipByExpressionType(expr, expressionJSType)) {
+      boolean isStatic = expressionJSType instanceof JSNamedType namedType && namedType.isStaticOrInstance() == JSContext.STATIC;
+      if (!isStatic) {
+        if (JSResolveUtil.isAssignableJSType(jsType, expressionJSType, context)) {
+          if (jsType != null && checkIfNullIsAssignedToNumeric(expr, jsType, expressionJSType)) {
+            registerProblem(
+              expr,
+              JavaScriptBundle.message("javascript.expression.type.implicitly.coerced.to.unrelated.type", jsType.getTypeText(JSType.TypeTextFormat.PRESENTABLE),
+                                       expressionJSType.getTypeText(JSType.TypeTextFormat.PRESENTABLE)),
+              ProblemHighlightType.GENERIC_ERROR_OR_WARNING,
+              getFixes(expr, jsType, typeOwner, expressionJSType, context, DialectDetector.dialectOfElement(expr))
+                .toArray(LocalQuickFix.EMPTY_ARRAY)
+            );
+            return false;
+          }
+        }
+        else if (isTargetOfDynamicType(expr)) {
+          return true;
+        }
+      }
+    }
+    return super.checkExpressionIsAssignableToTypeAndReportError(expr, jsType, typeOwner, problemKey, context, expressionJSType);
+  }
+
+  private static boolean checkIfNullIsAssignedToNumeric(JSExpression expr, JSType type, JSType expressionType) {
+    return expressionType instanceof JSAnyType &&
+           expr instanceof JSLiteralExpression &&
+           expr.getFirstChild().getNode().getElementType() == JSTokenTypes.NULL_KEYWORD &&
+           type instanceof JSNamedType &&
+           (JSNamedType.isNamedTypeWithName(type, "Number") ||
+            JSNamedType.isNamedTypeWithName(type, "int") ||
+            JSNamedType.isNamedTypeWithName(type, "uint"));
+  }
+
+  /**
+   * Returns true if the qualifier of the expression has the type XML, XMLList or a subclass of {@code flash.utils.Proxy}.
+   * The members of these types are dynamic, so the checker does not report a type mismatch.
+   */
+  private static boolean isTargetOfDynamicType(@NotNull JSExpression expr) {
+    JSExpression exprToCheckForProxy = expr;
+    if (exprToCheckForProxy instanceof JSCallExpression callExpression) {
+      exprToCheckForProxy = callExpression.getMethodExpression();
+      if (expr instanceof JSNewExpression && exprToCheckForProxy instanceof JSArrayLiteralExpression) {
+        exprToCheckForProxy = null;
+      }
+    }
+    if (exprToCheckForProxy instanceof JSReferenceExpression referenceExpression) {
+      exprToCheckForProxy = referenceExpression.getQualifier();
+    }
+    if (exprToCheckForProxy == null || exprToCheckForProxy instanceof JSLiteralExpression) return false;
+
+    String typeOfImmediateTarget = ActionScriptResolveUtil.getQualifiedExpressionType(exprToCheckForProxy, expr.getContainingFile());
+    if (typeOfImmediateTarget == null) return false;
+    PsiElement typeOfTarget = JSResolveUtil.findType(typeOfImmediateTarget, exprToCheckForProxy, true);
+    if (!(typeOfTarget instanceof JSClass targetClass)) return false;
+    if (JSCommonTypeNames.XML_CLASS_NAME.equals(typeOfImmediateTarget) ||
+        JSCommonTypeNames.XML_LIST_CLASS_NAME.equals(typeOfImmediateTarget)) {
+      return true;
+    }
+    PsiElement proxyClass = ActionScriptClassResolver.findClassByQNameStatic(JSResolveUtil.FLASH_UTILS_PROXY, targetClass.getResolveScope());
+    return proxyClass instanceof JSClass && JSInheritanceUtil.isParentClass(targetClass, (JSClass)proxyClass, false);
+  }
+
+  @Override
+  protected @NotNull Collection<LocalQuickFix> getFixes(JSExpression expr,
+                                                        @NotNull JSType declaredJSType,
+                                                        @Nullable PsiElement elementToChangeTypeOf,
+                                                        @NotNull JSType expressionJSType,
+                                                        ProcessingContext context,
+                                                        @Nullable DialectOptionHolder holder) {
+    Collection<LocalQuickFix> fixes = super.getFixes(expr, declaredJSType, elementToChangeTypeOf, expressionJSType, context, holder);
+    if (expr instanceof JSSpreadExpression) return fixes;
+    List<LocalQuickFix> result = new ArrayList<>();
+    result.add(createInsertCastFix(formatTypeForFix(declaredJSType, expr), expr));
+    result.addAll(fixes);
+    return result;
   }
 
   @Override
@@ -204,7 +314,7 @@ public class ActionScriptTypeChecker extends JSTypeChecker {
             if (classFromNamespace instanceof JSClass) return (JSClass)classFromNamespace;
             // if uncomment next 2 lines then the following event listener parameter won't be highlighted with warning
             // new Sprite().addEventListener(ErrorEvent.ERROR, function(e:AccelerometerEvent):void{})
-            //} else if (JSInheritanceUtil.isParentClass(clazz, "flash.events.EventDispatcher", true)) {
+            //} else if (ActionScriptResolveUtil.isParentClass(clazz, "flash.events.EventDispatcher", true)) {
             //  adHocQualifierExpr = null;
           }
         }
