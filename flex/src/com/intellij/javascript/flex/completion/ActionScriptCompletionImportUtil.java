@@ -9,8 +9,7 @@ import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeListOwner;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
-import com.intellij.lang.javascript.psi.resolve.JSInheritanceUtil;
-import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.util.JSUtils;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.psi.PsiDocumentManager;
@@ -42,8 +41,8 @@ public final class ActionScriptCompletionImportUtil {
         final JSClass clazz = JSUtils.getMemberContainingClass(elementForQNameImport);
         // smart completion of event type (at least)
         if (clazz != null) {
-          JSClass contextClass = JSResolveUtil.getClassOfContext(elementAtOffset);
-          if (contextClass == null || !JSInheritanceUtil.isParentClass(contextClass, clazz, false)) {
+          JSClass contextClass = ActionScriptResolveUtil.getClassOfContext(elementAtOffset);
+          if (contextClass == null || !ActionScriptResolveUtil.isParentClass(contextClass, clazz, false)) {
             elementForQNameImport = clazz;
             contextExpr = updateContextExpr(contextExpr);
             offsetToImport = contextExpr != null ? contextExpr.getTextRange().getStartOffset() : 0;

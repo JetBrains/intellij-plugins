@@ -389,6 +389,12 @@
 
     <xml.undefinedElementFixProvider implementation="com.intellij.javascript.flex.mxml.schema.FlexUndefinedElementFixProvider"/>
     <completion.contributor language="ECMA Script Level 4" id="ActionScriptMethodsCompletionContributor" order="before JSPatternBasedCompletionContributor" implementationClass="com.intellij.lang.javascript.flex.completion.ActionScriptMethodsCompletionContributor"/>
+    <completion.contributor language="ECMA Script Level 4" id="ActionScriptImportAfterCompletionContributor"
+                            order="after JSCompletionContributor, before ActionScriptReferenceCompletionContributor"
+                            implementationClass="com.intellij.javascript.flex.completion.ActionScriptImportAfterCompletionContributor"/>
+    <completion.contributor language="ECMA Script Level 4" id="ActionScriptReferenceCompletionContributor"
+                            order="after JSCompletionContributor, before JSPatternBasedCompletionContributor"
+                            implementationClass="com.intellij.javascript.flex.completion.ActionScriptReferenceCompletionContributor"/>
     <completion.contributor language="XML" implementationClass="com.intellij.javascript.flex.completion.FlexTextReferenceCompletionProvider"
                             order="after JSCompletionContributor"/>
     <completion.contributor language="ECMA Script Level 4" order="before JSCompletionContributor"

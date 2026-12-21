@@ -18,7 +18,6 @@ import com.intellij.lang.javascript.psi.ecmal4.JSSuperExpression
 import com.intellij.lang.javascript.psi.impl.JSReferenceExpressionImpl
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil
 import com.intellij.lang.javascript.psi.resolve.BaseJSSymbolProcessor
-import com.intellij.lang.javascript.psi.resolve.CompletionResultSink
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil
 import com.intellij.openapi.components.service
 import com.intellij.openapi.module.ModuleUtilCore
@@ -46,11 +45,11 @@ object ActionScriptReferenceCompletionUtil {
     }
 
     val sink =
-      CompletionResultSink(expression, resultSet.prefixMatcher, pushedSmartVariants, !parameters.isExtendedCompletion, false)
+      ActionScriptCompletionResultSink(expression, resultSet.prefixMatcher, pushedSmartVariants, !parameters.isExtendedCompletion, false)
 
     val parent = expression.getParent()
     if (qualifier == null || qualifier is JSSuperExpression) {
-      if (expression is JSReferenceExpression && JSResolveUtil.isSelfReference(parent, expression)) {
+      if (expression is JSReferenceExpression && ActionScriptResolveUtil.isSelfReference(parent, expression)) {
         return mutableListOf() // Prevent Rulezz to appear
       }
 

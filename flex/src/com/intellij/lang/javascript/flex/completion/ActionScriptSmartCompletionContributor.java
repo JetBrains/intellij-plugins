@@ -46,7 +46,6 @@ import com.intellij.lang.javascript.psi.ecmal4.JSAttributeNameValuePair;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.CompletionResultSink;
-import com.intellij.lang.javascript.psi.resolve.JSInheritanceUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveProcessorEx;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSSinkResolveProcessor;
@@ -241,7 +240,7 @@ public final class ActionScriptSmartCompletionContributor extends JSSmartComplet
 
     JSSinkResolveProcessor processor = createProcessor(expectedType, parentInOriginalTree);
 
-    JSClass ourClass = JSResolveUtil.getClassOfContext(parentInOriginalTree);
+    JSClass ourClass = ActionScriptResolveUtil.getClassOfContext(parentInOriginalTree);
     processVariantsIfDoingSmartCompletion(expectedType, variants, parentInOriginalTree, processor, ourClass);
 
     processClasses(parentInOriginalTree, processor);
@@ -347,7 +346,7 @@ public final class ActionScriptSmartCompletionContributor extends JSSmartComplet
                                              PsiElement place,
                                              Set<String> processedCandidateNames) {
     Collection<JSClass> all = query.findAll();
-    String packageName = place != null ? JSResolveUtil.getPackageNameFromPlace(place) : "";
+    String packageName = place != null ? ActionScriptResolveUtil.getPackageNameFromPlace(place) : "";
 
     for (JSClass result : all) {
       if (ActionScriptResolveUtil.hasExcludeClassMetadata(result)) continue;
@@ -368,7 +367,7 @@ public final class ActionScriptSmartCompletionContributor extends JSSmartComplet
     }
 
     if (clazzToProcess == null) {
-      clazzToProcess = JSResolveUtil.getClassOfContext(expression);
+      clazzToProcess = ActionScriptResolveUtil.getClassOfContext(expression);
     }
     return clazzToProcess;
   }
@@ -462,7 +461,7 @@ public final class ActionScriptSmartCompletionContributor extends JSSmartComplet
 
     if (ourClass != null &&
         clazz != null &&
-        JSInheritanceUtil.isParentClass(ourClass, clazz, false) &&
+        ActionScriptResolveUtil.isParentClass(ourClass, clazz, false) &&
         !JSResolveUtil.calculateStaticFromContext(location) &&
         JSCompletionContributor.getInstance().isDoingSmartCodeCompleteAction()
     ) {
