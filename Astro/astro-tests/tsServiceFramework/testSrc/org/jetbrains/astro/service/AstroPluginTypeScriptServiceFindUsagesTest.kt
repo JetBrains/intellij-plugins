@@ -65,43 +65,32 @@ class AstroPluginTypeScriptServiceFindUsagesTest {
       .runProcess(Computable { astro.fixture.findUsages(target) }, EmptyProgressIndicator())
   }
 
-  @Test
-  fun testFindUsagesFromTsx() {
+  private fun doTest(fileName: String, expectedAbsRanges: Set<Pair<Int, Int>>) {
     astro.fixture.copyDirectoryToProject(astro.getTestName(false), "")
-    astro.fixture.configureFromTempProjectFile("MyComponent.tsx")
+    astro.fixture.configureFromTempProjectFile(fileName)
 
     val usages = findUsagesWithIndicator()
 
-    assertUsagesAt(usages, setOf(12 to 23, 56 to 67))
+    assertUsagesAt(usages, expectedAbsRanges)
+  }
+
+  @Test
+  fun testFindUsagesFromTsx() {
+    doTest("MyComponent.tsx", setOf(12 to 23, 56 to 67))
   }
 
   @Test
   fun testFindUsagesFromJsx() {
-    astro.fixture.copyDirectoryToProject(astro.getTestName(false), "")
-    astro.fixture.configureFromTempProjectFile("MyJsComponent.jsx")
-
-    val usages = findUsagesWithIndicator()
-
-    assertUsagesAt(usages, setOf(12 to 25, 60 to 73))
+    doTest("MyJsComponent.jsx", setOf(12 to 25, 60 to 73))
   }
 
   @Test
   fun testFindUsagesFromTsxDefault() {
-    astro.fixture.copyDirectoryToProject(astro.getTestName(false), "")
-    astro.fixture.configureFromTempProjectFile("MyComponent.tsx")
-
-    val usages = findUsagesWithIndicator()
-
-    assertUsagesAt(usages, setOf(11 to 22, 54 to 65))
+    doTest("MyComponent.tsx", setOf(11 to 22, 54 to 65))
   }
 
   @Test
   fun testFindUsagesFromJsxDefault() {
-    astro.fixture.copyDirectoryToProject(astro.getTestName(false), "")
-    astro.fixture.configureFromTempProjectFile("MyJsComponent.jsx")
-
-    val usages = findUsagesWithIndicator()
-
-    assertUsagesAt(usages, setOf(11 to 24, 58 to 71))
+    doTest("MyJsComponent.jsx", setOf(11 to 24, 58 to 71))
   }
 }
