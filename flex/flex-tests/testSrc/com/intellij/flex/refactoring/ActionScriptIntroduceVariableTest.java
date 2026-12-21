@@ -1,41 +1,62 @@
-// Copyright 2000-2019 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license that can be found in the LICENSE file.
+// Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.flex.refactoring;
 
 import com.intellij.flex.util.FlexTestUtils;
-import com.intellij.lang.javascript.JSFixtureOptions;
-import com.intellij.lang.javascript.refactoring.introduceVariable.JSIntroduceVariableFixture;
-import com.intellij.lang.javascript.refactoring.introduceVariable.Settings;
 import com.intellij.openapi.project.Project;
 import com.intellij.refactoring.util.CommonRefactoringUtil;
+import com.intellij.testFramework.PlatformTestUtil;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
 import com.intellij.testFramework.junit5.TestApplication;
 import com.intellij.testFramework.junit5.fixture.TestFixture;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 
-import static com.intellij.lang.javascript.JSTestFixtures.jsProjectFixture;
-import static com.intellij.lang.javascript.refactoring.introduceVariable.JSIntroduceVariableFixture.assertExpressions;
-import static com.intellij.lang.javascript.refactoring.introduceVariable.JSIntroduceVariableFixture.jsIntroduceVariableFixture;
+import java.util.List;
+import java.util.function.Function;
+
+import static com.intellij.flex.refactoring.ActionScriptIntroduceVariableTestUtil.FIRST_EXPRESSION;
+import static com.intellij.flex.refactoring.ActionScriptIntroduceVariableTestUtil.LAST_EXPRESSION;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @TestApplication
 public class ActionScriptIntroduceVariableTest {
-  private static final TestFixture<Project> projectFixture = jsProjectFixture();
-  private final TestFixture<JSIntroduceVariableFixture> js =
-    jsIntroduceVariableFixture(projectFixture, new JSFixtureOptions(FlexTestUtils.getTestDataPath("refactoring/introduceVariable/")));
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
+  private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+  private String testName;
+
+  @BeforeEach
+  void setUp(TestInfo testInfo) {
+    codeInsightFixture.get().setTestDataPath(FlexTestUtils.getTestDataPath("refactoring/introduceVariable/"));
+    testName = PlatformTestUtil.getTestName(testInfo.getTestMethod().orElseThrow().getName(), false);
+  }
+
+  private void doTest(@Nullable String name, boolean replaceAll, @NotNull Function<List<String>, String> expressionChooser) {
+    ActionScriptIntroduceVariableTestUtil.doTest(codeInsightFixture.get(), testName, ".js2", name, replaceAll, expressionChooser);
+  }
 
   private void ecmaTest() {
-    js.get().doTest("created", true, ".js2");
+    doTest("created", true, LAST_EXPRESSION);
   }
 
   private void ecmaTestFails() {
     assertThrows(CommonRefactoringUtil.RefactoringErrorHintException.class, this::ecmaTest);
   }
 
-  private void simpleTest(final int variant) {
-    js.get().simpleTest(variant, ".js2");
+  /**
+   * Keeps the suggested name when {@code name} is null.
+   */
+  private void simpleTest(@Nullable String name) {
+    doTest(name, false, LAST_EXPRESSION);
   }
 
   private void firstVariantEcmaCompletion() {
-    js.get().doTest("xxx", false, Settings.IntroducedVarType.VAR, ".js2", jsExpressions -> jsExpressions[0]);
+    doTest("xxx", false, FIRST_EXPRESSION);
   }
 
   @Test
@@ -70,7 +91,7 @@ public class ActionScriptIntroduceVariableTest {
 
   @Test
   public void testIntroduceAddsType7() {
-    js.get().doTest("created", true, Settings.IntroducedVarType.VAR, ".js2");
+    doTest("created", true, LAST_EXPRESSION);
   }
 
   @Test
@@ -215,47 +236,47 @@ public class ActionScriptIntroduceVariableTest {
 
   @Test
   public void testIntroduceForVector() {
-    simpleTest(0);
+    simpleTest(null);
   }
 
   @Test
   public void testIntroduceForVector_2() {
-    simpleTest(1);
+    simpleTest("reverse");
   }
 
   @Test
   public void testIntroduceForVector_3() {
-    simpleTest(0);
+    simpleTest(null);
   }
 
   @Test
   public void testIntroduceForVector_4() {
-    simpleTest(0);
+    simpleTest(null);
   }
 
   @Test
   public void testIntroduceForVector_5() {
-    simpleTest(0);
+    simpleTest(null);
   }
 
   @Test
   public void testIntroduceForVector_6() {
-    simpleTest(0);
+    simpleTest(null);
   }
 
   @Test
   public void testIntroduceForVector_7() {
-    simpleTest(0);
+    simpleTest(null);
   }
 
   @Test
   public void testIntroduceForVector_8() {
-    simpleTest(0);
+    simpleTest(null);
   }
 
   @Test
   public void testIntroduceForActualParameter() {
-    simpleTest(0);
+    simpleTest(null);
   }
 
   @Test
@@ -300,8 +321,7 @@ public class ActionScriptIntroduceVariableTest {
 
   @Test
   public void testSmartIntroduce2() {
-    js.get().doTest("created", true, Settings.IntroducedVarType.VAR, ".js2",
-                    jsExpressions -> jsExpressions[jsExpressions.length - 1]);
+    doTest("created", true, LAST_EXPRESSION);
   }
 
   @Test
@@ -316,38 +336,38 @@ public class ActionScriptIntroduceVariableTest {
 
   @Test
   public void testIntroduceCall() {
-    js.get().doTest("created", false, ".js2");
+    doTest("created", false, LAST_EXPRESSION);
   }
 
   @Test
   public void testIntroduceNamespace() {
-    js.get().doTest("namespace", true, ".js2");
+    doTest("namespace", true, LAST_EXPRESSION);
   }
 
   @Test
   public void testIntroduceFunctionFromCall() {
-    js.get().doTest("fun", true, ".js2");
+    doTest("fun", true, LAST_EXPRESSION);
   }
   @Test
   public void testNewVectorOfVector() {
-    js.get().simpleTest(0, ".js2");
+    simpleTest(null);
   }
 
   @Test
   public void testNewVectorOfVector2() {
-    js.get().simpleTest(0, ".js2");
+    simpleTest(null);
   }
 
   @Test
   public void testDefinitionExprNotSuggested2() {
-    js.get().doTest("created", false, Settings.IntroducedVarType.VAR, ".js2", expressions -> {
-      assertExpressions(expressions, "obj", "obj.prp=2");
-      return expressions[0];
+    doTest("created", false, options -> {
+      assertEquals(List.of("obj", "obj.prp=2"), options);
+      return options.get(0);
     });
   }
 
   @Test
   public void testIntroduceInElseIf() {
-    js.get().simpleTest(0, ".js2");
+    simpleTest(null);
   }
 }

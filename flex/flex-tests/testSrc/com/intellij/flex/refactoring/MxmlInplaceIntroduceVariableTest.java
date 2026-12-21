@@ -2,34 +2,38 @@
 package com.intellij.flex.refactoring;
 
 import com.intellij.flex.util.FlexTestUtils;
-import com.intellij.lang.javascript.JSFixtureOptions;
-import com.intellij.lang.javascript.refactoring.introduceVariable.JSInplaceIntroduceVariableFixture;
 import com.intellij.openapi.project.Project;
+import com.intellij.testFramework.PlatformTestUtil;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
 import com.intellij.testFramework.junit5.TestApplication;
 import com.intellij.testFramework.junit5.fixture.TestFixture;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 
-import static com.intellij.lang.javascript.JSTestFixtures.jsProjectFixture;
-import static com.intellij.lang.javascript.refactoring.introduceVariable.JSInplaceIntroduceVariableFixture.jsInplaceIntroduceVariableFixture;
+import static com.intellij.flex.refactoring.ActionScriptIntroduceVariableTestUtil.LAST_EXPRESSION;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightFixture;
+import static com.intellij.platform.testFramework.junit5.codeInsight.fixture.CodeInsightFixtureKt.sharedCodeInsightProjectFixture;
 
 @TestApplication
 public class MxmlInplaceIntroduceVariableTest {
-  private static final TestFixture<Project> projectFixture = jsProjectFixture();
-  private final TestFixture<JSInplaceIntroduceVariableFixture> introduce = jsInplaceIntroduceVariableFixture(
-    projectFixture,
-    new JSFixtureOptions(FlexTestUtils.getTestDataPath("/refactoring/introduceVariable/"))
-  );
+  private static final TestFixture<Project> projectFixture = sharedCodeInsightProjectFixture();
+  private final TestFixture<CodeInsightTestFixture> codeInsightFixture = sharedCodeInsightFixture(projectFixture);
+  private String testName;
+
+  @BeforeEach
+  void setUp(TestInfo testInfo) {
+    codeInsightFixture.get().setTestDataPath(FlexTestUtils.getTestDataPath("refactoring/introduceVariable/"));
+    testName = PlatformTestUtil.getTestName(testInfo.getTestMethod().orElseThrow().getName(), false);
+  }
 
   @Test
   public void testInitialOccurrenceSelected() {
-    JSInplaceIntroduceVariableFixture introduceFixture = introduce.get();
-    final String testName = introduceFixture.getTestName(false);
-    introduceFixture.doTest("tmp", testName, ".mxml", testName);
+    ActionScriptIntroduceVariableTestUtil.doTest(codeInsightFixture.get(), testName, ".mxml", "tmp", false, LAST_EXPRESSION);
   }
 
   @Test
   public void testInjectedAllOccurrences() {
-    JSInplaceIntroduceVariableFixture introduceFixture = introduce.get();
-    introduceFixture.doTest("created", introduceFixture.getTestName(false), ".mxml", true, null, null, introduceFixture.getTestName(false));
+    ActionScriptIntroduceVariableTestUtil.doTest(codeInsightFixture.get(), testName, ".mxml", "created", true, LAST_EXPRESSION);
   }
 }
