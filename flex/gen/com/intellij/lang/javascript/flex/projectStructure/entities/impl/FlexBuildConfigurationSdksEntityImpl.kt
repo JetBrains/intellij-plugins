@@ -54,6 +54,7 @@ internal class FlexBuildConfigurationSdksEntityImpl(private val dataSource: Flex
     }
 
     override fun afterModification() {
+      super.afterModification()
       val collection_sdks = getEntityData().sdks
       if (collection_sdks is MutableWorkspaceList<*>) {
         collection_sdks.cleanModificationUpdateAction()
@@ -68,7 +69,7 @@ internal class FlexBuildConfigurationSdksEntityImpl(private val dataSource: Flex
     }
 
     private val sdksUpdater: (value: List<SdkId>) -> Unit = { value ->
-      addChangedProperty("sdks")
+      propertyChanged()
     }
     override var sdks: MutableList<SdkId>
       get() {

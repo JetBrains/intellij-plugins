@@ -65,21 +65,21 @@ internal class DenoEntityImpl(private val dataSource: DenoEntityData) : DenoEnti
       set(value) {
         checkModificationAllowed()
         getEntityData(true).depsFile = value
-        addChangedProperty("depsFile")
+        propertyChanged()
       }
     override var npmFolder: VirtualFileUrl?
       get() = getEntityData().npmFolder
       set(value) {
         checkModificationAllowed()
         getEntityData(true).npmFolder = value
-        addChangedProperty("npmFolder")
+        propertyChanged()
       }
     override var denoTypes: VirtualFileUrl?
       get() = getEntityData().denoTypes
       set(value) {
         checkModificationAllowed()
         getEntityData(true).denoTypes = value
-        addChangedProperty("denoTypes")
+        propertyChanged()
       }
 
     override fun getEntityClass(): Class<DenoEntity> = DenoEntity::class.java

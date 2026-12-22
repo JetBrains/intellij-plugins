@@ -57,6 +57,7 @@ internal class NuxtFolderEntityImpl(private val dataSource: NuxtFolderEntityData
     }
 
     override fun afterModification() {
+      super.afterModification()
       val collection_libraryFileUrls = getEntityData().libraryFileUrls
       if (collection_libraryFileUrls is MutableWorkspaceList<*>) {
         collection_libraryFileUrls.cleanModificationUpdateAction()
@@ -83,16 +84,10 @@ internal class NuxtFolderEntityImpl(private val dataSource: NuxtFolderEntityData
       set(value) {
         checkModificationAllowed()
         getEntityData(true).nuxtFolderUrl = value
-        addChangedProperty("nuxtFolderUrl")
-        if (inDiff()) {
-          index(this, collectVirtualFileUrls())
-        }
+        propertyChanged(true)
       }
     private val libraryFileUrlsUpdater: (value: List<VirtualFileUrl>) -> Unit = { value ->
-      if (inDiff()) {
-        index(this, collectVirtualFileUrls())
-      }
-      addChangedProperty("libraryFileUrls")
+      propertyChanged(true)
     }
     override var libraryFileUrls: MutableList<VirtualFileUrl>
       get() {

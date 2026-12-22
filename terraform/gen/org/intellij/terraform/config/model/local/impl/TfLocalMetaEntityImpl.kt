@@ -79,28 +79,28 @@ internal class TfLocalMetaEntityImpl(private val dataSource: TfLocalMetaEntityDa
       set(value) {
         checkModificationAllowed()
         getEntityData(true).timeStampLow = value
-        addChangedProperty("timeStampLow")
+        propertyChanged()
       }
     override var timeStampHigh: Int
       get() = getEntityData().timeStampHigh
       set(value) {
         checkModificationAllowed()
         getEntityData(true).timeStampHigh = value
-        addChangedProperty("timeStampHigh")
+        propertyChanged()
       }
     override var jsonPath: String
       get() = getEntityData().jsonPath
       set(value) {
         checkModificationAllowed()
         getEntityData(true).jsonPath = value
-        addChangedProperty("jsonPath")
+        propertyChanged()
       }
     override var lockFile: VirtualFileUrl
       get() = getEntityData().lockFile
       set(value) {
         checkModificationAllowed()
         getEntityData(true).lockFile = value
-        addChangedProperty("lockFile")
+        propertyChanged()
       }
 
     override fun getEntityClass(): Class<TfLocalMetaEntity> = TfLocalMetaEntity::class.java
