@@ -2,14 +2,18 @@
 package com.intellij.javascript.flex.completion;
 
 import com.intellij.codeInsight.completion.PrefixMatcher;
+import com.intellij.lang.javascript.formatter.JSCodeStyleSettings;
+import com.intellij.lang.javascript.index.JSSymbolUtil;
 import com.intellij.lang.javascript.psi.JSReferenceExpression;
 import com.intellij.lang.javascript.psi.ecmal4.JSReferenceListMember;
 import com.intellij.lang.javascript.psi.ecmal4.impl.ActionScriptClassBase;
 import com.intellij.lang.javascript.psi.resolve.CompletionResultSink;
+import com.intellij.lang.javascript.psi.resolve.ImplicitJSVariableImpl;
 import com.intellij.lang.javascript.psi.resolve.JSCompletionPlaceFilter;
 import com.intellij.lang.javascript.psi.resolve.JSDefaultPlaceFilters;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.ResolveProcessor;
+import com.intellij.lang.javascript.refactoring.JSNamesValidation;
 import com.intellij.psi.PsiElement;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -35,13 +39,24 @@ public final class ActionScriptCompletionResultSink extends CompletionResultSink
    */
   @Override
   protected @NotNull JSCompletionPlaceFilter createPlaceFilter(@NotNull PsiElement place) {
-    if (place instanceof JSReferenceExpression reference &&
+    if (place instanceof JSReferenceExpression &&
         !ResolveProcessor.completeConstructorName(place) &&
-        !(place.getParent() instanceof JSReferenceListMember) &&
-        !JSResolveUtil.isExprInTypeContext(reference)) {
+        !(place.getParent() instanceof JSReferenceListMember)) {
       return JSDefaultPlaceFilters.ANY;
     }
     return super.createPlaceFilter(place);
+  }
+
+  /**
+   * Keeps a name that is a valid ActionScript type name, such as {@code *}, and quotes each other name.
+   */
+  @Override
+  protected @Nullable String getPresentableName(@NotNull PsiElement namedElement) {
+    String name = ResolveProcessor.getName(namedElement);
+    if (name == null || JSNamesValidation.isUnqualifiedType(name)) return name;
+    // an implicit variable of an ordinary string literal, for example 'use strict'
+    if (namedElement instanceof ImplicitJSVariableImpl) return null;
+    return JSSymbolUtil.quoteIfSpecialPropertyName(name, false, JSCodeStyleSettings.getQuoteChar(place != null ? place : namedElement));
   }
 
   @Override
