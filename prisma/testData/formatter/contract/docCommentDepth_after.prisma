@@ -1,6 +1,6 @@
 // use prisma-8
 model M {
-  id Int /** a */
+  id   Int /** a */
     @id /** b */
       @default(1)
   name String

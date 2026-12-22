@@ -18,11 +18,9 @@ class PrismaChildAlignmentProvider(private val map: Map<PsiElement, PrismaChildA
     private val EMPTY = PrismaChildAlignmentProvider(emptyMap())
 
     fun forElement(element: PsiElement, context: PrismaFormatBlockContext): PrismaChildAlignmentProvider {
-      if (element !is PrismaBlock) {
+      // In a contract, the spacing aligns the fields, see PrismaContractFieldColumns
+      if (element !is PrismaBlock || context.dialect.formatsAsPrisma8) {
         return EMPTY
-      }
-      if (context.dialect.formatsAsPrisma8) {
-        return forContractBlock(element, context)
       }
 
       val builder = PrismaChildAlignmentBuilder()
@@ -60,23 +58,6 @@ class PrismaChildAlignmentProvider(private val map: Map<PsiElement, PrismaChildA
         prev = child
       }
 
-      return builder.build()
-    }
-
-    /**
-     * The Prisma 8 formatter aligns all field rows of a block, also across blank lines and comments.
-     * It skips a field with a comment at any depth, and it aligns no other members (psl-parser/src/format/emit.ts in prisma/orm).
-     */
-    private fun forContractBlock(element: PrismaBlock, context: PrismaFormatBlockContext): PrismaChildAlignmentProvider {
-      val builder = PrismaChildAlignmentBuilder()
-      for (child in element.children) {
-        if (child !is PrismaFieldDeclaration || context.countCommentsIn(element.node, child.textRange) > 0) continue
-        builder.addToGroup(child)
-        builder.alignByType()
-        if (child.fieldAttributeList.isNotEmpty()) {
-          builder.alignByAttribute()
-        }
-      }
       return builder.build()
     }
 

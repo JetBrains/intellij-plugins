@@ -32,6 +32,7 @@ import org.intellij.prisma.lang.psi.PrismaElementTypes.ENUM_DECLARATION
 import org.intellij.prisma.lang.psi.PrismaElementTypes.ENUM_VALUE_DECLARATION
 import org.intellij.prisma.lang.psi.PrismaElementTypes.EQ
 import org.intellij.prisma.lang.psi.PrismaElementTypes.FIELD_ATTRIBUTE
+import org.intellij.prisma.lang.psi.PrismaElementTypes.FIELD_DECLARATION
 import org.intellij.prisma.lang.psi.PrismaElementTypes.GENERATOR_DECLARATION
 import org.intellij.prisma.lang.psi.PrismaElementTypes.GENERIC_BLOCK_DECLARATION
 import org.intellij.prisma.lang.psi.PrismaElementTypes.IDENTIFIER
@@ -143,10 +144,26 @@ class PrismaSpacingProcessor(private val block: AbstractBlock, private val conte
     }
     // Without the line break, the next token becomes a part of the comment
     if (node1 != null && node1.elementType in LINE_COMMENTS) return lineFeeds(1)
-    if (dialect.formatsAsPrisma8 && node2 != null && node2.elementType == FIELD_ATTRIBUTE && hasCommentBefore(node2)) {
-      return lineFeeds(1)
+    if (dialect.formatsAsPrisma8 && node2 != null) {
+      contractMemberSpacing(node2)?.let { return it }
     }
     return spacingBuilder.getSpacing(block, child1, child2)
+  }
+
+  /**
+   * The spacing before a type or an attribute of a contract member.
+   * After a comment in the member, an attribute goes on its own line. Without a comment, the fields of a block have common columns.
+   */
+  private fun contractMemberSpacing(node: ASTNode): Spacing? {
+    val isInField = parent.elementType == FIELD_DECLARATION
+    val isAttribute = node.elementType == FIELD_ATTRIBUTE
+    val isFieldType = isInField && node.elementType in PRISMA_TYPES
+    return when {
+      !isAttribute && !isFieldType -> null
+      hasCommentBefore(node) -> if (isAttribute) lineFeeds(1) else null
+      isInField -> context.contractFieldColumnsOf(parent.treeParent)?.spacesBefore(node)?.let { Spacing.createSpacing(it, it, 0, false, 0) }
+      else -> null
+    }
   }
 
   private fun regionSpacing(node1: ASTNode, node2: ASTNode): Spacing? {
