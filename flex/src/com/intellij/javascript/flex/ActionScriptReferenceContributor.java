@@ -13,6 +13,8 @@ import com.intellij.lang.javascript.psi.JSReferenceExpression;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeNameValuePair;
 import com.intellij.lang.javascript.psi.ecmal4.impl.ActionScriptReferenceSet;
 import com.intellij.lang.javascript.psi.impl.JSLiteralExpressionImpl;
+import com.intellij.lang.javascript.psi.jsdoc.JSDocTagNamepath;
+import com.intellij.lang.javascript.psi.jsdoc.JSDocTagType;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.module.ModuleType;
 import com.intellij.psi.PsiElement;
@@ -163,5 +165,8 @@ public final class ActionScriptReferenceContributor extends PsiReferenceContribu
       }
     }, PsiReferenceRegistrar.LOWER_PRIORITY);
     registrar.registerReferenceProvider(psiElement(JSAttributeNameValuePair.class), new FlexAttributeReferenceProvider());
+    ActionScriptDocReferenceProvider docReferenceProvider = new ActionScriptDocReferenceProvider();
+    registrar.registerReferenceProvider(psiElement(JSDocTagNamepath.class), docReferenceProvider);
+    registrar.registerReferenceProvider(psiElement(JSDocTagType.class), docReferenceProvider);
   }
 }
