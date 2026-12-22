@@ -2,12 +2,12 @@ package com.intellij.lang.actionscript.psi;
 
 import com.intellij.lang.ASTNode;
 import com.intellij.lang.actionscript.ActionScriptTokenSets;
-import com.intellij.lang.javascript.DialectDetector;
 import com.intellij.lang.javascript.JSElementTypes;
 import com.intellij.lang.javascript.JSTokenTypes;
 import com.intellij.lang.javascript.ProjectFileIndexSupport;
 import com.intellij.lang.javascript.StubIndexSupport;
 import com.intellij.lang.javascript.documentation.JSDocumentationUtils;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.index.JSIndexKeys;
 import com.intellij.lang.javascript.index.JSSymbolUtil;
@@ -86,7 +86,7 @@ public final class ActionScriptPsiImplUtil {
 
     if (responsibleParent instanceof JSPackageStatement ||
         responsibleParent instanceof TypeScriptModule ||
-        (responsibleParent instanceof JSClass && !DialectDetector.isActionScript(responsibleParent))) {
+        (responsibleParent instanceof JSClass && !ActionScriptDialectDetector.isActionScript(responsibleParent))) {
       return (JSQualifiedNamedElement)responsibleParent;
     }
     return null;

@@ -6,8 +6,8 @@ import com.intellij.codeInspection.LocalInspectionToolSession;
 import com.intellij.codeInspection.LocalQuickFix;
 import com.intellij.codeInspection.ProblemsHolder;
 import com.intellij.lang.injection.InjectedLanguageManager;
-import com.intellij.lang.javascript.DialectDetector;
 import com.intellij.lang.javascript.findUsages.JSReadWriteAccessDetector;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.flex.FlexBundle;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.inspections.JSInspection;
@@ -63,7 +63,7 @@ public final class JSFieldCanBeLocalInspection extends JSInspection {
 
     @Override
     public void visitJSVariable(final @NotNull JSVariable field) {
-      if (!DialectDetector.isActionScript(field)) return;
+      if (!ActionScriptDialectDetector.isActionScript(field)) return;
       final PsiElement parentParent = field.getParent().getParent();
       final PsiElement context = parentParent.getContext();
 

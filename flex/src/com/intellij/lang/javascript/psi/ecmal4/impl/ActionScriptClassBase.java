@@ -4,8 +4,8 @@ import com.intellij.lang.ASTNode;
 import com.intellij.lang.actionscript.ActionScriptElementTypes;
 import com.intellij.lang.actionscript.ActionScriptTokenSets;
 import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
-import com.intellij.lang.javascript.DialectDetector;
 import com.intellij.lang.javascript.dialects.JSDialectSpecificHandlersFactory;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.psi.JSCommonTypeNames;
 import com.intellij.lang.javascript.psi.JSField;
 import com.intellij.lang.javascript.psi.JSFile;
@@ -267,7 +267,7 @@ public abstract class ActionScriptClassBase<StubT extends JSQualifiedStub<?>> ex
 
   protected boolean needResolveReferenceInOtherFile(JSResolveProcessorEx resolveProcessor,
                                                     @Nullable PsiElement place) {
-    return DialectDetector.isActionScript(getContainingFile()) &&
+    return ActionScriptDialectDetector.isActionScript(getContainingFile()) &&
            resolveProcessor != null &&
            resolveProcessor.isTypeContext() &&
            resolveProcessor.getName() != null &&

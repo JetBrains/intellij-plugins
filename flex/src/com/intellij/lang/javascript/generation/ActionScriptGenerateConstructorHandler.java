@@ -1,7 +1,7 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.lang.javascript.generation;
 
-import com.intellij.lang.javascript.DialectDetector;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.formatter.JSCodeStyleSettings;
 import com.intellij.lang.javascript.formatter.JSFormatterUtil;
 import com.intellij.lang.javascript.psi.JSElement;
@@ -32,7 +32,7 @@ import java.util.Set;
 public class ActionScriptGenerateConstructorHandler extends JavaScriptGenerateConstructorHandler {
   @Override
   protected BaseCreateMembersFix createFix(PsiElement jsClass) {
-    if (!DialectDetector.isActionScript(jsClass)) return super.createFix(jsClass);
+    if (!ActionScriptDialectDetector.isActionScript(jsClass)) return super.createFix(jsClass);
 
     return new ActionScriptCreateMembersFix<>(jsClass) {
       @Override

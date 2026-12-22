@@ -3,7 +3,7 @@ package com.intellij.lang.javascript.inspections.actionscript;
 
 import com.intellij.codeInspection.InspectionSuppressor;
 import com.intellij.codeInspection.SuppressQuickFix;
-import com.intellij.lang.javascript.DialectDetector;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.psi.JSNamedElement;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.util.PsiTreeUtil;
@@ -22,7 +22,7 @@ public final class ActionScriptDuplicatedDeclarationSuppressor implements Inspec
   public boolean isSuppressedFor(@NotNull PsiElement element, @NotNull String toolId) {
     if (!DUPLICATED_DECLARATION_TOOL_ID.equals(toolId)) return false;
     JSNamedElement declaration = PsiTreeUtil.getParentOfType(element, JSNamedElement.class, false);
-    if (declaration == null || !DialectDetector.isActionScript(declaration)) return false;
+    if (declaration == null || !ActionScriptDialectDetector.isActionScript(declaration)) return false;
     ActionScriptDuplicatesCheckUtil.Duplicate duplicate = ActionScriptDuplicatesCheckUtil.checkDuplicates(declaration);
     return duplicate == null || duplicate.isError();
   }

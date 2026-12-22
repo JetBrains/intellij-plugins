@@ -3,7 +3,7 @@ package com.intellij.lang.javascript.inspections.actionscript;
 
 import com.intellij.codeInspection.InspectionSuppressor;
 import com.intellij.codeInspection.SuppressQuickFix;
-import com.intellij.lang.javascript.DialectDetector;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.psi.JSFunctionExpression;
 import com.intellij.lang.javascript.psi.JSNamedElement;
 import com.intellij.lang.javascript.psi.JSParameter;
@@ -28,7 +28,7 @@ public final class ActionScriptUnusedLocalSymbolsSuppressor implements Inspectio
   public boolean isSuppressedFor(@NotNull PsiElement element, @NotNull String toolId) {
     if (!UNUSED_LOCAL_SYMBOLS_TOOL_ID.equals(toolId)) return false;
     JSNamedElement declaration = PsiTreeUtil.getParentOfType(element, JSNamedElement.class, false);
-    if (declaration == null || !DialectDetector.isActionScript(declaration)) return false;
+    if (declaration == null || !ActionScriptDialectDetector.isActionScript(declaration)) return false;
     if (declaration instanceof JSParameter parameter) {
       return parameter.getDeclaringFunction() instanceof JSFunctionExpression;
     }

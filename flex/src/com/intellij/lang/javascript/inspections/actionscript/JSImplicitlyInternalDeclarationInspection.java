@@ -8,7 +8,7 @@ import com.intellij.codeInspection.ProblemDescriptor;
 import com.intellij.codeInspection.ProblemsHolder;
 import com.intellij.lang.ASTNode;
 import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
-import com.intellij.lang.javascript.DialectDetector;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.flex.FlexBundle;
 import com.intellij.lang.javascript.inspections.JSInspection;
 import com.intellij.lang.javascript.psi.JSElementVisitor;
@@ -55,7 +55,7 @@ public final class JSImplicitlyInternalDeclarationInspection extends JSInspectio
   }
 
   private static void process(final JSNamedElement node, final ProblemsHolder holder) {
-    if (!DialectDetector.isActionScript(node)) return;
+    if (!ActionScriptDialectDetector.isActionScript(node)) return;
     JSFunction fun = PsiTreeUtil.getParentOfType(node, JSFunction.class);
     if (fun != null) return;
     ASTNode nameIdentifier = node.findNameIdentifier();

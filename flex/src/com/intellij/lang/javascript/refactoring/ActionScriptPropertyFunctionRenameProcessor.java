@@ -1,7 +1,7 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.lang.javascript.refactoring;
 
-import com.intellij.lang.javascript.DialectDetector;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.psi.JSFunction;
 import com.intellij.lang.javascript.psi.JSVariable;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
@@ -17,7 +17,7 @@ public final class ActionScriptPropertyFunctionRenameProcessor extends JSDefault
   implements DelegatingHeadlessRenamePsiElementProcessor {
   @Override
   public boolean canProcessElement(@NotNull PsiElement element) {
-    return DialectDetector.isActionScript(element)
+    return ActionScriptDialectDetector.isActionScript(element)
            && (element instanceof JSVariable ||
                JSGetterSetterRenameUtil.isGetterSetterFunction(element));
   }

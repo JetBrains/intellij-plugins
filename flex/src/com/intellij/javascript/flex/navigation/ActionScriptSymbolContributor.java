@@ -2,7 +2,7 @@
 package com.intellij.javascript.flex.navigation;
 
 import com.intellij.javascript.flex.index.ActionScriptElementFinder;
-import com.intellij.lang.javascript.DialectDetector;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.index.JSIndexKeys;
 import com.intellij.lang.javascript.navigation.DumbAwareChooseByNameContributor;
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
@@ -33,7 +33,7 @@ public final class ActionScriptSymbolContributor extends DumbAwareChooseByNameCo
     Iterator<JSQualifiedNamedElement> elements = ActionScriptElementFinder
       .findElementsByName(name, parameters.getProject(), parameters.getSearchScope())
       .stream()
-      .filter(o -> DialectDetector.isActionScript(o))
+      .filter(o -> ActionScriptDialectDetector.isActionScript(o))
       .filter(o -> !o.getContainingFile().getVirtualFile().getName().endsWith(".swf"))
       .iterator();
     ContainerUtil.process(elements, processor);

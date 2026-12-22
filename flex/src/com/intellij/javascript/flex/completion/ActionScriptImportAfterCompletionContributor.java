@@ -8,8 +8,8 @@ import com.intellij.codeInsight.completion.InsertionContext;
 import com.intellij.codeInsight.lookup.LookupElement;
 import com.intellij.codeInsight.lookup.LookupElementBuilder;
 import com.intellij.codeInsight.lookup.LookupElementDecorator;
-import com.intellij.lang.javascript.DialectDetector;
 import com.intellij.lang.javascript.completion.JSInsertHandler;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.psi.ecmal4.JSImportStatement;
 import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.util.text.StringUtil;
@@ -27,7 +27,7 @@ import org.jetbrains.annotations.NotNull;
 public final class ActionScriptImportAfterCompletionContributor extends CompletionContributor {
   @Override
   public void fillCompletionVariants(@NotNull CompletionParameters parameters, @NotNull CompletionResultSet result) {
-    if (!DialectDetector.isActionScript(parameters.getPosition())) return;
+    if (!ActionScriptDialectDetector.isActionScript(parameters.getPosition())) return;
 
     result.runRemainingContributors(parameters, completionResult -> {
       result.passResult(completionResult.withLookupElement(withImport(completionResult.getLookupElement())));
@@ -77,7 +77,7 @@ public final class ActionScriptImportAfterCompletionContributor extends Completi
     if (lookupString.endsWith("()") || lookupString.endsWith("[]")) return;
     PsiElement itemElement = item.getPsiElement();
     PsiElement element = itemElement != null && itemElement.isValid() ? itemElement : null;
-    if (element == null || !DialectDetector.isActionScript(element)) return;
+    if (element == null || !ActionScriptDialectDetector.isActionScript(element)) return;
 
     PsiDocumentManager.getInstance(context.getProject()).commitAllDocuments();
     PsiElement elementAtOffset = context.getFile().findElementAt(offsetToImport);

@@ -5,8 +5,8 @@ import com.intellij.javascript.flex.css.FlexCssSupport;
 import com.intellij.javascript.flex.mxml.MxmlJSClassProvider;
 import com.intellij.lang.ASTNode;
 import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
-import com.intellij.lang.javascript.DialectDetector;
 import com.intellij.lang.javascript.dialects.JSDialectSpecificHandlersFactory;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.flex.ImportUtils;
 import com.intellij.lang.javascript.flex.JSResolveHelper;
@@ -189,7 +189,7 @@ public final class FlexResolveHelper implements JSResolveHelper {
   public JSReferenceExpression bindReferenceToElement(JSReferenceExpression ref,
                                                       String qName,
                                                       String newName, boolean justMakeQualified, PsiNamedElement element) {
-    if (!justMakeQualified && DialectDetector.isActionScript(ref)) {
+    if (!justMakeQualified && ActionScriptDialectDetector.isActionScript(ref)) {
       qName = getQNameForMove(ref, element);
     }
     PsiFile file;

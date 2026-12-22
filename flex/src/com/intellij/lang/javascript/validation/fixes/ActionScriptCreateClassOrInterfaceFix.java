@@ -10,11 +10,11 @@ import com.intellij.ide.fileTemplates.impl.BundledFileTemplate;
 import com.intellij.lang.ASTNode;
 import com.intellij.lang.LanguageNamesValidation;
 import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
-import com.intellij.lang.javascript.DialectDetector;
 import com.intellij.lang.javascript.JSTokenTypes;
 import com.intellij.lang.javascript.JavaScriptBundle;
 import com.intellij.lang.javascript.JavascriptLanguage;
 import com.intellij.lang.javascript.dialects.JSDialectSpecificHandlersFactory;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.flex.ECMAScriptImportOptimizer;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.flex.ImportUtils;
@@ -636,7 +636,7 @@ public class ActionScriptCreateClassOrInterfaceFix extends FixAndIntentionAction
 
   @Override
   public boolean isAvailable(@NotNull Project project, PsiElement element, Editor editor, PsiFile file) {
-    if (!DialectDetector.isActionScript(file)) return false;
+    if (!ActionScriptDialectDetector.isActionScript(file)) return false;
     if (!myIdentifierIsValid) return false;
 
     final Module module = ModuleUtilCore.findModuleForPsiElement(file);

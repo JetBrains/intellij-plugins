@@ -1,7 +1,7 @@
 // Copyright 2000-2022 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.javascript.flex.completion;
 
-import com.intellij.lang.javascript.DialectDetector;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.psi.JSCommonTypeNames;
 import com.intellij.lang.javascript.psi.JSFunction;
 import com.intellij.lang.javascript.psi.JSPsiElementBase;
@@ -68,7 +68,7 @@ public final class ActionScriptCompletionPlaceFilterProvider implements JSComple
 
   @Override
   public @Nullable JSCompletionPlaceFilter forPlace(@NotNull PsiElement place) {
-    if (!DialectDetector.isActionScript(place)) return null;
+    if (!ActionScriptDialectDetector.isActionScript(place)) return null;
 
     if (place instanceof JSDocTagType) {
       return AS_TYPE_CONTEXT;

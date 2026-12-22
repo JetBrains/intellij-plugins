@@ -10,6 +10,7 @@ import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.DialectDetector;
 import com.intellij.lang.javascript.DialectOptionHolder;
 import com.intellij.lang.javascript.dialects.JSDialectSpecificHandlersFactory;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.flex.ActionScriptPsiExtensions;
 import com.intellij.lang.javascript.generation.ActionScriptBaseCreateMembersFix;
 import com.intellij.lang.javascript.psi.JSCommonTypeNames;
@@ -273,11 +274,11 @@ public class ActionScriptPsiExtensionsImpl implements ActionScriptPsiExtensions 
 
   @Override
   public @Nullable JSReferenceSet createJSDocReferenceSet(@NotNull PsiElement holder, @Nullable String text, boolean soft) {
-    return DialectDetector.isActionScript(holder) ? new ActionScriptDocReferenceSet(holder, text, 0, soft) : null;
+    return ActionScriptDialectDetector.isActionScript(holder) ? new ActionScriptDocReferenceSet(holder, text, 0, soft) : null;
   }
 
   @Override
   public @Nullable JSReferenceSet createStringLiteralReferenceSet(@NotNull JSLiteralExpression element) {
-    return DialectDetector.isActionScript(element) ? new ActionScriptReferenceSet(element, true) : null;
+    return ActionScriptDialectDetector.isActionScript(element) ? new ActionScriptReferenceSet(element, true) : null;
   }
 }

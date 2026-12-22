@@ -4,7 +4,6 @@ import com.intellij.codeInsight.daemon.ImplicitUsageProvider;
 import com.intellij.javascript.flex.FlexAnnotationNames;
 import com.intellij.javascript.flex.mxml.FlexCommonTypeNames;
 import com.intellij.javascript.flex.resolve.ActionScriptClassResolver;
-import com.intellij.lang.javascript.DialectDetector;
 import com.intellij.lang.javascript.flex.flexunit.FlexUnitSupport;
 import com.intellij.lang.javascript.flex.run.FlashRunConfigurationForm;
 import com.intellij.lang.javascript.flex.run.FlashRunConfigurationProducer;
@@ -37,7 +36,7 @@ public final class FlexImplicitUsageProvider implements ImplicitUsageProvider, C
       return true;
     }
 
-    if (!DialectDetector.isActionScript(element)) return false;
+    if (!ActionScriptDialectDetector.isActionScript(element)) return false;
 
     if (element instanceof JSClass clazz) {
       final Module module = ModuleUtilCore.findModuleForPsiElement(clazz);

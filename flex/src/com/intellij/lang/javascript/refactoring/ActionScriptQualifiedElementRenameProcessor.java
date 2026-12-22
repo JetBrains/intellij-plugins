@@ -1,6 +1,6 @@
 package com.intellij.lang.javascript.refactoring;
 
-import com.intellij.lang.javascript.DialectDetector;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.psi.JSFile;
 import com.intellij.lang.javascript.psi.JSFunction;
@@ -28,9 +28,9 @@ public final class ActionScriptQualifiedElementRenameProcessor extends JSDefault
   @Override
   public boolean canProcessElement(@NotNull PsiElement element) {
     VirtualFile vFile;
-    return (element instanceof JSQualifiedNamedElement && DialectDetector.isActionScript(element) &&
+    return (element instanceof JSQualifiedNamedElement && ActionScriptDialectDetector.isActionScript(element) &&
             (element.getParent() instanceof JSPackageStatement || element instanceof JSClass)) ||
-           ((element instanceof JSFile && DialectDetector.isActionScript(element)) ||
+           ((element instanceof JSFile && ActionScriptDialectDetector.isActionScript(element)) ||
             (element instanceof XmlFile && FlexSupportLoader.isFlexMxmFile((PsiFile)element))) &&
            (vFile = ((PsiFile)element).getVirtualFile()) != null &&
            ProjectRootManager.getInstance(element.getProject()).getFileIndex().getSourceRootForFile(vFile) != null;

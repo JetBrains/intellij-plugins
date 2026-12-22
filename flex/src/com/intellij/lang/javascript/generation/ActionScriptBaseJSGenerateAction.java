@@ -1,6 +1,6 @@
 package com.intellij.lang.javascript.generation;
 
-import com.intellij.lang.javascript.DialectDetector;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiElement;
@@ -22,6 +22,6 @@ public abstract class ActionScriptBaseJSGenerateAction extends BaseJSGenerateAct
   @Override
   protected boolean isApplicableForMemberContainer(@NotNull PsiElement jsClass, PsiFile psiFile, @NotNull Editor editor) {
     return super.isApplicableForMemberContainer(jsClass, psiFile, editor) &&
-           DialectDetector.isActionScript(jsClass);
+           ActionScriptDialectDetector.isActionScript(jsClass);
   }
 }

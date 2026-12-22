@@ -1,7 +1,7 @@
 // Copyright 2000-2022 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.javascript.flex.completion;
 
-import com.intellij.lang.javascript.DialectDetector;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.psi.resolve.JSCompletionPlaceFilter;
 import com.intellij.lang.javascript.psi.resolve.JSDefaultPlaceFilters;
 import com.intellij.lang.javascript.psi.resolve.filters.JSReferenceListFilterProvider;
@@ -13,7 +13,7 @@ public final class ActionScriptReferenceListFilterProvider extends JSReferenceLi
 
   @Override
   public @Nullable JSCompletionPlaceFilter forPlace(@NotNull PsiElement place) {
-    if (!DialectDetector.isActionScript(place)) return null;
+    if (!ActionScriptDialectDetector.isActionScript(place)) return null;
     return super.forPlace(place);
   }
 

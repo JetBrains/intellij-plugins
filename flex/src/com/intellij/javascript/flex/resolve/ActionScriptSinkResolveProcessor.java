@@ -3,6 +3,7 @@ package com.intellij.javascript.flex.resolve;
 
 import com.intellij.lang.ecmascript6.psi.ES6ExportDefaultAssignment;
 import com.intellij.lang.javascript.DialectDetector;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.psi.JSDefinitionExpression;
 import com.intellij.lang.javascript.psi.JSExpression;
 import com.intellij.lang.javascript.psi.JSField;
@@ -212,7 +213,7 @@ public class ActionScriptSinkResolveProcessor<T extends ResultSink> extends Acti
 
   private static boolean isField(@Nullable PsiElement element) {
     return element instanceof JSField &&
-           (!DialectDetector.isActionScript(element) || JSUtils.getMemberContainingClass(element) != null);
+           (!ActionScriptDialectDetector.isActionScript(element) || JSUtils.getMemberContainingClass(element) != null);
   }
 
   protected @Nullable PsiElement getConstructor(@NotNull PsiElement element) {

@@ -2,8 +2,8 @@
 package com.intellij.javascript.flex;
 
 import com.intellij.javascript.flex.refactoring.RenameMoveUtils;
-import com.intellij.lang.javascript.DialectDetector;
 import com.intellij.lang.javascript.findUsages.JSSuperMemberUtil;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.psi.JSFile;
 import com.intellij.lang.javascript.psi.JSFunction;
 import com.intellij.lang.javascript.psi.resolve.JSInheritanceUtil;
@@ -30,7 +30,7 @@ public final class FlexRenameHandler extends RenamePsiElementProcessor implement
   @Override
   public boolean canProcessElement(final @NotNull PsiElement element) {
     return (element instanceof JSFunction function && !function.isConstructor() || element instanceof JSFile) &&
-           DialectDetector.isActionScript(element.getContainingFile());
+           ActionScriptDialectDetector.isActionScript(element.getContainingFile());
   }
 
   @Override

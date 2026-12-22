@@ -12,10 +12,10 @@ import com.intellij.codeInsight.template.impl.MacroCallNode;
 import com.intellij.codeInsight.template.macro.MacroFactory;
 import com.intellij.lang.ASTNode;
 import com.intellij.lang.injection.InjectedLanguageManager;
-import com.intellij.lang.javascript.DialectDetector;
 import com.intellij.lang.javascript.JSTokenTypes;
 import com.intellij.lang.javascript.dialects.JSDialectSpecificHandlersFactory;
 import com.intellij.lang.javascript.evaluation.JSTypeEvaluationLocationProvider;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.flex.ImportUtils;
 import com.intellij.lang.javascript.flex.XmlBackedJSClassImpl;
 import com.intellij.lang.javascript.formatter.JSCodeStyleSettings;
@@ -591,7 +591,7 @@ public abstract class ActionScriptBaseCreateFix extends FixAndIntentionAction im
 
   public static void addTypeVariable(Template template, String var, PsiElement context, String typeName) {
     // the import changes only an ActionScript file
-    String type = context != null && !DialectDetector.isActionScript(context)
+    String type = context != null && !ActionScriptDialectDetector.isActionScript(context)
                   ? typeName
                   : WriteAction.compute(() -> ImportUtils.importAndShortenReference(typeName, context, true, true).first);
     Expression paramTypeExpr = new ConstantNode(type);

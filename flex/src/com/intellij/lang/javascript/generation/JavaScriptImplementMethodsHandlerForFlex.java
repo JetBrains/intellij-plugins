@@ -5,8 +5,8 @@ package com.intellij.lang.javascript.generation;
 
 import com.intellij.codeInsight.CodeInsightBundle;
 import com.intellij.featureStatistics.ProductivityFeatureNames;
-import com.intellij.lang.javascript.DialectDetector;
 import com.intellij.lang.javascript.JavaScriptBundle;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.psi.JSFunction;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.validation.ActionScriptImplementedMethodProcessor;
@@ -48,7 +48,7 @@ public class JavaScriptImplementMethodsHandlerForFlex extends ActionScriptBaseJS
 
   @Override
   protected boolean isValidForTarget(PsiElement jsClass) {
-    return jsClass instanceof JSClass && !((JSClass)jsClass).isInterface() && DialectDetector.isActionScript(jsClass);
+    return jsClass instanceof JSClass && !((JSClass)jsClass).isInterface() && ActionScriptDialectDetector.isActionScript(jsClass);
   }
 
   @Override

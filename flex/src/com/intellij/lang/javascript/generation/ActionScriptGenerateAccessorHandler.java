@@ -2,7 +2,7 @@
 package com.intellij.lang.javascript.generation;
 
 import com.intellij.codeInsight.FileModificationService;
-import com.intellij.lang.javascript.DialectDetector;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.psi.JSNamedElement;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClass;
@@ -52,7 +52,7 @@ public class ActionScriptGenerateAccessorHandler extends JavaScriptGenerateAcces
   }
 
   static boolean isActionScriptClass(@NotNull PsiElement jsClass) {
-    return jsClass instanceof XmlBackedJSClass || DialectDetector.isActionScript(jsClass);
+    return jsClass instanceof XmlBackedJSClass || ActionScriptDialectDetector.isActionScript(jsClass);
   }
 
   @Override

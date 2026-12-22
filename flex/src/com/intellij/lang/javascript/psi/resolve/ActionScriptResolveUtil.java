@@ -15,6 +15,7 @@ import com.intellij.lang.javascript.JSElementTypes;
 import com.intellij.lang.javascript.JSTokenTypes;
 import com.intellij.lang.javascript.StubIndexSupport;
 import com.intellij.lang.javascript.dialects.JSDialectSpecificHandlersFactory;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.flex.ActionScriptPsiExtensions;
 import com.intellij.lang.javascript.flex.AnnotationBackedDescriptor;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
@@ -324,7 +325,7 @@ public final class ActionScriptResolveUtil {
     }
 
     // similar in JSClassBase.processDeclarations()
-    final boolean resolvingNewExpressionInOtherASClass = DialectDetector.isActionScript(function.getContainingFile()) &&
+    final boolean resolvingNewExpressionInOtherASClass = ActionScriptDialectDetector.isActionScript(function.getContainingFile()) &&
                                                          processor instanceof JSResolveProcessorEx processorEx &&
                                                          processorEx.isTypeContext() &&
                                                          (place instanceof JSReferenceExpression) &&
@@ -469,7 +470,7 @@ public final class ActionScriptResolveUtil {
     if (elt == null) return false;
     PsiElement responsibleElement = elt instanceof JSFile ? elt:elt.getParent();
     return responsibleElement instanceof JSFile &&
-           DialectDetector.isActionScript(responsibleElement) &&
+           ActionScriptDialectDetector.isActionScript(responsibleElement) &&
            responsibleElement.getContext() != null;
   }
 
@@ -488,7 +489,7 @@ public final class ActionScriptResolveUtil {
 
   // ActionScript specific
   public static @Nullable JSNamedElement findMainDeclaredElement(@NotNull PsiFileImpl file) {
-    if (!DialectDetector.isActionScript(file)) return null;
+    if (!ActionScriptDialectDetector.isActionScript(file)) return null;
     JSNamedElement mainDeclaredElement = null;
     final StubElement<?> stub = file.getStub();
 
@@ -1017,7 +1018,7 @@ public final class ActionScriptResolveUtil {
       if (isNotTopLevel) return false;
     }
 
-    if ((e instanceof JSVariable || e instanceof JSFunction) && !DialectDetector.isActionScript(e)) {
+    if ((e instanceof JSVariable || e instanceof JSFunction) && !ActionScriptDialectDetector.isActionScript(e)) {
       return false;
     }
 
@@ -1045,7 +1046,7 @@ public final class ActionScriptResolveUtil {
    }
 
   public static boolean isAccessibleFromCurrentActionScriptPackage(PsiElement element, String packageName2, PsiElement place) {
-    if (place == null || element !=null && !DialectDetector.isActionScript(element)) {
+    if (place == null || element !=null && !ActionScriptDialectDetector.isActionScript(element)) {
       return true;
     }
 
@@ -1073,7 +1074,7 @@ public final class ActionScriptResolveUtil {
   }
 
   public static boolean isAccessibleFromActionScriptPackage(@Nullable PsiElement element, @NotNull String forcedPackageName) {
-    if (!(element instanceof JSAttributeListOwner) || !DialectDetector.isActionScript(element)) {
+    if (!(element instanceof JSAttributeListOwner) || !ActionScriptDialectDetector.isActionScript(element)) {
       return true;
     }
 
@@ -1132,7 +1133,7 @@ public final class ActionScriptResolveUtil {
   }
 
   public static boolean isActionScriptClassMemberExceptOverride(@NotNull JSPsiElementBase member) {
-    if (DialectDetector.isActionScript(member) && findParent(member) instanceof JSClass) {
+    if (ActionScriptDialectDetector.isActionScript(member) && findParent(member) instanceof JSClass) {
       final JSAttributeList attributeList = member instanceof JSAttributeListOwner ? ((JSAttributeListOwner)member).getAttributeList() : null;
 
       if (attributeList == null ||
@@ -1155,7 +1156,7 @@ public final class ActionScriptResolveUtil {
     JSExpression qualifier = expr.getQualifier();
     if (qualifier != null) return qualifier;
 
-    if (JSResolveUtil.isExprInTypeContext(expr) && DialectDetector.isActionScript(expr)) {
+    if (JSResolveUtil.isExprInTypeContext(expr) && ActionScriptDialectDetector.isActionScript(expr)) {
       final JSImportedElementResolveResult resolved = ActionScriptResolveUtil.resolveTypeNameUsingImports(expr);
       if (resolved == null) return expr.getQualifier();
 
@@ -1548,7 +1549,7 @@ public final class ActionScriptResolveUtil {
   }
 
   public static boolean isActionScript(@NotNull ResultSink sink) {
-    return sink.place != null && DialectDetector.isActionScript(sink.place);
+    return sink.place != null && ActionScriptDialectDetector.isActionScript(sink.place);
   }
 
   public static void doProcessLocalDeclarations(@NotNull PsiElement context,

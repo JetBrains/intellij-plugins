@@ -6,7 +6,7 @@ import com.intellij.diagram.AbstractDiagramElementManager;
 import com.intellij.diagram.presentation.DiagramState;
 import com.intellij.javascript.flex.resolve.FlexResolveHelper;
 import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
-import com.intellij.lang.javascript.DialectDetector;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.flex.FlexBundle;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.flex.FlexUtils;
@@ -73,7 +73,7 @@ public class FlashUmlElementManager extends AbstractDiagramElementManager<Object
       return packageName != null && packageExists(directory.getProject(), packageName, GlobalSearchScope.allScope(directory.getProject()));
     }
 
-    if (element instanceof PsiElement && !DialectDetector.isActionScript((PsiElement)element)) {
+    if (element instanceof PsiElement && !ActionScriptDialectDetector.isActionScript((PsiElement)element)) {
       return false;
     }
 

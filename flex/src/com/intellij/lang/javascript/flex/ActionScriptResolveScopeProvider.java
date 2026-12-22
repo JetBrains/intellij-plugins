@@ -4,7 +4,6 @@ package com.intellij.lang.javascript.flex;
 import com.intellij.injected.editor.VirtualFileWindow;
 import com.intellij.javascript.flex.FlexApplicationComponent;
 import com.intellij.lang.javascript.ActionScriptFileType;
-import com.intellij.lang.javascript.DialectDetector;
 import com.intellij.lang.javascript.JavaScriptFileType;
 import com.intellij.lang.javascript.TypeScriptFileType;
 import com.intellij.lang.javascript.flex.library.ActionScriptLibraryProvider;
@@ -46,7 +45,7 @@ final class ActionScriptResolveScopeProvider extends JSResolveScopeProvider impl
       if (forced != null) return forced;
     }
 
-    if (!DialectDetector.isActionScript(element) && !isInMxmlOrFxgFile(element)) return null;
+    if (!ActionScriptDialectDetector.isActionScript(element) && !isInMxmlOrFxgFile(element)) return null;
 
     Project project = element.getProject();
     VirtualFile file = JSResolveUtil.getFileForScopeEvaluation(element);

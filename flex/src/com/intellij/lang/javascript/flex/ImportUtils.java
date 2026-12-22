@@ -2,7 +2,6 @@ package com.intellij.lang.javascript.flex;
 
 import com.intellij.codeInsight.FileModificationService;
 import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
-import com.intellij.lang.javascript.DialectDetector;
 import com.intellij.lang.javascript.JSTokenTypes;
 import com.intellij.lang.javascript.dialects.JSDialectSpecificHandlersFactory;
 import com.intellij.lang.javascript.formatter.JSCodeStyleSettings;
@@ -402,7 +401,7 @@ public final class ImportUtils {
 
   public static Pair<String, PsiElement> importAndShortenReference(String resolvedTypeName, PsiElement context, boolean allowImport, boolean allowShorten) {
     //the method works correctly only for ecma
-    if (context != null && !DialectDetector.isActionScript(context)) return Pair.create(resolvedTypeName, context);
+    if (context != null && !ActionScriptDialectDetector.isActionScript(context)) return Pair.create(resolvedTypeName, context);
 
     if (resolvedTypeName == null || resolvedTypeName.indexOf('.') == -1) {
       if (resolvedTypeName != null) ensureUseNamespacePresentIfNeeded(null, resolvedTypeName, resolvedTypeName, context);

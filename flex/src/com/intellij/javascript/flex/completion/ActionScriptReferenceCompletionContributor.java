@@ -9,12 +9,12 @@ import com.intellij.codeInsight.completion.PrioritizedLookupElement;
 import com.intellij.codeInsight.lookup.CommaTailType;
 import com.intellij.codeInsight.lookup.LookupElement;
 import com.intellij.lang.ecmascript6.completion.ES6MemberAccessCompletionContributor;
-import com.intellij.lang.javascript.DialectDetector;
 import com.intellij.lang.javascript.completion.JSInsertHandler;
 import com.intellij.lang.javascript.completion.JSKeywordsCompletionProvider;
 import com.intellij.lang.javascript.completion.JSPatternBasedCompletionContributor;
 import com.intellij.lang.javascript.completion.JSReferenceCompletionProvider;
 import com.intellij.lang.javascript.completion.JSSmartCompletionContributor;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.psi.JSArgumentList;
 import com.intellij.lang.javascript.psi.JSParameter;
 import com.intellij.lang.javascript.psi.JSParameterList;
@@ -47,7 +47,7 @@ public final class ActionScriptReferenceCompletionContributor extends Completion
     PsiElement position = parameters.getPosition();
     if (!(position.getParent() instanceof JSReferenceExpression referenceExpression) ||
         !JSPatternBasedCompletionContributor.REFERENCE_EXPRESSION_PATTERN.accepts(position) ||
-        !DialectDetector.isActionScript(position) ||
+        !ActionScriptDialectDetector.isActionScript(position) ||
         DumbService.isDumb(position.getProject())) {
       return;
     }

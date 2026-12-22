@@ -8,7 +8,7 @@ import com.intellij.ide.projectView.ViewSettings;
 import com.intellij.ide.projectView.impl.nodes.PsiFileNode;
 import com.intellij.ide.structureView.StructureViewTreeElement;
 import com.intellij.ide.util.treeView.AbstractTreeNode;
-import com.intellij.lang.javascript.DialectDetector;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.flex.XmlBackedJSClassImpl;
 import com.intellij.lang.javascript.psi.JSElement;
@@ -78,7 +78,7 @@ public final class FlexTreeStructureProvider implements TreeStructureProvider, D
     else {
       for (AbstractTreeNode child : children) {
         Object o = child.getValue();
-        if (o instanceof JSFileImpl && !(o instanceof PsiCompiledFile) && DialectDetector.isActionScript((PsiFile)o) ||
+        if (o instanceof JSFileImpl && !(o instanceof PsiCompiledFile) && ActionScriptDialectDetector.isActionScript((PsiFile)o) ||
             o instanceof XmlFile && FlexSupportLoader.isFlexMxmFile((PsiFile)o)) {
           result.add(new FlexFileNode((PsiFile)o, ((ProjectViewNode<?>)parent).getSettings()));
           continue;
