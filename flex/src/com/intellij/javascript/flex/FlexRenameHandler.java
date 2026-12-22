@@ -29,7 +29,7 @@ import java.util.Map;
 public final class FlexRenameHandler extends RenamePsiElementProcessor implements DelegatingHeadlessRenamePsiElementProcessor {
   @Override
   public boolean canProcessElement(final @NotNull PsiElement element) {
-    return (element instanceof JSFunction || element instanceof JSFile) &&
+    return (element instanceof JSFunction function && !function.isConstructor() || element instanceof JSFile) &&
            DialectDetector.isActionScript(element.getContainingFile());
   }
 

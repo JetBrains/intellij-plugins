@@ -7,6 +7,7 @@ package com.intellij.lang.javascript.refactoring;
 
 import com.intellij.lang.javascript.JSKeywordSets;
 import com.intellij.lang.javascript.dialects.ECMAL4LanguageDialect;
+import com.intellij.openapi.project.Project;
 import org.jetbrains.annotations.NotNull;
 
 public final class ECMAL4NamesValidator extends JSNamesValidator {
@@ -14,6 +15,11 @@ public final class ECMAL4NamesValidator extends JSNamesValidator {
 
   public ECMAL4NamesValidator() {
     super(ECMAL4LanguageDialect.DIALECT_OPTION_HOLDER);
+  }
+
+  @Override
+  public boolean isKeyword(@NotNull String name, Project project) {
+    return isToken(name, JSKeywordSets.AS_KEYWORDS);
   }
 
   public static boolean isIdentifier(@NotNull String name) {
