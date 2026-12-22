@@ -19,6 +19,7 @@ jvm_library(
         # do not sort,
         "//plugins/css/plugin",
         "@community//platform/platform-impl:ide-impl",
+        "//contrib/postcss/basic-plugin",
     ],
 )
 ### auto-generated section `build intellij.postcss.plugin` end
@@ -29,7 +30,6 @@ ij_plugin(
     descriptor_module = ":plugin",
     content_modules = [
         # do not sort,
-        "//contrib/postcss/common",
         "//contrib/postcss/copyright",
         "//contrib/postcss/paid",
     ],

@@ -34,12 +34,12 @@
     <plugin id="com.intellij.modules.lang"/>
     <!-- region Generated dependencies - run `Generate Product Layouts` to regenerate -->
     <plugin id="com.intellij.css"/>
+    <plugin id="org.intellij.plugins.postcss.basic"/>
     <module name="intellij.platform.ide.impl"/>
     <!-- endregion -->
   </dependencies>
 
   <content namespace="jetbrains">
-    <module name="intellij.postcss.common"/>
     <module name="intellij.postcss.copyright"/>
     <module name="intellij.postcss.paid"/>
     <!--<module name="intellij.postcss.free"/>-->
