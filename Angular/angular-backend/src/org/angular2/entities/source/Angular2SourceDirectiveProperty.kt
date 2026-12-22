@@ -1,8 +1,11 @@
 // Copyright 2000-2023 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.angular2.entities.source
 
+import com.intellij.javascript.JSTypeEngineEvaluation.forceTSKotlinTypeEngine
+import com.intellij.javascript.JSTypeEngineEvaluation.isTSKotlinForced
 import com.intellij.javascript.typeEngine.JSTypeEngineMode
 import com.intellij.javascript.typeEngine.getJSType
+import com.intellij.javascript.typeEngine.getTSType
 import com.intellij.lang.javascript.evaluation.JSTypeEvaluationLocationProvider.withTypeEvaluationLocation
 import com.intellij.lang.javascript.psi.JSCallExpression
 import com.intellij.lang.javascript.psi.JSElementBase
@@ -16,9 +19,11 @@ import com.intellij.lang.javascript.psi.ecma6.TypeScriptField
 import com.intellij.lang.javascript.psi.types.guard.JSTypeGuardUtil
 import com.intellij.lang.javascript.psi.types.primitives.JSPrimitiveType
 import com.intellij.lang.javascript.psi.util.JSStubBasedPsiTreeUtil.isStubBased
+import com.intellij.lang.typescript.tsc.tskotlin.TSKotlinProjectService
 import com.intellij.model.Pointer
 import com.intellij.navigation.SymbolNavigationService
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.util.RecursionManager
 import com.intellij.openapi.util.TextRange
 import com.intellij.platform.backend.navigation.NavigationTarget
 import com.intellij.polySymbols.PolySymbolApiStatus
@@ -30,6 +35,9 @@ import com.intellij.polySymbols.utils.coalesceApiStatus
 import com.intellij.polySymbols.utils.coalesceWith
 import com.intellij.psi.PsiElement
 import com.intellij.psi.createSmartPointer
+import com.intellij.psi.util.CachedValueProvider
+import com.intellij.psi.util.CachedValuesManager
+import com.intellij.psi.util.PsiModificationTracker
 import com.intellij.util.applyIf
 import com.intellij.util.asSafely
 import org.angular2.entities.Angular2ClassBasedDirectiveProperty
@@ -38,6 +46,9 @@ import org.angular2.entities.source.Angular2SourceDirective.Companion.getPropert
 import org.angular2.lang.expr.service.tcb.R3Identifiers
 import org.angular2.lang.types.Angular2TypeUtils
 import org.angular2.web.NG_DIRECTIVE_OUTPUTS
+import java.util.Optional
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.jvm.optionals.getOrNull
 
 abstract class Angular2SourceDirectiveProperty(
   override val owner: TypeScriptClass,
@@ -137,23 +148,54 @@ abstract class Angular2SourceDirectiveProperty(
               ?.context?.asSafely<JSProperty>()
               ?.context?.asSafely<JSObjectLiteralExpression>()
 
+  /**
+   * The write type of a signal property: the explicit type argument of the signal function call,
+   * or the type of the brand member of the property type in the instance type of [owner].
+   * A TSKotlin program without Kolar evaluates it with any type engine settings,
+   * as for the type of `ngAcceptInputType_*`, see [Angular2EntityUtils.jsTypeFromAcceptInputType].
+   * The class caches the type for each member, so all elements of a template share one type.
+   * An outer approximate, stub-safe or JavaScript-only context keeps the built-in type engine, see [forceTSKotlinTypeEngine].
+   * Then the type is not cached, so the cache holds only the types of the TSKotlin program.
+   * The cache also depends on [TSKotlinProjectService.modificationTracker], because a change can revoke the checker of the types.
+   */
   val typeFromSignal: JSType?
-    get() = if (isSignalProperty)
-      signature.memberSource
-        .singleElement.asSafely<TypeScriptField>()
-        ?.initializerOrStub?.asSafely<JSCallExpression>()
-        ?.typeArguments
-        ?.takeIf { it.size == 1 }
-        ?.getOrNull(0)
-        ?.getJSType(JSTypeEngineMode.Service)
-      ?: withTypeEvaluationLocation(owner) {
-        signature.jsType
-          ?.takeIf { it !is JSPrimitiveType }
-          ?.asRecordType()
-          ?.findPropertySignature(R3Identifiers.InputSignalBrandWriteType.name)
-          ?.jsTypeWithOptionality
+    get() {
+      if (!isSignalProperty) return null
+      return forceTSKotlinTypeEngine(owner, disableKolar = true) {
+        if (!isTSKotlinForced()) return@forceTSKotlinTypeEngine computeTypeFromSignal()
+        val cache = CachedValuesManager.getCachedValue(owner) {
+          CachedValueProvider.Result.create(ConcurrentHashMap<String, Optional<JSType>>(), PsiModificationTracker.MODIFICATION_COUNT,
+                                            TSKotlinProjectService.getInstance(owner.project).modificationTracker)
+        }
+        val name = signature.memberName
+        cache[name]?.let { return@forceTSKotlinTypeEngine it.getOrNull() }
+        // The map is not a cached value, so it needs the stamp to skip a result that a recursion prevention cut.
+        val stamp = RecursionManager.markStack()
+        val type = computeTypeFromSignal()
+        if (stamp.mayCacheNow()) {
+          cache.putIfAbsent(name, Optional.ofNullable(type))
+        }
+        type
       }
-    else null
+    }
+
+  /** Runs inside [forceTSKotlinTypeEngine], see [typeFromSignal]. */
+  private fun computeTypeFromSignal(): JSType? =
+    signature.memberSource
+      .singleElement.asSafely<TypeScriptField>()
+      ?.initializerOrStub?.asSafely<JSCallExpression>()
+      ?.typeArguments
+      ?.takeIf { it.size == 1 }
+      ?.getOrNull(0)
+      ?.getJSType(JSTypeEngineMode.Service)
+    ?: owner.getTSType()
+      ?.getProperty(signature.memberName)
+      ?.getType()
+      ?.asJSType()
+      ?.takeIf { it !is JSPrimitiveType }
+      ?.asRecordType()
+      ?.findPropertySignature(R3Identifiers.InputSignalBrandWriteType.name)
+      ?.jsTypeWithOptionality
 
   private class Angular2SourceFieldDirectiveProperty(
     owner: TypeScriptClass,

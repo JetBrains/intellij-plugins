@@ -15,6 +15,7 @@ import com.intellij.lang.javascript.psi.types.typescript.TypeScriptCompilerType
 import com.intellij.model.Pointer
 import com.intellij.model.Symbol
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.util.RecursionManager
 import com.intellij.platform.backend.navigation.NavigationTarget
 import com.intellij.polySymbols.PolySymbol
 import com.intellij.polySymbols.PolySymbol.HideFromCompletionProperty
@@ -82,14 +83,12 @@ internal class OneTimeBindingsScope(tag: XmlTag) : PolySymbolScopeWithCache<XmlT
       .run()
     ) {
       if (input is PolySymbolWithPattern) continue
-      val isOneTimeBinding = withTypeEvaluationLocation(dataHolder) {
-        isOneTimeBindingProperty(input)
-      }
+      val requiresValue = !attributeSelectors.contains(input.name)
       if (isStrictTemplates) {
-        consumer(Angular2OneTimeBinding(input, dataHolder, !attributeSelectors.contains(input.name), !isOneTimeBinding))
+        consumer(Angular2OneTimeBinding(input, dataHolder, requiresValue, strictTemplates = true))
       }
-      else if (isOneTimeBinding) {
-        consumer(Angular2OneTimeBinding(input, dataHolder, !attributeSelectors.contains(input.name)))
+      else if (withTypeEvaluationLocation(dataHolder) { isOneTimeBindingProperty(input) }) {
+        consumer(Angular2OneTimeBinding(input, dataHolder, requiresValue, strictTemplates = false))
       }
     }
 
@@ -116,18 +115,25 @@ internal class OneTimeBindingsScope(tag: XmlTag) : PolySymbolScopeWithCache<XmlT
         return false
       }
       if ((property as? Angular2DirectiveProperty)?.virtualProperty == true) return true
-      val type = property.jsType ?: return true
       val source = (property as? PsiLinkedPolySymbol)?.linkedElement ?: return true
 
-      return CachedValuesManager.getCachedValue(source) {
+      val cache = CachedValuesManager.getCachedValue(source) {
         CachedValueProvider.Result.create(ConcurrentHashMap<PolySymbol, Boolean>(),
                                           PsiModificationTracker.MODIFICATION_COUNT)
-      }.getOrPut(property) {
+      }
+      cache[property]?.let { return it }
+      // The map is not a cached value, so it needs the stamp to skip a result that a recursion prevention cut.
+      val stamp = RecursionManager.markStack()
+      val result = property.jsType?.let { type ->
         withTypeEvaluationLocation(source) {
           expandStringLiteralTypes(type).isDirectlyAssignableType(
             STRING_TYPE, JSTypeComparingContextService.createProcessingContextWithCache(source))
         }
+      } ?: true
+      if (stamp.mayCacheNow()) {
+        cache[property] = result
       }
+      return result
     }
 
     private fun expandStringLiteralTypes(type: JSType): JSType =
@@ -136,12 +142,23 @@ internal class OneTimeBindingsScope(tag: XmlTag) : PolySymbolScopeWithCache<XmlT
         .transformTypeHierarchy { toApply -> if (toApply is JSPrimitiveType) STRING_TYPE else toApply }
   }
 
+  /**
+   * A one-time binding of the input [delegate].
+   * With [strictTemplates], the scope gives a binding for each input, and the one-time binding check runs only when a caller
+   * reads [resolveOnly]: the code completion and the attribute value of a matched attribute.
+   */
   private class Angular2OneTimeBinding(
     override val delegate: PolySymbol,
     val typeEvaluationLocation: PsiElement,
     val requiresValue: Boolean,
-    val resolveOnly: Boolean = false,
+    val strictTemplates: Boolean,
   ) : PolySymbolDelegate<PolySymbol>, PsiLinkedPolySymbol {
+
+    /** True when the input does not accept a string in strict templates. The binding then only resolves the attribute name. */
+    private val resolveOnly: Boolean by lazy(LazyThreadSafetyMode.PUBLICATION) {
+      strictTemplates && !withTypeEvaluationLocation(typeEvaluationLocation) { isOneTimeBindingProperty(delegate) }
+    }
+
     override val linkedElement: PsiElement?
       get() = (delegate as? PsiLinkedPolySymbol)?.linkedElement
 
@@ -210,11 +227,11 @@ internal class OneTimeBindingsScope(tag: XmlTag) : PolySymbolScopeWithCache<XmlT
       val delegatePtr = this.delegate.createPointer()
       val evaluationLocationPtr = this.typeEvaluationLocation.createSmartPointer()
       val requiresValue = this.requiresValue
-      val resolveOnly = this.resolveOnly
+      val strictTemplates = this.strictTemplates
       return Pointer {
         val delegate = delegatePtr.dereference() ?: return@Pointer null
         val evaluationLocation = evaluationLocationPtr.dereference() ?: return@Pointer null
-        Angular2OneTimeBinding(delegate, evaluationLocation, requiresValue, resolveOnly)
+        Angular2OneTimeBinding(delegate, evaluationLocation, requiresValue, strictTemplates)
       }
     }
 

@@ -2,8 +2,10 @@
 package org.angular2.entities
 
 import com.intellij.javascript.JSTypeEngineEvaluation.forceTSKotlinTypeEngine
+import com.intellij.javascript.JSTypeEngineEvaluation.isTSKotlinForced
 import com.intellij.javascript.typeEngine.JSTypeEngineMode
 import com.intellij.javascript.typeEngine.getJSType
+import com.intellij.javascript.typeEngine.getProperties
 import com.intellij.javascript.typeEngine.getTypeofTSType
 import com.intellij.lang.javascript.psi.JSArgumentList
 import com.intellij.lang.javascript.psi.JSArrayLiteralExpression
@@ -16,9 +18,13 @@ import com.intellij.lang.javascript.psi.ecma6.ES6Decorator
 import com.intellij.lang.javascript.psi.ecma6.TypeScriptClass
 import com.intellij.lang.javascript.psi.ecma6.TypeScriptField
 import com.intellij.lang.javascript.psi.ecma6.TypeScriptFunctionSignature
+import com.intellij.lang.typescript.tsc.tskotlin.TSKotlinProjectService
 import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.psi.PsiElement
+import com.intellij.psi.util.CachedValueProvider
+import com.intellij.psi.util.CachedValuesManager
+import com.intellij.psi.util.PsiModificationTracker
 import com.intellij.psi.util.contextOfType
 import com.intellij.psi.util.parentOfType
 import com.intellij.util.asSafely
@@ -361,24 +367,43 @@ object Angular2EntityUtils {
   fun isStandaloneDefault(context: PsiElement): Boolean =
     Angular2LangUtil.isAtLeastAngularVersion(context, Angular2LangUtil.AngularVersion.V_19)
 
-  /**
-   * True when [clz] has the static member `ngAcceptInputType_[name]`.
-   * The template transpiler uses it, so the type comes from a program without Kolar.
-   */
+  /** True when [clz] has the static member `ngAcceptInputType_[name]`, see [getAcceptInputTypes]. */
   fun hasAcceptInputType(clz: TypeScriptClass?, name: String): Boolean =
-    clz != null && forceTSKotlinTypeEngine(clz, disableKolar = true) {
-      clz.getTypeofTSType()?.getProperty(NG_ACCEPT_INPUT_TYPE_PREFIX + name)
-    } != null
+    clz != null && getAcceptInputTypes(clz).containsKey(name)
 
+  /** The type of the static member `ngAcceptInputType_[name]` of [clz], see [getAcceptInputTypes]. */
   fun jsTypeFromAcceptInputType(clz: TypeScriptClass?, name: String): JSType? =
-    clz?.let {
-      forceTSKotlinTypeEngine(clz, disableKolar = true) {
-        it.getTypeofTSType()
-          ?.getProperty(NG_ACCEPT_INPUT_TYPE_PREFIX + name)
-          ?.getType()
-          ?.asJSType()
+    clz?.let { getAcceptInputTypes(it)[name] }
+
+  /**
+   * The types of the static `ngAcceptInputType_*` members of [clz], by the input name after the prefix.
+   * One request lists the static members of [clz]. The template transpiler uses them, so the types come from a program without Kolar.
+   * An outer approximate, stub-safe or JavaScript-only context keeps the built-in type engine, see [forceTSKotlinTypeEngine].
+   * Then the types are not cached, so the cache holds only the types of the TSKotlin program.
+   * The cache also depends on [TSKotlinProjectService.modificationTracker], because a change can revoke the checker of the types.
+   * The map is a [HashMap], so the idempotence check compares only its size and not the service types.
+   */
+  private fun getAcceptInputTypes(clz: TypeScriptClass): Map<String, JSType?> =
+    forceTSKotlinTypeEngine(clz, disableKolar = true) {
+      if (isTSKotlinForced())
+        CachedValuesManager.getCachedValue(clz) {
+          CachedValueProvider.Result.create(computeAcceptInputTypes(clz), PsiModificationTracker.MODIFICATION_COUNT,
+                                            TSKotlinProjectService.getInstance(clz.project).modificationTracker)
+        }
+      else
+        computeAcceptInputTypes(clz)
+    }
+
+  private fun computeAcceptInputTypes(clz: TypeScriptClass): Map<String, JSType?> {
+    val types = HashMap<String, JSType?>()
+    clz.getTypeofTSType()?.getProperties()?.forEach { symbol ->
+      val name = symbol.escapedName
+      if (name.startsWith(NG_ACCEPT_INPUT_TYPE_PREFIX)) {
+        types[name.substring(NG_ACCEPT_INPUT_TYPE_PREFIX.length)] = symbol.getType()?.asJSType()
       }
     }
+    return types
+  }
 
   private fun Collection<Angular2Entity>.render(): String =
     this.asSequence().map { it.getName() }.sorted().joinToString(", ")
