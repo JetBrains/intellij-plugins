@@ -296,6 +296,17 @@ class PrismaResolveTest {
     assertEquals("auth", readAction { (target as? PrismaDeclaration)?.namespaceName })
   }
 
+  /**
+   * As in the Prisma 8 binder, a declaration with the name of the namespace does not hide the namespace.
+   */
+  @Test
+  fun testContractQualifiedTypeSkipsDeclarationWithNameOfNamespace(): Unit = timeoutRunBlocking {
+    val target = resolveAtCaret(
+      "// use prisma-8\nenum auth {\n  A\n}\nnamespace auth {\n  model User {\n    id Int\n  }\n}\nmodel Post {\n  author auth.Us<caret>er\n}"
+    )
+    assertEquals("auth", readAction { (target as? PrismaDeclaration)?.namespaceName })
+  }
+
   @Test
   fun testContractResolveInOtherFileReadsNoAst(): Unit = timeoutRunBlocking {
     prisma.fixture.addFileToProject("user.prisma", "// use prisma-8\nnamespace auth {\n  model User {\n    id Int\n  }\n}")

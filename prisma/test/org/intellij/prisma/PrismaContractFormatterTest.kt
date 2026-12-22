@@ -23,6 +23,8 @@ import org.junit.jupiter.api.Test
  * docCommentDepth checks that a doc comment in a member counts as each other comment.
  * In alignmentDeepComment, the name of a field with a comment inside is wider than the type column.
  * The Prisma 8 formatter removes the space before the type there, which breaks the field, and the native formatter keeps it.
+ * The fixture header-comment-before-brace of prisma/orm has no test: the Prisma 8 formatter moves a comment from before `{` to after it,
+ * and a platform formatter changes only the whitespace.
  * The IntelliJ option "Add a space at line comment start" on reformat adds a space after `//`,
  * so the expected results have that space. The `NoCommentSpace` tests turn the option off and expect the Prisma 8 result as it is.
  */

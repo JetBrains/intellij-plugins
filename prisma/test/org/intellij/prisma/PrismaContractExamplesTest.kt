@@ -43,6 +43,9 @@ class PrismaContractExamplesTest {
   @Test
   fun testContractExtensions() = doTest()
 
+  @Test
+  fun testBetterAuth() = doTest()
+
   private fun doTest(): Unit = timeoutRunBlocking {
     withContext(Dispatchers.EDT) {
       prisma.fixture.configureByFile(prisma.getTestFileName())

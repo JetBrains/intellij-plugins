@@ -8,9 +8,8 @@
 //  Prisma 8 PostgreSQL contract can hold, plus every Prisma 7 construct that
 //  is still valid.
 //
-//  Targets: @prisma/orm-postgres 8.0.0-rc.20 (released) and rc.21 (main,
-//  29 Oct 2026). Only type names valid in both are used. The date types that
-//  rc.21 renames live in reference-rc21-dates.prisma instead.
+//  Target: @prisma/orm-postgres 8.0.1, the first stable release.
+//  contractReferenceDates.prisma has the other date and time types.
 //
 //  Needs prisma.config.ts with the pgvector and Supabase packs in
 //  `extensions` (see the config file next to this one).
@@ -21,17 +20,26 @@
 // =============================================================================
 
 
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+// The application declares the PostgreSQL extension; the pgvector package brings its types.
+extension vector {}
+
+
 // -----------------------------------------------------------------------------
 //  1. Named types (aliases). Top level only; several blocks are allowed.
 // -----------------------------------------------------------------------------
 
 types {
   Email     = String
-  ShortName = VarChar(35)
+  ShortName = Varchar(35)
   CountryCode = Char(2)
-  Money2    = Numeric(12, 2)
-  Slug      = VarChar(64) @default("")
-  // An alias may carry @default, @onCreate and @onUpdate (rc.20)
+  Money2    = NumericString(12, 2)
+  Slug      = Varchar(64) @default("")
+  // An alias may carry @default, @onCreate and @onUpdate
   Stamp     = TimestamptzString(3) @onCreate(now()) @onUpdate(now())
   // An alias of an extension type
   Embedding = pgvector.Vector(1536)
@@ -175,7 +183,7 @@ model Profile {
 
 
 // -----------------------------------------------------------------------------
-//  6. Every scalar type name valid in rc.20 and rc.21
+//  6. Every scalar type name
 // -----------------------------------------------------------------------------
 
 model ScalarShowcase {
@@ -183,35 +191,34 @@ model ScalarShowcase {
 
   // Text
   text          String
-  varchar       VarChar(255)
-  varcharAny    VarChar
+  varchar       Varchar(255)
+  varcharAny    Varchar
   char          Char(10)
   charOne       Char
 
   // Numbers
-  small         SmallInt
+  small         Int2
   int           Int
   big           BigInt
-  bigAsNumber   BigIntNumber
-  unbounded     UnboundedInt
-  real          Real
+  bigAsNumber   Int8Number
+  unbounded     NumericBigInt
+  real          Float4
   float         Float
   decimal       Decimal
-  numeric       Numeric(10, 2)
-  numericP      Numeric(8)
+  numeric       NumericString(10, 2)
+  numericP      NumericString(8)
 
   // Other scalars
   flag          Boolean
   uuid          Uuid
   ip            Inet
   bits          Bit(8)
-  varbits       VarBit(64)
+  varbits       Varbit(64)
   json          Json
   jsonb         Jsonb
   bytes         Bytes
 
-  // Date and time names shared by rc.20 and rc.21
-  // (DateTime, Date and Time change meaning in rc.21; see the rc.21 file)
+  // Date and time names; contractReferenceDates.prisma has the others
   moment        DateTime
   day           Date
   clock         Time
@@ -279,9 +286,9 @@ model DefaultShowcase {
   archived    Boolean              @default(false)
   count       Int                  @default(100000)
   negative    Int                  @default(-1)
-  small       SmallInt             @default(100)
+  small       Int2             @default(100)
   huge        BigInt               @default(9007199254740993)
-  price       Numeric(10, 2)       @default(1.50)
+  price       NumericString(10, 2)       @default(1.50)
   rate        Decimal              @default(0.125)
   ratio       Float                @default(1.5)
   notANumber  Float                @default(NaN)
@@ -333,7 +340,7 @@ model GeneratedShowcase {
   ulid      Char(26)             @onCreate(ulid())
   ksuid     Char(27)             @onCreate(ksuid())
   nano      Char(21)             @onCreate(nanoid())
-  nano12    VarChar(12)          @onCreate(nanoid(12))
+  nano12    Varchar(12)          @onCreate(nanoid(12))
   createdAt TimestamptzString(3) @onCreate(now())
   touchedAt TimestamptzString(3) @onUpdate(now())
   updatedAt TimestamptzString(3) @onCreate(now()) @onUpdate(now())

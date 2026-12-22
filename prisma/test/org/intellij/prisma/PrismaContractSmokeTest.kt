@@ -65,13 +65,16 @@ class PrismaContractSmokeTest {
   fun testContractExtensions() = doTest("contractExamples/contractExtensions.prisma")
 
   @Test
+  fun testBetterAuth() = doTest("contractExamples/betterAuth.prisma")
+
+  @Test
   fun testReferencePostgres() = doTest("parser/contractReferencePostgres.prisma")
 
   @Test
   fun testReferenceMongo() = doTest("parser/contractReferenceMongo.prisma")
 
   @Test
-  fun testReferenceRc21Dates() = doTest("parser/contractReferenceRc21Dates.prisma")
+  fun testReferenceDates() = doTest("parser/contractReferenceDates.prisma")
 
   private fun doTest(path: String): Unit = timeoutRunBlocking(5.minutes) {
     val text = File(getPrismaTestDataPath(), path).readText()
