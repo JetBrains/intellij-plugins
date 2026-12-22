@@ -1,0 +1,21 @@
+<!-- BUILD_USING_BAZEL_MARKER: this plugin is also packaged by the `ij_plugin` Bazel rule, and IjPluginDistributionEquivalenceTest
+     checks that the result matches the distribution produced by the build scripts. See IJPL-251444. -->
+<idea-plugin implementation-detail="true">
+  <id>org.intellij.plugins.postcss.basic</id>
+  <name>PostCSS Basic Syntax Highlighting</name>
+  <description><![CDATA[
+    Adds basic support for PostCSS files: lexer-based syntax highlighting, the parser and PSI, formatting, and the commenter.
+    The PostCSS plugin adds code analysis, completion, inspections, refactorings, and the other coding assistance features.
+  ]]></description>
+
+  <vendor>JetBrains</vendor>
+  <category>Style Sheets</category>
+
+  <dependencies>
+    <plugin id="com.intellij.modules.lang"/>
+  </dependencies>
+
+  <content namespace="jetbrains">
+    <module name="intellij.postcss.common" loading="embedded"/>
+  </content>
+</idea-plugin>
