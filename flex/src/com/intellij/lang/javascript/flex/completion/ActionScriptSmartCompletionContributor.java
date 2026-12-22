@@ -57,7 +57,6 @@ import com.intellij.lang.javascript.psi.types.JSNamedType;
 import com.intellij.lang.javascript.psi.types.JSTypeSourceFactory;
 import com.intellij.lang.javascript.psi.types.primitives.JSBooleanType;
 import com.intellij.lang.javascript.search.JSClassSearch;
-import com.intellij.lang.javascript.types.TypeFromUsageDetector;
 import com.intellij.openapi.module.ModuleUtilCore;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.Ref;
@@ -180,7 +179,7 @@ public final class ActionScriptSmartCompletionContributor extends JSSmartComplet
     else if (location.getQualifier() == null) {
       if (JSResolveUtil.isExprInStrictTypeContext(location)) {
         if (parent instanceof JSVariable || parent instanceof JSFunction) {
-          JSType type = TypeFromUsageDetector.detectTypeFromUsage(parent);
+          JSType type = ActionScriptTypeUtils.detectTypeFromUsage(parent);
           if (type == null && parent instanceof JSVariable) {
             PsiElement parent2 = parent.getParent();
             PsiElement grandParent = parent2 instanceof JSVarStatement ? parent2.getParent() : null;

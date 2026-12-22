@@ -26,7 +26,7 @@ import com.intellij.lang.javascript.psi.JSNamedElement;
 import com.intellij.lang.javascript.psi.JSParameter;
 import com.intellij.lang.javascript.psi.JSType;
 import com.intellij.lang.javascript.psi.JSVariable;
-import com.intellij.lang.javascript.types.TypeFromUsageDetector;
+import com.intellij.lang.javascript.psi.ActionScriptTypeUtils;
 import com.intellij.lang.javascript.validation.fixes.ActionScriptBaseCreateFix;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.editor.Editor;
@@ -115,7 +115,7 @@ public final class JSUntypedDeclarationInspection extends JSInspection {
       final Template t = templateManager.createTemplate("","");
       t.addTextSegment(":");
 
-      JSType detectedTypeFromUsage = TypeFromUsageDetector.detectTypeFromUsage(parent);
+      JSType detectedTypeFromUsage = ActionScriptTypeUtils.detectTypeFromUsage(parent);
 
       if (detectedTypeFromUsage != null) {
         ActionScriptBaseCreateFix.addTypeVariable(t, "a", anchor, detectedTypeFromUsage.getTypeText(JSType.TypeTextFormat.CODE));
