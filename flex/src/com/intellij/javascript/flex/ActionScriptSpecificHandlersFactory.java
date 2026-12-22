@@ -13,16 +13,23 @@ import com.intellij.javascript.flex.resolve.ActionScriptTypeGuardEvaluator;
 import com.intellij.javascript.flex.resolve.ActionScriptTypeHelper;
 import com.intellij.lang.javascript.completion.JSLookupPriority;
 import com.intellij.lang.javascript.dialects.JSDialectSpecificHandlersFactory;
+import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.flex.ActionScriptExpectedTypeEvaluator;
+import com.intellij.lang.javascript.flex.XmlBackedJSClassImpl;
 import com.intellij.lang.javascript.index.JSCustomIndexer;
 import com.intellij.lang.javascript.index.JSIndexContentBuilder;
 import com.intellij.lang.javascript.psi.ExpectedTypeEvaluator;
 import com.intellij.lang.javascript.psi.JSExpectedTypeKind;
 import com.intellij.lang.javascript.psi.JSExpression;
+import com.intellij.lang.javascript.psi.JSFile;
 import com.intellij.lang.javascript.psi.JSSourceElement;
 import com.intellij.lang.javascript.psi.JSType;
+import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
+import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.JSPackageStatement;
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
+import com.intellij.lang.javascript.psi.ecmal4.JSReferenceListMember;
+import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
 import com.intellij.lang.javascript.psi.impl.JSReferenceExpressionImpl;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSClassResolver;
@@ -30,6 +37,7 @@ import com.intellij.lang.javascript.psi.resolve.JSEvaluateContext;
 import com.intellij.lang.javascript.psi.resolve.JSGenericTypesEvaluator;
 import com.intellij.lang.javascript.psi.resolve.JSImportHandler;
 import com.intellij.lang.javascript.psi.resolve.JSResolveProcessorEx;
+import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSSinkResolveProcessor;
 import com.intellij.lang.javascript.psi.resolve.JSTypeGuardEvaluator;
 import com.intellij.lang.javascript.psi.resolve.JSTypeHelper;
@@ -38,6 +46,8 @@ import com.intellij.lang.javascript.psi.resolve.ResolveResultSink;
 import com.intellij.lang.javascript.psi.resolve.ResultSink;
 import com.intellij.lang.javascript.psi.resolve.complexity.JSEvaluationTask;
 import com.intellij.lang.javascript.psi.resolve.processors.JSQualifiedItemProcessor;
+import com.intellij.lang.javascript.psi.util.JSUtils;
+import com.intellij.lang.javascript.refactoring.JSVisibilityUtil;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
@@ -170,5 +180,72 @@ public final class ActionScriptSpecificHandlersFactory extends JSDialectSpecific
         return executeHandler.apply(element, state);
       }
     };
+  }
+
+  @Override
+  public boolean isAccessible(@NotNull PsiElement subject,
+                              @NotNull JSAttributeList.AccessType accessType,
+                              @Nullable JSClass subjectClass,
+                              @NotNull PsiElement from,
+                              @NotNull JSVisibilityUtil.Options options) {
+    Boolean accessible = isTopLevelDeclarationAccessible(subject, accessType, from, options);
+    return accessible != null ? accessible : super.isAccessible(subject, accessType, subjectClass, from, options);
+  }
+
+  @Override
+  public boolean isAccessible(@NotNull PsiElement subject,
+                              @NotNull String namespace,
+                              @Nullable JSClass subjectClass,
+                              @NotNull PsiElement from,
+                              @NotNull JSVisibilityUtil.Options options) {
+    Boolean accessible = isTopLevelDeclarationAccessible(subject, namespace, from, options);
+    return accessible != null ? accessible : super.isAccessible(subject, namespace, subjectClass, from, options);
+  }
+
+  /**
+   * Applies the ActionScript rules to a file-local symbol and to a declaration outside a class.
+   *
+   * @param accessTypeOrNamespace a {@link JSAttributeList.AccessType} or the name of a namespace
+   * @return null if the rules for a class member apply
+   */
+  private static @Nullable Boolean isTopLevelDeclarationAccessible(@NotNull PsiElement subject,
+                                                                   @NotNull Object accessTypeOrNamespace,
+                                                                   @NotNull PsiElement from,
+                                                                   @NotNull JSVisibilityUtil.Options options) {
+    if (ActionScriptResolveUtil.isFileLocalSymbol(subject) &&
+        (options.getOverriddenPackage(subject) != null ||
+         options.getOverriddenPackage(from) != null ||
+         subject.getContainingFile() != from.getContainingFile())) {
+      return false;
+    }
+    if (!(subject instanceof JSQualifiedNamedElement) ||
+        JSUtils.getMemberContainingClass(subject) != null ||
+        !ActionScriptDialectDetector.isActionScript(subject)) {
+      return null;
+    }
+    if (from.getParent() instanceof JSReferenceListMember &&
+        from.getContainingFile() instanceof JSFile file &&
+        XmlBackedJSClassImpl.isImplementsAttribute(file)) {
+      return accessTypeOrNamespace == JSAttributeList.AccessType.PUBLIC;
+    }
+    // each element of each namespace is accessible if the code has the 'use namespace' statement
+    return accessTypeOrNamespace == JSAttributeList.AccessType.PUBLIC ||
+           accessTypeOrNamespace == JSAttributeList.AccessType.PACKAGE_LOCAL && areInTheSamePackage(subject, from, options) ||
+           accessTypeOrNamespace instanceof String;
+  }
+
+  private static boolean areInTheSamePackage(@NotNull PsiElement element1,
+                                             @NotNull PsiElement element2,
+                                             @NotNull JSVisibilityUtil.Options options) {
+    return !JSPsiImplUtils.differentPackageName(getPackageName(element1, options), getPackageName(element2, options));
+  }
+
+  private static String getPackageName(@NotNull PsiElement element, @NotNull JSVisibilityUtil.Options options) {
+    String packageName = options.getOverriddenPackage(element);
+    if (packageName != null) return packageName;
+    // a JSClass can be an UnexistingClass
+    return element instanceof JSClass jsClass
+           ? StringUtil.getPackageName(jsClass.getQualifiedName())
+           : JSResolveUtil.getPackageNameFromPlace(element);
   }
 }
