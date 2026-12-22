@@ -5,6 +5,7 @@ import com.intellij.javascript.flex.css.FlexCssSupport;
 import com.intellij.javascript.flex.mxml.MxmlJSClassProvider;
 import com.intellij.lang.ASTNode;
 import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
+import com.intellij.lang.javascript.DialectDetector;
 import com.intellij.lang.javascript.dialects.JSDialectSpecificHandlersFactory;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.flex.ImportUtils;
@@ -12,6 +13,7 @@ import com.intellij.lang.javascript.flex.JSResolveHelper;
 import com.intellij.lang.javascript.flex.PsiScopedImportSet;
 import com.intellij.lang.javascript.flex.ScopedImportSet;
 import com.intellij.lang.javascript.flex.XmlBackedJSClassImpl;
+import com.intellij.lang.javascript.psi.JSExpression;
 import com.intellij.lang.javascript.psi.JSFile;
 import com.intellij.lang.javascript.psi.JSFunction;
 import com.intellij.lang.javascript.psi.JSReferenceExpression;
@@ -26,6 +28,7 @@ import com.intellij.lang.javascript.psi.impl.JSChangeUtil;
 import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
+import com.intellij.lang.javascript.psi.util.JSUtils;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.roots.PackageIndex;
 import com.intellij.openapi.roots.ProjectFileIndex;
@@ -47,6 +50,7 @@ import com.intellij.psi.SmartPsiElementPointer;
 import com.intellij.psi.scope.PsiScopeProcessor;
 import com.intellij.psi.search.FilenameIndex;
 import com.intellij.psi.search.GlobalSearchScope;
+import com.intellij.psi.util.PsiTreeUtil;
 import com.intellij.psi.xml.XmlAttributeValue;
 import com.intellij.psi.xml.XmlFile;
 import com.intellij.psi.xml.XmlTag;
@@ -185,6 +189,9 @@ public final class FlexResolveHelper implements JSResolveHelper {
   public JSReferenceExpression bindReferenceToElement(JSReferenceExpression ref,
                                                       String qName,
                                                       String newName, boolean justMakeQualified, PsiNamedElement element) {
+    if (!justMakeQualified && DialectDetector.isActionScript(ref)) {
+      qName = getQNameForMove(ref, element);
+    }
     PsiFile file;
     if (qName != null &&
         (element instanceof XmlBackedJSClass ||
@@ -233,6 +240,51 @@ public final class FlexResolveHelper implements JSResolveHelper {
       }
     }
     return ref;
+  }
+
+  /**
+   * A copy of {@link JSPsiImplUtils#getQNameForMove} that takes the package of a reference in a package statement or in MXML.
+   */
+  private static @Nullable String getQNameForMove(@NotNull JSReferenceExpression ref, @NotNull PsiElement elementToBind) {
+    Project project = ref.getProject();
+
+    if (elementToBind instanceof PsiDirectoryContainer) {
+      PsiDirectory[] directories = ((PsiDirectoryContainer)elementToBind).getDirectories(ref.getResolveScope());
+      return directories.length > 0 ? JSResolveUtil.getExpectedPackageNameFromFile(directories[0].getVirtualFile(), project) : null;
+    }
+
+    String qName = null;
+    if (elementToBind instanceof PsiFile) {
+      String newName = ((PsiNamedElement)elementToBind).getName();
+      assert newName != null;
+      int index = newName.lastIndexOf('.');
+      if (index != -1) newName = newName.substring(0, index);
+      VirtualFile elementToBindFile = elementToBind.getContainingFile().getVirtualFile();
+
+      String packageName = JSResolveUtil.getExpectedPackageNameFromFile(elementToBindFile, project);
+      qName = ActionScriptResolveUtil.buildQualifiedName(packageName, newName);
+    }
+    else if (elementToBind instanceof JSQualifiedNamedElement && JSUtils.getMemberContainingClass(elementToBind) == null) {
+      qName = ((JSQualifiedNamedElement)elementToBind).getQualifiedName();
+    }
+
+    if (qName != null) {
+      String refPackageName;
+      if (ref.getContainingFile() instanceof JSFile file &&
+          PsiTreeUtil.getParentOfType(ref, JSPackageStatement.class) == null &&
+          ActionScriptResolveUtil.getXmlBackedClass(file) == null) {
+        // the reference is in a file outside of a package statement
+        refPackageName = "";
+      }
+      else {
+        JSExpression qualifier = ref.getQualifier();
+        refPackageName = qualifier != null
+                         ? qualifier.getText()
+                         : JSResolveUtil.getExpectedPackageNameFromFile(ref.getContainingFile().getVirtualFile(), project);
+      }
+      if (!JSPsiImplUtils.differentPackageName(refPackageName, StringUtil.getPackageName(qName))) return null;
+    }
+    return qName;
   }
 
   @Override
