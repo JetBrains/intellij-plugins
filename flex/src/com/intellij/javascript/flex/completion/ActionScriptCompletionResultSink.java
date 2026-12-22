@@ -2,8 +2,14 @@
 package com.intellij.javascript.flex.completion;
 
 import com.intellij.codeInsight.completion.PrefixMatcher;
+import com.intellij.lang.javascript.psi.JSReferenceExpression;
+import com.intellij.lang.javascript.psi.ecmal4.JSReferenceListMember;
 import com.intellij.lang.javascript.psi.ecmal4.impl.ActionScriptClassBase;
 import com.intellij.lang.javascript.psi.resolve.CompletionResultSink;
+import com.intellij.lang.javascript.psi.resolve.JSCompletionPlaceFilter;
+import com.intellij.lang.javascript.psi.resolve.JSDefaultPlaceFilters;
+import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
+import com.intellij.lang.javascript.psi.resolve.ResolveProcessor;
 import com.intellij.psi.PsiElement;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -22,6 +28,20 @@ public final class ActionScriptCompletionResultSink extends CompletionResultSink
                                           boolean firstOverloadOnly,
                                           boolean global) {
     super(place, matcher, ignoredNames, firstOverloadOnly, global);
+  }
+
+  /**
+   * Accepts each variant at a reference expression, except at a constructor name, in a reference list and in a strict type context.
+   */
+  @Override
+  protected @NotNull JSCompletionPlaceFilter createPlaceFilter(@NotNull PsiElement place) {
+    if (place instanceof JSReferenceExpression reference &&
+        !ResolveProcessor.completeConstructorName(place) &&
+        !(place.getParent() instanceof JSReferenceListMember) &&
+        !JSResolveUtil.isExprInTypeContext(reference)) {
+      return JSDefaultPlaceFilters.ANY;
+    }
+    return super.createPlaceFilter(place);
   }
 
   @Override
