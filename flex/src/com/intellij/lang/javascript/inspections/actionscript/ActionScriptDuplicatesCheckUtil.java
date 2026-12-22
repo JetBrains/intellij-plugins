@@ -27,8 +27,8 @@ import com.intellij.lang.javascript.psi.ecmal4.JSPackageStatement;
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClass;
 import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptTreeWalkUp;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
-import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSSinkResolveProcessor;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
@@ -125,7 +125,7 @@ public final class ActionScriptDuplicatesCheckUtil {
     }
 
     processor.setLocalResolve(true);
-    JSResolveUtil.treeWalkUp(processor, startFrom, lastParent, startFrom, scope);
+    ActionScriptTreeWalkUp.treeWalkUp(processor, startFrom, lastParent, startFrom, scope);
 
     List<PsiElement> results = processor.getResults();
     if (results == null) return null;

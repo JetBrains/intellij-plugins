@@ -33,9 +33,9 @@ import com.intellij.lang.javascript.psi.ecmal4.JSAttributeListOwner;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeNameValuePair;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptTreeWalkUp;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveProcessorEx;
-import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.ResolveResultSink;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.util.Comparing;
@@ -1028,7 +1028,7 @@ public class AnnotationBackedDescriptorImpl extends BasicXmlAttributeDescriptor
     };
 
     processor.setLocalResolve(true);
-    JSResolveUtil.treeWalkUp(processor, context, context.getParent(), context);
+    ActionScriptTreeWalkUp.treeWalkUp(processor, context, context.getParent(), context);
     return names;
   }
 

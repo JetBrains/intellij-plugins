@@ -35,6 +35,7 @@ import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
 import com.intellij.lang.javascript.psi.ecmal4.impl.ActionScriptDocReferenceSet;
 import com.intellij.lang.javascript.psi.ecmal4.impl.ActionScriptReferenceSet;
 import com.intellij.lang.javascript.psi.impl.JSReferenceSet;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptTreeWalkUp;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.ImplicitJSVariableImpl;
 import com.intellij.lang.javascript.psi.resolve.JSResolveResult;
@@ -125,7 +126,7 @@ public class ActionScriptPsiExtensionsImpl implements ActionScriptPsiExtensions 
             if (importOwner != null) { // optimization, start directly from import owner
               PsiElement elt = PsiTreeUtil.getChildOfAnyType(importOwner, PsiWhiteSpace.class);
               if (elt == null) elt = importOwner.getFirstChild();
-              JSResolveUtil.treeWalkUp(processor, importOwner, elt, place);
+              ActionScriptTreeWalkUp.treeWalkUp(processor, importOwner, elt, place);
             }
             boolean noImportNoResolve = processor.getResult() == null;
 

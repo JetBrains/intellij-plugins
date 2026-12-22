@@ -25,6 +25,7 @@ import com.intellij.lang.javascript.psi.impl.JSReferenceSet;
 import com.intellij.lang.javascript.psi.impl.JSTextReference;
 import com.intellij.lang.javascript.psi.jsdoc.JSDocTagNamepath;
 import com.intellij.lang.javascript.psi.jsdoc.JSDocTagType;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptTreeWalkUp;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.BaseJSSymbolProcessor;
 import com.intellij.lang.javascript.psi.resolve.JSClassResolver;
@@ -106,7 +107,7 @@ public final class ActionScriptTextReferenceResolver {
           fun = PsiTreeUtil.getParentOfType(fun, JSFunction.class);
         }
       }
-      JSResolveUtil.treeWalkUp(processor, startFrom, lastParent, referenceSet.getElement());
+      ActionScriptTreeWalkUp.treeWalkUp(processor, startFrom, lastParent, referenceSet.getElement());
       if (!(psiFile instanceof JSFile) && !(psiFile instanceof XmlFile) && psiFile.getContext() == null) {
         ActionScriptResolveUtil.processGlobalThings(processor, ResolveState.initial(), psiFile, psiFile);
       }

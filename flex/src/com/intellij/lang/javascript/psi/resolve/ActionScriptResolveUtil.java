@@ -1582,7 +1582,7 @@ public final class ActionScriptResolveUtil {
       processor.setToSkipClassDeclarationsOnce(qualifier instanceof JSSuperExpression);
       if (ecma) processor.setProcessStatics(isStaticContext(elToProcess));
       boolean wasWalkingUpTree = processor.setWalkingUpTree(true);
-      JSResolveUtil.treeWalkUp(processor, elToProcess, elToProcess, context, forceStopElement == null ? scopeToStopAt : forceStopElement);
+      ActionScriptTreeWalkUp.treeWalkUp(processor, elToProcess, elToProcess, context, forceStopElement == null ? scopeToStopAt : forceStopElement);
 
       processor.setWalkingUpTree(wasWalkingUpTree);
       processor.setToProcessHierarchy(false);

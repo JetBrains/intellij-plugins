@@ -44,6 +44,7 @@ import com.intellij.lang.javascript.psi.ecmal4.JSAttribute;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeNameValuePair;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptTreeWalkUp;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.CompletionResultSink;
 import com.intellij.lang.javascript.psi.resolve.JSResolveProcessorEx;
@@ -294,7 +295,7 @@ public final class ActionScriptSmartCompletionContributor extends JSSmartComplet
     if (JSCompletionContributor.getInstance().isDoingSmartCodeCompleteAction()) {          // to avoid duplicates in plain completion
       processor.setToProcessHierarchy(true);
       processor.configureClassScope(ourClass);
-      JSResolveUtil.treeWalkUp(processor, parentInOriginalTree, parentInOriginalTree.getParent(), parentInOriginalTree);
+      ActionScriptTreeWalkUp.treeWalkUp(processor, parentInOriginalTree, parentInOriginalTree.getParent(), parentInOriginalTree);
       processor.setAllowUnqualifiedStaticsFromInstance(false);
 
       if (expectedType instanceof JSBooleanType) {
