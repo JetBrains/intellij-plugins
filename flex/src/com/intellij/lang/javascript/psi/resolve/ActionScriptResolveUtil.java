@@ -115,7 +115,9 @@ import com.intellij.psi.xml.XmlTag;
 import com.intellij.psi.xml.XmlText;
 import com.intellij.util.ConstantFunction;
 import com.intellij.util.Function;
+import com.intellij.util.ObjectUtils;
 import com.intellij.util.ProcessingContext;
+import com.intellij.util.containers.ContainerUtil;
 import com.intellij.util.text.StringTokenizer;
 import com.intellij.xml.XmlElementDescriptor;
 import org.jetbrains.annotations.ApiStatus;
@@ -1384,6 +1386,58 @@ public final class ActionScriptResolveUtil {
       return XmlBackedJSClassImpl.getContainingComponent((XmlElement)context);
     }
     return null;
+  }
+
+  /**
+   * The ActionScript variant of {@link JSUtils#getMemberContainingClass}. It also finds the MXML class of a member in an injected file.
+   */
+  public static @Nullable JSClass getMemberContainingClass(@Nullable PsiElement member) {
+    JSClass jsClass = JSUtils.getMemberContainingClass(member);
+    if (jsClass != null || member == null) return jsClass;
+
+    PsiElement context = member instanceof JSVariable ? member.getContext() : member;
+    PsiElement file = context == null ? null : context.getContext();
+    if (member instanceof JSFunction || member instanceof JSVariable) {
+      return file instanceof JSFile jsFile ? getXmlBackedClass(jsFile) : null;
+    }
+    return null;
+  }
+
+  /**
+   * The ActionScript variant of {@link JSResolveUtil#iterateOverrides}.
+   * It finds the MXML class of a member in an injected file, and it takes the namespace of the member into account.
+   */
+  public static boolean iterateOverrides(@NotNull JSPsiElementBase node, @NotNull JSOverrideHandler handler, boolean onlyFunctions) {
+    JSClass parentClass = getMemberContainingClass(node);
+    if (parentClass == null) return true;
+    if (node instanceof JSFunction function && function.isConstructor()) return true;
+
+    final String name = node.getName();
+    if (name == null) return true;
+
+    String namespace = node instanceof JSAttributeListOwner attributeListOwner
+                       ? ActionScriptPsiImplUtil.getNamespaceValue(attributeListOwner.getAttributeList())
+                       : null;
+    final ActionScriptSuperMemberResolveProcessor resolveProcessor =
+      new ActionScriptSuperMemberResolveProcessor(name, node, onlyFunctions, namespace);
+
+    for (JSClass superClass : parentClass.getSuperClasses()) {
+      if (superClass == parentClass) break;
+      superClass.processDeclarations(resolveProcessor, ResolveState.initial(), superClass, node);
+
+      List<PsiElement> elements = resolveProcessor.getResults();
+      PsiElement element = ContainerUtil.getFirstItem(elements);
+      if (element == null) continue;
+      JSClass resultMemberContainingClass = getMemberContainingClass(element);
+
+      if (resultMemberContainingClass != null) {
+        List<JSPsiElementBase> results = ContainerUtil.mapNotNull(elements, el -> ObjectUtils.tryCast(el, JSPsiElementBase.class));
+        if (!handler.process(results, superClass, resultMemberContainingClass.getQualifiedName())) {
+          return false;
+        }
+      }
+    }
+    return true;
   }
 
 

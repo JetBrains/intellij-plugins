@@ -409,7 +409,7 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
         final boolean hasOverride = attributeList != null && attributeList.hasModifier(JSAttributeList.ModifierType.OVERRIDE);
 
         final Ref<JSFunction> set = new Ref<>();
-        boolean b = JSResolveUtil.iterateOverrides(node, null, new JSOverrideHandler() {
+        boolean b = ActionScriptResolveUtil.iterateOverrides(node, new JSOverrideHandler() {
           @Override
           public boolean process(final @NotNull List<? extends JSPsiElementBase> elements, final PsiElement scope, final @Nullable String className) {
             if (Objects.equals(qName, className)) return true;
