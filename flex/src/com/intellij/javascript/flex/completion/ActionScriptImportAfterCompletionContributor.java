@@ -10,6 +10,9 @@ import com.intellij.codeInsight.lookup.LookupElementBuilder;
 import com.intellij.codeInsight.lookup.LookupElementDecorator;
 import com.intellij.lang.javascript.DialectDetector;
 import com.intellij.lang.javascript.completion.JSInsertHandler;
+import com.intellij.lang.javascript.psi.ecmal4.JSImportStatement;
+import com.intellij.openapi.editor.Document;
+import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.psi.PsiDocumentManager;
 import com.intellij.psi.PsiElement;
 import org.jetbrains.annotations.NotNull;
@@ -19,6 +22,7 @@ import org.jetbrains.annotations.NotNull;
  * <p>
  * {@link JSInsertHandler} does not know ActionScript, so this contributor adds the import to the lookup elements of the
  * contributors after it.
+ * In an import statement, it removes the parentheses that {@link JSInsertHandler} adds after a function name.
  */
 public final class ActionScriptImportAfterCompletionContributor extends CompletionContributor {
   @Override
@@ -36,9 +40,36 @@ public final class ActionScriptImportAfterCompletionContributor extends Completi
     if (builder == null || !(builder.getInsertHandler() instanceof JSInsertHandler)) return item;
     return LookupElementDecorator.withInsertHandler(item, (context, decorator) -> {
       int offsetToImport = context.getStartOffset();
+      boolean inImportStatement = isInImportStatement(context, offsetToImport);
       decorator.getDelegate().handleInsert(context);
+      if (inImportStatement) removeParenthesesAtCaret(context);
       addImport(context, item, offsetToImport);
     });
+  }
+
+  private static boolean isInImportStatement(@NotNull InsertionContext context, int offset) {
+    PsiDocumentManager.getInstance(context.getProject()).commitDocument(context.getDocument());
+    PsiElement elementAtOffset = context.getFile().findElementAt(offset);
+    PsiElement parent = elementAtOffset != null ? elementAtOffset.getParent() : null;
+    return parent != null && parent.getParent() instanceof JSImportStatement;
+  }
+
+  private static void removeParenthesesAtCaret(@NotNull InsertionContext context) {
+    Document document = context.getDocument();
+    int caretOffset = context.getEditor().getCaretModel().getOffset();
+    CharSequence text = document.getCharsSequence();
+    int start;
+    if (caretOffset >= 2 && StringUtil.startsWith(text, caretOffset - 2, "()")) {
+      start = caretOffset - 2;
+    }
+    else if (caretOffset >= 1 && StringUtil.startsWith(text, caretOffset - 1, "()")) {
+      start = caretOffset - 1;
+    }
+    else {
+      return;
+    }
+    document.deleteString(start, start + 2);
+    context.getEditor().getCaretModel().moveToOffset(start);
   }
 
   private static void addImport(@NotNull InsertionContext context, @NotNull LookupElement item, int offsetToImport) {
