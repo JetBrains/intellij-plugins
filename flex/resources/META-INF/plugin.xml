@@ -165,6 +165,7 @@
     <fileBasedIndex implementation="com.intellij.javascript.flex.css.FlexStyleIndex"/>
     <stubIndex implementation="com.intellij.javascript.flex.index.ActionScriptNameIndex"/>
 
+    <qualifiedNameProvider implementation="com.intellij.lang.javascript.flex.ActionScriptQualifiedNameProvider" order="first"/>
     <lang.surroundDescriptor language="ECMA Script Level 4"
                              implementationClass="com.intellij.lang.javascript.surroundWith.ActionScriptExpressionSurroundDescriptor"/>
     <lang.foldingBuilder language="ECMA Script Level 4" implementationClass="com.intellij.lang.actionscript.ActionScriptFoldingBuilder"/>
