@@ -35,17 +35,17 @@ class VueHtmlTemplateLanguageContextTest {
   }
 
   @Test
-  fun `the value html of a ws-context file gives plain HTML`(): Unit = timeoutRunBlocking(timeout = 2.minutes, context = Dispatchers.EDT) {
+  fun `the value html of a context file gives plain HTML`(): Unit = timeoutRunBlocking(timeout = 2.minutes, context = Dispatchers.EDT) {
     myFixture.configureVueDependencies()
-    myFixture.addFileToProject(PolyContext.POLY_SYMBOLS_CONTEXT_FILE,
+    myFixture.addFileToProject(PolyContext.POLY_CONTEXT_FILE,
                                """{ "$KIND_HTML_TEMPLATE_LANGUAGE": "$HTML_TEMPLATE_LANGUAGE_HTML" }""")
     assertEquals(HTMLLanguage.INSTANCE, languageOfHtmlFile("plainHtml.html"))
   }
 
   @Test
-  fun `the value vue of a ws-context file gives the Vue language without a vue dependency`(): Unit =
+  fun `the value vue of a context file gives the Vue language without a vue dependency`(): Unit =
     timeoutRunBlocking(timeout = 2.minutes, context = Dispatchers.EDT) {
-      myFixture.addFileToProject(PolyContext.POLY_SYMBOLS_CONTEXT_FILE, """{ "$KIND_HTML_TEMPLATE_LANGUAGE": "vue" }""")
+      myFixture.addFileToProject(PolyContext.POLY_CONTEXT_FILE, """{ "$KIND_HTML_TEMPLATE_LANGUAGE": "vue" }""")
       assertEquals(VueLanguage, languageOfHtmlFile("forcedVue.html"))
     }
 

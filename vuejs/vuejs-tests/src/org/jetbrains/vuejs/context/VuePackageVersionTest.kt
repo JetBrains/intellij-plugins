@@ -119,7 +119,7 @@ class VuePackageVersionTest {
 
   private fun doTest(vararg files: Pair<String, String>, test: suspend () -> Unit): Unit = timeoutRunBlocking {
     val all = files.toList() + listOf(COMPONENT to "<template><div/></template>",
-                                      PolyContext.POLY_SYMBOLS_CONTEXT_FILE to """{ "framework": "vue" }""")
+                                      PolyContext.POLY_CONTEXT_FILE to """{ "framework": "vue" }""")
     for ((path, content) in all) {
       myFixture.addFileToProject(path, content)
     }

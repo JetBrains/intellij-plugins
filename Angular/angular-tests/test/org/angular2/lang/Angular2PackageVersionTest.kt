@@ -91,7 +91,7 @@ class Angular2PackageVersionTest {
   @Test
   fun `the template syntax context wins over the version`(): Unit = doTest(
     "package.json" to dependencies("^20.0.0"),
-    PolyContext.POLY_SYMBOLS_CONTEXT_FILE to """{ "angular-template-syntax": "V_17" }""",
+    PolyContext.POLY_CONTEXT_FILE to """{ "angular-template-syntax": "V_17" }""",
   ) {
     checkSyntax(Angular2TemplateSyntax.V_17)
     checkVersion(AngularVersion.V_20, true)
@@ -100,7 +100,7 @@ class Angular2PackageVersionTest {
   @Test
   fun `the version context wins over the package version`(): Unit = doTest(
     "package.json" to dependencies("^20.0.0"),
-    PolyContext.POLY_SYMBOLS_CONTEXT_FILE to """{ "angular-version": "V_18" }""",
+    PolyContext.POLY_CONTEXT_FILE to """{ "angular-version": "V_18" }""",
   ) {
     checkVersion(AngularVersion.V_18, true)
     checkVersion(AngularVersion.V_19, false)
@@ -111,7 +111,7 @@ class Angular2PackageVersionTest {
   @Test
   fun `the version context applies without angular core`(): Unit = doTest(
     "package.json" to """{ "dependencies": { "foo": "1.0.0" } }""",
-    PolyContext.POLY_SYMBOLS_CONTEXT_FILE to """{ "angular-version": "V_19_2" }""",
+    PolyContext.POLY_CONTEXT_FILE to """{ "angular-version": "V_19_2" }""",
   ) {
     checkVersion(AngularVersion.V_19_2, true)
     checkVersion(AngularVersion.V_20, false)
@@ -120,7 +120,7 @@ class Angular2PackageVersionTest {
   @Test
   fun `an unknown version context falls back to the package version`(): Unit = doTest(
     "package.json" to dependencies("^20.0.0"),
-    PolyContext.POLY_SYMBOLS_CONTEXT_FILE to """{ "angular-version": "V_99" }""",
+    PolyContext.POLY_CONTEXT_FILE to """{ "angular-version": "V_99" }""",
   ) {
     checkVersion(AngularVersion.V_20, true)
     checkVersion(AngularVersion.V_20_1, false)
@@ -129,7 +129,7 @@ class Angular2PackageVersionTest {
   @Test
   fun `the package version override selects the syntax`(): Unit = doTest(
     "package.json" to dependencies("^20.0.0"),
-    PolyContext.POLY_SYMBOLS_CONTEXT_FILE to """{ "node-packages:@angular/core": "18.1.0" }""",
+    PolyContext.POLY_CONTEXT_FILE to """{ "node-packages:@angular/core": "18.1.0" }""",
   ) {
     checkSyntax(Angular2TemplateSyntax.V_18_1)
     checkVersion(AngularVersion.V_19, false)
@@ -151,7 +151,7 @@ class Angular2PackageVersionTest {
   @Test
   fun `the service support context wins over the version`(): Unit = doTest(
     "package.json" to dependencies("^9.1.0"),
-    PolyContext.POLY_SYMBOLS_CONTEXT_FILE to """{ "angular-service-support": "true" }""",
+    PolyContext.POLY_CONTEXT_FILE to """{ "angular-service-support": "true" }""",
   ) {
     checkServiceSupport(true)
   }
@@ -159,7 +159,7 @@ class Angular2PackageVersionTest {
   @Test
   fun `the version context has no effect on the service support`(): Unit = doTest(
     "package.json" to dependencies("^9.1.0"),
-    PolyContext.POLY_SYMBOLS_CONTEXT_FILE to """{ "angular-version": "V_20" }""",
+    PolyContext.POLY_CONTEXT_FILE to """{ "angular-version": "V_20" }""",
   ) {
     checkServiceSupport(false)
   }

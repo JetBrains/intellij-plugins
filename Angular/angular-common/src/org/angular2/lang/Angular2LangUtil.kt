@@ -48,7 +48,7 @@ object Angular2LangUtil {
 
   /**
    * Gives true if the Angular version of [context] is equal to or higher than [version].
-   * The `angular-version` context wins, so a `.ws-context` file can set the version.
+   * The `angular-version` context wins, so a `.jb-context` file can set the version.
    * Otherwise, the `@angular/core` version is used.
    * Without `@angular/core`, only [AngularVersion.V_2] gives true.
    * A version without a SemVer value counts as [UNKNOWN_VERSION_MAJOR].[UNKNOWN_VERSION_MINOR].
@@ -78,7 +78,7 @@ object Angular2LangUtil {
 
   /**
    * Gives the template syntax of [context].
-   * The `angular-template-syntax` context wins, so a `.ws-context` file can set the syntax.
+   * The `angular-template-syntax` context wins, so a `.jb-context` file can set the syntax.
    * Otherwise, the `@angular/core` version selects the syntax.
    */
   @JvmStatic

@@ -184,7 +184,7 @@ private fun acceptElementToRepositionHint(element: PsiElement): Boolean =
 /**
  * The Angular service does not support an `@angular/core` version from 2.0.0 to below 10.0.0.
  * A version that is not valid SemVer counts as the newest version.
- * The `angular-service-support` context wins, so a `.ws-context` file can turn the service off or on.
+ * The `angular-service-support` context wins, so a `.jb-context` file can turn the service off or on.
  * The `angular-version` context has no effect here.
  */
 private fun isAngularServiceSupport(project: Project, context: VirtualFile): Boolean {

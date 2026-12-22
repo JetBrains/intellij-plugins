@@ -76,11 +76,11 @@ class Angular2StaticSymbolsGoldenTest {
     checkBlocks("blocks-$version.txt")
   }
 
-  /** Without `@angular/core`, the template syntax context of a `.ws-context` file selects the blocks. */
+  /** Without `@angular/core`, the template syntax context of a `.jb-context` file selects the blocks. */
   @Test
   fun `blocks of the template syntax context`(): Unit = timeoutRunBlocking {
     myFixture.addFileToProject("package.json", "{}")
-    myFixture.addFileToProject(PolyContext.POLY_SYMBOLS_CONTEXT_FILE, """{ "framework": "angular", "angular-template-syntax": "V_18_1" }""")
+    myFixture.addFileToProject(PolyContext.POLY_CONTEXT_FILE, """{ "framework": "angular", "angular-template-syntax": "V_18_1" }""")
     checkBlocks("blocks-18.1.0.txt")
   }
 
@@ -96,7 +96,7 @@ class Angular2StaticSymbolsGoldenTest {
   @Test
   fun `symbols without angular core`(): Unit = timeoutRunBlocking {
     myFixture.addFileToProject("package.json", "{}")
-    myFixture.addFileToProject(PolyContext.POLY_SYMBOLS_CONTEXT_FILE, """{ "framework": "angular" }""")
+    myFixture.addFileToProject(PolyContext.POLY_CONTEXT_FILE, """{ "framework": "angular" }""")
     checkSymbols("symbols-no-package.txt")
   }
 
