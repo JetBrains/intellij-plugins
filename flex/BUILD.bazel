@@ -126,6 +126,7 @@ ij_plugin_module(
         "//plugins/JavaScriptDebugger/backend",
         "@community//platform/util/progress",
         "//duplicatedetector:duplicatesDetector",
+        "@community//platform/duplicates-analysis",
         "@community//platform/platform-impl:ide-impl",
         "@community//platform/xdebugger-api:debugger",
         "@community//java/execution/openapi:java-execution",
