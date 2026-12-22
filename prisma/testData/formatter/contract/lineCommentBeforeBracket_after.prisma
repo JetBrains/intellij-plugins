@@ -1,0 +1,14 @@
+// use prisma-8
+model M {
+  a String @probe(mode: Asc // one
+    )
+  b Int[] @default([1 // two
+    ])
+  c Json @default({ a: 1 // three
+    })
+  d Int @probe(1 // four
+    , 2)
+  e Decimal(10 /// five
+    )
+    @id
+}

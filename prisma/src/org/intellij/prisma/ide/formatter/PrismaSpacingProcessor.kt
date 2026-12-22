@@ -6,6 +6,7 @@ import com.intellij.formatting.Block
 import com.intellij.formatting.Spacing
 import com.intellij.formatting.SpacingBuilder
 import com.intellij.lang.ASTNode
+import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.psi.TokenType.WHITE_SPACE
 import com.intellij.psi.formatter.common.AbstractBlock
@@ -26,6 +27,7 @@ import org.intellij.prisma.lang.psi.PrismaElementTypes.COLON
 import org.intellij.prisma.lang.psi.PrismaElementTypes.COMMA
 import org.intellij.prisma.lang.psi.PrismaElementTypes.DATASOURCE_DECLARATION
 import org.intellij.prisma.lang.psi.PrismaElementTypes.DOT
+import org.intellij.prisma.lang.psi.PrismaElementTypes.DOUBLE_COMMENT
 import org.intellij.prisma.lang.psi.PrismaElementTypes.ENUM_DECLARATION
 import org.intellij.prisma.lang.psi.PrismaElementTypes.ENUM_VALUE_DECLARATION
 import org.intellij.prisma.lang.psi.PrismaElementTypes.EQ
@@ -51,6 +53,7 @@ import org.intellij.prisma.lang.psi.PrismaElementTypes.RBRACKET
 import org.intellij.prisma.lang.psi.PrismaElementTypes.RPAREN
 import org.intellij.prisma.lang.psi.PrismaElementTypes.STRING_LITERAL
 import org.intellij.prisma.lang.psi.PrismaElementTypes.TAGGED_LITERAL_EXPRESSION
+import org.intellij.prisma.lang.psi.PrismaElementTypes.TRIPLE_COMMENT
 import org.intellij.prisma.lang.psi.PrismaElementTypes.TYPES_DECLARATION
 import org.intellij.prisma.lang.psi.PrismaElementTypes.TYPE_DECLARATION
 import org.intellij.prisma.lang.psi.PrismaElementTypes.TYPE_REFERENCE
@@ -68,6 +71,8 @@ private val NESTED_BLOCKS = ts(
   MODEL_DECLARATION, TYPE_DECLARATION, VIEW_DECLARATION, ENUM_DECLARATION, GENERIC_BLOCK_DECLARATION,
   NAMESPACE_DECLARATION, TYPES_DECLARATION, CAPABILITIES_DECLARATION, MIXIN_DECLARATION, DATASOURCE_DECLARATION, GENERATOR_DECLARATION,
 )
+
+private val LINE_COMMENTS = ts(DOUBLE_COMMENT, TRIPLE_COMMENT)
 
 private enum class MemberCategory { REGULAR, BLOCK_ATTRIBUTE, NESTED_BLOCK }
 
@@ -87,7 +92,7 @@ private class MembersAroundComment(val before: MemberCategory?, val after: Membe
  * - [PrismaDialect.keepsBlankLineBetweenBlockAttributes] is `false`, so block attributes form one group without blank lines.
  * - [PrismaDialect.keepsBlankLineAfterLeadingComment] is `true`, so a blank line between a comment and the regular member after it stays.
  */
-class PrismaSpacingProcessor(private val block: AbstractBlock, context: PrismaFormatBlockContext) {
+class PrismaSpacingProcessor(private val block: AbstractBlock, private val context: PrismaFormatBlockContext) {
   private val parent = block.node
   private val dialect = context.dialect
 
@@ -136,6 +141,8 @@ class PrismaSpacingProcessor(private val block: AbstractBlock, context: PrismaFo
     if (node1 != null && node2 != null && parent.elementType in REGIONS) {
       regionSpacing(node1, node2)?.let { return it }
     }
+    // Without the line break, the next token becomes a part of the comment
+    if (node1 != null && node1.elementType in LINE_COMMENTS) return lineFeeds(1)
     if (dialect.formatsAsPrisma8 && node2 != null && node2.elementType == FIELD_ATTRIBUTE && hasCommentBefore(node2)) {
       return lineFeeds(1)
     }
@@ -191,8 +198,11 @@ class PrismaSpacingProcessor(private val block: AbstractBlock, context: PrismaFo
     node.elementType in PRISMA_COMMENTS && !startsLine(node) &&
     generateSequence(node.treePrev) { it.treePrev }.firstOrNull { it.elementType != WHITE_SPACE }?.elementType == LBRACE
 
+  /**
+   * `true` when a comment comes before [node] in its member [parent], at any depth.
+   */
   private fun hasCommentBefore(node: ASTNode): Boolean =
-    generateSequence(node.treePrev) { it.treePrev }.any { it.elementType in PRISMA_COMMENTS }
+    context.countCommentsIn(parent.treeParent, TextRange(parent.startOffset, node.startOffset)) > 0
 
   /**
    * For each comment of the region: the member before it and the member after it, from one pass over the children.
