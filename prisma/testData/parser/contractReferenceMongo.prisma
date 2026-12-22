@@ -38,7 +38,7 @@ enum Level {
 
 enum Ratio {
   @@type("mongo/double@1")
-  Unknown = NaN
+  Quarter = 0.25
   Half    = 0.5
   Whole   = 1.0
 }
@@ -92,7 +92,7 @@ model Scalars {
   id         ObjectId    @id @map("_id")
   text       String
   int32      Int32
-  int64      Int64
+  int64      Int64BigInt
   int64Num   Int64Number
   double     Double
   decimal    Decimal128

@@ -43,11 +43,13 @@ class PrismaContractSmokeTest : PrismaCompletionTestBase("") {
 
   fun testContractExtensions() = doTest("contractExamples/contractExtensions.prisma")
 
+  fun testBetterAuth() = doTest("contractExamples/betterAuth.prisma")
+
   fun testReferencePostgres() = doTest("parser/contractReferencePostgres.prisma")
 
   fun testReferenceMongo() = doTest("parser/contractReferenceMongo.prisma")
 
-  fun testReferenceRc21Dates() = doTest("parser/contractReferenceRc21Dates.prisma")
+  fun testReferenceDates() = doTest("parser/contractReferenceDates.prisma")
 
   private fun doTest(path: String) {
     val text = File(getPrismaTestDataPath(), path).readText()

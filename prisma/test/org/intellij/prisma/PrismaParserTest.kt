@@ -95,7 +95,7 @@ class PrismaParserTest {
   fun testContractReferenceMongo() = parsing.doTest(true, true)
 
   @Test
-  fun testContractReferenceRc21Dates() = parsing.doTest(true, true)
+  fun testContractReferenceDates() = parsing.doTest(true, true)
 
   @Test
   fun testContractTypesInvalidMember() = parsing.doTest(true, false)

@@ -26,6 +26,8 @@ class PrismaContractExamplesTest : PrismaTestCase("contractExamples") {
 
   fun testContractExtensions() = doTest()
 
+  fun testBetterAuth() = doTest()
+
   private fun doTest() {
     myFixture.configureByFile(getTestFileName())
     val errors = myFixture.doHighlighting(HighlightSeverity.ERROR).map(HighlightInfo::getDescription)

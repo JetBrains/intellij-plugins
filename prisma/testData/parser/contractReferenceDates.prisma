@@ -1,13 +1,12 @@
 // use prisma-8
 
 // =============================================================================
-//  Prisma 8 PSL reference contract: rc.21 additions (PostgreSQL)
+//  Prisma 8 PSL reference contract: date and time types, identifiers (PostgreSQL)
 // =============================================================================
 //
-//  Syntax that is on Prisma's main branch (8.0.0-rc.21, not released yet on
-//  29 Oct 2026). rc.20 refuses most of this file.
+//  Target: @prisma/orm-postgres 8.0.1, the first stable release.
 //
-//  rc.21 also removes, with no alias:
+//  The release candidates removed, with no alias:
 //    Timestamptz(p)  -> TimestamptzTemporal(p)   or DateTime(as: temporal)
 //    Timestamp(p)    -> TimestampTemporal(p)
 //    Interval(p)     -> IntervalParts(p)         or Duration(as: parts)
@@ -15,10 +14,15 @@
 //    field presets -> temporal.CreatedAt / temporal.UpdatedAt, or a type
 //    plus @onCreate / @onUpdate
 //
-//  And changes meaning: bare DateTime is TimestamptzJsDate(3), Date is
+//  They also changed a meaning: bare DateTime is TimestamptzJsDate(3), Date is
 //  DateString, Time is TimeString.
 // =============================================================================
 
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 
 types {
   Stamp = DateTime @onCreate(now()) @onUpdate(now())
@@ -124,7 +128,7 @@ model Identifiers {
   nano    sql.Nanoid     @onCreate(nanoid())
   cuid    sql.Cuid2      @onCreate(cuid(2))
   ksuid   sql.Ksuid      @onCreate(ksuid())
-  name    sql.String(64)
+  name    sql.Varchar(64)
   code    sql.Char(36)
   // A foreign key column uses the alias without a generator
   ownerId Ulid?
