@@ -45,6 +45,18 @@ private val MIXIN_KEYWORDS = TokenSet.create(PrismaElementTypes.MODEL, PrismaEle
 val PrismaTypeReference.isQualified: Boolean
   get() = spaceQualifierName != null || namespaceQualifierName != null
 
+/**
+ * The key as `prefix.name`, without the whitespace and the comments between the names.
+ * Returns `null` for a key with a parser error.
+ */
+val PrismaCapabilityKey.keyText: String?
+  get() {
+    if (PsiTreeUtil.hasErrorElements(this)) return null
+    return node.getChildren(CAPABILITY_KEY_PARTS).joinToString("") { it.text }
+  }
+
+private val CAPABILITY_KEY_PARTS = TokenSet.create(PrismaElementTypes.IDENTIFIER, PrismaElementTypes.DOT)
+
 val PsiElement.isKeyword: Boolean
   get() = elementType in PRISMA_KEYWORDS
 

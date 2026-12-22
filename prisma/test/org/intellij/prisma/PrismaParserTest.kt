@@ -134,6 +134,16 @@ class PrismaParserTest {
   fun testContractObjectLiteralStringKeys() = parsing.doTest(true, false)
 
   @Test
+  fun testContractCapabilities() = parsing.doTest(true, true)
+
+  /**
+   * As in the Prisma 8 parser, a `capabilities` block has no name and belongs at the top level.
+   * A key is `prefix.name` on a line of its own, without a value.
+   */
+  @Test
+  fun testContractCapabilitiesEdges() = doCasesTest()
+
+  @Test
   fun testContractMissingBrace() = parsing.doTest(true, false)
 
   @Test

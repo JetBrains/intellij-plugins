@@ -6,6 +6,8 @@ import com.intellij.ide.structureView.StructureViewTreeElement
 import com.intellij.ide.util.treeView.smartTree.Sorter
 import com.intellij.openapi.editor.Editor
 import com.intellij.psi.PsiFile
+import org.intellij.prisma.lang.psi.PrismaCapabilitiesDeclaration
+import org.intellij.prisma.lang.psi.PrismaCapabilityKey
 import org.intellij.prisma.lang.psi.PrismaDeclaration
 import org.intellij.prisma.lang.psi.PrismaMemberDeclaration
 import org.intellij.prisma.lang.psi.PrismaMixinDeclaration
@@ -29,6 +31,7 @@ class PrismaStructureViewModel(psiFile: PsiFile, editor: Editor?) :
     return arrayOf(
       PrismaDeclaration::class.java, PrismaMemberDeclaration::class.java,
       PrismaNamespaceDeclaration::class.java, PrismaTypesDeclaration::class.java, PrismaMixinDeclaration::class.java,
+      PrismaCapabilitiesDeclaration::class.java, PrismaCapabilityKey::class.java,
     )
   }
 }

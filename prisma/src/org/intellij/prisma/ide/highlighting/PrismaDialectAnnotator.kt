@@ -12,7 +12,9 @@ import org.intellij.prisma.PrismaBundle
 import org.intellij.prisma.lang.prismaDialect
 import org.intellij.prisma.lang.psi.PrismaBlock
 import org.intellij.prisma.lang.psi.PrismaBlockAttribute
+import org.intellij.prisma.lang.psi.PrismaCapabilitiesDeclaration
 import org.intellij.prisma.lang.psi.PrismaElementTypes.BLOCK_KEYWORD
+import org.intellij.prisma.lang.psi.PrismaElementTypes.CAPABILITIES
 import org.intellij.prisma.lang.psi.PrismaElementTypes.ENUM
 import org.intellij.prisma.lang.psi.PrismaElementTypes.EQ
 import org.intellij.prisma.lang.psi.PrismaElementTypes.MIXIN
@@ -63,6 +65,7 @@ class PrismaDialectAnnotator : Annotator {
       BLOCK_KEYWORD -> parent is PrismaGenericBlockDeclaration
       NAMESPACE -> parent is PrismaNamespaceDeclaration
       TYPES -> parent is PrismaTypesDeclaration
+      CAPABILITIES -> parent is PrismaCapabilitiesDeclaration
       MIXIN -> parent is PrismaMixinDeclaration
       PLUS -> parent is PrismaMixinInclusion
       EQ -> parent is PrismaEnumValueDeclaration

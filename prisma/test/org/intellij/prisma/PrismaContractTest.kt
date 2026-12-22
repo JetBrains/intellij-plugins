@@ -70,6 +70,13 @@ class PrismaContractTest : PrismaCompletionTestBase("contract") {
     assertThat(complete("// use prisma-8\nmodel M {\n  t String\n  <caret>\n  name String\n}")).doesNotContain("@unique", "@map")
   }
 
+  fun testNoPrisma7CompletionInCapabilities() {
+    assertThat(complete("// use prisma-8\ncapabilities {\n  <caret>\n}")).isEmpty()
+    assertThat(complete("// use prisma-8\ncapabilities {\n  db.<caret>\n}")).isEmpty()
+    assertThat(complete("// use prisma-8\ncapabilities {\n  db.returning <caret>\n}")).isEmpty()
+    assertThat(complete("// use prisma-8\ncapabilities {\n  +<caret>\n}")).isEmpty()
+  }
+
   fun testNoNativeTypes() {
     addDatasource()
     assertContainsElements(complete("model M {\n  id String @db.<caret>\n}"), "VarChar")

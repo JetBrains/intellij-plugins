@@ -28,7 +28,7 @@ enum class PrismaDialect(
    */
   val hasPrisma7OnlyElements: Boolean,
   /**
-   * The Prisma 8 constructs exist: a generic block, `namespace`, `types`, a mixin, a mixin inclusion, a qualified type, type arguments,
+   * The Prisma 8 constructs exist: a generic block, `namespace`, `types`, `capabilities`, a mixin, a mixin inclusion, a qualified type, type arguments,
    * `T?[]`, a tagged literal, an object literal, an enum value with a value, and a key without a value.
    * An enum can have no name, and a member can start on the line of the member before it.
    * A Prisma 7 file reports each of them, see `PrismaDialectAnnotator`.

@@ -25,6 +25,10 @@ class PrismaHighlightingTest : PrismaTestCase("highlighting") {
     doTest()
   }
 
+  fun testContractCapabilities() {
+    doTest()
+  }
+
   fun testPrisma7RejectsPrisma8Syntax() {
     doTest()
   }

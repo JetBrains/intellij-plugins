@@ -6,6 +6,8 @@ import com.intellij.psi.tree.TokenSet
 import com.intellij.psi.tree.TokenSet.create
 import org.intellij.prisma.lang.PrismaLanguage
 import org.intellij.prisma.lang.psi.PrismaElementTypes.BLOCK_COMMENT
+import org.intellij.prisma.lang.psi.PrismaElementTypes.CAPABILITIES
+import org.intellij.prisma.lang.psi.PrismaElementTypes.CAPABILITIES_BLOCK
 import org.intellij.prisma.lang.psi.PrismaElementTypes.DATASOURCE
 import org.intellij.prisma.lang.psi.PrismaElementTypes.DOUBLE_COMMENT
 import org.intellij.prisma.lang.psi.PrismaElementTypes.ENUM
@@ -42,12 +44,14 @@ class PrismaTokenType(debugName: String) : IElementType(debugName, PrismaLanguag
 val PRISMA_STRINGS: TokenSet = create(STRING_LITERAL)
 val PRISMA_COMMENTS: TokenSet = create(TRIPLE_COMMENT, DOUBLE_COMMENT, BLOCK_COMMENT, DOC_COMMENT)
 val PRISMA_WS: TokenSet = create(WHITE_SPACE)
-val PRISMA_KEYWORDS: TokenSet = create(MODEL, TYPE, VIEW, ENUM, GENERATOR, DATASOURCE, NAMESPACE, TYPES, MIXIN)
+val PRISMA_KEYWORDS: TokenSet = create(MODEL, TYPE, VIEW, ENUM, GENERATOR, DATASOURCE, NAMESPACE, TYPES, MIXIN, CAPABILITIES)
 val PRISMA_BRACES: TokenSet = create(LBRACE, RBRACE)
 val PRISMA_BRACKETS: TokenSet = create(LBRACKET, RBRACKET)
 val PRISMA_PARENTHESES: TokenSet = create(LPAREN, RPAREN)
 
-val PRISMA_BLOCKS: TokenSet = create(FIELD_DECLARATION_BLOCK, KEY_VALUE_BLOCK, ENUM_DECLARATION_BLOCK, NAMESPACE_BLOCK, TYPES_BLOCK)
+val PRISMA_BLOCKS: TokenSet = create(
+  FIELD_DECLARATION_BLOCK, KEY_VALUE_BLOCK, ENUM_DECLARATION_BLOCK, NAMESPACE_BLOCK, TYPES_BLOCK, CAPABILITIES_BLOCK,
+)
 
 val PRISMA_TYPES: TokenSet = create(
   SINGLE_TYPE,

@@ -13,6 +13,7 @@ import org.intellij.prisma.lang.psi.DOC_COMMENT_LEADING_ASTERISK
 import org.intellij.prisma.lang.psi.PRISMA_BLOCKS
 import org.intellij.prisma.lang.psi.PRISMA_BRACES
 import org.intellij.prisma.lang.psi.PRISMA_COMMENTS
+import org.intellij.prisma.lang.psi.PrismaCapabilitiesBlock
 import org.intellij.prisma.lang.psi.PrismaElementTypes.ARGUMENTS_LIST
 import org.intellij.prisma.lang.psi.PrismaElementTypes.ARRAY_EXPRESSION
 import org.intellij.prisma.lang.psi.PrismaElementTypes.BLOCK_ATTRIBUTE
@@ -104,7 +105,7 @@ class PrismaIndentProcessor(private val context: PrismaFormatBlockContext) {
     return when (node.psi) {
       is PsiFile -> Indent.getNoneIndent()
       is PrismaFieldDeclarationBlock, is PrismaKeyValueBlock, is PrismaEnumDeclarationBlock,
-      is PrismaNamespaceBlock, is PrismaTypesBlock -> Indent.getNormalIndent()
+      is PrismaNamespaceBlock, is PrismaTypesBlock, is PrismaCapabilitiesBlock -> Indent.getNormalIndent()
       else -> Indent.getNoneIndent()
     }
   }

@@ -1,0 +1,99 @@
+// use prisma-8
+// ---
+capabilities Required {
+  db.returning
+}
+// ---
+capabilities
+model User {
+  id Int
+}
+// ---
+capabilities Required
+model User {
+  id Int
+}
+// ---
+capabilities {
+  db.returning = true
+  db.lateral
+}
+// ---
+capabilities {
+  returning
+  db.lateral
+}
+// ---
+capabilities {
+  db.returning.now
+  db.lateral
+}
+// ---
+capabilities {
+  db.
+  db.lateral
+}
+// ---
+capabilities {
+  db
+  .returning
+}
+// ---
+capabilities {
+  db /* a
+  */ .returning
+}
+// ---
+capabilities {
+  +postgres17 db.returning
+  db.lateral
+}
+// ---
+capabilities {
+  +postgres17 returning = 1
+  db.lateral
+}
+// ---
+capabilities {
+  db.returning db.lateral
+  returning db.lateral
+  db.forShare
+}
+// ---
+capabilities {
+  @@map("x")
+  "db.scalarList"
+  db.lateral
+}
+// ---
+capabilities {
+  +
+}
+// ---
+namespace auth {
+  capabilities {
+    db.returning
+  }
+  model User {
+    id Int
+  }
+}
+// ---
+capabilities mixin {
+  db.returning
+}
+// ---
+capabilities mixin Mine {
+  db.returning = true
+  db.lateral
+}
+// ---
+capabilities {
+  db.returning
+model User {
+  id Int
+}
+// ---
+capabilities {
+  db.NaN
+  db.}

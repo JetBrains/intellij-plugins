@@ -50,6 +50,7 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   //     | EnumMixin
   //     | NamespaceMixin
   //     | TypesMixin
+  //     | CapabilitiesMixin
   //     | MixinMixin
   //     | MixinDeclaration
   static boolean AnyMixinDeclaration(PsiBuilder b, int l) {
@@ -60,6 +61,7 @@ public class PrismaParser implements PsiParser, LightPsiParser {
     if (!r) r = EnumMixin(b, l + 1);
     if (!r) r = NamespaceMixin(b, l + 1);
     if (!r) r = TypesMixin(b, l + 1);
+    if (!r) r = CapabilitiesMixin(b, l + 1);
     if (!r) r = MixinMixin(b, l + 1);
     if (!r) r = MixinDeclaration(b, l + 1);
     return r;
@@ -298,6 +300,153 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
+  // '{' CapabilitiesMember* '}'
+  public static boolean CapabilitiesBlock(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "CapabilitiesBlock")) return false;
+    if (!nextTokenIs(b, LBRACE)) return false;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _NONE_, CAPABILITIES_BLOCK, null);
+    r = consumeToken(b, LBRACE);
+    p = r; // pin = 1
+    r = r && report_error_(b, CapabilitiesBlock_1(b, l + 1));
+    r = p && consumeToken(b, RBRACE) && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
+  }
+
+  // CapabilitiesMember*
+  private static boolean CapabilitiesBlock_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "CapabilitiesBlock_1")) return false;
+    while (true) {
+      int c = current_position_(b);
+      if (!CapabilitiesMember(b, l + 1)) break;
+      if (!empty_element_parsed_guard_(b, "CapabilitiesBlock_1", c)) break;
+    }
+    return true;
+  }
+
+  /* ********************************************************** */
+  // CapabilitiesBlock | <<missingBlock>>
+  static boolean CapabilitiesBody(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "CapabilitiesBody")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = CapabilitiesBlock(b, l + 1);
+    if (!r) r = missingBlock(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // <<keyword "CAPABILITIES">> [<<consumeWithError CapabilitiesName "parser.capabilities.name.not.allowed">>] CapabilitiesBody
+  public static boolean CapabilitiesDeclaration(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "CapabilitiesDeclaration")) return false;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _NONE_, CAPABILITIES_DECLARATION, "<capabilities declaration>");
+    r = keyword(b, l + 1, "CAPABILITIES");
+    p = r; // pin = 1
+    r = r && report_error_(b, CapabilitiesDeclaration_1(b, l + 1));
+    r = p && CapabilitiesBody(b, l + 1) && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
+  }
+
+  // [<<consumeWithError CapabilitiesName "parser.capabilities.name.not.allowed">>]
+  private static boolean CapabilitiesDeclaration_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "CapabilitiesDeclaration_1")) return false;
+    consumeWithError(b, l + 1, PrismaParser::CapabilitiesName, "parser.capabilities.name.not.allowed");
+    return true;
+  }
+
+  /* ********************************************************** */
+  // !'}' (
+  //     MixinInclusion
+  //     | CapabilityKey
+  //     | <<consumeInvalid "parser.invalid.capabilities.member">>
+  // )
+  static boolean CapabilitiesMember(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "CapabilitiesMember")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = CapabilitiesMember_0(b, l + 1);
+    r = r && CapabilitiesMember_1(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // !'}'
+  private static boolean CapabilitiesMember_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "CapabilitiesMember_0")) return false;
+    boolean r;
+    Marker m = enter_section_(b, l, _NOT_);
+    r = !consumeToken(b, RBRACE);
+    exit_section_(b, l, m, r, false, null);
+    return r;
+  }
+
+  // MixinInclusion
+  //     | CapabilityKey
+  //     | <<consumeInvalid "parser.invalid.capabilities.member">>
+  private static boolean CapabilitiesMember_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "CapabilitiesMember_1")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = MixinInclusion(b, l + 1);
+    if (!r) r = CapabilityKey(b, l + 1);
+    if (!r) r = consumeInvalid(b, l + 1, "parser.invalid.capabilities.member");
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // <<mixinHeader "CAPABILITIES">> MixinName CapabilitiesBody
+  public static boolean CapabilitiesMixin(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "CapabilitiesMixin")) return false;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _COLLAPSE_, MIXIN_DECLARATION, "<capabilities mixin>");
+    r = mixinHeader(b, l + 1, "CAPABILITIES");
+    p = r; // pin = 1
+    r = r && report_error_(b, MixinName(b, l + 1));
+    r = p && CapabilitiesBody(b, l + 1) && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
+  }
+
+  /* ********************************************************** */
+  // IDENTIFIER &'{'
+  static boolean CapabilitiesName(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "CapabilitiesName")) return false;
+    if (!nextTokenIs(b, IDENTIFIER)) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = consumeToken(b, IDENTIFIER);
+    r = r && CapabilitiesName_1(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // &'{'
+  private static boolean CapabilitiesName_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "CapabilitiesName_1")) return false;
+    boolean r;
+    Marker m = enter_section_(b, l, _AND_);
+    r = consumeToken(b, LBRACE);
+    exit_section_(b, l, m, r, false, null);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // <<capabilityKey>>
+  public static boolean CapabilityKey(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "CapabilityKey")) return false;
+    boolean r;
+    Marker m = enter_section_(b, l, _NONE_, CAPABILITY_KEY, "<capability key>");
+    r = capabilityKey(b, l + 1);
+    exit_section_(b, l, m, r, false, null);
+    return r;
+  }
+
+  /* ********************************************************** */
   // DATASOURCE IDENTIFIER KeyValueBody
   public static boolean DatasourceDeclaration(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "DatasourceDeclaration")) return false;
@@ -317,6 +466,7 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   //     | NamespaceDeclaration
   //     | TypeDeclaration
   //     | TypesDeclaration
+  //     | CapabilitiesDeclaration
   //     | EnumDeclaration
   //     | ViewDeclaration
   //     | DatasourceDeclaration
@@ -332,6 +482,7 @@ public class PrismaParser implements PsiParser, LightPsiParser {
     if (!r) r = NamespaceDeclaration(b, l + 1);
     if (!r) r = TypeDeclaration(b, l + 1);
     if (!r) r = TypesDeclaration(b, l + 1);
+    if (!r) r = CapabilitiesDeclaration(b, l + 1);
     if (!r) r = EnumDeclaration(b, l + 1);
     if (!r) r = ViewDeclaration(b, l + 1);
     if (!r) r = DatasourceDeclaration(b, l + 1);
@@ -1169,7 +1320,7 @@ public class PrismaParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // !'}' (AnyMixinDeclaration | NestedNamespace | NestedTypes | Declaration)
+  // !'}' (AnyMixinDeclaration | NestedNamespace | NestedTypes | NestedCapabilities | Declaration)
   static boolean NamespaceMember(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "NamespaceMember")) return false;
     boolean r;
@@ -1190,13 +1341,14 @@ public class PrismaParser implements PsiParser, LightPsiParser {
     return r;
   }
 
-  // AnyMixinDeclaration | NestedNamespace | NestedTypes | Declaration
+  // AnyMixinDeclaration | NestedNamespace | NestedTypes | NestedCapabilities | Declaration
   private static boolean NamespaceMember_1(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "NamespaceMember_1")) return false;
     boolean r;
     r = AnyMixinDeclaration(b, l + 1);
     if (!r) r = NestedNamespace(b, l + 1);
     if (!r) r = NestedTypes(b, l + 1);
+    if (!r) r = NestedCapabilities(b, l + 1);
     if (!r) r = Declaration(b, l + 1);
     return r;
   }
@@ -1248,6 +1400,19 @@ public class PrismaParser implements PsiParser, LightPsiParser {
     Marker m = enter_section_(b);
     r = atText(b, l + 1, "__unspecified__");
     r = r && emptyError(b, l + 1, "parser.reserved.namespace");
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // <<atKeyword "CAPABILITIES">> <<emptyError "parser.capabilities.in.namespace">> CapabilitiesDeclaration
+  static boolean NestedCapabilities(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "NestedCapabilities")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = atKeyword(b, l + 1, "CAPABILITIES");
+    r = r && emptyError(b, l + 1, "parser.capabilities.in.namespace");
+    r = r && CapabilitiesDeclaration(b, l + 1);
     exit_section_(b, m, null, r);
     return r;
   }

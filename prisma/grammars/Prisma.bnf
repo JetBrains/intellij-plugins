@@ -28,6 +28,7 @@
     NAMESPACE       = 'namespace'
     TYPES           = 'types'
     MIXIN           = 'mixin'
+    CAPABILITIES    = 'capabilities'
 
     // The keyword of a contract generic block, such as `datasource` or `policy_select`. Only the parser creates it.
     BLOCK_KEYWORD   = 'block keyword'
@@ -101,6 +102,7 @@ private Declaration ::=
     | NamespaceDeclaration
     | TypeDeclaration
     | TypesDeclaration
+    | CapabilitiesDeclaration
     | EnumDeclaration
     | ViewDeclaration
     | DatasourceDeclaration
@@ -131,6 +133,7 @@ private EnumBody ::= EnumDeclarationBlock | <<missingBlock>>
 private KeyValueBody ::= KeyValueBlock | <<missingBlock>>
 private NamespaceBody ::= NamespaceBlock | <<missingBlock>>
 private TypesBody ::= TypesBlock | <<missingBlock>>
+private CapabilitiesBody ::= CapabilitiesBlock | <<missingBlock>>
 
 /* A mixin `keyword mixin Name { … }` declares members for blocks of its keyword; its body is the body of that keyword.
    A mixin cannot be declared for `namespace`, `types`, or `mixin`; the Prisma 8 parser reports it and still reads the body. */
@@ -140,6 +143,7 @@ private AnyMixinDeclaration ::=
     | EnumMixin
     | NamespaceMixin
     | TypesMixin
+    | CapabilitiesMixin
     | MixinMixin
     | MixinDeclaration
 ModelMixin ::= <<mixinHeader "MODEL">> MixinName FieldBody { elementType=MixinDeclaration pin=1 }
@@ -147,6 +151,7 @@ TypeMixin ::= <<mixinHeader "TYPE">> MixinName FieldBody { elementType=MixinDecl
 EnumMixin ::= <<mixinHeader "ENUM">> MixinName EnumBody { elementType=MixinDeclaration pin=1 }
 NamespaceMixin ::= <<mixinHeader "NAMESPACE">> [MixinNameIdentifier] NamespaceBody { elementType=MixinDeclaration pin=1 }
 TypesMixin ::= <<mixinHeader "TYPES">> [MixinNameIdentifier] TypesBody { elementType=MixinDeclaration pin=1 }
+CapabilitiesMixin ::= <<mixinHeader "CAPABILITIES">> MixinName CapabilitiesBody { elementType=MixinDeclaration pin=1 }
 /* `mixin mixin` is a mixin of the generic block keyword `mixin`, which has no mixins either.
    As for `namespace` and `types`, the header error is the only error, so the name is optional. */
 MixinMixin ::= <<atKeyword "MIXIN">> <<blockMixinHeader>> [MixinNameIdentifier] KeyValueBody { elementType=MixinDeclaration pin=2 }
@@ -177,7 +182,7 @@ NamespaceBlock ::= '{' NamespaceMember* '}' {
     pin=1
 }
 /* As in the Prisma 8 parser, a mixin header comes first, so `namespace mixin X {}` is a mixin error, not a nested namespace. */
-private NamespaceMember ::= !'}' (AnyMixinDeclaration | NestedNamespace | NestedTypes | Declaration)
+private NamespaceMember ::= !'}' (AnyMixinDeclaration | NestedNamespace | NestedTypes | NestedCapabilities | Declaration)
 /* As in the Prisma 8 parser, a nested namespace gets only the nesting error, also with the reserved name. */
 private NestedNamespace ::= <<atKeyword "NAMESPACE">> <<emptyError "parser.nested.namespace">> NestedNamespaceDeclaration
 NestedNamespaceDeclaration ::= <<keyword "NAMESPACE">> IDENTIFIER NamespaceBody {
@@ -185,6 +190,7 @@ NestedNamespaceDeclaration ::= <<keyword "NAMESPACE">> IDENTIFIER NamespaceBody 
     pin=1
 }
 private NestedTypes ::= <<atKeyword "TYPES">> <<emptyError "parser.types.in.namespace">> TypesDeclaration
+private NestedCapabilities ::= <<atKeyword "CAPABILITIES">> <<emptyError "parser.capabilities.in.namespace">> CapabilitiesDeclaration
 
 /* `types { Name = Type @attr }` declares named types. The block has no name and belongs at the top level.
    A named type uses the type alias PSI and its stub. */
@@ -204,6 +210,23 @@ TypeAlias ::= IDENTIFIER ('=' | <<emptyError "parser.expected.eq">>) TypeAnnotat
     implements="com.intellij.psi.StubBasedPsiElement<org.intellij.prisma.lang.psi.stubs.PrismaTypeAliasStub>"
     pin=1
 }
+
+/* `capabilities { … }` lists the capabilities that the contract requires: keys such as `db.returning`, and inclusions of mixins.
+   The block belongs at the top level. It has no name: the Prisma 8 parser reports a name before `{` and still reads the body. */
+CapabilitiesDeclaration ::= <<keyword "CAPABILITIES">> [<<consumeWithError CapabilitiesName "parser.capabilities.name.not.allowed">>] CapabilitiesBody {
+    pin=1
+}
+private CapabilitiesName ::= IDENTIFIER &'{'
+CapabilitiesBlock ::= '{' CapabilitiesMember* '}' {
+    pin=1
+}
+private CapabilitiesMember ::= !'}' (
+    MixinInclusion
+    | CapabilityKey
+    | <<consumeInvalid "parser.invalid.capabilities.member">>
+)
+/* A key is never a reference, so its names are plain identifiers. */
+CapabilityKey ::= <<capabilityKey>>
 
 /* `enum` members are `NAME`, `NAME = value`, or `NAME @attr`. A missing name is allowed before `{`.
    In a line-bound declaration, a name at the end of the header line is also the name, so a half-typed `enum Name` keeps it. */
@@ -241,7 +264,7 @@ GeneratorDeclaration ::= GENERATOR IDENTIFIER KeyValueBody {
 }
 
 /* A block with any other keyword. The database packs define these keywords at run time.
-   It is the last declaration alternative, so the reserved keywords `model`, `namespace`, `type` and `types` never reach it. */
+   It is the last declaration alternative, so the reserved keywords `model`, `namespace`, `type`, `types` and `capabilities` never reach it. */
 GenericBlockDeclaration ::= <<blockKeyword>> [IDENTIFIER &'{'] KeyValueBody {
     mixin="org.intellij.prisma.lang.psi.impl.PrismaDeclarationMixin<org.intellij.prisma.lang.psi.stubs.PrismaGenericBlockDeclarationStub>"
     implements=["org.intellij.prisma.lang.psi.PrismaDeclaration" "com.intellij.psi.StubBasedPsiElement<org.intellij.prisma.lang.psi.stubs.PrismaGenericBlockDeclarationStub>"]

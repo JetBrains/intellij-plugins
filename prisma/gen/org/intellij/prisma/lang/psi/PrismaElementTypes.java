@@ -13,6 +13,9 @@ public interface PrismaElementTypes {
   IElementType ARGUMENTS_LIST = new PrismaElementType("ARGUMENTS_LIST");
   IElementType ARRAY_EXPRESSION = new PrismaElementType("ARRAY_EXPRESSION");
   IElementType BLOCK_ATTRIBUTE = new PrismaElementType("BLOCK_ATTRIBUTE");
+  IElementType CAPABILITIES_BLOCK = new PrismaElementType("CAPABILITIES_BLOCK");
+  IElementType CAPABILITIES_DECLARATION = new PrismaElementType("CAPABILITIES_DECLARATION");
+  IElementType CAPABILITY_KEY = new PrismaElementType("CAPABILITY_KEY");
   IElementType DATASOURCE_DECLARATION = PrismaStubElementTypeFactory.create("DATASOURCE_DECLARATION");
   IElementType ENUM_DECLARATION = PrismaStubElementTypeFactory.create("ENUM_DECLARATION");
   IElementType ENUM_DECLARATION_BLOCK = new PrismaElementType("ENUM_DECLARATION_BLOCK");
@@ -59,6 +62,7 @@ public interface PrismaElementTypes {
   IElementType ATAT = new PrismaTokenType("@@");
   IElementType BLOCK_COMMENT = new PrismaTokenType("BLOCK_COMMENT");
   IElementType BLOCK_KEYWORD = new PrismaTokenType("block keyword");
+  IElementType CAPABILITIES = new PrismaTokenType("capabilities");
   IElementType COLON = new PrismaTokenType(":");
   IElementType COMMA = new PrismaTokenType(",");
   IElementType DATASOURCE = new PrismaTokenType("datasource");
@@ -99,6 +103,15 @@ public interface PrismaElementTypes {
       }
       else if (type == BLOCK_ATTRIBUTE) {
         return new PrismaBlockAttributeImpl(node);
+      }
+      else if (type == CAPABILITIES_BLOCK) {
+        return new PrismaCapabilitiesBlockImpl(node);
+      }
+      else if (type == CAPABILITIES_DECLARATION) {
+        return new PrismaCapabilitiesDeclarationImpl(node);
+      }
+      else if (type == CAPABILITY_KEY) {
+        return new PrismaCapabilityKeyImpl(node);
       }
       else if (type == DATASOURCE_DECLARATION) {
         return new PrismaDatasourceDeclarationImpl(node);

@@ -28,6 +28,12 @@ public class PrismaNamespaceBlockImpl extends PrismaBlockMixin implements Prisma
 
   @Override
   @NotNull
+  public List<PrismaCapabilitiesDeclaration> getCapabilitiesDeclarationList() {
+    return PsiTreeUtil.getChildrenOfTypeAsList(this, PrismaCapabilitiesDeclaration.class);
+  }
+
+  @Override
+  @NotNull
   public List<PrismaDatasourceDeclaration> getDatasourceDeclarationList() {
     return PsiTreeUtil.getChildrenOfTypeAsList(this, PrismaDatasourceDeclaration.class);
   }

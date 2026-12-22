@@ -35,6 +35,18 @@ public class PrismaVisitor extends PsiElementVisitor {
     visitArgumentsOwner(o);
   }
 
+  public void visitCapabilitiesBlock(@NotNull PrismaCapabilitiesBlock o) {
+    visitBlock(o);
+  }
+
+  public void visitCapabilitiesDeclaration(@NotNull PrismaCapabilitiesDeclaration o) {
+    visitElement(o);
+  }
+
+  public void visitCapabilityKey(@NotNull PrismaCapabilityKey o) {
+    visitElement(o);
+  }
+
   public void visitDatasourceDeclaration(@NotNull PrismaDatasourceDeclaration o) {
     visitStubBasedPsiElement(o);
     // visitDeclaration(o);

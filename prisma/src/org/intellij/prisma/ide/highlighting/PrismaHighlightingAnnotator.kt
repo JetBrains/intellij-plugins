@@ -11,6 +11,7 @@ import com.intellij.psi.util.elementType
 import org.intellij.prisma.lang.prismaDialect
 import org.intellij.prisma.lang.psi.PRISMA_KEYWORDS
 import org.intellij.prisma.lang.psi.PrismaBlockAttribute
+import org.intellij.prisma.lang.psi.PrismaCapabilityKey
 import org.intellij.prisma.lang.psi.PrismaDeclaration
 import org.intellij.prisma.lang.psi.PrismaElementTypes.AT
 import org.intellij.prisma.lang.psi.PrismaElementTypes.ATAT
@@ -53,6 +54,7 @@ class PrismaHighlightingAnnotator : Annotator {
       is PrismaNamedArgument -> newAnnotation(holder, element, PrismaColors.PARAMETER)
       is PrismaObjectField -> newAnnotation(holder, element, PrismaColors.PARAMETER)
       is PrismaKeyValue -> newAnnotation(holder, element, PrismaColors.FIELD_NAME)
+      is PrismaCapabilityKey -> newAnnotation(holder, element, PrismaColors.FIELD_NAME)
       is PrismaEnumValueDeclaration -> newAnnotation(holder, element, PrismaColors.FIELD_NAME)
       is PrismaPathExpression -> highlightPathExpression(parent, holder, element)
       is PrismaTaggedLiteralExpression -> newAnnotation(holder, element, PrismaColors.FUNCTION)

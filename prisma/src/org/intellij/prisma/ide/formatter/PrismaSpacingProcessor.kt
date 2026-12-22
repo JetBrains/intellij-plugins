@@ -20,6 +20,8 @@ import org.intellij.prisma.lang.psi.PrismaElementTypes.AT
 import org.intellij.prisma.lang.psi.PrismaElementTypes.ATAT
 import org.intellij.prisma.lang.psi.PrismaElementTypes.BLOCK_ATTRIBUTE
 import org.intellij.prisma.lang.psi.PrismaElementTypes.BLOCK_KEYWORD
+import org.intellij.prisma.lang.psi.PrismaElementTypes.CAPABILITIES_DECLARATION
+import org.intellij.prisma.lang.psi.PrismaElementTypes.CAPABILITY_KEY
 import org.intellij.prisma.lang.psi.PrismaElementTypes.COLON
 import org.intellij.prisma.lang.psi.PrismaElementTypes.COMMA
 import org.intellij.prisma.lang.psi.PrismaElementTypes.DATASOURCE_DECLARATION
@@ -64,7 +66,7 @@ private val REGIONS = TokenSet.orSet(PRISMA_BLOCKS, ts(PrismaFileElementType))
 
 private val NESTED_BLOCKS = ts(
   MODEL_DECLARATION, TYPE_DECLARATION, VIEW_DECLARATION, ENUM_DECLARATION, GENERIC_BLOCK_DECLARATION,
-  NAMESPACE_DECLARATION, TYPES_DECLARATION, MIXIN_DECLARATION, DATASOURCE_DECLARATION, GENERATOR_DECLARATION,
+  NAMESPACE_DECLARATION, TYPES_DECLARATION, CAPABILITIES_DECLARATION, MIXIN_DECLARATION, DATASOURCE_DECLARATION, GENERATOR_DECLARATION,
 )
 
 private enum class MemberCategory { REGULAR, BLOCK_ATTRIBUTE, NESTED_BLOCK }
@@ -95,6 +97,9 @@ class PrismaSpacingProcessor(private val block: AbstractBlock, context: PrismaFo
     .aroundInside(DOT, PATH_EXPRESSION).none()
     .aroundInside(ts(DOT, COLON), TYPE_REFERENCE).none()
     .aroundInside(ts(DOT, COLON), MIXIN_INCLUSION).none()
+    // A capability key ends at a line break, so a comment inside it stays on its line
+    .aroundInside(PRISMA_COMMENTS, CAPABILITY_KEY).spaces(1)
+    .aroundInside(DOT, CAPABILITY_KEY).none()
     .betweenInside(IDENTIFIER, ARGUMENTS_LIST, TYPE_REFERENCE).none()
     .afterInside(PLUS, MIXIN_INCLUSION).none()
     .between(TYPE_REFERENCE, ts(QUEST, LBRACKET)).none()
