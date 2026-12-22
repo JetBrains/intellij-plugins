@@ -23,7 +23,7 @@ import org.jetbrains.vuejs.context.supportsScriptSetup
  *
  * The project of the target directory owns the new file, as in [CreateFileFromTemplateAction.createFileFromTemplate]. The
  * action reads the Vue files and the recent templates of that project, and the dialog creates the file in a command of that
- * project. The project of the data context can be another project. For example, a frame of a JetBrains Light workspace shows
+ * project. The project of the data context can be another project. For example, a frame of a JetBrains Focus workspace shows
  * the host and its member projects.
  */
 class CreateVueSingleFileComponentAction : CreateFileFromTemplateAction(), DumbAware {

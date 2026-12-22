@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 /**
- * JetBrains Light moves between the light and the smart mode without a restart, and the plugin {@code org.jetbrains.plugins.vue} then
+ * JetBrains Focus moves between the light and the smart mode without a restart, and the plugin {@code org.jetbrains.plugins.vue} then
  * overrides the open defaults of {@code intellij.vuejs.common}. A caller can keep a default from the light mode. A proxy forwards that
  * default to the override. The checks make sure that each default is in {@code proxied-services.list} and that the generator can make a
  * proxy for each key.

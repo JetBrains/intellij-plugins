@@ -43,7 +43,7 @@ enum class VuePluginState {
 
   /**
    * The plugin `org.jetbrains.plugins.vue` is loaded, but its module `intellij.vuejs.backend` is not.
-   * In JetBrains Light, the module loads with the upgrade from `ProductMode.LIGHT_MONOLITH` to `ProductMode.MONOLITH`.
+   * In JetBrains Focus, the module loads with the upgrade from `ProductMode.LIGHT_MONOLITH` to `ProductMode.MONOLITH`.
    */
   WAITING_FOR_UPGRADE,
 

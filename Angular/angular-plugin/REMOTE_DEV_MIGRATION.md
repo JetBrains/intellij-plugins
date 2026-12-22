@@ -16,7 +16,7 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
 - Architecture generation: v2.
 - Root descriptor state: the root `plugin.xml` holds `<dependencies>` on two plugins and one `dependencySupport` extension. Both are safe on the frontend. The module-layout worker asks for a metadata-only root; this plan keeps them, because a v2 plugin may declare its plugin dependencies there.
 - Content modules: `intellij.angular.common`, `intellij.angular.backend`, `intellij.angular.free` (required), `intellij.angular.tslint`.
-- Frontend product: `intellij.platform.frontend.split` bundles the Angular plugin and the HtmlTools plugin. The DataGrip and JetBrains Light frontends exclude both.
+- Frontend product: `intellij.platform.frontend.split` bundles the Angular plugin and the HtmlTools plugin. The DataGrip and JetBrains Focus frontends exclude both.
 - Evidence: the packaging test (`//build/tests/smoke:all-products-packaging_test`), including its frontend plugin dependency check, and `ProductModulesXmlConsistencyTest`.
 
 ## Refactoring Overview
@@ -25,7 +25,7 @@ Issue: [WEB-80007](https://youtrack.jetbrains.com/issue/WEB-80007). It depends o
 - Target architecture: one plugin. `intellij.angular.common` holds the languages, file types, lexers, parsers, element types, PSI, syntax highlighters, formatters and part of the editor behavior. `intellij.angular.backend` depends on it and keeps the model.
 - Language selection: no new transport. `WebFrameworkHtmlLanguageSubstitutor` selects the Angular template language on the backend. `FrontendLanguageSubstitutor` (`remote-dev/cwm-guest`) gives the same language to the frontend.
 - Precedent: `dbfe0b507b935` (WEB-80635) moved the Vue language core to `intellij.vuejs.common` in the same way.
-- Scope boundaries: no basic Angular plugin for JetBrains Light. No RPC. No frontend resolve.
+- Scope boundaries: no basic Angular plugin for JetBrains Focus. No RPC. No frontend resolve.
 - Planned milestone checklist:
   - [ ] M6. Check the split mode by hand, with the testing checklist of the language split guide.
 - Current milestone: M6.

@@ -18,7 +18,7 @@ import org.jetbrains.vuejs.lang.html.psi.VueRefAttribute
  * The resolve that the Vue PSI asks for.
  *
  * The basic Vue plugin owns the Vue PSI, and the full Vue plugin owns the Vue model. The default implementation
- * resolves nothing, so the PSI works without the model, for example in JetBrains Light.
+ * resolves nothing, so the PSI works without the model, for example in JetBrains Focus.
  * The full Vue plugin overrides the service.
  */
 @ApiStatus.Internal
