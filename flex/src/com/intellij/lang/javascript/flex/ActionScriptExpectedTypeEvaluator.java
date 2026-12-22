@@ -122,7 +122,7 @@ public class ActionScriptExpectedTypeEvaluator extends ExpectedTypeEvaluator {
   @Override
   public void visitJSArgumentList(@NotNull JSArgumentList node) {
     if (!(myElement instanceof JSExpression)) return;
-    JSParameterItem param = JSResolveUtil.findParameterForUsedArgument((JSExpression)myElement, node);
+    JSParameterItem param = ActionScriptResolveUtil.findParameterForUsedArgument((JSExpression)myElement, node);
 
     if (param != null) {
       if (param.isRest()) {

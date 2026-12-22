@@ -20,7 +20,7 @@ import com.intellij.lang.javascript.psi.JSParameter;
 import com.intellij.lang.javascript.psi.JSParameterList;
 import com.intellij.lang.javascript.psi.JSParameterListElement;
 import com.intellij.lang.javascript.psi.JSReferenceExpression;
-import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.openapi.project.DumbService;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
@@ -99,7 +99,7 @@ public final class ActionScriptReferenceCompletionContributor extends Completion
     List<LookupElement> variants = contributor.getSmartCompletionVariants(expression);
     if (variants == null) return null;
     if (!variants.isEmpty() && expression.getParent() instanceof JSArgumentList argumentList &&
-        JSResolveUtil.findParameterForUsedArgument(expression, argumentList) instanceof JSParameter parameter &&
+        ActionScriptResolveUtil.findParameterForUsedArgument(expression, argumentList) instanceof JSParameter parameter &&
         parameter.getParent() instanceof JSParameterList parameterList) {
       JSParameterListElement[] parameters = parameterList.getParameters();
       int index = ArrayUtil.indexOf(parameters, parameter);

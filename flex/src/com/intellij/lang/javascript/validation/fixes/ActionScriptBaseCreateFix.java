@@ -662,7 +662,7 @@ public abstract class ActionScriptBaseCreateFix extends FixAndIntentionAction im
     }
     else if (parent instanceof JSArgumentList) {
       JSExpression argument = isCall ? (JSExpression)referenceExpression.getParent() : referenceExpression;
-      JSParameterItem parameter = JSResolveUtil.findParameterForUsedArgument(argument, (JSArgumentList)parent);
+      JSParameterItem parameter = ActionScriptResolveUtil.findParameterForUsedArgument(argument, (JSArgumentList)parent);
       if (parameter instanceof JSParameter jsParameter && !parameter.isRest()) {
         JSType declaredParameterType = jsParameter.getJSType();
         JSType parameterType = JSGenericTypesEvaluator.getEvaluator(referenceExpression).evaluateGenerics(

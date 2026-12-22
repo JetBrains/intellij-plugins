@@ -254,7 +254,7 @@ public final class ActionScriptSmartCompletionContributor extends JSSmartComplet
     if (results != null) {
       String referencedParameterName = null;
       if (parent instanceof JSArgumentList) {
-        final JSParameterItem parameter = JSResolveUtil.findParameterForUsedArgument(location, (JSArgumentList)parent);
+        final JSParameterItem parameter = ActionScriptResolveUtil.findParameterForUsedArgument(location, (JSArgumentList)parent);
         if (parameter != null) {
           referencedParameterName = parameter.getName();
         }
@@ -470,7 +470,7 @@ public final class ActionScriptSmartCompletionContributor extends JSSmartComplet
       ));
     }
     if (parent instanceof JSArgumentList) {
-      JSParameterItem param = JSResolveUtil.findParameterForUsedArgument(location, (JSArgumentList)parent);
+      JSParameterItem param = ActionScriptResolveUtil.findParameterForUsedArgument(location, (JSArgumentList)parent);
       if (param instanceof JSParameter) {
         PsiElement element = ActionScriptResolveUtil.findParent(((JSParameter)param).getParent().getParent());
 

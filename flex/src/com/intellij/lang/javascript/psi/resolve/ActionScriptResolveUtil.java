@@ -16,6 +16,7 @@ import com.intellij.lang.javascript.JSTokenTypes;
 import com.intellij.lang.javascript.StubIndexSupport;
 import com.intellij.lang.javascript.dialects.JSDialectSpecificHandlersFactory;
 import com.intellij.lang.javascript.flex.ActionScriptPsiExtensions;
+import com.intellij.lang.javascript.flex.AnnotationBackedDescriptor;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.flex.JSResolveHelper;
 import com.intellij.lang.javascript.flex.XmlBackedJSClassImpl;
@@ -39,6 +40,7 @@ import com.intellij.lang.javascript.psi.JSFunctionExpression;
 import com.intellij.lang.javascript.psi.JSFunctionItem;
 import com.intellij.lang.javascript.psi.JSNamedElement;
 import com.intellij.lang.javascript.psi.JSNewExpression;
+import com.intellij.lang.javascript.psi.JSParameterItem;
 import com.intellij.lang.javascript.psi.JSParenthesizedExpression;
 import com.intellij.lang.javascript.psi.JSProperty;
 import com.intellij.lang.javascript.psi.JSPsiElementBase;
@@ -104,6 +106,8 @@ import com.intellij.psi.search.GlobalSearchScope;
 import com.intellij.psi.stubs.StubElement;
 import com.intellij.psi.tree.TokenSet;
 import com.intellij.psi.util.PsiTreeUtil;
+import com.intellij.psi.util.PsiUtilCore;
+import com.intellij.psi.xml.XmlAttribute;
 import com.intellij.psi.xml.XmlAttributeValue;
 import com.intellij.psi.xml.XmlElement;
 import com.intellij.psi.xml.XmlFile;
@@ -1421,6 +1425,32 @@ public final class ActionScriptResolveUtil {
     JSClass clazz = XmlBackedJSClassFactory.getXmlBackedClass(xmlFile);
     if (clazz != null && !clazz.processDeclarations(processor, ResolveState.initial(), clazz, place)) return false;
     return true;
+  }
+
+  /**
+   * The ActionScript variant of {@link JSResolveUtil#findParameterForUsedArgument}.
+   * For a binding in an MXML attribute value, it also finds the parameter of the set accessor of the attribute.
+   */
+  public static @Nullable JSParameterItem findParameterForUsedArgument(@NotNull JSExpression mainOccurrence,
+                                                                       @NotNull JSArgumentList parent) {
+    JSParameterItem parameter = JSResolveUtil.findParameterForUsedArgument(mainOccurrence, parent);
+    if (parameter != null) return parameter;
+
+    PsiElement firstChild = parent.getFirstChild();
+    if (firstChild == null) return null;
+    PsiElement originalFirstChild = PsiUtilCore.getOriginalElement(firstChild, firstChild.getClass());
+    JSCallExpression originalCall = PsiTreeUtil.getParentOfType(originalFirstChild, JSCallExpression.class);
+    if (originalCall == null) return null;
+
+    PsiElement context;
+    if (originalCall.getMethodExpression() instanceof JSParenthesizedExpression methodExpr &&
+        (context = methodExpr.getContainingFile().getContext()) instanceof XmlAttributeValue &&
+        context.getParent() instanceof XmlAttribute attribute &&
+        attribute.getDescriptor() instanceof AnnotationBackedDescriptor descriptor &&
+        descriptor.getDeclaration() instanceof JSFunction setter) {
+      return JSResolveUtil.getParameterFromSetAccessor(setter);
+    }
+    return null;
   }
 
 

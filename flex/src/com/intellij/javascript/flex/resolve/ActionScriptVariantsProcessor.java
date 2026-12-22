@@ -19,6 +19,7 @@ import com.intellij.lang.javascript.psi.JSType;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.BaseJSSymbolProcessor;
 import com.intellij.lang.javascript.psi.resolve.JSCompletionPlaceFilter;
 import com.intellij.lang.javascript.psi.resolve.JSCompletionProcessor;
@@ -74,7 +75,7 @@ public class ActionScriptVariantsProcessor extends ActionScriptBaseJSSymbolProce
     if (context instanceof JSReferenceExpression refExpr) {
       final PsiElement parent = refExpr.getParent();
       if (parent instanceof JSArgumentList) {
-        JSParameterItem parameter = JSResolveUtil.findParameterForUsedArgument(refExpr, (JSArgumentList)parent);
+        JSParameterItem parameter = ActionScriptResolveUtil.findParameterForUsedArgument(refExpr, (JSArgumentList)parent);
         if (parameter != null) referencedParameterName = parameter.getName();
       }
       JSExpression qualifier = refExpr.getQualifier();
