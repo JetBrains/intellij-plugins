@@ -1,8 +1,11 @@
 // Copyright 2000-2022 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.clones.languagescope
 
+import com.intellij.lang.LighterAST
+import com.intellij.lang.LighterASTTokenNode
 import com.intellij.lang.actionscript.ActionScriptElementTypes
 import com.intellij.lang.javascript.ActionScriptFileType
+import com.intellij.lang.javascript.JSTokenTypes
 import com.intellij.openapi.fileTypes.FileTypeRegistry
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
@@ -14,6 +17,16 @@ import com.jetbrains.clones.structures.TextFragment
 internal class ActionScriptDuplicateScope : JSBaseDuplicateScope("ActionScript") {
   override fun isDuplicateFileAcceptable(file: VirtualFile): Boolean {
     return FileTypeRegistry.getInstance().isFileOfType(file, ActionScriptFileType.INSTANCE)
+  }
+
+  /**
+   * Anonymizes the name of a class, so two classes with the same body are duplicates.
+   */
+  override fun isAnonymized(ast: LighterAST, node: LighterASTTokenNode): Boolean {
+    if (node.tokenType == JSTokenTypes.IDENTIFIER && ast.getParent(node)?.tokenType == ActionScriptElementTypes.ACTIONSCRIPT_CLASS) {
+      return true
+    }
+    return super.isAnonymized(ast, node)
   }
 
   override fun processDuplicate(project: Project, textClone: TextClone): TextClone? {
