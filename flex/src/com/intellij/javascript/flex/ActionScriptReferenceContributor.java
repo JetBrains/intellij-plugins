@@ -11,6 +11,8 @@ import com.intellij.lang.javascript.psi.JSExpression;
 import com.intellij.lang.javascript.psi.JSLiteralExpression;
 import com.intellij.lang.javascript.psi.JSReferenceExpression;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeNameValuePair;
+import com.intellij.lang.javascript.psi.ecmal4.impl.ActionScriptReferenceSet;
+import com.intellij.lang.javascript.psi.impl.JSLiteralExpressionImpl;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.module.ModuleType;
 import com.intellij.psi.PsiElement;
@@ -147,6 +149,19 @@ public final class ActionScriptReferenceContributor extends PsiReferenceContribu
     });
 
     registrar.registerReferenceProvider(psiElement(JSLiteralExpression.class), new FlexPropertyReferenceProvider());
+    // the references of a string literal when no other provider gives a reference
+    registrar.registerReferenceProvider(psiElement(JSLiteralExpression.class), new PsiReferenceProvider() {
+      @Override
+      public PsiReference @NotNull [] getReferencesByElement(@NotNull PsiElement element, @NotNull ProcessingContext context) {
+        JSLiteralExpression literal = (JSLiteralExpression)element;
+        if (!literal.isQuotedLiteral() || literal.getTextLength() >= JSLiteralExpressionImpl.MAX_LITERAL_PROCESSING_SIZE) {
+          return PsiReference.EMPTY_ARRAY;
+        }
+        ActionScriptReferenceSet referenceSet = new ActionScriptReferenceSet(literal, true);
+        referenceSet.update(literal.getText(), 0);
+        return referenceSet.getReferences();
+      }
+    }, PsiReferenceRegistrar.LOWER_PRIORITY);
     registrar.registerReferenceProvider(psiElement(JSAttributeNameValuePair.class), new FlexAttributeReferenceProvider());
   }
 }
