@@ -5,6 +5,8 @@ import com.intellij.ide.util.PropertiesComponent;
 import com.intellij.lang.Language;
 import com.intellij.lang.html.HTMLLanguage;
 import com.intellij.openapi.project.Project;
+import com.intellij.openapi.util.ModificationTracker;
+import com.intellij.openapi.util.SimpleModificationTracker;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -18,6 +20,8 @@ import static com.dmarcotte.handlebars.config.Property.FORMATTER;
 import static com.dmarcotte.handlebars.config.Property.SHOULD_OPEN_HTML;
 
 public final class HbConfig {
+
+  private static final SimpleModificationTracker OPEN_HTML_AS_HANDLEBARS_TRACKER = new SimpleModificationTracker();
 
   public static boolean isAutoGenerateCloseTagEnabled() {
     return getBooleanPropertyValue(AUTO_GENERATE_CLOSE_TAG);
@@ -75,8 +79,18 @@ public final class HbConfig {
   }
 
   public static boolean setShouldOpenHtmlAsHandlebars(boolean value, Project project) {
-    setBooleanPropertyValue(SHOULD_OPEN_HTML, value, project);
+    if (value != shouldOpenHtmlAsHandlebars(project)) {
+      setBooleanPropertyValue(SHOULD_OPEN_HTML, value, project);
+      OPEN_HTML_AS_HANDLEBARS_TRACKER.incModificationCount();
+    }
     return true;
+  }
+
+  /**
+   * Changes when the setting "Open HTML files as Handlebars" of a project changes.
+   */
+  public static @NotNull ModificationTracker getOpenHtmlAsHandlebarsTracker() {
+    return OPEN_HTML_AS_HANDLEBARS_TRACKER;
   }
 
   private static String getStringPropertyValue(Property property, Project project) {
