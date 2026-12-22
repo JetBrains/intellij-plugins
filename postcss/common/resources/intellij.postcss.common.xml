@@ -36,4 +36,7 @@
                    bundle="messages.PostCssBundle" key="color.settings.postcss.name"/>
     <lang.formatter language="PostCSS" implementationClass="org.intellij.plugins.postcss.formatter.PostCssFormattingModelBuilder"/>
   </extensions>
+  <extensions defaultExtensionNs="com.intellij.css">
+    <supportedFileTypesProvider implementation="org.intellij.plugins.postcss.index.PostCssSupportedFileTypesProvider" version="1"/>
+  </extensions>
 </idea-plugin>
