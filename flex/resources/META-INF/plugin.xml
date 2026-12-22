@@ -165,6 +165,7 @@
     <fileBasedIndex implementation="com.intellij.javascript.flex.css.FlexStyleIndex"/>
     <stubIndex implementation="com.intellij.javascript.flex.index.ActionScriptNameIndex"/>
 
+    <lang.foldingBuilder language="ECMA Script Level 4" implementationClass="com.intellij.lang.actionscript.ActionScriptFoldingBuilder"/>
     <lang.namesValidator language="ECMA Script Level 4"
                          implementationClass="com.intellij.lang.javascript.refactoring.ECMAL4NamesValidator"/>
     <lang.findUsagesProvider language="ECMA Script Level 4"
