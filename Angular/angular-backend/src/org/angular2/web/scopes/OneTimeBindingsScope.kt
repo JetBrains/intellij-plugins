@@ -1,6 +1,8 @@
 // Copyright 2000-2023 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.angular2.web.scopes
 
+import com.intellij.javascript.JSTypeEngineEvaluation
+import com.intellij.lang.javascript.evaluation.JSTypeEvaluationLocationProvider
 import com.intellij.lang.javascript.evaluation.JSTypeEvaluationLocationProvider.withTypeEvaluationLocation
 import com.intellij.lang.javascript.psi.JSType
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil
@@ -12,6 +14,7 @@ import com.intellij.lang.javascript.psi.types.guard.TypeScriptTypeRelations
 import com.intellij.lang.javascript.psi.types.primitives.JSPrimitiveType
 import com.intellij.lang.javascript.psi.types.primitives.JSStringTypeImpl
 import com.intellij.lang.javascript.psi.types.typescript.TypeScriptCompilerType
+import com.intellij.lang.typescript.tsc.tskotlin.TSKotlinProjectService
 import com.intellij.model.Pointer
 import com.intellij.model.Symbol
 import com.intellij.openapi.project.Project
@@ -36,6 +39,7 @@ import com.intellij.polySymbols.search.PsiLinkedPolySymbol
 import com.intellij.polySymbols.utils.PolySymbolDelegate
 import com.intellij.polySymbols.utils.PolySymbolScopeWithCache
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiFile
 import com.intellij.psi.createSmartPointer
 import com.intellij.psi.util.CachedValueProvider
 import com.intellij.psi.util.CachedValuesManager
@@ -50,7 +54,9 @@ import org.angular2.entities.Angular2DirectiveProperty
 import org.angular2.web.NG_DIRECTIVE_ATTRIBUTE_SELECTORS
 import org.angular2.web.NG_DIRECTIVE_INPUTS
 import org.angular2.web.NG_DIRECTIVE_ONE_TIME_BINDINGS
+import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.jvm.optionals.getOrNull
 
 internal class OneTimeBindingsScope(tag: XmlTag) : PolySymbolScopeWithCache<XmlTag, Unit>(tag.project, tag, Unit) {
 
@@ -136,6 +142,15 @@ internal class OneTimeBindingsScope(tag: XmlTag) : PolySymbolScopeWithCache<XmlT
       return result
     }
 
+    /** The key of the attribute value of a one-time binding in the cache of a template file. */
+    private data class AttributeValueKey(
+      val delegate: PolySymbol,
+      val requiresValue: Boolean,
+      val strictTemplates: Boolean,
+      val typeEngineCacheKey: Any?,
+      val configFile: PsiFile?,
+    )
+
     private fun expandStringLiteralTypes(type: JSType): JSType =
       TypeScriptTypeRelations.expandAndOptimizeTypeRecursive(type, null)
         .let { (it as? TypeScriptCompilerType)?.asJSType(false) ?: it }
@@ -184,44 +199,74 @@ internal class OneTimeBindingsScope(tag: XmlTag) : PolySymbolScopeWithCache<XmlT
         .plus(PolySymbolModifier.OPTIONAL)
         .toSet()
 
+    /**
+     * The attribute value of the binding. The bindings of the same input in a template file share the value,
+     * so the type checks of the input run once for the file and not once for each element.
+     */
     @PolySymbol.Property(HtmlAttributeValueProperty::class)
     private val attributeValue: PolySymbolHtmlAttributeValue? by lazy(LazyThreadSafetyMode.PUBLICATION) {
       withTypeEvaluationLocation(typeEvaluationLocation) {
-        if (isStrictTemplates(this.psiContext)) {
-          PolySymbolHtmlAttributeValue.create(
-            PolySymbolHtmlAttributeValue.Kind.PLAIN,
-            PolySymbolHtmlAttributeValue.Type.COMPLEX,
-            !resolveOnly && !JSResolveUtil.isAssignableJSType(
-              jsType, JSStringLiteralTypeImpl("", false, JSTypeSource.EXPLICITLY_DECLARED), null),
-            null,
-            TypeScriptSymbolTypeSupport.extractEnumLikeType(jsType)
-          )
-        }
-        else {
-          val isBoolean = TypeScriptSymbolTypeSupport.isBoolean(jsType)
-          when {
-            isBoolean != ThreeState.NO -> {
-              PolySymbolHtmlAttributeValue.create(
-                PolySymbolHtmlAttributeValue.Kind.PLAIN,
-                PolySymbolHtmlAttributeValue.Type.COMPLEX, false,
-                null,
-                JSCompositeTypeFactory.createUnionType(
-                  JSTypeSource.EXPLICITLY_DECLARED,
-                  if (isBoolean == ThreeState.UNSURE)
-                    TypeScriptSymbolTypeSupport.extractEnumLikeType(jsType)
-                  else
-                    null,
-                  JSStringLiteralTypeImpl(name, false, JSTypeSource.EXPLICITLY_DECLARED),
-                  JSStringLiteralTypeImpl("true", false, JSTypeSource.EXPLICITLY_DECLARED),
-                  JSStringLiteralTypeImpl("false", false, JSTypeSource.EXPLICITLY_DECLARED)
-                ))
-            }
-            !requiresValue -> PolySymbolHtmlAttributeValue.create(required = false)
-            else -> null
-          }
-        }
+        getCachedAttributeValue()
       }
     }
+
+    /**
+     * Returns the attribute value from the cache of the template file.
+     * The cache key also holds the type engine context and the config file of the current type evaluation.
+     */
+    private fun getCachedAttributeValue(): PolySymbolHtmlAttributeValue? {
+      val file = typeEvaluationLocation.containingFile ?: return computeAttributeValue()
+      val cache = CachedValuesManager.getCachedValue(file) {
+        CachedValueProvider.Result.create(ConcurrentHashMap<AttributeValueKey, Optional<PolySymbolHtmlAttributeValue>>(),
+                                          PsiModificationTracker.MODIFICATION_COUNT,
+                                          TSKotlinProjectService.getInstance(file.project).modificationTracker)
+      }
+      val key = AttributeValueKey(delegate, requiresValue, strictTemplates, JSTypeEngineEvaluation.typeEngineCacheKey(),
+                                  JSTypeEvaluationLocationProvider.typeEvaluationConfigFile)
+      cache[key]?.let { return it.getOrNull() }
+      // The map is not a cached value, so it needs the stamp to skip a result that a recursion prevention cut.
+      val stamp = RecursionManager.markStack()
+      val result = computeAttributeValue()
+      if (stamp.mayCacheNow()) {
+        cache.putIfAbsent(key, Optional.ofNullable(result))
+      }
+      return result
+    }
+
+    private fun computeAttributeValue(): PolySymbolHtmlAttributeValue? =
+      if (isStrictTemplates(this.psiContext)) {
+        PolySymbolHtmlAttributeValue.create(
+          PolySymbolHtmlAttributeValue.Kind.PLAIN,
+          PolySymbolHtmlAttributeValue.Type.COMPLEX,
+          !resolveOnly && !JSResolveUtil.isAssignableJSType(
+            jsType, JSStringLiteralTypeImpl("", false, JSTypeSource.EXPLICITLY_DECLARED), null),
+          null,
+          TypeScriptSymbolTypeSupport.extractEnumLikeType(jsType)
+        )
+      }
+      else {
+        val isBoolean = TypeScriptSymbolTypeSupport.isBoolean(jsType)
+        when {
+          isBoolean != ThreeState.NO -> {
+            PolySymbolHtmlAttributeValue.create(
+              PolySymbolHtmlAttributeValue.Kind.PLAIN,
+              PolySymbolHtmlAttributeValue.Type.COMPLEX, false,
+              null,
+              JSCompositeTypeFactory.createUnionType(
+                JSTypeSource.EXPLICITLY_DECLARED,
+                if (isBoolean == ThreeState.UNSURE)
+                  TypeScriptSymbolTypeSupport.extractEnumLikeType(jsType)
+                else
+                  null,
+                JSStringLiteralTypeImpl(name, false, JSTypeSource.EXPLICITLY_DECLARED),
+                JSStringLiteralTypeImpl("true", false, JSTypeSource.EXPLICITLY_DECLARED),
+                JSStringLiteralTypeImpl("false", false, JSTypeSource.EXPLICITLY_DECLARED)
+              ))
+          }
+          !requiresValue -> PolySymbolHtmlAttributeValue.create(required = false)
+          else -> null
+        }
+      }
 
     override fun createPointer(): Pointer<Angular2OneTimeBinding> {
       val delegatePtr = this.delegate.createPointer()
