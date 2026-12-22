@@ -400,6 +400,8 @@
     <completion.contributor language="ECMA Script Level 4" id="ActionScriptImportAfterCompletionContributor"
                             order="after JSCompletionContributor, before ActionScriptReferenceCompletionContributor"
                             implementationClass="com.intellij.javascript.flex.completion.ActionScriptImportAfterCompletionContributor"/>
+    <completion.contributor language="ECMA Script Level 4"
+                            implementationClass="com.intellij.javascript.flex.completion.ActionScriptTypeNameByFileNameCompletionContributor"/>
     <completion.contributor language="ECMA Script Level 4" id="ActionScriptReferenceCompletionContributor"
                             order="after JSCompletionContributor, before JSPatternBasedCompletionContributor"
                             implementationClass="com.intellij.javascript.flex.completion.ActionScriptReferenceCompletionContributor"/>
