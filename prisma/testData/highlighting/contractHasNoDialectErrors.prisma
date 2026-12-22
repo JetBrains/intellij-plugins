@@ -13,6 +13,10 @@
   <info descr="PRISMA_TYPE_NAME">Email</info> = <info descr="PRISMA_TYPE_REFERENCE">String</info>
 }
 
+<info descr="PRISMA_KEYWORD">capabilities</info> {
+  <info descr="PRISMA_FIELD_NAME">db</info>.<info descr="PRISMA_FIELD_NAME">returning</info>
+}
+
 <info descr="PRISMA_KEYWORD">model</info> <info descr="PRISMA_KEYWORD">mixin</info> <info descr="PRISMA_TYPE_NAME">Base</info> {
   <info descr="PRISMA_FIELD_NAME">id</info> <info descr="PRISMA_TYPE_REFERENCE">Int</info>
 }

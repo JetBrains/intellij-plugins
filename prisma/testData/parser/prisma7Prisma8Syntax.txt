@@ -200,3 +200,22 @@ PRISMA_FILE
           PsiElement(IDENTIFIER)('User')
       PsiWhiteSpace('\n')
       PsiElement(})('}')
+
+Case 8
+PRISMA_FILE
+  PrismaCapabilitiesDeclarationImpl(CAPABILITIES_DECLARATION)
+    PsiElement(capabilities)('capabilities')
+    PsiWhiteSpace(' ')
+    PrismaCapabilitiesBlockImpl(CAPABILITIES_BLOCK)
+      PsiElement({)('{')
+      PsiWhiteSpace('\n  ')
+      PsiErrorElement:Invalid capabilities member; write a capability key such as "db.returning", or include a mixin with "+Name"
+        PsiElement(BAD_CHARACTER)('+')
+        PsiElement(IDENTIFIER)('postgres18')
+      PsiWhiteSpace('\n  ')
+      PrismaCapabilityKeyImpl(CAPABILITY_KEY)
+        PsiElement(IDENTIFIER)('db')
+        PsiElement(.)('.')
+        PsiElement(IDENTIFIER)('returning')
+      PsiWhiteSpace('\n')
+      PsiElement(})('}')

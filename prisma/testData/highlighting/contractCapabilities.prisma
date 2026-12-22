@@ -1,0 +1,14 @@
+// use prisma-8
+<info descr="PRISMA_KEYWORD">capabilities</info> {
+  +<info descr="PRISMA_TYPE_REFERENCE">postgres18</info>
+  <info descr="PRISMA_FIELD_NAME">db</info>.<info descr="PRISMA_FIELD_NAME">returning</info>
+  <error descr="\"returning\" is not a capability key; write a prefix and a name joined by a dot, as in \"db.returning\"">returning</error>
+}
+
+<info descr="PRISMA_KEYWORD">capabilities</info> <info descr="PRISMA_KEYWORD">mixin</info> <info descr="PRISMA_TYPE_NAME">Reporting</info> {
+  <info descr="PRISMA_FIELD_NAME">db</info>.<info descr="PRISMA_FIELD_NAME">lateral</info>
+}
+
+<info descr="PRISMA_KEYWORD">model</info> <info descr="PRISMA_TYPE_NAME">User</info> {
+  <info descr="PRISMA_FIELD_NAME">capabilities</info> <info descr="PRISMA_TYPE_REFERENCE">String</info>
+}

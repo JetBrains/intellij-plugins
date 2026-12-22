@@ -38,6 +38,11 @@ class PrismaHighlightingTest {
   }
 
   @Test
+  fun testContractCapabilities() {
+    doTest()
+  }
+
+  @Test
   fun testPrisma7RejectsPrisma8Syntax() {
     doTest()
   }

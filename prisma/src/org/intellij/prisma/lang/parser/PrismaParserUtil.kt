@@ -18,7 +18,7 @@ import org.jetbrains.annotations.PropertyKey
  * The keywords that the parser accepts as a keyword token or as an identifier with the keyword text.
  * The Prisma 7 lexer gives `model`, `type` and `enum` a keyword token at the top level.
  * It gives `Unsupported` a keyword token in each position.
- * The contract lexer gives an identifier. No lexer gives a token for `namespace`, `types` or `mixin`.
+ * The contract lexer gives an identifier. No lexer gives a token for `namespace`, `types`, `mixin` or `capabilities`.
  * The key is the token name in the grammar. Grammar-Kit passes a token text as a token parser, not as a string.
  */
 private val KEYWORDS: Map<String, Keyword> = mapOf(
@@ -28,6 +28,7 @@ private val KEYWORDS: Map<String, Keyword> = mapOf(
   "NAMESPACE" to Keyword(PrismaElementTypes.NAMESPACE, "namespace"),
   "TYPES" to Keyword(PrismaElementTypes.TYPES, "types"),
   "MIXIN" to Keyword(PrismaElementTypes.MIXIN, "mixin"),
+  "CAPABILITIES" to Keyword(PrismaElementTypes.CAPABILITIES, "capabilities"),
   "UNSUPPORTED" to Keyword(PrismaElementTypes.UNSUPPORTED, "Unsupported"),
 )
 
@@ -280,6 +281,63 @@ class PrismaParserUtil : GeneratedParserUtilBase() {
     }
 
     /**
+     * Consumes a capability key `prefix.name`, as `parseCapabilityKey` of the Prisma 8 parser.
+     * A key stays on one line. A key with another number of names is an error, and so is a key on the line of the member before it.
+     * A key has no value, so the rest of its line goes into an error.
+     */
+    @JvmStatic
+    fun capabilityKey(b: PsiBuilder, level: Int): Boolean {
+      if (b.tokenType != PrismaElementTypes.IDENTIFIER) return false
+      val sharesLine = !isNewLine(b, level) && !isAfterOpeningBrace(b)
+      val key = b.mark()
+      val text = StringBuilder(b.tokenText.orEmpty())
+      var names = 1
+      var isComplete = true
+      b.advanceLexer()
+      while (isComplete && b.tokenType == PrismaElementTypes.DOT && !isNewLine(b, level)) {
+        text.append('.')
+        b.advanceLexer()
+        isComplete = b.tokenType == PrismaElementTypes.IDENTIFIER && !isNewLine(b, level)
+        if (isComplete) {
+          text.append(b.tokenText)
+          names++
+          b.advanceLexer()
+        }
+      }
+      val isKey = isComplete && names == 2
+      when {
+        !isKey -> key.error(PrismaBundle.message("parser.capability.key.expected", text))
+        sharesLine -> key.error(PrismaBundle.message("parser.capability.key.own.line", text))
+        else -> key.drop()
+      }
+      capabilityKeyLeftover(b, level, text.toString(), hasError = !isKey || sharesLine)
+      return true
+    }
+
+    /**
+     * Consumes the tokens after a capability key to the end of the line.
+     * As in the Prisma 8 parser, a `=` is always an error. Another token is an error only when the key has none.
+     */
+    private fun capabilityKeyLeftover(b: PsiBuilder, level: Int, key: String, hasError: Boolean) {
+      if (b.eof() || b.tokenType == PrismaElementTypes.RBRACE || isNewLine(b, level)) return
+      val marker = b.mark()
+      val isValue = b.tokenType == PrismaElementTypes.EQ
+      val text = b.tokenText.orEmpty()
+      skipToLineEnd(b, level)
+      when {
+        isValue -> marker.error(PrismaBundle.message("parser.capability.key.with.value", key))
+        hasError -> marker.drop()
+        else -> marker.error(PrismaBundle.message("parser.unexpected.in.capabilities", text))
+      }
+    }
+
+    private fun isAfterOpeningBrace(b: PsiBuilder): Boolean {
+      var step = -1
+      while (b.rawLookup(step) == TokenType.WHITE_SPACE || b.rawLookup(step) in PRISMA_COMMENTS) step--
+      return b.rawLookup(step) == PrismaElementTypes.LBRACE
+    }
+
+    /**
      * `true` when the current token is a backtick string. Consumes nothing.
      */
     @JvmStatic
@@ -339,7 +397,7 @@ class PrismaParserUtil : GeneratedParserUtilBase() {
     /**
      * Consumes `keyword mixin` when the identifier `mixin` follows a generic block keyword.
      * A generic block keyword is an identifier that has no mixin rule of its own.
-     * The mixin rules of `model`, `type`, `enum`, `namespace` and `types` come first in the grammar and take their keywords.
+     * The mixin rules of `model`, `type`, `enum`, `namespace`, `types` and `capabilities` come first in the grammar and take their keywords.
      */
     @JvmStatic
     fun blockMixinHeader(b: PsiBuilder, @Suppress("UNUSED_PARAMETER") level: Int): Boolean {
@@ -375,7 +433,7 @@ class PrismaParserUtil : GeneratedParserUtilBase() {
 
     /**
      * Consumes the keyword of a generic block: an identifier that is not a reserved keyword.
-     * The rules of the reserved keywords `model`, `namespace`, `type` and `types` come first in the grammar and take their keywords
+     * The rules of the reserved keywords `model`, `namespace`, `type`, `types` and `capabilities` come first in the grammar and take their keywords
      * (`RESERVED_BLOCK_KEYWORDS` in the Prisma 8 parser).
      * A keyword token of the Prisma 7 lexer never opens a generic block.
      */

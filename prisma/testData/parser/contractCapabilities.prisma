@@ -1,0 +1,24 @@
+// use prisma-8
+capabilities { // listed
+  +postgres18
+  +postgresDriver +Reporting
+  conn.interactiveTransactions
+  model.true
+  db /* why */ . /* driver */ returning // used by create
+}
+
+/// Reports need these.
+capabilities mixin Reporting {
+  db.checkConstraint
+
+  db.lateral
+}
+
+namespace auth {
+  capabilities mixin Roles { db.returning
+  }
+}
+
+model User {
+  capabilities String
+}

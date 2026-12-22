@@ -30,3 +30,8 @@ model A {
 policy_select p {
   target = User
 }
+// ---
+capabilities {
+  +postgres18
+  db.returning
+}

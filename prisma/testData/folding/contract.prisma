@@ -16,3 +16,12 @@ model mixin Timestamps <fold text='{...}'>{
 policy_select own <fold text='{...}'>{
   using = sql`true`
 }</fold>
+
+capabilities <fold text='{...}'>{
+  +postgres18
+  db.lateral
+}</fold>
+
+capabilities mixin Reporting <fold text='{...}'>{
+  db.returning
+}</fold>

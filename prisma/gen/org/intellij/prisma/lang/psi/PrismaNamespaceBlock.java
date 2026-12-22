@@ -8,6 +8,9 @@ import com.intellij.psi.PsiElement;
 public interface PrismaNamespaceBlock extends PrismaBlock {
 
   @NotNull
+  List<PrismaCapabilitiesDeclaration> getCapabilitiesDeclarationList();
+
+  @NotNull
   List<PrismaDatasourceDeclaration> getDatasourceDeclarationList();
 
   @NotNull

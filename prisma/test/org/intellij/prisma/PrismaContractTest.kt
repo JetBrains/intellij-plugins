@@ -88,6 +88,14 @@ class PrismaContractTest {
   }
 
   @Test
+  fun testNoPrisma7CompletionInCapabilities(): Unit = timeoutRunBlocking {
+    assertThat(complete("// use prisma-8\ncapabilities {\n  <caret>\n}")).isEmpty()
+    assertThat(complete("// use prisma-8\ncapabilities {\n  db.<caret>\n}")).isEmpty()
+    assertThat(complete("// use prisma-8\ncapabilities {\n  db.returning <caret>\n}")).isEmpty()
+    assertThat(complete("// use prisma-8\ncapabilities {\n  +<caret>\n}")).isEmpty()
+  }
+
+  @Test
   fun testNoNativeTypes(): Unit = timeoutRunBlocking {
     addDatasource()
     assertThat(complete("model M {\n  id String @db.<caret>\n}")).contains("VarChar")

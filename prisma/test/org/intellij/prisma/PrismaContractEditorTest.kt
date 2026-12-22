@@ -25,6 +25,16 @@ class PrismaContractEditorTest {
   fun testStructureView(): Unit = timeoutRunBlocking {
     val file = prisma.fixture.configureByText(PrismaFileType, """
       // use prisma-8
+      capabilities {
+        +postgres18
+        db /* why */ .returning
+        returning
+      }
+
+      capabilities mixin Reporting {
+        db.lateral
+      }
+
       types {
         Email = String
       }
@@ -56,6 +66,10 @@ class PrismaContractEditorTest {
     val tree = readAction { render(PrismaStructureViewElement(file), 0) }
     assertThat(tree).isEqualTo("""
       contract.prisma
+        capabilities
+          db.returning
+        Reporting
+          db.lateral
         types
           Email
         auth

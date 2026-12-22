@@ -12,6 +12,10 @@
   <info descr="PRISMA_TYPE_NAME">Email</info> = <info descr="PRISMA_TYPE_REFERENCE">String</info>
 }
 
+<error descr="Prisma 8 syntax. Add \"// use prisma-8\" as the first line to make the file a contract">capabilities</error> {
+  <info descr="PRISMA_FIELD_NAME">db</info>.<info descr="PRISMA_FIELD_NAME">returning</info>
+}
+
 model <error descr="Prisma 8 syntax. Add \"// use prisma-8\" as the first line to make the file a contract">mixin</error> <info descr="PRISMA_TYPE_NAME">Base</info> {
   <info descr="PRISMA_FIELD_NAME">id</info> <info descr="PRISMA_TYPE_REFERENCE">Int</info>
 }

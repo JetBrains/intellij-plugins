@@ -1,0 +1,38 @@
+// use prisma-8
+capabilities   {
++postgres17
+   db.lateral
+conn . interactiveTransactions
+}
+model User {
+id Int
+}
+capabilities { // what we need
+  // the version
+  +postgres17
+
+
+  db.lateral // added
+}
+capabilities {
+  db /* why */ .returning
+  conn./* driver */interactiveTransactions
+}
+capabilities{
+db.checkConstraint
+  db.returning
+}
+capabilities {
+  +postgres17 +postgresDriver
+  /// Reports need this
+    db.lateral
+}
+capabilities   mixin  Mine {
+db.checkConstraint
+    db.lateral
+}
+namespace auth {
+capabilities mixin Roles { db.returning
+}
+model Role { id Int @id }
+}
