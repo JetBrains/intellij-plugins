@@ -20,6 +20,13 @@ class PrismaFormatBlockContext(settings: CodeStyleSettings, val dialect: PrismaD
   val indentSize: Int = settings.getIndentSize(PrismaFileType)
 
   private val commentOffsets = HashMap<ASTNode, IntArray>()
+  private val contractFieldColumns = HashMap<ASTNode, PrismaContractFieldColumns?>()
+
+  /**
+   * The columns of the fields of [block], a block of a contract, or `null` when no field of the block sets a column.
+   */
+  fun contractFieldColumnsOf(block: ASTNode): PrismaContractFieldColumns? =
+    contractFieldColumns.getOrPut(block) { PrismaContractFieldColumns.of(block, this) }
 
   /**
    * The number of comments that start in [range], a range of the file in a member of [block].
