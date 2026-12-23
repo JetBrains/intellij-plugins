@@ -176,7 +176,7 @@ class ActionScriptAccessibilityProcessingHandler(_place: PsiElement?, skipNsReso
 
     if (openedNses == null && attributeNs != null) {
       if (!anyNsAllowed &&
-          place is JSReferenceExpression && !JSResolveUtil.isExprInTypeContext(place as JSReferenceExpression)
+          place is JSReferenceExpression && !ActionScriptResolveUtil.isExprInTypeContext(place as JSReferenceExpression)
       ) {
         openedNses = ActionScriptFlexResolveUtil.calculateOpenNses(place)
       }

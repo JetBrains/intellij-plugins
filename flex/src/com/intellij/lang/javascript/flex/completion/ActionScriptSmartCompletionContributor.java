@@ -177,7 +177,7 @@ public final class ActionScriptSmartCompletionContributor extends JSSmartComplet
       return variants.isEmpty() ? Collections.emptyList() : variants;
     }
     else if (location.getQualifier() == null) {
-      if (JSResolveUtil.isExprInStrictTypeContext(location)) {
+      if (ActionScriptResolveUtil.isExprInStrictTypeContext(location)) {
         if (parent instanceof JSVariable || parent instanceof JSFunction) {
           JSType type = ActionScriptTypeUtils.detectTypeFromUsage(parent);
           if (type == null && parent instanceof JSVariable) {

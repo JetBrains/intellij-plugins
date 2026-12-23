@@ -176,7 +176,7 @@ public class ActionScriptReferenceExpressionResolver
     else {
       ActionScriptQualifiedItemProcessor<ResolveResultSink> processor =
         new ActionScriptQualifiedItemProcessor<>(resultSink);
-      processor.setTypeContext(JSResolveUtil.isExprInTypeContext(myRef));
+      processor.setTypeContext(ActionScriptResolveUtil.isExprInTypeContext(myRef));
       JSResolveUtil.evaluateQualifierType(myQualifier, myContainingFile, processor);
 
       if (processor.resolved == QualifiedItemProcessor.TypeResolveState.PrefixUnknown) {

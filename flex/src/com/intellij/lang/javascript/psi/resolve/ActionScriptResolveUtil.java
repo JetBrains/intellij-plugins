@@ -59,6 +59,7 @@ import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeListOwner;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeNameValuePair;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
+import com.intellij.lang.javascript.psi.ecmal4.JSGenericSignature;
 import com.intellij.lang.javascript.psi.ecmal4.JSImportStatement;
 import com.intellij.lang.javascript.psi.ecmal4.JSIncludeDirective;
 import com.intellij.lang.javascript.psi.ecmal4.JSNamespaceDeclaration;
@@ -836,7 +837,7 @@ public final class ActionScriptResolveUtil {
     PsiElement parent = expression.getParent();
     if (parent instanceof JSExpression) parent = JSUtils.unparenthesize((JSExpression)parent);
     String psiElementType = parent instanceof JSReferenceExpression ||
-                            JSResolveUtil.isExprInStrictTypeContext(expression) ||
+                            isExprInStrictTypeContext(expression) ||
                             PsiTreeUtil.getChildOfType(expression, JSE4XNamespaceReference.class) != null ||
                             parent instanceof JSCallExpression ?
                             resolveResult.getQualifiedName() : "Class";
@@ -923,7 +924,7 @@ public final class ActionScriptResolveUtil {
     if (result && !processor.needPackages()) {
       boolean refExpr = place instanceof JSReferenceExpression;
       GlobalSymbolsAcceptanceState acceptOnlyClasses = null;
-      if(refExpr && JSResolveUtil.isExprInTypeContext((JSReferenceExpression)place)) {
+      if(refExpr && isExprInTypeContext((JSReferenceExpression)place)) {
         acceptOnlyClasses = GlobalSymbolsAcceptanceState.ACCEPT_ONLY_CLASSES;
       }
 
@@ -1156,7 +1157,7 @@ public final class ActionScriptResolveUtil {
     JSExpression qualifier = expr.getQualifier();
     if (qualifier != null) return qualifier;
 
-    if (JSResolveUtil.isExprInTypeContext(expr) && ActionScriptDialectDetector.isActionScript(expr)) {
+    if (isExprInTypeContext(expr) && ActionScriptDialectDetector.isActionScript(expr)) {
       final JSImportedElementResolveResult resolved = ActionScriptResolveUtil.resolveTypeNameUsingImports(expr);
       if (resolved == null) return expr.getQualifier();
 
@@ -1573,7 +1574,9 @@ public final class ActionScriptResolveUtil {
       jsClass = getClassOfContext(jsClass, true); // todo consider ClassHeritage, are there edge cases there?
     }
 
-    final boolean inTypeContext = JSReferenceExpressionImpl.isTypeContext(context, forceInTypeContext);
+    final boolean inTypeContext = JSReferenceExpressionImpl.isTypeContext(context, forceInTypeContext) ||
+                                  forceInTypeContext == null &&
+                                  context instanceof JSReferenceExpression reference && isExprInTypeContext(reference);
     final boolean whereTypeCanBe = inTypeContext ||
                                    qualifier == null && DialectDetector.isTypeScript(context) ||
                                    completion && ecma && JSResolveUtil.isInPlaceWhereTypeCanBeDuringCompletion(context);
@@ -1718,6 +1721,23 @@ public final class ActionScriptResolveUtil {
       }
     }
     return false;
+  }
+
+  /**
+   * Unlike the JavaScript method, returns true for a reference in a generic signature or in an import statement.
+   */
+  public static boolean isExprInStrictTypeContext(@NotNull JSReferenceExpression expression) {
+    PsiElement parent = expression.getParent();
+    return parent instanceof JSGenericSignature ||
+           parent instanceof JSImportStatement ||
+           JSResolveUtil.isExprInStrictTypeContext(expression);
+  }
+
+  /**
+   * Unlike the JavaScript method, returns true for a reference in a generic signature or in an import statement.
+   */
+  public static boolean isExprInTypeContext(@NotNull JSReferenceExpression expression) {
+    return isExprInStrictTypeContext(expression) || JSResolveUtil.isExprInTypeContext(expression);
   }
 
   public static @Nullable PsiElement getArrayInitializingType(@NotNull JSNewExpression newExpression) {

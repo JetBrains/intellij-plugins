@@ -60,7 +60,7 @@ public class ActionScriptCompletionKeywordsContributor extends JSCompletionKeywo
     final PsiElement grandGrandParent = grandParent != null ? grandParent.getParent() : null;
     if (parent instanceof JSReferenceExpression &&
         ((JSReferenceExpression)parent).getQualifier() == null &&
-        (JSResolveUtil.isExprInTypeContext((JSReferenceExpression)parent) ||
+        (ActionScriptResolveUtil.isExprInTypeContext((JSReferenceExpression)parent) ||
          grandParent instanceof JSExpressionStatement && (ActionScriptResolveUtil.isPlaceWhereNsCanBe(grandParent) ||
                                                           grandGrandParent instanceof JSFile && grandGrandParent.getContext() == null) ||
          grandParent instanceof JSAttributeList ||

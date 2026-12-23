@@ -50,7 +50,7 @@ public final class ActionScriptFunctionExpressionImpl extends JSFunctionExpressi
                                                     ResolveProcessor.ProcessingOptions funInternalDefsProcessingOptions) {
     if (place instanceof JSReferenceExpression) {
       boolean b = ActionScriptResolveUtil.tryResolveImports(processor, this, place);
-      if (!b || JSResolveUtil.isExprInStrictTypeContext((JSReferenceExpression)place)) {
+      if (!b || ActionScriptResolveUtil.isExprInStrictTypeContext((JSReferenceExpression)place)) {
         return b;
       }
     }

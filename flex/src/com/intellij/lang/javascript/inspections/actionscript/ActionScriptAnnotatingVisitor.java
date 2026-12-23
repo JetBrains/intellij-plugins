@@ -821,7 +821,7 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
 
     if (node.getQualifier() == null) {
       String nodeText = node.getText();
-      if (!(parent instanceof JSCallExpression) && JSResolveUtil.isExprInStrictTypeContext(node) &&
+      if (!(parent instanceof JSCallExpression) && ActionScriptResolveUtil.isExprInStrictTypeContext(node) &&
           JSCommonTypeNames.VECTOR_CLASS_NAME.equals(nodeText)) {
         myHolder.newAnnotation(HighlightSeverity.WARNING, FlexBundle.message("javascript.validation.message.vector.without.parameters")).create();
       }

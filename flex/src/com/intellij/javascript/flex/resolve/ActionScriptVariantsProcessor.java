@@ -86,7 +86,7 @@ public class ActionScriptVariantsProcessor extends ActionScriptBaseJSSymbolProce
 
         processor.evaluateQualifier(qualifier, originalQualifier);
       }
-      else if (JSResolveUtil.isExprInTypeContext(refExpr) ||
+      else if (ActionScriptResolveUtil.isExprInTypeContext(refExpr) ||
                JSResolveUtil.isInPlaceWhereTypeCanBeDuringCompletion(refExpr)) {
         forceSetAddOnlyCompleteMatches();
         processOnlyTypes = true;

@@ -11,6 +11,7 @@ import com.intellij.lang.javascript.psi.JSVariable;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.JSPackage;
 import com.intellij.lang.javascript.psi.jsdoc.JSDocTagType;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSCompletionPlaceFilter;
 import com.intellij.lang.javascript.psi.resolve.JSCompletionPlaceFilterProvider;
 import com.intellij.lang.javascript.psi.resolve.JSDefaultPlaceFilters;
@@ -78,7 +79,7 @@ public final class ActionScriptCompletionPlaceFilterProvider implements JSComple
         return AS_NEW_EXPRESSION_FILTER;
       }
 
-      boolean strictTypeContext = JSResolveUtil.isExprInTypeContext((JSReferenceExpression)place);
+      boolean strictTypeContext = ActionScriptResolveUtil.isExprInTypeContext((JSReferenceExpression)place);
       if (strictTypeContext) {
         return AS_STRICT_TYPE_CONTEXT;
       }
