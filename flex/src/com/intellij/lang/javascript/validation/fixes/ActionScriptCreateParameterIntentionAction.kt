@@ -90,6 +90,9 @@ class ActionScriptCreateParameterIntentionAction(
       editor.getSelectionModel().setSelection(textRange.startOffset, textRange.endOffset)
       val finalType = type
       object : JSIntroduceParameterHandler() {
+        // the in-place introducer ignores the settings of this fix
+        override fun isInplaceIntroduce(editor: Editor?, scope: PsiElement?, file: PsiFile?): Boolean = false
+
         override fun getSettings(
           project: Project?,
           editor: Editor?,
