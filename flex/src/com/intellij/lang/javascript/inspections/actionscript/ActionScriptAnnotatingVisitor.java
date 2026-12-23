@@ -62,6 +62,7 @@ import com.intellij.lang.javascript.psi.ecmal4.JSPackageStatement;
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
 import com.intellij.lang.javascript.psi.ecmal4.JSReferenceList;
 import com.intellij.lang.javascript.psi.ecmal4.JSSuperExpression;
+import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClass;
 import com.intellij.lang.javascript.psi.ecmal4.impl.JSAttributeImpl;
 import com.intellij.lang.javascript.psi.ecmal4.impl.JSAttributeListImpl;
 import com.intellij.lang.javascript.psi.ecmal4.impl.JSPackageStatementImpl;
@@ -152,7 +153,9 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
     boolean different = attributeList != null && getterAttrList != null
                         ? attributeList.getAccessType() != getterAttrList.getAccessType()
                         : attributeList != getterAttrList;
-    if (!different) return;
+    if (!different || hasNamespace(attributeList) || hasNamespace(getterAttrList)) return;
+    // an MXML class is bindable, so its accessors can have different access types
+    if (ActionScriptResolveUtil.findParent(function) instanceof XmlBackedJSClass) return;
 
     PsiElement typeElement = attributeList != null ? attributeList.findAccessTypeElement() : null;
     JSAttributeList.AccessType getterAccessType =
@@ -163,6 +166,12 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
                                            JavaScriptBundle.message(s, JSFormatUtil.formatVisibility(getterAccessType)),
                                            new ActionScriptSetElementVisibilityFix(function, getterAccessType, null),
                                            new ActionScriptSetElementVisibilityFix(getter, attributeListAccessType, null));
+  }
+
+  private static boolean hasNamespace(@Nullable JSAttributeList attributeList) {
+    return attributeList != null &&
+           attributeList.getAccessType() == JSAttributeList.AccessType.PACKAGE_LOCAL &&
+           ActionScriptPsiImplUtil.getNamespaceElement(attributeList) != null;
   }
 
   @Override
