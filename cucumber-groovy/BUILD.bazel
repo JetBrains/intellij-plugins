@@ -1,3 +1,4 @@
+load("@community//build:dist_plugin_products.bzl", "dist_plugin_products")
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@community//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
@@ -16,6 +17,14 @@ dist_plugin(
     module_labels = {"intellij.cucumber.groovy": "//contrib/cucumber-groovy"},
 )
 ### auto-generated section `dev intellij.cucumber.groovy` end
+
+### auto-generated section `products intellij.cucumber.groovy` start
+dist_plugin_products(
+    name = "intellij.cucumber.groovy",
+    additional = ["idea"],
+    component = ":intellij.cucumber.groovy_dev_plugin",
+)
+### auto-generated section `products intellij.cucumber.groovy` end
 
 ### auto-generated section `build intellij.cucumber.groovy` start
 jvm_provided_library(

@@ -1,4 +1,5 @@
 load("@community//build:compiler-options.bzl", "create_kotlinc_options")
+load("@community//build:dist_plugin_products.bzl", "dist_plugin_products")
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@community//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
@@ -126,6 +127,27 @@ dist_plugin(
     module_labels = {"intellij.qodana": "//contrib/qodana"},
 )
 ### auto-generated section `dev intellij.qodana` end
+
+### auto-generated section `products intellij.qodana` start
+dist_plugin_products(
+    name = "intellij.qodana",
+    additional = [
+        "DataGrip",
+        "Python",
+        "Ruby",
+    ],
+    bundled = [
+        "GoLand",
+        "PhpStorm",
+        "QodanaIJVoid",
+        "Rider",
+        "RustRover",
+        "WebStorm",
+        "idea",
+    ],
+    component = ":intellij.qodana_dev_plugin",
+)
+### auto-generated section `products intellij.qodana` end
 
 ### auto-generated section `build intellij.qodana` start
 create_kotlinc_options(

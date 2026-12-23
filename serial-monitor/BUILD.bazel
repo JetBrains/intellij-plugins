@@ -1,3 +1,4 @@
+load("@community//build:dist_plugin_products.bzl", "dist_plugin_products")
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//platform/build-scripts/bazel-rules:dev_plugin.bzl", "dev_plugin")
 load("@community//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
@@ -23,6 +24,15 @@ dev_plugin(
     plugin_directory = "plugins/serial-monitor",
 )
 ### auto-generated section `dev intellij.serial.monitor` end
+
+### auto-generated section `products intellij.serial.monitor` start
+dist_plugin_products(
+    name = "intellij.serial.monitor",
+    additional = ["MARKETPLACE_IDES"],
+    bundled = ["CLion"],
+    component = ":intellij.serial.monitor_component",
+)
+### auto-generated section `products intellij.serial.monitor` end
 
 ### auto-generated section `build intellij.serial.monitor` start
 jvm_library(

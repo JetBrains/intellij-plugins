@@ -1,7 +1,15 @@
+load("@community//build:dist_plugin_products.bzl", "dist_plugin_products")
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@rules_jvm//:jvm.bzl", "jvm_library", "resourcegroup")
+
+### auto-generated section `products intellij.meteor` start
+dist_plugin_products(
+    name = "intellij.meteor",
+    additional = ["MARKETPLACE_IDES"],
+)
+### auto-generated section `products intellij.meteor` end
 
 ### auto-generated section `build intellij.meteor` start
 resourcegroup(

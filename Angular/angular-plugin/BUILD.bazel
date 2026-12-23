@@ -1,6 +1,36 @@
+load("@community//build:dist_plugin_products.bzl", "dist_plugin_products")
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin_module.bzl", "ij_plugin_module")
+
+### auto-generated section `products intellij.angular.plugin` start
+dist_plugin_products(
+    name = "intellij.angular.plugin",
+    additional = [
+        "DataGrip",
+        "GoLand",
+        "Light",
+    ],
+    bundled = [
+        "IDEA_FRONTENDS",
+        "RIDER_FRONTENDS",
+        "WEBSTORM_FRONTENDS",
+        "CLion",
+        "CLionJetBrainsClient",
+        "PhpStorm",
+        "PhpStormJetBrainsClient",
+        "Python",
+        "PythonJetBrainsClient",
+        "Rider",
+        "Ruby",
+        "RubyJetBrainsClient",
+        "RustRover",
+        "RustRoverJetBrainsClient",
+        "WebStorm",
+        "idea",
+    ],
+)
+### auto-generated section `products intellij.angular.plugin` end
 
 ### auto-generated section `build intellij.angular.plugin` start
 ij_plugin_module(

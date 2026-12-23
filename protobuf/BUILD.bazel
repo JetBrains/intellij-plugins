@@ -1,6 +1,27 @@
+load("@community//build:dist_plugin_products.bzl", "dist_plugin_products")
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+### auto-generated section `products intellij.protoeditor` start
+dist_plugin_products(
+    name = "intellij.protoeditor",
+    additional = [
+        "DataGrip",
+        "Light",
+        "PhpStorm",
+        "Python",
+        "Ruby",
+        "RustRover",
+        "WebStorm",
+        "idea",
+    ],
+    bundled = [
+        "GoLand",
+        "Rider",
+    ],
+)
+### auto-generated section `products intellij.protoeditor` end
 
 ### auto-generated section `build intellij.protoeditor` start
 jvm_library(

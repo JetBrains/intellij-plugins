@@ -1,3 +1,4 @@
+load("@community//build:dist_plugin_products.bzl", "dist_plugin_products")
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//platform/build-scripts/bazel-rules:dev_plugin.bzl", "dev_plugin")
 load("@community//platform/build-scripts/bazel-rules:dist_plugin.bzl", "dist_plugin")
@@ -53,6 +54,14 @@ dev_plugin(
     stamp_class_modes = ["frontend"],
 )
 ### auto-generated section `dev intellij.flex` end
+
+### auto-generated section `products intellij.flex` start
+dist_plugin_products(
+    name = "intellij.flex",
+    additional = ["idea"],
+    component = ":intellij.flex_component",
+)
+### auto-generated section `products intellij.flex` end
 
 ### auto-generated section `build intellij.flex` start
 ij_plugin_module(

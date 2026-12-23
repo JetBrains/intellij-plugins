@@ -1,3 +1,4 @@
+load("@community//build:dist_plugin_products.bzl", "dist_plugin_products")
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
@@ -11,6 +12,13 @@ pkg_files(
     prefix = "runner",
     strip_prefix = strip_prefix.from_pkg("resources/runner"),
 )
+
+### auto-generated section `products intellij.yeoman` start
+dist_plugin_products(
+    name = "intellij.yeoman",
+    additional = ["MARKETPLACE_IDES"],
+)
+### auto-generated section `products intellij.yeoman` end
 
 ### auto-generated section `build intellij.yeoman` start
 resourcegroup(

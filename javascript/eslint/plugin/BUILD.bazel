@@ -1,6 +1,28 @@
+load("@community//build:dist_plugin_products.bzl", "dist_plugin_products")
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin_module.bzl", "ij_plugin_module")
+
+### auto-generated section `products intellij.javascript.eslint.plugin` start
+dist_plugin_products(
+    name = "intellij.javascript.eslint.plugin",
+    additional = [
+        "DataGrip",
+        "Light",
+    ],
+    bundled = [
+        "CLion",
+        "GoLand",
+        "PhpStorm",
+        "Python",
+        "Rider",
+        "Ruby",
+        "RustRover",
+        "WebStorm",
+        "idea",
+    ],
+)
+### auto-generated section `products intellij.javascript.eslint.plugin` end
 
 ### auto-generated section `build intellij.javascript.eslint.plugin` start
 ij_plugin_module(

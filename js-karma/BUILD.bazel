@@ -1,3 +1,4 @@
+load("@community//build:dist_plugin_products.bzl", "dist_plugin_products")
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
@@ -11,6 +12,27 @@ pkg_files(
     srcs = glob(["js_reporter/**"]),
     strip_prefix = strip_prefix.from_pkg(),
 )
+
+### auto-generated section `products intellij.karma` start
+dist_plugin_products(
+    name = "intellij.karma",
+    additional = [
+        "DataGrip",
+        "GoLand",
+        "Light",
+    ],
+    bundled = [
+        "CLion",
+        "PhpStorm",
+        "Python",
+        "Rider",
+        "Ruby",
+        "RustRover",
+        "WebStorm",
+        "idea",
+    ],
+)
+### auto-generated section `products intellij.karma` end
 
 ### auto-generated section `build intellij.karma` start
 resourcegroup(

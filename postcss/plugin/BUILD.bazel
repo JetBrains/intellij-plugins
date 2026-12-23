@@ -1,6 +1,32 @@
+load("@community//build:dist_plugin_products.bzl", "dist_plugin_products")
 load("@community//build:jps_module.bzl", "jps_module")
 load("@community//platform/build-scripts/bazel-rules:ij_plugin.bzl", "ij_plugin")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+### auto-generated section `products intellij.postcss.plugin` start
+dist_plugin_products(
+    name = "intellij.postcss.plugin",
+    additional = ["Light"],
+    bundled = [
+        "IDEA_FRONTENDS",
+        "RIDER_FRONTENDS",
+        "WEBSTORM_FRONTENDS",
+        "CLion",
+        "CLionJetBrainsClient",
+        "PhpStorm",
+        "PhpStormJetBrainsClient",
+        "Python",
+        "PythonJetBrainsClient",
+        "Rider",
+        "Ruby",
+        "RubyJetBrainsClient",
+        "RustRover",
+        "RustRoverJetBrainsClient",
+        "WebStorm",
+        "idea",
+    ],
+)
+### auto-generated section `products intellij.postcss.plugin` end
 
 ### auto-generated section `build intellij.postcss.plugin` start
 jvm_library(
