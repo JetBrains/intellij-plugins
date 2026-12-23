@@ -2,7 +2,6 @@
 package org.angular2.cli
 
 import com.intellij.javascript.library.exclude.JsExcludeEntity
-import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.module.Module
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.roots.ContentEntry
@@ -16,20 +15,17 @@ import com.intellij.platform.workspace.storage.url.VirtualFileUrl
 /**
  * @author Dennis.Ushakov
  */
-class Angular2ProjectConfigurator : DirectoryProjectConfigurator {
-  override fun configureProject(project: Project, baseDir: VirtualFile, moduleRef: Ref<Module>, isProjectCreatedWithWizard: Boolean) {
-    val cliJson = AngularCliUtil.findCliJson(baseDir)
-    if (cliJson == null) return
+class Angular2ProjectConfigurator : DirectoryProjectConfigurator.AsyncDirectoryProjectConfigurator() {
+  override suspend fun configure(project: Project, baseDir: VirtualFile, moduleRef: Ref<Module>, isProjectCreatedWithWizard: Boolean) {
+    AngularCliUtil.findCliJson(baseDir) ?: return
 
     val workspaceModel = project.workspaceModel
     val virtualFileUrlManager = workspaceModel.getVirtualFileUrlManager()
     val excludes = defaultAngularExcludes(baseDir.toVirtualFileUrl(virtualFileUrlManager))
 
-    WriteAction.run<Throwable> {
-      workspaceModel.updateProjectModel("create default angular excludes") { storage ->
-        for (exclude in excludes) {
-          storage.addEntity(JsExcludeEntity(exclude, JsExcludeEntity.MyEntitySource))
-        }
+    workspaceModel.update("create default angular excludes") { storage ->
+      for (exclude in excludes) {
+        storage.addEntity(JsExcludeEntity(exclude, JsExcludeEntity.MyEntitySource))
       }
     }
     AngularCliUtil.createRunConfigurations(project, baseDir)

@@ -79,6 +79,7 @@ jvm_library(
         "//plugins/JavaScriptLanguage/javascript-parser",
         "@community//platform/indexing-impl",
         "@community//platform/lang-impl",
+        "@community//platform/execution",
         "@community//platform/execution-impl",
         "//plugins/JavaScriptLanguage/javascript-backend",
         "//plugins/JavaScriptLanguage/tests/unitTests/testFramework",
