@@ -3,11 +3,9 @@ package org.jetbrains.vuejs.context
 
 import com.intellij.lang.html.HtmlCompatibleFile
 import com.intellij.lang.javascript.library.JSCDNLibManager
-import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VfsUtil
-import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.polySymbols.PolyContextName
-import com.intellij.polySymbols.context.PolyContextProvider
+import com.intellij.polySymbols.context.StaticPolyContextRulesProvider
+import com.intellij.polySymbols.framework.PolySymbolFramework.Companion.KIND_FRAMEWORK
 import com.intellij.psi.PsiFile
 import com.intellij.psi.XmlRecursiveElementVisitor
 import com.intellij.psi.impl.source.xml.XmlTagImpl
@@ -19,28 +17,30 @@ import org.jetbrains.vuejs.index.VUE_MODULE
 import org.jetbrains.vuejs.lang.html.isVueFile
 import org.jetbrains.vuejs.web.VueFramework
 
-class VueFileContextProvider : PolyContextProvider {
-
-  override fun getPossibleContextNames(): Set<PolyContextName> =
-    setOf(VueFramework.ID)
-
-  override fun getContextName(project: Project, file: VirtualFile): PolyContextName? =
-    VueFramework.ID.takeIf { file.isVueFile }
-
-  override fun getContextName(file: PsiFile): PolyContextName? =
-    VueFramework.ID.takeIf { isVueContextFile(file) }
-
-  private fun isVueContextFile(file: PsiFile): Boolean {
-    if (file.isVueFile) {
-      return true
-    }
-    if (file is HtmlCompatibleFile) {
-      return CachedValuesManager.getCachedValue(file) {
-        CachedValueProvider.Result.create(hasVueLibraryImport(file), file)
+/**
+ * Enables the Vue framework in a Vue file and in an HTML file with a script that is the Vue library.
+ */
+internal class VueFileContextRulesProvider : StaticPolyContextRulesProvider({
+  contextKind(KIND_FRAMEWORK) {
+    contextName(VueFramework.ID) {
+      enabledWhen {
+        psiFile { isVueContextFile(file) }
+        virtualFile { file.isVueFile }
       }
     }
-    return false
   }
+})
+
+private fun isVueContextFile(file: PsiFile): Boolean {
+  if (file.isVueFile) {
+    return true
+  }
+  if (file is HtmlCompatibleFile) {
+    return CachedValuesManager.getCachedValue(file) {
+      CachedValueProvider.Result.create(hasVueLibraryImport(file), file)
+    }
+  }
+  return false
 }
 
 fun hasVueLibraryImport(file: PsiFile): Boolean {
