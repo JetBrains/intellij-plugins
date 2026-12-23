@@ -112,6 +112,8 @@ ij_plugin_module(
         "@community//platform/usageView",
         "//plugins/JavaScriptLanguage/javascript-parser",
         "//plugins/JavaScriptLanguage/javascript-backend",
+        "//plugins/JavaScriptLanguage/javascript-backend-regexp",
+        "@community//RegExpSupport:regexp",
         "//plugins/JavaScriptLanguage/javascript-codeinsight",
         "@community//xml/xml-parser:parser",
         "@community//platform/indexing-impl",

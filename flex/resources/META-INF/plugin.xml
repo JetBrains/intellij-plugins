@@ -37,6 +37,7 @@
     <module name="intellij.java.psi"/>
     <module name="intellij.java.ui"/>
     <module name="intellij.javascript.backend"/>
+    <module name="intellij.javascript.backend.regexp"/>
     <module name="intellij.javascript.psi.impl"/>
     <module name="intellij.javascript.structureView"/>
     <module name="intellij.libraries.commons.compress"/>
@@ -89,6 +90,7 @@
     <module name="intellij.properties.backend"/>
     <module name="intellij.properties.backend.psi"/>
     <module name="intellij.properties.psi"/>
+    <module name="intellij.regexp"/>
     <module name="intellij.xml.analysis"/>
     <module name="intellij.xml.impl"/>
     <module name="intellij.xml.parser"/>
@@ -132,6 +134,9 @@
                                     implementationClass="com.intellij.lang.actionscript.editing.ActionScriptInlayParameterHintsProvider"/>
     <extendWordSelectionHandler implementation="com.intellij.lang.actionscript.editing.ActionScriptClassBodySelectioner"/>
     <statementUpDownMover implementation="com.intellij.lang.actionscript.editing.ActionScriptPackageContentMover" order="before js"/>
+    <regExpLanguageHost forClass="com.intellij.lang.javascript.psi.impl.JSLiteralExpressionImpl"
+                        implementationClass="com.intellij.lang.actionscript.regexp.ActionScriptRegexpHost"
+                        order="first"/>
     <lang.psiStructureViewFactory language="ECMA Script Level 4"
                                   implementationClass="com.intellij.lang.javascript.structureView.ActionScriptStructureViewBuilderFactory"/>
     <referenceImporter implementation="com.intellij.lang.javascript.flex.FlexReferenceImporter"/>
