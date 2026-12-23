@@ -325,7 +325,7 @@ public final class ActionScriptResolveUtil {
   }
 
   public static boolean isImplicitlyDeclaringEventDispatcher(JSAttributeList attributeList) {
-    return attributeList != null && attributeList.getAttributesByName("Bindable").length != 0;
+    return ActionScriptPsiImplUtil.getAttributesByName(attributeList, "Bindable").length != 0;
   }
 
   public static String replaceInternalName(String name) {
@@ -359,7 +359,7 @@ public final class ActionScriptResolveUtil {
 
   public static boolean hasExcludeClassMetadata(final @NotNull JSAttributeListOwner attributeListOwner) {
     final JSAttributeList attributeList = attributeListOwner.getAttributeList();
-    return attributeList != null && attributeList.findAttributeByName(EXCLUDE_CLASS_METADATA) != null;
+    return ActionScriptPsiImplUtil.findAttributeByName(attributeList, EXCLUDE_CLASS_METADATA) != null;
   }
 
   public static boolean processMetaAttributesForClass(final PsiElement jsClass,
@@ -473,9 +473,9 @@ public final class ActionScriptResolveUtil {
     JSAttributeList attributeList = var.getAttributeList();
     if (attributeList == null || attributeList.getAccessType() != JSAttributeList.AccessType.PUBLIC) return false;
 
-    if(attributeList.findAttributeByName(BINDABLE_ATTR_NAME) == null) {
+    if(ActionScriptPsiImplUtil.findAttributeByName(attributeList, BINDABLE_ATTR_NAME) == null) {
       JSAttributeList clazzAttributeList = clazz.getAttributeList();
-      if (clazzAttributeList == null || clazzAttributeList.findAttributeByName(BINDABLE_ATTR_NAME) == null) return false;
+      if (ActionScriptPsiImplUtil.findAttributeByName(clazzAttributeList, BINDABLE_ATTR_NAME) == null) return false;
     }
 
     for(JSClass c: clazz.getImplementedInterfaces()) {

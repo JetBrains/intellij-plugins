@@ -1031,7 +1031,7 @@ public class ClassBackedElementDescriptor extends IconProvider implements XmlEle
             protected void process(final JSFile file) {
               for (PsiElement elt : file.getChildren()) {
                 if (elt instanceof JSAttributeList) {
-                  final JSAttribute dpAttribute = ((JSAttributeList)elt).findAttributeByName("DefaultProperty");
+                  final JSAttribute dpAttribute = ActionScriptPsiImplUtil.findAttributeByName((JSAttributeList)elt, "DefaultProperty");
                   if (dpAttributeRef.isNull() && dpAttribute != null) {
                     dpAttributeRef.set(dpAttribute);
                     return;
@@ -1047,7 +1047,7 @@ public class ClassBackedElementDescriptor extends IconProvider implements XmlEle
       final JSAttributeList attributeList = jsClass.getAttributeList();
 
       if (attributeList != null) {
-        dpAttributeRef.set(attributeList.findAttributeByName("DefaultProperty"));
+        dpAttributeRef.set(ActionScriptPsiImplUtil.findAttributeByName(attributeList, "DefaultProperty"));
       }
     }
 

@@ -4,6 +4,7 @@
  */
 package com.intellij.lang.javascript.psi.manipulators;
 
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeNameValuePair;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.impl.JSPsiElementFactory;
@@ -14,6 +15,6 @@ public class JSAttributeNameValuePairManipulator extends JSAbstractElementManipu
   protected JSAttributeNameValuePair createTree(final String newText, final JSAttributeNameValuePair context) {
     @NonNls String ToCreate = "[A(" + newText + ")] class C {}";
     final JSClass element = JSPsiElementFactory.createJSClass(ToCreate, context);
-    return element.getAttributeList().getAttributes()[0].getValues()[0];
+    return ActionScriptPsiImplUtil.getAttributes(element.getAttributeList())[0].getValues()[0];
   }
 }

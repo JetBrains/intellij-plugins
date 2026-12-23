@@ -127,7 +127,7 @@ public class ActionScriptAttributeListWrapper extends JSAttributeListWrapper {
   private List<Attribute> getAttributes() {
     List<Attribute> result = new ArrayList<>();
     if (myAttributeList != null && !myRemoveOriginalAttributes) {
-      for (JSAttribute attribute : myAttributeList.getAttributes()) {
+      for (JSAttribute attribute : ActionScriptPsiImplUtil.getAttributes(myAttributeList)) {
         result.add(new Attribute(attribute.getName(), ContainerUtil.map(attribute.getValues(), ActionScriptAttributeListWrapper::toPair)));
       }
     }

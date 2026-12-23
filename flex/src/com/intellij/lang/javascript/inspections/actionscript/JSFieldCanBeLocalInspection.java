@@ -5,6 +5,7 @@ import com.intellij.codeInsight.highlighting.ReadWriteAccessDetector;
 import com.intellij.codeInspection.LocalInspectionToolSession;
 import com.intellij.codeInspection.LocalQuickFix;
 import com.intellij.codeInspection.ProblemsHolder;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.injection.InjectedLanguageManager;
 import com.intellij.lang.javascript.findUsages.JSReadWriteAccessDetector;
 import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
@@ -78,7 +79,10 @@ public final class JSFieldCanBeLocalInspection extends JSInspection {
       if (attributeList == null) return;
       if (attributeList.getAccessType() != JSAttributeList.AccessType.PRIVATE) return;
       if (field.isConst() && attributeList.hasModifier(JSAttributeList.ModifierType.STATIC)) return;
-      if (attributeList.findAttributeByName("Embed") != null || attributeList.findAttributeByName("Inject") != null) return;
+      if (ActionScriptPsiImplUtil.findAttributeByName(attributeList, "Embed") != null ||
+          ActionScriptPsiImplUtil.findAttributeByName(attributeList, "Inject") != null) {
+        return;
+      }
 
       // sorted - for predictable caret position after quick fix
       final SortedMap<JSFunction, Collection<PsiReference>> functionToReferences =

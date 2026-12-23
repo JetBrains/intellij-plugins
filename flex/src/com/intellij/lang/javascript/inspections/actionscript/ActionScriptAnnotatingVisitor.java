@@ -1447,7 +1447,7 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
   @Override
   protected boolean isConstNeedInitializer(JSVariable var) {
     JSAttributeList attributeList = var.getAttributeList();
-    return attributeList == null || attributeList.getAttributesByName("Embed").length == 0;
+    return ActionScriptPsiImplUtil.getAttributesByName(attributeList, "Embed").length == 0;
   }
 
   @Override

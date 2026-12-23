@@ -194,7 +194,7 @@ public final class ActionScriptPsiImplUtil {
     JSAttributeList attributeList = owner.getAttributeList();
 
     if (attributeList != null) {
-      JSAttribute deprecatedAttr = attributeList.findAttributeByName("Deprecated");
+      JSAttribute deprecatedAttr = findAttributeByName(attributeList, "Deprecated");
       if (deprecatedAttr != null) {
         return true;
       }
@@ -510,11 +510,23 @@ public final class ActionScriptPsiImplUtil {
   public static @Nullable String getTypeFromAnnotationParameter(@NotNull JSAttributeList attributeList, @NotNull String annotationName,
                                                                 @Nullable String annotationParameter) {
     String arrayType = null;
-    final JSAttribute[] byName = attributeList.getAttributesByName(annotationName);
+    final JSAttribute[] byName = getAttributesByName(attributeList, annotationName);
     if (byName.length > 0) {
       final JSAttributeNameValuePair jsAttributeNameValuePair = byName[0].getValueByName(annotationParameter);
       arrayType = jsAttributeNameValuePair != null ? jsAttributeNameValuePair.getSimpleValue() : null;
     }
     return arrayType;
+  }
+
+  public static JSAttribute @NotNull [] getAttributes(@Nullable JSAttributeList attributeList) {
+    return attributeList instanceof ActionScriptAttributeListImpl list ? list.getAttributes() : JSAttribute.EMPTY_ARRAY;
+  }
+
+  public static JSAttribute @NotNull [] getAttributesByName(@Nullable JSAttributeList attributeList, @NotNull String name) {
+    return attributeList instanceof ActionScriptAttributeListImpl list ? list.getAttributesByName(name) : JSAttribute.EMPTY_ARRAY;
+  }
+
+  public static @Nullable JSAttribute findAttributeByName(@Nullable JSAttributeList attributeList, @NotNull String name) {
+    return attributeList instanceof ActionScriptAttributeListImpl list ? list.findAttributeByName(name) : null;
   }
 }

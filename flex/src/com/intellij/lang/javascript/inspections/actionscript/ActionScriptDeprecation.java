@@ -3,6 +3,7 @@ package com.intellij.lang.javascript.inspections.actionscript;
 
 import com.intellij.codeInspection.LocalQuickFix;
 import com.intellij.codeInspection.util.InspectionMessage;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.JavaScriptBundle;
 import com.intellij.lang.javascript.psi.JSCallExpression;
 import com.intellij.lang.javascript.psi.JSReferenceExpression;
@@ -35,7 +36,7 @@ record ActionScriptDeprecation(@InspectionMessage @NotNull String message, @NlsS
   static @Nullable ActionScriptDeprecation find(@NotNull JSReferenceExpression reference) {
     if (!(reference.resolve() instanceof JSAttributeListOwner declaration)) return null;
     JSAttributeList attributeList = declaration.getAttributeList();
-    JSAttribute attribute = attributeList != null ? attributeList.findAttributeByName("Deprecated") : null;
+    JSAttribute attribute = ActionScriptPsiImplUtil.findAttributeByName(attributeList, "Deprecated");
     if (attribute == null) return null;
 
     String since = getValue(attribute, "since");

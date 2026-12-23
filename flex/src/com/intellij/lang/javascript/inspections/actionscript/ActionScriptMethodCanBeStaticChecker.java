@@ -7,6 +7,7 @@ import com.intellij.codeInspection.InspectionManager;
 import com.intellij.codeInspection.InspectionProfileEntry;
 import com.intellij.codeInspection.LocalQuickFix;
 import com.intellij.codeInspection.ex.InspectionProfileImpl;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.JavaScriptBundle;
 import com.intellij.lang.javascript.inspections.JSMethodCanBeStaticInspection;
 import com.intellij.lang.javascript.psi.JSBlockStatement;
@@ -74,7 +75,7 @@ final class ActionScriptMethodCanBeStaticChecker {
     if (function.isConstructor() || "toString".equals(function.getName())) return false;
     if (!attributeList.hasModifier(JSAttributeList.ModifierType.FINAL)) {
       JSAttributeList classAttributeList = jsClass.getAttributeList();
-      if (classAttributeList != null && classAttributeList.findAttributeByName("Abstract") != null) return false;
+      if (ActionScriptPsiImplUtil.findAttributeByName(classAttributeList, "Abstract") != null) return false;
     }
 
     JSBlockStatement body = function.getBlock();

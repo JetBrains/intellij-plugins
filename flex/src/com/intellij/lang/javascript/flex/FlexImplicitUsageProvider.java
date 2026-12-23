@@ -4,6 +4,7 @@ import com.intellij.codeInsight.daemon.ImplicitUsageProvider;
 import com.intellij.javascript.flex.FlexAnnotationNames;
 import com.intellij.javascript.flex.mxml.FlexCommonTypeNames;
 import com.intellij.javascript.flex.resolve.ActionScriptClassResolver;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.flex.flexunit.FlexUnitSupport;
 import com.intellij.lang.javascript.flex.run.FlashRunConfigurationForm;
 import com.intellij.lang.javascript.flex.run.FlashRunConfigurationProducer;
@@ -56,7 +57,7 @@ public final class FlexImplicitUsageProvider implements ImplicitUsageProvider, C
 
       if (ActionScriptResolveUtil.findParent(element) instanceof JSClass) {
         final JSAttributeList varAttrList = ((JSVariable)element).getAttributeList();
-        if (varAttrList != null && varAttrList.findAttributeByName(FlexAnnotationNames.EMBED) != null) {
+        if (ActionScriptPsiImplUtil.findAttributeByName(varAttrList, FlexAnnotationNames.EMBED) != null) {
           return true;
         }
       }
@@ -121,7 +122,7 @@ public final class FlexImplicitUsageProvider implements ImplicitUsageProvider, C
   private static boolean isAnnotatedByUnknownAttribute(JSAttributeListOwner namedElement) {
     JSAttributeList attributeList = namedElement.getAttributeList();
     if (attributeList != null) {
-      JSAttribute[] attributes = attributeList.getAttributes();
+      JSAttribute[] attributes = ActionScriptPsiImplUtil.getAttributes(attributeList);
       for (JSAttribute a : attributes) {
         if ("Deprecated".equals(a.getName())) continue;
         return true;

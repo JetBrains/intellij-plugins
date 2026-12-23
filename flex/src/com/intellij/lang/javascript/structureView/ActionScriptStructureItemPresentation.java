@@ -1,6 +1,7 @@
 package com.intellij.lang.javascript.structureView;
 
 import com.intellij.ide.IconProvider;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttribute;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
@@ -53,7 +54,7 @@ public final class ActionScriptStructureItemPresentation {
       final JSAttributeList attributeList = aClass.getAttributeList();
 
       if (attributeList != null) {
-        final JSAttribute[] attrs = attributeList.getAttributesByName("IconFile");
+        final JSAttribute[] attrs = ActionScriptPsiImplUtil.getAttributesByName(attributeList, "IconFile");
 
         if (attrs.length > 0) {
           final JSAttributeNameValuePair pair = attrs[0].getValueByName(null);

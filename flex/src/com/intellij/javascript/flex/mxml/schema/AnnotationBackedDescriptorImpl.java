@@ -14,6 +14,7 @@ import com.intellij.javascript.flex.resolve.ActionScriptClassResolver;
 import com.intellij.javascript.flex.resolve.ActionScriptResolveProcessor;
 import com.intellij.javascript.flex.resolve.ActionScriptSinkResolveProcessor;
 import com.intellij.lang.LanguageNamesValidation;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.JavascriptLanguage;
 import com.intellij.lang.javascript.flex.AnnotationBackedDescriptor;
 import com.intellij.lang.javascript.flex.FlexBundle;
@@ -789,8 +790,8 @@ public class AnnotationBackedDescriptorImpl extends BasicXmlAttributeDescriptor
 
   private static @Nullable JSAttribute findAttr(final JSAttributeListOwner attributeListOwner, final @NotNull @NonNls String name) {
     final JSAttributeList attributeList = attributeListOwner != null ? attributeListOwner.getAttributeList() : null;
-    JSAttribute[] attrs = attributeList != null ? attributeList.getAttributesByName(name) : null;
-    final JSAttribute attribute = attrs != null && attrs.length > 0 ? attrs[0] : null;
+    JSAttribute[] attrs = ActionScriptPsiImplUtil.getAttributesByName(attributeList, name);
+    final JSAttribute attribute = attrs.length > 0 ? attrs[0] : null;
 
     if (attribute == null && attributeList != null) {
       if (attributeListOwner instanceof JSFunction && ((JSFunction)attributeListOwner).isSetProperty()) {

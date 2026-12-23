@@ -2,6 +2,7 @@
 package com.intellij.lang.javascript.flex.flexunit;
 
 import com.intellij.javascript.flex.resolve.ActionScriptClassResolver;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.flex.FlexModuleType;
 import com.intellij.lang.javascript.flex.FlexUtils;
 import com.intellij.lang.javascript.flex.XmlBackedJSClassImpl;
@@ -144,8 +145,8 @@ public final class FlexUnitSupport {
     }
 
     if (method.getAttributeList() != null &&
-        method.getAttributeList().getAttributesByName(TEST_ATTRIBUTE).length > 0 &&
-        method.getAttributeList().getAttributesByName(IGNORE_ATTRIBUTE).length == 0) {
+        ActionScriptPsiImplUtil.getAttributesByName(method.getAttributeList(), TEST_ATTRIBUTE).length > 0 &&
+        ActionScriptPsiImplUtil.getAttributesByName(method.getAttributeList(), IGNORE_ATTRIBUTE).length == 0) {
       return true;
     }
     return false;
@@ -182,7 +183,7 @@ public final class FlexUnitSupport {
 
   public boolean isSuite(JSClass clazz) {
     if (isFlexUnit1SuiteSubclass(clazz) || isFlunitSuiteSubclass(clazz)) return true;
-    if (flexUnit4Present && clazz.getAttributeList() != null && clazz.getAttributeList().getAttributesByName(SUITE_ATTRIBUTE).length > 0) {
+    if (flexUnit4Present && ActionScriptPsiImplUtil.getAttributesByName(clazz.getAttributeList(), SUITE_ATTRIBUTE).length > 0) {
       return true;
     }
     return false;
@@ -192,7 +193,7 @@ public final class FlexUnitSupport {
    * @return [RunWith] metadata default attribute value. Can be {@code null}, empty string or whatever.
    */
   public static @Nullable String getCustomRunner(JSClass clazz) {
-    final JSAttribute[] attrs = clazz.getAttributeList().getAttributesByName(RUN_WITH_ATTRIBUTE);
+    final JSAttribute[] attrs = ActionScriptPsiImplUtil.getAttributesByName(clazz.getAttributeList(), RUN_WITH_ATTRIBUTE);
     if (attrs.length == 0) return null;
     final JSAttributeNameValuePair attr = attrs[0].getValueByName(null);
     return attr == null ? null : attr.getSimpleValue();
@@ -218,7 +219,7 @@ public final class FlexUnitSupport {
       if (!method.getName().startsWith("test")) return false;
     }
     else if (isFlunitSubclass(clazz)) {
-      if (!method.getName().startsWith("test") && method.getAttributeList().getAttributesByName(TEST_ATTRIBUTE).length == 0) return false;
+      if (!method.getName().startsWith("test") && ActionScriptPsiImplUtil.getAttributesByName(method.getAttributeList(), TEST_ATTRIBUTE).length == 0) return false;
     }
     else {
       if (!flexUnit4Present) return false;
@@ -226,8 +227,8 @@ public final class FlexUnitSupport {
       final JSType returnType = method.getReturnType();
       if (returnType != null && !(returnType instanceof JSVoidType)) return false;
 
-      if (method.getAttributeList().getAttributesByName(IGNORE_ATTRIBUTE).length > 0) return false;
-      if (method.getAttributeList().getAttributesByName(TEST_ATTRIBUTE).length == 0) return false;
+      if (ActionScriptPsiImplUtil.getAttributesByName(method.getAttributeList(), IGNORE_ATTRIBUTE).length > 0) return false;
+      if (ActionScriptPsiImplUtil.getAttributesByName(method.getAttributeList(), TEST_ATTRIBUTE).length == 0) return false;
     }
     return true;
   }

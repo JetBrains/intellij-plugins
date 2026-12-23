@@ -3,6 +3,7 @@ package com.intellij.lang.javascript.flex.actions.newfile;
 
 import com.intellij.javascript.flex.mxml.schema.ClassBackedElementDescriptor;
 import com.intellij.javascript.flex.resolve.ActionScriptClassResolver;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.flex.FlexBundle;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttribute;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
@@ -108,7 +109,7 @@ public class CreateFlexSkinIntention extends CreateMxmlFileIntentionBase {
 
     final JSAttributeList attributeList = jsClass.getAttributeList();
     if (attributeList != null) {
-      final JSAttribute[] attributes = attributeList.getAttributesByName("SkinState");
+      final JSAttribute[] attributes = ActionScriptPsiImplUtil.getAttributesByName(attributeList, "SkinState");
       for (final JSAttribute attribute : attributes) {
         final JSAttributeNameValuePair pair = attribute.getValueByName(null);
         if (pair != null) {

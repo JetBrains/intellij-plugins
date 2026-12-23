@@ -110,7 +110,6 @@ public final class ActionScriptAttributeListImpl extends JSAttributeListImpl {
     return super.add(element);
   }
 
-  @Override
   public JSAttribute @NotNull [] getAttributes() {
     if (myAttributes == null) {
       synchronized (this) {
@@ -124,7 +123,6 @@ public final class ActionScriptAttributeListImpl extends JSAttributeListImpl {
 
   }
 
-  @Override
   public JSAttribute @NotNull [] getAttributesByName(final @NotNull String name) {
     initAttributes();
     Object o = myNameToAttributesMap.get(name);
@@ -165,7 +163,6 @@ public final class ActionScriptAttributeListImpl extends JSAttributeListImpl {
     }
   }
 
-  @Override
   public JSAttribute findAttributeByName(@NotNull String name) {
     initAttributes();
     Object o = myNameToAttributesMap.get(name);

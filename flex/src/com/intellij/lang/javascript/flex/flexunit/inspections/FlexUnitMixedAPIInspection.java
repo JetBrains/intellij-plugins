@@ -4,6 +4,7 @@ package com.intellij.lang.javascript.flex.flexunit.inspections;
 import com.intellij.codeInspection.ProblemHighlightType;
 import com.intellij.codeInspection.ProblemsHolder;
 import com.intellij.lang.ASTNode;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.flex.FlexBundle;
 import com.intellij.lang.javascript.flex.flexunit.FlexUnitSupport;
 import com.intellij.lang.javascript.psi.JSFunction;
@@ -22,7 +23,7 @@ public final class FlexUnitMixedAPIInspection extends FlexUnitMethodInspectionBa
     if (FlexUnitSupport.getCustomRunner((JSClass)method.getParent()) != null) return;
     if ((support.isFlexUnit1Subclass((JSClass)method.getParent())) &&
         method.getAttributeList() != null &&
-        method.getAttributeList().getAttributesByName(FlexUnitSupport.TEST_ATTRIBUTE).length > 0) {
+        ActionScriptPsiImplUtil.getAttributesByName(method.getAttributeList(), FlexUnitSupport.TEST_ATTRIBUTE).length > 0) {
       final ASTNode nameIdentifier = method.findNameIdentifier();
       if (nameIdentifier != null) {
         holder.registerProblem(nameIdentifier.getPsi(), FlexBundle.message("flexunit.inspection.mixedapi.message"),

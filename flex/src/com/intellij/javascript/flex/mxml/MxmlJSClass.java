@@ -2,6 +2,7 @@
 package com.intellij.javascript.flex.mxml;
 
 import com.intellij.javascript.flex.FlexPredefinedTagNames;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.JSLanguageDialect;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.flex.XmlBackedJSClassImpl;
@@ -132,7 +133,7 @@ public class MxmlJSClass extends XmlBackedJSClassImpl {
         protected void process(JSFile file) {
           for (PsiElement elt : file.getChildren()) {
             if (elt instanceof JSAttributeList) {
-              JSAttribute[] hostAnnotation = ((JSAttributeList)elt).getAttributesByName("HostComponent");
+              JSAttribute[] hostAnnotation = ActionScriptPsiImplUtil.getAttributesByName((JSAttributeList)elt, "HostComponent");
 
               if (hostAnnotation.length == 1 && vars.isEmpty()) {
                 JSAttributeNameValuePair valuePair = hostAnnotation[0].getValueByName(null);
