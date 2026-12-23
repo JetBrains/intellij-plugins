@@ -22,6 +22,8 @@ import com.intellij.psi.util.CachedValueProvider
  */
 internal class HbHtmlTemplateLanguageContextProvider : PolyContextProvider {
 
+  override fun getPossibleContextNames(): Set<PolyContextName> = setOf(HTML_TEMPLATE_LANGUAGE_HANDLEBARS)
+
   override fun getContextName(project: Project, file: VirtualFile): PolyContextName? =
     HTML_TEMPLATE_LANGUAGE_HANDLEBARS.takeIf { file.fileType is HbFileType }
 

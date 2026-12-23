@@ -21,6 +21,6 @@
   </dependencies>
   <!-- endregion -->
   <extensions defaultExtensionNs="com.intellij">
-    <polySymbols.queryConfigurator implementation="org.jetbrains.vuejs.context.VueFrameworkContextRulesConfigurator"/>
+    <polySymbols.contextRulesProvider implementation="org.jetbrains.vuejs.context.VueFrameworkContextRulesProvider"/>
   </extensions>
 </idea-plugin>

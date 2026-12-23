@@ -1,12 +1,12 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.jetbrains.vuejs.libraries
 
-import com.intellij.polySymbols.context.PolyContextRulesProvider
+import com.intellij.polySymbols.context.StaticPolyContextRulesProvider
 
 /**
- * The context rules of the store, SSR framework and class component libraries of Vue.
+ * Gives the context rules of the store, SSR framework and class component libraries of Vue.
  */
-internal val VUE_LIBRARY_CONTEXT_RULES: PolyContextRulesProvider = PolyContextRulesProvider.create {
+internal class VueLibraryContextRulesProvider : StaticPolyContextRulesProvider({
   contextKind(KIND_VUE_STORE) {
     contextName(VUE_STORE_VUEX) {
       enabledWhen {
@@ -34,4 +34,4 @@ internal val VUE_LIBRARY_CONTEXT_RULES: PolyContextRulesProvider = PolyContextRu
       enabledWhen { pkgManagerDependencies("node-packages", listOf("vue-facing-decorator")) }
     }
   }
-}
+})

@@ -137,7 +137,7 @@
     <psi.referenceContributor language="Astro" implementation="org.jetbrains.astro.codeInsight.refs.AstroPathReferenceContributor"/>
 
     <polySymbols.framework id="astro" implementation="org.jetbrains.astro.AstroFramework"/>
-    <polySymbols.queryConfigurator implementation="org.jetbrains.astro.context.AstroContextRulesConfigurator"/>
+    <polySymbols.contextRulesProvider implementation="org.jetbrains.astro.context.AstroContextRulesProvider"/>
     <polySymbols.queryScopeContributor implementation="org.jetbrains.astro.polySymbols.AstroSymbolQueryScopeContributor"/>
     <polySymbols.contextPackage packageManager="node-packages" name="astro"/>
     <polySymbols.queryResultsCustomizerFactory implementation="org.jetbrains.astro.polySymbols.AstroSymbolQueryResultsCustomizer$Factory"/>

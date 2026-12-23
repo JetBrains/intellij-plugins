@@ -310,6 +310,7 @@
     <polySymbols.queryScopeContributor implementation="org.jetbrains.vuejs.libraries.nuxt.NuxtRootDirectoriesScopeContributor"/>
 
     <polySymbols.queryConfigurator implementation="org.jetbrains.vuejs.web.VueSymbolQueryConfigurator" id="vue"/>
+    <polySymbols.contextRulesProvider implementation="org.jetbrains.vuejs.libraries.VueLibraryContextRulesProvider"/>
     <polySymbols.queryScopeContributor implementation="org.jetbrains.vuejs.web.VueSymbolQueryScopeContributor" id="vue"/>
     <polySymbols.queryScopeContributor implementation="org.jetbrains.vuejs.libraries.i18n.VueI18NSymbolQueryScopeContributor"
                                        id="vue-i18n"/>

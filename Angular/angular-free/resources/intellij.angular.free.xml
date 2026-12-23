@@ -20,6 +20,6 @@
   </dependencies>
   <!-- endregion -->
   <extensions defaultExtensionNs="com.intellij">
-    <polySymbols.queryConfigurator implementation="org.angular2.context.Angular2FrameworkContextRulesConfigurator"/>
+    <polySymbols.contextRulesProvider implementation="org.angular2.context.Angular2FrameworkContextRulesProvider"/>
   </extensions>
 </idea-plugin>

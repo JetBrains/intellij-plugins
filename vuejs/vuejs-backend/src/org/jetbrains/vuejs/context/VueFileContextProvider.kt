@@ -21,6 +21,9 @@ import org.jetbrains.vuejs.web.VueFramework
 
 class VueFileContextProvider : PolyContextProvider {
 
+  override fun getPossibleContextNames(): Set<PolyContextName> =
+    setOf(VueFramework.ID)
+
   override fun getContextName(project: Project, file: VirtualFile): PolyContextName? =
     VueFramework.ID.takeIf { file.isVueFile }
 

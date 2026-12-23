@@ -49,7 +49,7 @@
     <directoryProjectGenerator implementation="com.intellij.lang.javascript.frameworks.nextjs.generator.NextJsProjectGenerator"/>
     <implicitUsageProvider implementation="com.intellij.lang.javascript.frameworks.nextjs.inspections.NextJsImplicitUsageProvider" />
     <dependencySupport kind="javascript" coordinate="npm:next" displayName="Next.js"/>
-    <polySymbols.queryConfigurator implementation="com.intellij.lang.javascript.frameworks.nextjs.NextJsContextRulesConfigurator"/>
+    <polySymbols.contextRulesProvider implementation="com.intellij.lang.javascript.frameworks.nextjs.NextJsContextRulesProvider"/>
     <polySymbols.queryScopeContributor implementation="com.intellij.lang.javascript.frameworks.nextjs.NextJsRootDirectoriesScopeContributor"/>
     <referencesSearch implementation="com.intellij.lang.javascript.frameworks.nextjs.references.NextJsRouteReferenceSearcher"/>
   </extensions>
