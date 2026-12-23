@@ -828,6 +828,8 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
     }
 
 
+    checkDeprecated(node);
+
     if (parent instanceof JSNamedElement namedElement) {
       final ASTNode nameIdentifier = namedElement.findNameIdentifier();
 
@@ -856,6 +858,15 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
         }
       }
     }
+  }
+
+  private void checkDeprecated(@NotNull JSReferenceExpression node) {
+    ActionScriptDeprecation deprecation = ActionScriptDeprecation.find(node);
+    PsiElement nameElement = deprecation != null ? node.getReferenceNameElement() : null;
+    if (nameElement == null || JSResolveUtil.isSameReference(node, node.resolve())) return;
+    myProblemReporter.registerProblem(node, nameElement.getTextRange(), deprecation.message(), ProblemHighlightType.LIKE_DEPRECATED,
+                                      ActionScriptDeprecation.TOOL_ID, deprecation.createFixes(node),
+                                      IntentionAction.EMPTY_ARRAY);
   }
 
   private void checkClass(JSClass jsClass) {
