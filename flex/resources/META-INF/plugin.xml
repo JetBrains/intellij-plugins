@@ -269,6 +269,8 @@
     <liveTemplateContext contextId="AS_STATEMENT" baseContextId="ACTION_SCRIPT" implementation="com.intellij.lang.javascript.ActionScriptStatementContextType"/>
     <defaultLiveTemplates file="liveTemplates/actionscript_iterations.xml"/>
     <liveTemplateMacro implementation="com.intellij.lang.javascript.macro.JSComponentTypeOfMacro"/>
+    <liveTemplateMacro implementation="com.intellij.lang.actionscript.editing.MxmlClassNameMacro" order="first"/>
+    <liveTemplateMacro implementation="com.intellij.lang.actionscript.editing.MxmlQualifiedClassNameMacro" order="first"/>
     <methodHierarchyProvider language="Mxml" implementationClass="com.intellij.lang.javascript.hierarchy.method.JSMethodHierarchyProvider"/>
     <defaultLiveTemplates file="liveTemplates/actionscript_miscellaneous.xml"/>
     <liveTemplateOptionalProcessor implementation="com.intellij.lang.javascript.FlexShortenFQNamesProcessor"/>
