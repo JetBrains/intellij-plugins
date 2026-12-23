@@ -113,6 +113,8 @@
                            implementationClass="com.intellij.lang.javascript.dialects.ECMAL4ParserDefinition"/>
     <fileType name="ActionScript" fieldName="INSTANCE" implementationClass="com.intellij.lang.javascript.ActionScriptFileType" language="ECMA Script Level 4" extensions="as;es;js2"/>
     <moduleConfigurationEditorProvider implementation="com.intellij.lang.javascript.flex.FlexModuleConfigurationEditorProvider"/>
+    <highlightUsagesHandlerFactory implementation="com.intellij.lang.actionscript.highlighting.ActionScriptExtendsImplementsHighlightingFactory"
+                                   order="first"/>
     <highlightingPassFactory implementation="com.intellij.lang.javascript.flex.ActionScriptUnusedImportsPassFactory"/>
     <lang.syntaxHighlighterFactory language="ECMA Script Level 4"
                                    implementationClass="com.intellij.lang.actionscript.highlighting.ECMAL4SyntaxHighlighterFactory"/>

@@ -128,6 +128,7 @@ import org.jetbrains.annotations.NonNls;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
@@ -1738,6 +1739,25 @@ public final class ActionScriptResolveUtil {
    */
   public static boolean isExprInTypeContext(@NotNull JSReferenceExpression expression) {
     return isExprInStrictTypeContext(expression) || JSResolveUtil.isExprInTypeContext(expression);
+  }
+
+  /**
+   * Returns the classes of an {@code extends} or an {@code implements} list, also the class that owns the list.
+   * {@link JSReferenceList#getReferencedClasses()} does not find an ActionScript class.
+   */
+  public static @NotNull List<JSClass> getReferencedClasses(@NotNull JSReferenceList referenceList) {
+    List<JSClass> result = new ArrayList<>();
+    for (String text : referenceList.getReferenceTexts()) {
+      ContainerUtil.addIfNotNull(result, getReferencedClass(referenceList, text));
+    }
+    return result;
+  }
+
+  public static @Nullable JSClass getReferencedClass(@NotNull JSReferenceList referenceList, @Nullable String referenceText) {
+    if (StringUtil.isEmpty(referenceText)) return null;
+    JSImportHandler importHandler = JSDialectSpecificHandlersFactory.forElement(referenceList).getImportHandler();
+    String qName = importHandler.resolveTypeName(referenceText, referenceList).getQualifiedName();
+    return findClassFromNamespace(qName, referenceList) instanceof JSClass jsClass ? jsClass : null;
   }
 
   public static @Nullable PsiElement getArrayInitializingType(@NotNull JSNewExpression newExpression) {

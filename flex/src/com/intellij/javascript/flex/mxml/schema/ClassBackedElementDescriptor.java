@@ -869,7 +869,7 @@ public class ClassBackedElementDescriptor extends IconProvider implements XmlEle
       if (list != null) {
         ActionScriptAnnotatingVisitor.checkActionScriptImplementedMethods(jsClass, reportingClient);
 
-        for (JSClass element : list.getReferencedClasses()) {
+        for (JSClass element : ActionScriptResolveUtil.getReferencedClasses(list)) {
           if (element == jsClass) {
             reportingClient.reportError(
               refToImplementsNode(tag), // TODO: list is artificial node without context, cannot bind to it
@@ -878,7 +878,7 @@ public class ClassBackedElementDescriptor extends IconProvider implements XmlEle
             continue;
           }
 
-          if (element != null && !element.isInterface()) {
+          if (!element.isInterface()) {
             reportingClient.reportError(
               refToImplementsNode(tag),
               JavaScriptBundle.message("javascript.validation.message.interface.name.expected.here"),

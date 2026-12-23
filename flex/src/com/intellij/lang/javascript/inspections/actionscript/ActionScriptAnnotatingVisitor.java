@@ -53,6 +53,7 @@ import com.intellij.lang.javascript.psi.JSType;
 import com.intellij.lang.javascript.psi.JSTypeUtils;
 import com.intellij.lang.javascript.psi.JSVarStatement;
 import com.intellij.lang.javascript.psi.JSVariable;
+import com.intellij.lang.javascript.psi.ecmal4.JSReferenceListMember;
 import com.intellij.lang.javascript.psi.ecmal4.ActionScriptElementVisitor;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttribute;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
@@ -903,6 +904,32 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
       checkIfExtendsFinalOrMultipleClasses((JSClass)jsClass);
     }
     super.visitJSReferenceList(referenceList);
+    if (jsClass instanceof JSClass && !JSResolveUtil.isArtificialClassUsedForReferenceList((JSClass)jsClass)) {
+      checkReferencedClasses((JSClass)jsClass, referenceList);
+    }
+  }
+
+  private void checkReferencedClasses(@NotNull JSClass jsClass, @NotNull JSReferenceList referenceList) {
+    boolean isImplements = jsClass.getImplementsList() == referenceList;
+    if (isImplements && jsClass.isInterface()) return; // the super method reports this list
+
+    for (JSReferenceListMember member : referenceList.getMembers()) {
+      JSClass referencedClass = ActionScriptResolveUtil.getReferencedClass(referenceList, member.getReferenceText());
+      if (referencedClass == null) continue;
+      JSExpression expression = member.getExpression();
+      if (isImplements) {
+        checkImplementsRef(referencedClass, expression);
+      }
+      else {
+        checkExtendsRef(jsClass, referencedClass, expression);
+      }
+      if (referencedClass == jsClass) {
+        myProblemReporter.registerGenericError(
+          expression,
+          JavaScriptBundle.message("javascript.validation.message.circular.dependency"),
+          JSFixFactory.getInstance().removeASTNodeFix("javascript.fix.remove.circular.dependency", referenceList));
+      }
+    }
   }
 
   private void checkIfExtendsFinalOrMultipleClasses(final JSClass jsClass) {

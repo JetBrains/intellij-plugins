@@ -4,7 +4,6 @@ import com.intellij.lang.ASTNode;
 import com.intellij.lang.actionscript.ActionScriptElementTypes;
 import com.intellij.lang.actionscript.ActionScriptTokenSets;
 import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
-import com.intellij.lang.javascript.dialects.JSDialectSpecificHandlersFactory;
 import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.psi.JSCommonTypeNames;
 import com.intellij.lang.javascript.psi.JSField;
@@ -20,13 +19,11 @@ import com.intellij.lang.javascript.psi.ecmal4.JSReferenceList;
 import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptScopeNamesCache;
-import com.intellij.lang.javascript.psi.resolve.JSImportHandler;
 import com.intellij.lang.javascript.psi.resolve.JSInheritanceUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveProcessorEx;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.stubs.JSQualifiedStub;
 import com.intellij.openapi.util.Key;
-import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
 import com.intellij.psi.ResolveState;
@@ -129,14 +126,14 @@ public abstract class ActionScriptClassBase<StubT extends JSQualifiedStub<?>> ex
       }
       return Collections.emptyList();
     }
-    return resolveReferenceList(extendsList);
+    return ActionScriptResolveUtil.getReferencedClasses(extendsList);
   }
 
   private @NotNull List<JSClass> computeImplementsClasses() {
     List<JSClass> classes = new ArrayList<>();
     JSReferenceList implementsList = getImplementsList();
     if (implementsList != null) {
-      classes.addAll(resolveReferenceList(implementsList));
+      classes.addAll(ActionScriptResolveUtil.getReferencedClasses(implementsList));
     }
 
     if (isImplicitlyDeclaringEventDispatcher(this)) {
@@ -146,18 +143,6 @@ public abstract class ActionScriptClassBase<StubT extends JSQualifiedStub<?>> ex
       }
     }
     return classes;
-  }
-
-  private static @NotNull List<JSClass> resolveReferenceList(@NotNull JSReferenceList referenceList) {
-    JSImportHandler importHandler = JSDialectSpecificHandlersFactory.forElement(referenceList).getImportHandler();
-    List<JSClass> result = new ArrayList<>();
-    for (String text : referenceList.getReferenceTexts()) {
-      if (StringUtil.isEmpty(text)) continue;
-      String qName = importHandler.resolveTypeName(text, referenceList).getQualifiedName();
-      PsiElement clazz = ActionScriptResolveUtil.findClassFromNamespace(qName, referenceList);
-      if (clazz instanceof JSClass) result.add((JSClass)clazz);
-    }
-    return result;
   }
 
   @Override
