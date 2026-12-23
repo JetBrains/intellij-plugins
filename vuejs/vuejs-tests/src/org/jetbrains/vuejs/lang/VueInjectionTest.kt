@@ -25,8 +25,8 @@ import com.intellij.psi.PsiFile
 import com.intellij.psi.impl.DebugUtil
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.common.timeoutRunBlocking
+import com.intellij.testFramework.common.waitUntil
 import com.intellij.testFramework.junit5.TestApplication
-import com.intellij.util.ui.UIUtil
 import com.intellij.webcore.libraries.ScriptingLibraryModel
 import kotlinx.coroutines.Dispatchers
 import org.assertj.core.api.Assertions.assertThat
@@ -336,16 +336,12 @@ Vue.options.delimiters = ['<%', '%>']
             ): Boolean = forbid
           }), disposable)
     try {
-      // Force reload of roots
-      isVueContext(myFixture.file)
-      UIUtil.dispatchAllInvocationEvents()
+      reloadFileOnVueContextChange(HTMLLanguage.INSTANCE)
 
       checkParseTree(".on")
 
       forbid = false
-      // Force reload of roots
-      isVueContext(myFixture.file)
-      UIUtil.dispatchAllInvocationEvents()
+      reloadFileOnVueContextChange(VueLanguage)
 
       checkParseTree(".off")
     }
@@ -404,6 +400,17 @@ Vue.options.delimiters = ['<%', '%>']
     myFixture.type("\b\bts") // js -> ts
     PsiDocumentManager.getInstance(project).commitAllDocuments()
     checkParseTree()
+  }
+
+  /**
+   * The query of the context finds the change and requests a reload of the roots.
+   * The reload is asynchronous, and the file keeps its old PSI until the platform revalidates it.
+   */
+  private suspend fun reloadFileOnVueContextChange(expectedLanguage: Language) {
+    isVueContext(myFixture.file)
+    waitUntil("${myFixture.file.name} has the language $expectedLanguage") {
+      myFixture.file.viewProvider.baseLanguage == expectedLanguage
+    }
   }
 
   private fun checkParseTree(suffix: String = "") {
