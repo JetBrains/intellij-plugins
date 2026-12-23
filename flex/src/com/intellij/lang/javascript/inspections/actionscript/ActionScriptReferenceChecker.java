@@ -3,9 +3,12 @@ package com.intellij.lang.javascript.inspections.actionscript;
 
 import com.intellij.codeInsight.highlighting.ReadWriteAccessDetector;
 import com.intellij.codeInspection.LocalQuickFix;
+import com.intellij.codeInspection.ProblemDescriptor;
 import com.intellij.codeInspection.ProblemHighlightType;
+import com.intellij.codeInspection.util.InspectionMessage;
 import com.intellij.javascript.flex.mxml.FlexCommonTypeNames;
 import com.intellij.lang.javascript.DialectOptionHolder;
+import com.intellij.lang.javascript.JavaScriptBundle;
 import com.intellij.lang.javascript.ecmascript6.JSInsertThisFix;
 import com.intellij.lang.javascript.findUsages.JSReadWriteAccessDetector;
 import com.intellij.lang.javascript.flex.AddImportECMAScriptClassOrFunctionAction;
@@ -21,17 +24,24 @@ import com.intellij.lang.javascript.psi.JSReferenceExpression;
 import com.intellij.lang.javascript.psi.JSType;
 import com.intellij.lang.javascript.psi.JSVariable;
 import com.intellij.lang.javascript.psi.e4x.JSE4XNamespaceReference;
+import com.intellij.lang.javascript.psi.ecmal4.JSAttribute;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
+import com.intellij.lang.javascript.psi.ecmal4.JSAttributeListOwner;
+import com.intellij.lang.javascript.psi.ecmal4.JSAttributeNameValuePair;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.JSPackage;
 import com.intellij.lang.javascript.psi.ecmal4.JSReferenceListMember;
+import com.intellij.lang.javascript.psi.impl.JSPsiElementFactory;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveResult;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.types.JSAnyType;
+import com.intellij.lang.javascript.refactoring.JSVisibilityUtil;
 import com.intellij.lang.javascript.validation.JSProblemReporter;
 import com.intellij.lang.javascript.validation.TypedJSReferenceChecker;
 import com.intellij.lang.javascript.validation.fixes.ActionScriptCreateClassOrInterfaceFix;
+import com.intellij.lang.javascript.validation.fixes.ActionScriptMakeMethodStaticFix;
+import com.intellij.lang.javascript.validation.fixes.ActionScriptSetElementVisibilityFix;
 import com.intellij.lang.javascript.validation.fixes.CreateFlexMobileViewIntentionAndFix;
 import com.intellij.lang.javascript.validation.fixes.CreateJSEventMethod;
 import com.intellij.lang.javascript.validation.fixes.ActionScriptCreateFunctionFromArgumentIntentionAction;
@@ -44,6 +54,7 @@ import com.intellij.lang.javascript.validation.fixes.CreateJSPropertyAccessorInt
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.module.ModuleType;
 import com.intellij.openapi.module.ModuleUtilCore;
+import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
@@ -335,6 +346,34 @@ public final class ActionScriptReferenceChecker extends TypedJSReferenceChecker 
       addCreateFromUsageFixesForCall(referenceExpression, isNewExpression, resolveResults, quickFixes);
     }
     super.reportUnresolvedReference(resolveResults, referenceExpression, quickFixes, message, isFunction, inTypeContext);
+  }
+
+  /**
+   * Suggests the smallest access type that makes the element accessible: protected for an inheritor, then internal, then public.
+   */
+  @Override
+  protected void addChangeVisibilityFixes(@NotNull JSAttributeListOwner element,
+                                          @NotNull JSReferenceExpression refExpr,
+                                          @NotNull JSAttributeList.AccessType currentVisibility,
+                                          @NotNull JSVisibilityUtil.Options options,
+                                          @NotNull List<? super @NotNull LocalQuickFix> fixes) {
+    JSAttributeList.AccessType visibility = currentVisibility;
+    while (visibility != JSAttributeList.AccessType.PUBLIC && !JSVisibilityUtil.isAccessible(element, visibility, null, refExpr, options)) {
+      visibility = switch (visibility) {
+        case PRIVATE -> isInInheritor(element, refExpr)
+                        ? JSAttributeList.AccessType.PROTECTED
+                        : JSAttributeList.AccessType.PACKAGE_LOCAL;
+        case PROTECTED -> JSAttributeList.AccessType.PACKAGE_LOCAL;
+        case PACKAGE_LOCAL, PUBLIC -> JSAttributeList.AccessType.PUBLIC;
+      };
+    }
+    fixes.add(LocalQuickFix.from(new ActionScriptSetElementVisibilityFix(element, visibility, null)));
+  }
+
+  private static boolean isInInheritor(@NotNull JSAttributeListOwner element, @NotNull PsiElement place) {
+    JSClass elementClass = ActionScriptResolveUtil.getClassOfContext(element);
+    JSClass placeClass = ActionScriptResolveUtil.getClassOfContext(place);
+    return elementClass != null && placeClass != null && ActionScriptResolveUtil.isParentClass(placeClass, elementClass);
   }
 
   private static boolean hasInsufficientVisibilityOrArgumentMismatch(ResolveResult @NotNull [] resolveResults) {
