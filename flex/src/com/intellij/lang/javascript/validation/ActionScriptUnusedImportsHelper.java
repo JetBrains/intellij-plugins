@@ -1,6 +1,7 @@
 // Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.lang.javascript.validation;
 
+import com.intellij.javascript.flex.resolve.ActionScriptClassResolver;
 import com.intellij.lang.javascript.JSTokenTypes;
 import com.intellij.lang.javascript.flex.ImportUtils;
 import com.intellij.lang.javascript.flex.PredefinedImportSet;
@@ -304,6 +305,14 @@ public final class ActionScriptUnusedImportsHelper {
               qnames.add(((JSQualifiedNamedElement)element).getQualifiedName());
             }
           }
+        }
+      }
+      // the resolve gives only the imported class, but a class of the same package makes the short name ambiguous
+      String packageName = ActionScriptResolveUtil.findPackageStatementQualifier(qualifiedReference);
+      if (!StringUtil.isEmpty(packageName)) {
+        String nameInPackage = packageName + "." + referencedName;
+        if (ActionScriptClassResolver.findClassByQNameStatic(nameInPackage, qualifiedReference) != null) {
+          qnames.add(nameInPackage);
         }
       }
       // then all those that result from the import statements we will insert
