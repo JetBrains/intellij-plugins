@@ -252,8 +252,8 @@ public final class ActionScriptFunctionImpl extends JSFunctionImpl<ActionScriptF
   @Override
   public @NotNull PsiElement getNavigationElement() {
     PsiElement parent = getParent();
-    if (parent instanceof JSClass) {
-      PsiElement parentOriginalElement = parent.getNavigationElement();
+    if (parent instanceof JSClass parentClass) {
+      PsiElement parentOriginalElement = ActionScriptPsiImplUtil.findTopLevelNavigatableElement(parentClass);
 
       if (parentOriginalElement != parent) {
         JSFunction functionByNameAndKind = parentOriginalElement instanceof JSClass originalClass

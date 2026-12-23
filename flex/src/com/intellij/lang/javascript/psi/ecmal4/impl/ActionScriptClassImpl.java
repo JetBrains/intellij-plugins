@@ -27,6 +27,7 @@ import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.psi.JSFile;
 import com.intellij.lang.javascript.psi.JSQualifiedName;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
+import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClass;
 import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.stubs.JSClassStub;
@@ -135,7 +136,9 @@ public class ActionScriptClassImpl extends ActionScriptClassBase<JSClassStub<JSC
 
   @Override
   public @NotNull PsiElement getNavigationElement() {
-    return ActionScriptPsiImplUtil.findTopLevelNavigatableElement(this);
+    PsiElement element = ActionScriptPsiImplUtil.findTopLevelNavigatableElement(this);
+    // the source of a library class can be an MXML file
+    return element instanceof XmlBackedJSClass ? element.getNavigationElement() : element;
   }
 
   @Override

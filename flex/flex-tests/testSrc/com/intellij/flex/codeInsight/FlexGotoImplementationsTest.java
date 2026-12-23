@@ -11,6 +11,7 @@ import com.intellij.lang.javascript.dialects.JSDialectSpecificHandlersFactory;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.psi.JSNamedElement;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
+import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory;
 import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.application.WriteAction;
 import com.intellij.openapi.project.Project;
@@ -23,6 +24,7 @@ import com.intellij.openapi.vfs.StandardFileSystems;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.search.GlobalSearchScope;
+import com.intellij.psi.xml.XmlTag;
 import com.intellij.testFramework.EdtTestUtil;
 import com.intellij.testFramework.fixtures.CodeInsightTestUtil;
 import com.intellij.testFramework.junit5.TestApplication;
@@ -183,8 +185,10 @@ public class FlexGotoImplementationsTest extends JSDaemonAnalyzerTestCase {
   private static void check(String expected, PsiElement[] implementations) {
     List<String> strings = new ArrayList<>(implementations.length);
     for (PsiElement element : implementations) {
-      assertTrue(element instanceof JSNamedElement, "unexpected result item: " + element);
-      strings.add(((JSNamedElement)element).getName());
+      // the target for an MXML class is the root tag of the class
+      PsiElement target = element instanceof XmlTag tag ? XmlBackedJSClassFactory.getInstance().getXmlBackedClass(tag) : element;
+      assertTrue(target instanceof JSNamedElement, "unexpected result item: " + element);
+      strings.add(((JSNamedElement)target).getName());
     }
 
     Collections.sort(strings);

@@ -78,8 +78,8 @@ public final class ActionScriptVariableImpl
   @Override
   public @NotNull PsiElement getNavigationElement() {
     PsiElement parent = getParent().getParent();
-    if (parent instanceof JSClass) {
-      PsiElement parentOriginalElement = parent.getNavigationElement();
+    if (parent instanceof JSClass parentClass) {
+      PsiElement parentOriginalElement = ActionScriptPsiImplUtil.findTopLevelNavigatableElement(parentClass);
 
       if (parentOriginalElement != parent) {
         JSField jsVariable = ((JSClass)parentOriginalElement).findFieldByName(getName());

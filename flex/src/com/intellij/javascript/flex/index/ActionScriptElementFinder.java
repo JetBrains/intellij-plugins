@@ -1,6 +1,7 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.javascript.flex.index;
 
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.index.JSIndexKeys;
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
@@ -56,7 +57,7 @@ public final class ActionScriptElementFinder {
       }
 
       if (resultAsNavigationElements) {
-        final PsiElement navElement = e.getNavigationElement();
+        final PsiElement navElement = ActionScriptPsiImplUtil.findTopLevelNavigatableElement(e);
         if (navElement instanceof JSQualifiedNamedElement) {
           result.add((JSQualifiedNamedElement)navElement);
         }

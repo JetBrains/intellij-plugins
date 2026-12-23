@@ -2,6 +2,7 @@
 package com.intellij.lang.javascript.uml;
 
 import com.intellij.diagram.extras.providers.ImplementationsProvider;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.flex.FlexBundle;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.search.JSClassSearch;
@@ -23,7 +24,7 @@ public class FlashUmlImplementationsProvider extends ImplementationsProvider<Obj
     final Collection<PsiElement> inheritors = Collections.synchronizedSet(new HashSet<>());
 
     final Processor<JSClass> p = aClass -> {
-      final PsiElement navigationElement = aClass.getNavigationElement();
+      final PsiElement navigationElement = ActionScriptPsiImplUtil.findTopLevelNavigatableElement(aClass);
       inheritors.add(navigationElement instanceof JSClass ? navigationElement : aClass);
       return true;
     };
