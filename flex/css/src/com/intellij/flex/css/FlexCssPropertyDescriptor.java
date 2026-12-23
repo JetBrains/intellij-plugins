@@ -6,6 +6,7 @@ import com.intellij.javascript.flex.FlexAnnotationNames;
 import com.intellij.javascript.flex.css.FlexCssUtil;
 import com.intellij.javascript.flex.css.FlexStyleIndexInfo;
 import com.intellij.javascript.flex.resolve.ActionScriptClassResolver;
+import com.intellij.lang.actionscript.psi.ActionScriptMetadataNavigation;
 import com.intellij.lang.documentation.DocumentationMarkup;
 import com.intellij.lang.documentation.DocumentationProvider;
 import com.intellij.lang.javascript.flex.FlexUtils;
@@ -323,9 +324,8 @@ public class FlexCssPropertyDescriptor extends AbstractCssPropertyDescriptor {
       FlexUtils.processMetaAttributesForClass(jsFile, processor);
       result = processor.myResult;
     }
-    PsiElement navElement = result != null ? result.getNavigationElement() : null;
     if (result != null) {
-      navElement2pair.put(navElement != null ? navElement : result, new PairInfo(result, fileName));
+      navElement2pair.put(ActionScriptMetadataNavigation.getNavigationElement(result), new PairInfo(result, fileName));
       return true;
     }
     return false;
@@ -340,8 +340,7 @@ public class FlexCssPropertyDescriptor extends AbstractCssPropertyDescriptor {
       FlexUtils.processMetaAttributesForClass(c, processor);
       result = processor.myResult;
     }
-    PsiElement navElement = result != null ? result.getNavigationElement() : null;
-    if (result == null || navElement == null) {
+    if (result == null) {
       boolean found = false;
       for (JSClass superClass : c.getSupers()) {
         found = found || findStyleAttributesInClassOrSuper(superClass, visited, navElement2pair);
@@ -349,7 +348,7 @@ public class FlexCssPropertyDescriptor extends AbstractCssPropertyDescriptor {
       if (found) return true;
     }
     if (result != null) {
-      navElement2pair.put(navElement != null ? navElement : result, new PairInfo(result, qName));
+      navElement2pair.put(ActionScriptMetadataNavigation.getNavigationElement(result), new PairInfo(result, qName));
       return true;
     }
     return false;
