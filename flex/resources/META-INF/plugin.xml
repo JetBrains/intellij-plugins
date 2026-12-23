@@ -428,6 +428,7 @@
       <category>ActionScript</category>
     </intentionAction>
 
+    <daemon.intentionActionFilter implementation="com.intellij.lang.javascript.intentions.ActionScriptAccessorIntentionFilter"/>
     <xml.undefinedElementFixProvider implementation="com.intellij.javascript.flex.mxml.schema.FlexUndefinedElementFixProvider"/>
     <completion.contributor language="ECMA Script Level 4" id="ActionScriptMethodsCompletionContributor" order="before JSPatternBasedCompletionContributor" implementationClass="com.intellij.lang.javascript.flex.completion.ActionScriptMethodsCompletionContributor"/>
     <completion.contributor language="ECMA Script Level 4" id="ActionScriptImportAfterCompletionContributor"

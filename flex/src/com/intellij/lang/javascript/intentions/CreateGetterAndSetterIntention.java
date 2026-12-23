@@ -1,21 +1,17 @@
 package com.intellij.lang.javascript.intentions;
 
-import com.intellij.lang.javascript.DialectOptionHolder;
-import com.intellij.lang.javascript.generation.ActionScriptGenerateAccessorHandler;
-import com.intellij.lang.javascript.generation.JSNamedElementNode;
-import com.intellij.lang.javascript.generation.JavaScriptGenerateAccessorHandler;
-import com.intellij.openapi.util.Ref;
+import com.intellij.codeInspection.util.IntentionName;
+import com.intellij.lang.javascript.JavaScriptBundle;
+import com.intellij.lang.javascript.generation.JSGetterSetterGenerationMode;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
-public final class CreateGetterAndSetterIntention extends JSCreateGetterAndSetterIntention{
-  @Override
-  protected boolean isAvailableForDialect(@Nullable DialectOptionHolder dialectOfElement) {
-    return dialectOfElement != null && dialectOfElement.isECMA4;
+public final class CreateGetterAndSetterIntention extends ActionScriptCreateAccessorIntentionBase {
+  public CreateGetterAndSetterIntention() {
+    super(JSGetterSetterGenerationMode.GetterAndSetter, "javascript.intention.create.getter.setter");
   }
 
   @Override
-  protected @NotNull JavaScriptGenerateAccessorHandler createHandler(@NotNull Ref<JSNamedElementNode> node) {
-    return ActionScriptGenerateAccessorHandler.forNode(getGenerationMode(), node);
+  protected @IntentionName @NotNull String getDescription() {
+    return JavaScriptBundle.message("javascript.intention.create.getter.setter.desc");
   }
 }

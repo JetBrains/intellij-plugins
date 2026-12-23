@@ -1,8 +1,10 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.lang.javascript.generation;
 
+import com.intellij.lang.javascript.psi.JSCommonTypeNames;
 import com.intellij.lang.javascript.psi.JSNamedElement;
 import com.intellij.lang.javascript.psi.JSParameter;
+import com.intellij.lang.javascript.psi.JSParameterItem;
 import com.intellij.lang.javascript.psi.JSType;
 import com.intellij.lang.javascript.psi.JSVariable;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
@@ -60,6 +62,15 @@ final class ActionScriptAccessorsFix extends JavaScriptGenerateAccessorHandler.M
   protected String buildReturnType(final String typeString) {
     if (myMode == JSGetterSetterGenerationMode.Setter) return "void";
     return super.buildReturnType(typeString);
+  }
+
+  @Override
+  protected String buildParameterList(JSParameterItem[] parameterList, JSNamedElement fun, MultiMap<String, String> types) {
+    String result = super.buildParameterList(parameterList, fun, types);
+    // the base class adds no return type for a field without a type
+    return fun instanceof JSVariable variable && variable.getJSType() == null
+           ? result + ":" + buildReturnType(JSCommonTypeNames.ANY_TYPE)
+           : result;
   }
 
   @Override
