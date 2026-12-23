@@ -138,8 +138,10 @@ public final class ActionScriptSpecificHandlersFactory extends JSDialectSpecific
   public ResolveResult @NotNull [] resolveUnqualified(@NotNull String referenceName,
                                                       @NotNull PsiElement context,
                                                       @Nullable Boolean forceInTypeContext) {
+    // the incomplete sink keeps all declarations with the same short name, and the default sink merges some of them
+    ResolveResultSink sink = new ResolveResultSink(context, referenceName, false, true);
     ActionScriptSinkResolveProcessor<?> resolveProcessor =
-      new ActionScriptSinkResolveProcessor<>(referenceName, context, new ResolveResultSink(context, referenceName)) {
+      new ActionScriptSinkResolveProcessor<>(referenceName, context, sink) {
         @Override
         public boolean execute(@NotNull PsiElement element, @NotNull ResolveState state) {
           if (!(element instanceof JSQualifiedNamedElement)) return true;
@@ -189,7 +191,15 @@ public final class ActionScriptSpecificHandlersFactory extends JSDialectSpecific
                               @NotNull PsiElement from,
                               @NotNull JSVisibilityUtil.Options options) {
     Boolean accessible = isTopLevelDeclarationAccessible(subject, accessType, from, options);
-    return accessible != null ? accessible : super.isAccessible(subject, accessType, subjectClass, from, options);
+    if (accessible != null) return accessible;
+    if (accessType == JSAttributeList.AccessType.PACKAGE_LOCAL && ActionScriptDialectDetector.isActionScript(subject)) {
+      // the JavaScript method does not know the package statements
+      JSClass memberClass = subjectClass != null ? subjectClass : ActionScriptResolveUtil.getMemberContainingClass(subject);
+      return memberClass == null ||
+             JSVisibilityUtil.isAccessible(memberClass, (JSAttributeList)null, null, from, options) &&
+             areInTheSamePackage(memberClass, from, options);
+    }
+    return super.isAccessible(subject, accessType, subjectClass, from, options);
   }
 
   @Override
@@ -246,6 +256,6 @@ public final class ActionScriptSpecificHandlersFactory extends JSDialectSpecific
     // a JSClass can be an UnexistingClass
     return element instanceof JSClass jsClass
            ? StringUtil.getPackageName(jsClass.getQualifiedName())
-           : JSResolveUtil.getPackageNameFromPlace(element);
+           : ActionScriptResolveUtil.getPackageNameFromPlace(element);
   }
 }
