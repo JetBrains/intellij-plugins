@@ -4,7 +4,6 @@ import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.psi.JSFile;
 import com.intellij.lang.javascript.psi.JSFunction;
-import com.intellij.lang.javascript.psi.JSInheritedLanguagesHelper;
 import com.intellij.lang.javascript.psi.JSNamedElement;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.JSPackageStatement;
@@ -59,9 +58,8 @@ public final class ActionScriptQualifiedElementRenameProcessor extends JSDefault
     
     if (element instanceof JSQualifiedNamedElement) {
       PsiFile containingFile = element.getContainingFile();
-      if ((!(containingFile instanceof JSFileImpl) ||
-           ActionScriptResolveUtil.findMainDeclaredElement((JSFileImpl)containingFile) == element)
-        && JSInheritedLanguagesHelper.shouldRenameFileWithClass(element)) {
+      if (!(containingFile instanceof JSFileImpl) ||
+          ActionScriptResolveUtil.findMainDeclaredElement((JSFileImpl)containingFile) == element) {
         allRenames.put(containingFile, newName + "." + containingFile.getVirtualFile().getExtension());
       }
     }

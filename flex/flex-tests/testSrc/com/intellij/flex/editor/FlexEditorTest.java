@@ -228,7 +228,7 @@ public class FlexEditorTest {
       js.get()._testInsertBraceOnEnter("", "js2");
       js.get()._testInsertBraceOnEnter("2", "js2");
 
-      final JSCodeStyleSettings codeSettings =
+      final ECMA4CodeStyleSettings codeSettings =
         CodeStyle.getSettings(js.get().getProject()).getCustomSettings(ECMA4CodeStyleSettings.class);
       try {
         codeSettings.INDENT_PACKAGE_CHILDREN = JSCodeStyleSettings.INDENT;

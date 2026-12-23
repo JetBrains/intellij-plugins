@@ -524,7 +524,7 @@ public class ActionScriptFormatterTest {
     doFileTest("");
     doFileTest("_2");
 
-    final JSCodeStyleSettings codeSettings =
+    final ECMA4CodeStyleSettings codeSettings =
       CodeStyle.getSettings(formatter.get().getProject()).getCustomSettings(ECMA4CodeStyleSettings.class);
     codeSettings.INDENT_PACKAGE_CHILDREN = JSCodeStyleSettings.INDENT;
     doFileTest("_3");

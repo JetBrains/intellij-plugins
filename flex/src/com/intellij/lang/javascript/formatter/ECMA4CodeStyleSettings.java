@@ -6,11 +6,12 @@ import com.intellij.psi.codeStyle.CodeStyleSettings;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Just a placeholder for ECMA4 (aka ActionScript) settings, shares all the options with JSCodeStyleSettings.
+ * The ECMA4 (aka ActionScript) settings. They share all the options with JSCodeStyleSettings and add the indent of the package children.
  *
  * @author Rustam Vishnyakov
  */
 public class ECMA4CodeStyleSettings extends JSCodeStyleSettings {
+  public int INDENT_PACKAGE_CHILDREN = DO_NOT_INDENT;
 
   @Override
   protected @NotNull Language getLanguage() {

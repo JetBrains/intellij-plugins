@@ -20,7 +20,7 @@ public class ActionScriptIndentOptionsEditor extends SmartIndentOptionsEditor {
 
   @Override
   public boolean isModified(CodeStyleSettings settings, CommonCodeStyleSettings.IndentOptions options) {
-    JSCodeStyleSettings jsSettings = getCustomJSSettings(settings);
+    ECMA4CodeStyleSettings jsSettings = getCustomJSSettings(settings);
     return super.isModified(settings, options) ||
            (jsSettings.INDENT_PACKAGE_CHILDREN == JSCodeStyleSettings.INDENT) != myIndentPackageChildren.isSelected();
   }
@@ -28,7 +28,7 @@ public class ActionScriptIndentOptionsEditor extends SmartIndentOptionsEditor {
   @Override
   public void apply(CodeStyleSettings settings, CommonCodeStyleSettings.IndentOptions options) {
     super.apply(settings, options);
-    final JSCodeStyleSettings jsCodeStyleSettings = getCustomJSSettings(settings);
+    ECMA4CodeStyleSettings jsCodeStyleSettings = getCustomJSSettings(settings);
     jsCodeStyleSettings.INDENT_PACKAGE_CHILDREN =
       myIndentPackageChildren.isSelected() ? JSCodeStyleSettings.INDENT : JSCodeStyleSettings.DO_NOT_INDENT;
   }

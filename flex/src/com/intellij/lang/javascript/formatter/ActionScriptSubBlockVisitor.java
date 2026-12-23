@@ -109,7 +109,7 @@ public class ActionScriptSubBlockVisitor extends SubBlockVisitor {
 
     @Override
     public @NotNull ChildAttributes getChildAttributes(int newChildIndex) {
-      Indent indent = myCustomSettings.INDENT_PACKAGE_CHILDREN == JSCodeStyleSettings.INDENT ? Indent.getNormalIndent() : Indent.getNoneIndent();
+      Indent indent = getPackageChildIndent();
       return new ChildAttributes(indent, null);
     }
   }
@@ -120,7 +120,7 @@ public class ActionScriptSubBlockVisitor extends SubBlockVisitor {
     IElementType childElementType = child.getElementType();
     if (nodeElementType == ActionScriptElementTypes.PACKAGE_STATEMENT) {
       if (ActionScriptSpacingProcessor.isPackageContent(childElementType)) {
-        return myCustomSettings.INDENT_PACKAGE_CHILDREN == JSCodeStyleSettings.INDENT ? Indent.getNormalIndent() : Indent.getNoneIndent();
+        return getPackageChildIndent();
       }
       return Indent.getNoneIndent();
     }
@@ -149,5 +149,10 @@ public class ActionScriptSubBlockVisitor extends SubBlockVisitor {
       return Indent.getNormalIndent();
     }
     return super.getIndent(node, child, sharedSmartIndent);
+  }
+
+  private @NotNull Indent getPackageChildIndent() {
+    boolean indent = ((ECMA4CodeStyleSettings)myCustomSettings).INDENT_PACKAGE_CHILDREN == JSCodeStyleSettings.INDENT;
+    return indent ? Indent.getNormalIndent() : Indent.getNoneIndent();
   }
 }

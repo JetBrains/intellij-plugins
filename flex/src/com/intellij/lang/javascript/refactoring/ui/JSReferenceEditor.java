@@ -6,8 +6,6 @@ import com.intellij.lang.javascript.JavaScriptBundle;
 import com.intellij.lang.javascript.dialects.JSDialectSpecificHandlersFactory;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.parsing.JavaScriptParserBase;
-import com.intellij.lang.javascript.psi.JSElementFactory;
-import com.intellij.lang.javascript.psi.JSFile;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.ResolveProcessor;
@@ -37,6 +35,7 @@ import com.intellij.util.ArrayUtilRt;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.awt.Dimension;
 import javax.swing.JComponent;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -61,8 +60,8 @@ public abstract class JSReferenceEditor extends ComponentWithBrowseButton<JCompo
                               boolean needPackages,
                               @Nullable PsiElement context) {
     super(recentsKey != null ?
-          new JSEditorComboBox(createDocument(StringUtil.notNullize(text), project, scope, typeContext, filter, needPackages, context),
-                               project) :
+          new ComboBoxWithHeightProvider(
+            createDocument(StringUtil.notNullize(text), project, scope, typeContext, filter, needPackages, context), project) :
           new JSEditorTextField(project,
                                 createDocument(StringUtil.notNullize(text), project, scope, typeContext, filter, needPackages, context)),
           null);
@@ -113,8 +112,8 @@ public abstract class JSReferenceEditor extends ComponentWithBrowseButton<JCompo
    */
   @Deprecated
   public void setHeightProvider(Computable<Integer> heightProvider) {
-    if (getChildComponent() instanceof JSEditorComboBox) {
-      ((JSEditorComboBox)getChildComponent()).setHeightProvider(heightProvider);
+    if (getChildComponent() instanceof ComboBoxWithHeightProvider comboBox) {
+      comboBox.myHeightProvider = heightProvider;
     }
   }
 
@@ -246,5 +245,22 @@ public abstract class JSReferenceEditor extends ComponentWithBrowseButton<JCompo
         };
       }
     };
+  }
+
+  private static final class ComboBoxWithHeightProvider extends JSEditorComboBox {
+    private @Nullable Computable<Integer> myHeightProvider;
+
+    private ComboBoxWithHeightProvider(Document document, Project project) {
+      super(document, project);
+    }
+
+    @Override
+    public Dimension getPreferredSize() {
+      Dimension result = new Dimension(super.getPreferredSize());
+      if (myHeightProvider != null) {
+        result.height = myHeightProvider.compute();
+      }
+      return result;
+    }
   }
 }
