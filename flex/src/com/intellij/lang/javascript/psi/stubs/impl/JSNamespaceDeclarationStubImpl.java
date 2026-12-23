@@ -1,6 +1,6 @@
 package com.intellij.lang.javascript.psi.stubs.impl;
 
-import com.intellij.lang.javascript.index.JSIndexKeys;
+import com.intellij.javascript.flex.index.ActionScriptNameIndex;
 import com.intellij.lang.javascript.psi.JSElementType;
 import com.intellij.lang.javascript.psi.ecmal4.JSNamespaceDeclaration;
 import com.intellij.lang.javascript.psi.ecmal4.impl.JSNamespaceDeclarationImpl;
@@ -42,7 +42,7 @@ public final class JSNamespaceDeclarationStubImpl extends JSQualifiedObjectStubB
     super.index(sink);
     String name = getName();
     if (name != null && doIndexName()) {
-      sink.occurrence(JSIndexKeys.JS_NAME_INDEX_KEY, name);
+      sink.occurrence(ActionScriptNameIndex.KEY, name);
     }
   }
 

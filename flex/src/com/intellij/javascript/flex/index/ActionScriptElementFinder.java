@@ -3,7 +3,6 @@ package com.intellij.javascript.flex.index;
 
 import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
-import com.intellij.lang.javascript.index.JSIndexKeys;
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory;
 import com.intellij.openapi.application.ApplicationManager;
@@ -38,7 +37,7 @@ public final class ActionScriptElementFinder {
                                                                        final GlobalSearchScope scope,
                                                                        final boolean resultAsNavigationElements) {
     final Set<JSQualifiedNamedElement> result = new HashSet<>();
-    Collection<JSQualifiedNamedElement> jsQualifiedNamedElements = StubIndex.getElements(JSIndexKeys.JS_NAME_INDEX_KEY, name, project, scope,
+    Collection<JSQualifiedNamedElement> jsQualifiedNamedElements = StubIndex.getElements(ActionScriptNameIndex.KEY, name, project, scope,
                                                                                          JSQualifiedNamedElement.class);
     ProjectFileIndex projectFileIndex = ProjectRootManager.getInstance(project).getFileIndex();
 

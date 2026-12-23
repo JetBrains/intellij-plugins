@@ -3,6 +3,7 @@ package com.intellij.flex.codeInsight;
 
 import com.intellij.flex.util.FlexTestUtils;
 import com.intellij.javascript.flex.index.ActionScriptElementFinder;
+import com.intellij.javascript.flex.index.ActionScriptNameIndex;
 import com.intellij.lang.javascript.index.JSIndexKeys;
 import com.intellij.lang.javascript.index.JavaScriptIndex;
 import com.intellij.lang.javascript.psi.JSFile;
@@ -172,7 +173,7 @@ public class ActionScriptIndexTest {
     return ReadAction.computeBlocking(() -> {
       final Set<String> symbolNames = new HashSet<>();
       symbolNames.addAll(StubIndex.getInstance().getAllKeys(JSIndexKeys.JS_SYMBOL_INDEX_2_KEY, project));
-      symbolNames.addAll(StubIndex.getInstance().getAllKeys(JSIndexKeys.JS_NAME_INDEX_KEY, project));
+      symbolNames.addAll(StubIndex.getInstance().getAllKeys(ActionScriptNameIndex.KEY, project));
       return ArrayUtilRt.toStringArray(symbolNames);
     });
   }

@@ -11,6 +11,7 @@ import com.intellij.lang.javascript.psi.JSFile;
 import com.intellij.lang.javascript.psi.JSNamespace;
 import com.intellij.lang.javascript.psi.JSPsiElementBase;
 import com.intellij.lang.javascript.psi.JSQualifiedName;
+import com.intellij.lang.javascript.psi.JSQualifiedNameImpl;
 import com.intellij.lang.javascript.psi.JSReferenceExpression;
 import com.intellij.lang.javascript.psi.JSThisExpression;
 import com.intellij.lang.javascript.psi.JSType;
@@ -19,18 +20,17 @@ import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.JSSuperExpression;
 import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
-import com.intellij.lang.javascript.psi.resolve.JSClassResolver;
 import com.intellij.lang.javascript.psi.resolve.JSCompleteTypeEvaluationProcessor;
 import com.intellij.lang.javascript.psi.resolve.JSContextResolveResult;
 import com.intellij.lang.javascript.psi.resolve.JSContextResolver;
 import com.intellij.lang.javascript.psi.resolve.JSEvaluateContext;
-import com.intellij.lang.javascript.psi.resolve.JSImportHandlingUtil;
 import com.intellij.lang.javascript.psi.resolve.JSImportedElementResolveResult;
 import com.intellij.lang.javascript.psi.resolve.JSResolveResult;
-import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSTypeProcessor;
 import com.intellij.lang.javascript.psi.resolve.accessibility.JSPropertyAccessorChecker;
 import com.intellij.lang.javascript.psi.types.JSAnyType;
+import com.intellij.lang.javascript.psi.types.JSContext;
+import com.intellij.lang.javascript.psi.types.JSNamedTypeFactory;
 import com.intellij.openapi.util.IntRef;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
@@ -75,7 +75,7 @@ public class ActionScriptWalkUpResolveProcessor extends ActionScriptBaseJSSymbol
 
           if (expression != null) {
             final JSQualifiedName qName =
-              JSResolveUtil.buildNamespaceForQualifier(ActionScriptResolveUtil.getRealRefExprQualifierFromResult(refExpr, expression))
+              buildNamespaceForQualifier(ActionScriptResolveUtil.getRealRefExprQualifierFromResult(refExpr, expression))
                 .getQualifiedName();
             myTypeInfo.buildIndexListFromQNameAndCorrectQName(qName != null ? qName.getQualifiedName() : "");
           }
@@ -301,5 +301,14 @@ public class ActionScriptWalkUpResolveProcessor extends ActionScriptBaseJSSymbol
         }
       }
     }
+  }
+
+  private static @NotNull JSNamespace buildNamespaceForQualifier(@Nullable JSExpression qualifier) {
+    if (qualifier != null) {
+      JSNamespace namespace = JSSymbolUtil.evaluateNamespaceLocally(qualifier);
+      if (namespace != null && namespace.getQualifiedName() != null) return namespace;
+    }
+    List<String> components = qualifier == null ? Collections.emptyList() : Collections.singletonList("");
+    return JSNamedTypeFactory.createNamespace(JSQualifiedNameImpl.fromComponents(components), JSContext.UNKNOWN, qualifier, true);
   }
 }

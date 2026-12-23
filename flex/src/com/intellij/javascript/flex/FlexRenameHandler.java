@@ -6,6 +6,7 @@ import com.intellij.lang.javascript.findUsages.JSSuperMemberUtil;
 import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.psi.JSFile;
 import com.intellij.lang.javascript.psi.JSFunction;
+import com.intellij.lang.javascript.psi.JSPsiElementBase;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.resolve.JSInheritanceUtil;
 import com.intellij.openapi.editor.Editor;
@@ -79,11 +80,11 @@ public final class FlexRenameHandler extends RenamePsiElementProcessor implement
       return;
     }
 
-    JSInheritanceUtil.iterateMethodsDown((JSFunction)element, new Processor<>() {
+    JSInheritanceUtil.iterateMembersDown((JSFunction)element, new Processor<>() {
       // synchronized to protect the map
       @Override
-      public synchronized boolean process(final JSFunction jsFunction) {
-        allRenames.put(jsFunction, newName);
+      public synchronized boolean process(JSPsiElementBase member) {
+        if (member instanceof JSFunction) allRenames.put(member, newName);
         return true;
       }
     }, true); // check override modifier to keep consistency with current logic

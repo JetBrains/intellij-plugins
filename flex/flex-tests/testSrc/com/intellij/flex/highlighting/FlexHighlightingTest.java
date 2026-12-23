@@ -22,6 +22,7 @@ import com.intellij.flex.util.FlexUnitLibs;
 import com.intellij.grazie.spellcheck.GrazieSpellCheckingInspection;
 import com.intellij.ide.fileTemplates.FileTemplateManager;
 import com.intellij.ide.fileTemplates.FileTemplateUtil;
+import com.intellij.javascript.flex.index.ActionScriptNameIndex;
 import com.intellij.javascript.flex.mxml.schema.FlexMxmlNSDescriptor;
 import com.intellij.javascript.flex.resolve.ActionScriptFlexPsiImplUtil;
 import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
@@ -925,7 +926,7 @@ public class FlexHighlightingTest extends ActionScriptDaemonAnalyzerTestCase {
     ReadAction.runBlocking(() -> {
       JavaScriptIndex scriptIndex = JavaScriptIndex.getInstance(myProject);
       Set<String> names = new HashSet<>();
-      names.addAll(StubIndex.getInstance().getAllKeys(JSIndexKeys.JS_NAME_INDEX_KEY, myProject));
+      names.addAll(StubIndex.getInstance().getAllKeys(ActionScriptNameIndex.KEY, myProject));
       names.addAll(StubIndex.getInstance().getAllKeys(JSIndexKeys.JS_SYMBOL_INDEX_2_KEY, myProject));
       String[] strings = ArrayUtil.toStringArray(names);
       Arrays.sort(strings);

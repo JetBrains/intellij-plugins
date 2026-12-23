@@ -1,6 +1,7 @@
 package com.intellij.lang.javascript.refactoring.extractMethod;
 
 import com.intellij.lang.javascript.psi.JSNamedElement;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSImportHandlingUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.refactoring.extractMethod.signatureGenerator.ECMA4FunctionSignatureGenerator;
@@ -36,7 +37,7 @@ public class ECMA4ExtractedFunctionSignatureInfoBuilder extends JSExtractedFunct
                                     JSExtractFunctionHandler.IntroductionScope introductionScope,
                                     PsiElement anchor) {
     String typeName = JSResolveUtil.getShortTypeName(introductionScope.returnType, true);
-    if (JSResolveUtil.shortReferenceIsAmbiguousOrUnequal(typeName, anchor, introductionScope.returnType, true)) {
+    if (ActionScriptResolveUtil.shortReferenceIsAmbiguousOrUnequal(typeName, anchor, introductionScope.returnType, true)) {
       typeName = introductionScope.returnType;
     }
     result.setReturnType(typeName);
@@ -60,7 +61,7 @@ public class ECMA4ExtractedFunctionSignatureInfoBuilder extends JSExtractedFunct
 
       final String expr = JSImportHandlingUtil.resolveTypeName(shortName, context);
       if (expr != null && !expr.equals(shortName) &&
-          !JSResolveUtil.shortReferenceIsAmbiguousOrUnequal(shortName, context, type, true)) {
+          !ActionScriptResolveUtil.shortReferenceIsAmbiguousOrUnequal(shortName, context, type, true)) {
         type = shortName;
       }
     }

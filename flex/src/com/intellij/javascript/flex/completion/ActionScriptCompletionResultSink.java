@@ -38,7 +38,6 @@ import com.intellij.lang.javascript.psi.resolve.CompletionResultSink;
 import com.intellij.lang.javascript.psi.resolve.ImplicitJSVariableImpl;
 import com.intellij.lang.javascript.psi.resolve.JSCompletionPlaceFilter;
 import com.intellij.lang.javascript.psi.resolve.JSDefaultPlaceFilters;
-import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.ResolveProcessor;
 import com.intellij.lang.javascript.psi.types.JSTypeSubstitutor;
 import com.intellij.lang.javascript.psi.types.primitives.JSPrimitiveFunctionType;
@@ -145,7 +144,7 @@ public final class ActionScriptCompletionResultSink extends CompletionResultSink
   private boolean isAcceptableVariant(@Nullable PsiElement element, @NotNull JSType expectedType) {
     if (element instanceof JSFunction function && !function.isGetProperty()) {
       if (expectedType instanceof JSPrimitiveFunctionType) return true;
-      JSType returnType = ActionScriptResolveUtil.getReturnTypeInContext(function, JSTypeUtils.getScopeInOriginalTree(place));
+      JSType returnType = ActionScriptResolveUtil.getReturnTypeInContext(function, ActionScriptResolveUtil.getScopeInOriginalTree(place));
       if (returnType != null) {
         return JSTypeUtils.typeCanBeAssignedWithoutCoercion(expectedType, returnType) &&
                expectedType.isDirectlyAssignableType(returnType, mySmartCompletionInheritanceProcessingContext);
@@ -182,7 +181,7 @@ public final class ActionScriptCompletionResultSink extends CompletionResultSink
    */
   public static @NotNull LookupElement withClassLocation(@NotNull LookupElement item, @Nullable PsiElement element) {
     if (!(element instanceof JSClass)) return item;
-    return new ClassLocationDecorator(item, JSItemPresentation.getFileName(element.getContainingFile()));
+    return new ClassLocationDecorator(item, JSItemPresentation.getFileName(element.getContainingFile(), true, false, false));
   }
 
   /**

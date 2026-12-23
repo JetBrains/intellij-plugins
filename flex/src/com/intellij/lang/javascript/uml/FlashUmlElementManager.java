@@ -6,6 +6,7 @@ import com.intellij.diagram.AbstractDiagramElementManager;
 import com.intellij.diagram.presentation.DiagramState;
 import com.intellij.javascript.flex.resolve.FlexResolveHelper;
 import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
+import com.intellij.lang.javascript.JavaScriptBundle;
 import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.flex.FlexBundle;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
@@ -23,7 +24,6 @@ import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClass;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory;
 import com.intellij.lang.javascript.psi.ecmal4.impl.ActionScriptClassImpl;
 import com.intellij.lang.javascript.psi.impl.JSFunctionImpl;
-import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.openapi.actionSystem.CommonDataKeys;
@@ -189,7 +189,7 @@ public class FlashUmlElementManager extends AbstractDiagramElementManager<Object
       return ((JSNamedElement)element).getName();
     }
     else if (element instanceof String) {
-      return JSFormatUtil.formatPackage((String)element);
+      return formatPackage((String)element);
     }
     else if (element instanceof JSFile) {
       //noinspection ConstantConditions
@@ -302,7 +302,7 @@ public class FlashUmlElementManager extends AbstractDiagramElementManager<Object
     if (element instanceof JSClass) {
       return "<html><b>" + new JSNamedElementPresenter((JSClass)element).describeWithQualifiedName() + "</b></html>";
     }
-    return "<html><b>" + JSFormatUtil.formatPackage((String)element) + "</b></html>";
+    return "<html><b>" + formatPackage((String)element) + "</b></html>";
   }
 
   @Override
@@ -321,5 +321,11 @@ public class FlashUmlElementManager extends AbstractDiagramElementManager<Object
       }
     }
     return element instanceof Iconable ? ((Iconable)element).getIcon(0) : PlatformIcons.ERROR_INTRODUCTION_ICON;
+  }
+
+  private static @Nls @NotNull String formatPackage(@Nullable String packageName) {
+    return StringUtil.isEmpty(packageName)
+           ? JavaScriptBundle.message("top.level.package")
+           : JavaScriptBundle.message("package.description", packageName);
   }
 }

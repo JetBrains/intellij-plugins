@@ -2,14 +2,13 @@
 package com.intellij.lang.javascript.flex.flexunit;
 
 import com.intellij.javascript.flex.index.ActionScriptElementFinder;
+import com.intellij.javascript.flex.index.ActionScriptNameIndex;
 import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.injection.InjectedLanguageManager;
-import com.intellij.lang.javascript.index.JSIndexKeys;
 import com.intellij.lang.javascript.psi.JSFile;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory;
-import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.roots.ModuleRootManager;
 import com.intellij.openapi.roots.ProjectFileIndex;
@@ -56,7 +55,7 @@ public final class FlexUnitTestFinder implements TestFinder {
       return Collections.emptyList();
     }
 
-    final Collection<String> allNames = StubIndex.getInstance().getAllKeys(JSIndexKeys.JS_NAME_INDEX_KEY, element.getProject());
+    final Collection<String> allNames = StubIndex.getInstance().getAllKeys(ActionScriptNameIndex.KEY, element.getProject());
     final GlobalSearchScope scope = GlobalSearchScope.moduleWithDependentsScope(module);
     final List<Pair<? extends PsiNamedElement, Integer>> classesWithProximity = new ArrayList<>();
 

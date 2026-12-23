@@ -22,7 +22,6 @@ import com.intellij.lang.javascript.flex.ImportUtils;
 import com.intellij.lang.javascript.flex.XmlBackedJSClassImpl;
 import com.intellij.lang.javascript.index.JSPackageIndex;
 import com.intellij.lang.javascript.index.JSPackageIndexInfo;
-import com.intellij.lang.javascript.index.JavaScriptIndex;
 import com.intellij.lang.javascript.psi.ActionScriptTypeUtils;
 import com.intellij.lang.javascript.psi.JSArgumentList;
 import com.intellij.lang.javascript.psi.JSBinaryExpression;
@@ -483,7 +482,6 @@ public final class ActionScriptSmartCompletionContributor extends JSSmartComplet
   }
 
   private static final class MyEventSubclassesProcessor extends ResolveProcessor {
-    private final JavaScriptIndex index;
     private final PsiElement myExpr;
     private final List<LookupElement> myVariants;
     private final ResolveState state = new ResolveState();
@@ -493,7 +491,6 @@ public final class ActionScriptSmartCompletionContributor extends JSSmartComplet
       super(null);
       myExpr = expr;
       myVariants = variants;
-      index = JavaScriptIndex.getInstance(myExpr.getProject());
 
       setToProcessHierarchy(true);
     }
@@ -550,11 +547,11 @@ public final class ActionScriptSmartCompletionContributor extends JSSmartComplet
       myEventsMap = getEventsMap(clazzToProcess);
 
       final PsiElement eventClass1 = ActionScriptClassResolver
-        .findClassByQName(FlexCommonTypeNames.FLASH_EVENT_FQN, index, ModuleUtilCore.findModuleForPsiElement(expression));
+        .findClassByQName(FlexCommonTypeNames.FLASH_EVENT_FQN, myExpr.getProject(), ModuleUtilCore.findModuleForPsiElement(expression));
       addElementsFromClass(expression, eventClass1);
 
       final PsiElement eventClass2 = ActionScriptClassResolver
-        .findClassByQName(FlexCommonTypeNames.STARLING_EVENT_FQN, index, ModuleUtilCore.findModuleForPsiElement(expression));
+        .findClassByQName(FlexCommonTypeNames.STARLING_EVENT_FQN, myExpr.getProject(), ModuleUtilCore.findModuleForPsiElement(expression));
       addElementsFromClass(expression, eventClass2);
     }
 

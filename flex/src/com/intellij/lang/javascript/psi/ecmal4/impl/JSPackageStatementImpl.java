@@ -19,6 +19,7 @@ import com.intellij.lang.ASTNode;
 import com.intellij.lang.Language;
 import com.intellij.lang.actionscript.ActionScriptElementTypes;
 import com.intellij.lang.actionscript.ActionScriptTokenSets;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.JSElementTypes;
 import com.intellij.lang.javascript.JSTokenTypes;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
@@ -142,7 +143,7 @@ public final class JSPackageStatementImpl extends JSStubbedStatementImpl<JSPacka
     String expectedPackageNameFromFile = JSResolveUtil.getExpectedPackageNameFromFile(virtualFile, getProject());
     if (expectedPackageNameFromFile != null && expectedPackageNameFromFile.equals(getQualifiedName())) {
       try {
-        JSPsiImplUtils.doRenameParentDirectoryIfNeeded(virtualFile, name, this);
+        ActionScriptPsiImplUtil.doRenameParentDirectoryIfNeeded(virtualFile, name, this);
       }
       catch (IOException e) {
         throw new IncorrectOperationException(e);

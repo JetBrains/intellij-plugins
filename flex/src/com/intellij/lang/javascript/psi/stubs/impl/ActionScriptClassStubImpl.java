@@ -1,7 +1,7 @@
 package com.intellij.lang.javascript.psi.stubs.impl;
 
+import com.intellij.javascript.flex.index.ActionScriptNameIndex;
 import com.intellij.lang.actionscript.ActionScriptElementTypes;
-import com.intellij.lang.javascript.index.JSIndexKeys;
 import com.intellij.lang.javascript.index.flags.BooleanStructureElement;
 import com.intellij.lang.javascript.index.flags.FlagsStructure;
 import com.intellij.lang.javascript.psi.JSElementType;
@@ -69,7 +69,7 @@ public class ActionScriptClassStubImpl extends JSClassStubBase<JSClass> implemen
     super.index(sink);
     String name = getName();
     if (name != null) {
-      sink.occurrence(JSIndexKeys.JS_NAME_INDEX_KEY, name);
+      sink.occurrence(ActionScriptNameIndex.KEY, name);
     }
   }
 

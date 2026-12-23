@@ -5,7 +5,6 @@ import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.flex.JSResolveHelper;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
-import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.stubs.JSAttributeListStub;
 import com.intellij.lang.javascript.psi.stubs.JSAttributeNameValuePairStub;
 import com.intellij.lang.javascript.psi.stubs.JSAttributeStub;
@@ -116,7 +115,7 @@ public final class JSPackageIndex extends FileBasedIndexExtension<String, List<J
                 break;
               }
               else {
-                if (JSResolveUtil.EXCLUDE_CLASS_METADATA.equals(((JSAttributeStub)maybeAttrStub).getName())) {
+                if (ActionScriptResolveUtil.EXCLUDE_CLASS_METADATA.equals(((JSAttributeStub)maybeAttrStub).getName())) {
                   isPublic = false; // TODO
                 }
                 ++i;

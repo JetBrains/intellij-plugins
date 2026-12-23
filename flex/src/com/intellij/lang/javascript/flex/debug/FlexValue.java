@@ -3,7 +3,6 @@ package com.intellij.lang.javascript.flex.debug;
 
 import com.intellij.javascript.flex.mxml.MxmlJSClass;
 import com.intellij.javascript.flex.resolve.ActionScriptClassResolver;
-import com.intellij.lang.javascript.index.JavaScriptIndex;
 import com.intellij.lang.javascript.psi.JSElement;
 import com.intellij.lang.javascript.psi.JSElementVisitor;
 import com.intellij.lang.javascript.psi.JSFunction;
@@ -830,11 +829,10 @@ public final class FlexValue extends XValue {
         type = VECTOR;
       }
 
-      final JavaScriptIndex jsIndex = JavaScriptIndex.getInstance(project);
-      PsiElement jsClass = ActionScriptClassResolver.findClassByQName(type, jsIndex, module);
+      PsiElement jsClass = ActionScriptClassResolver.findClassByQName(type, project, module);
 
       if (!(jsClass instanceof JSClass) && type.endsWith("$")) { // fdb adds '$' to class name in case of static context
-        jsClass = ActionScriptClassResolver.findClassByQName(type.substring(0, type.length() - 1), jsIndex, module);
+        jsClass = ActionScriptClassResolver.findClassByQName(type.substring(0, type.length() - 1), project, module);
       }
 
       if (!(jsClass instanceof JSClass) && module != null) {

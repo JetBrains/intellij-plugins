@@ -6,6 +6,7 @@ import com.intellij.lang.javascript.JSFixtureOptions;
 import com.intellij.lang.javascript.JSRenameFixture;
 import com.intellij.lang.javascript.JSTestFixtures;
 import com.intellij.lang.javascript.psi.JSFunction;
+import com.intellij.lang.javascript.psi.JSPsiElementBase;
 import com.intellij.lang.javascript.psi.JSNamedElement;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.impl.JSFileImpl;
@@ -129,11 +130,11 @@ public class FlexRenameFixture extends JSRenameFixture {
       }
 
       if (object instanceof JSFunction) {
-        CommonProcessors.CollectProcessor<JSFunction> allFunctions =
+        CommonProcessors.CollectProcessor<JSPsiElementBase> members =
           new CommonProcessors.CollectProcessor<>(Collections.synchronizedList(new ArrayList<>()));
-        JSInheritanceUtil.iterateMethodsDown((JSFunction)object, allFunctions);
-        for (JSFunction function : allFunctions.getResults()) {
-          uniquesSet.addAll(ReferencesSearch.search(function, GlobalSearchScope.allScope(project), true).findAll());
+        JSInheritanceUtil.iterateMembersDown((JSFunction)object, members);
+        for (JSPsiElementBase member : members.getResults()) {
+          uniquesSet.addAll(ReferencesSearch.search(member, GlobalSearchScope.allScope(project), true).findAll());
         }
       }
       return uniquesSet.toArray(PsiReference.EMPTY_ARRAY);

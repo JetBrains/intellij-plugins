@@ -28,7 +28,6 @@ import com.intellij.lang.javascript.psi.JSFile;
 import com.intellij.lang.javascript.psi.JSQualifiedName;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClass;
-import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.stubs.JSClassStub;
 import com.intellij.psi.PsiElement;
@@ -130,7 +129,7 @@ public class ActionScriptClassImpl extends ActionScriptClassBase<JSClassStub<JSC
             ((JSFile)another).getVirtualFile().getNameWithoutExtension().equals(getName()) &&
             another == getParent().getParent()
            ) ||
-           JSPsiImplUtils.isTheSameClass(another, this)
+           ActionScriptPsiImplUtil.isTheSameClass(another, this)
       ;
   }
 

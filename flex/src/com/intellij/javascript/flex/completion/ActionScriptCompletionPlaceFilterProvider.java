@@ -15,7 +15,6 @@ import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSCompletionPlaceFilter;
 import com.intellij.lang.javascript.psi.resolve.JSCompletionPlaceFilterProvider;
 import com.intellij.lang.javascript.psi.resolve.JSDefaultPlaceFilters;
-import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.ResolveProcessor;
 import com.intellij.lang.javascript.psi.types.JSAnyType;
 import com.intellij.lang.javascript.psi.types.JSNamedType;
@@ -83,7 +82,7 @@ public final class ActionScriptCompletionPlaceFilterProvider implements JSComple
       if (strictTypeContext) {
         return AS_STRICT_TYPE_CONTEXT;
       }
-      else if (JSResolveUtil.isInPlaceWhereTypeCanBeDuringCompletion(place)) {
+      else if (ActionScriptResolveUtil.isInPlaceWhereTypeCanBeDuringCompletion(place)) {
         return AS_TYPE_CONTEXT;
       }
       else {

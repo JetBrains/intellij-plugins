@@ -14,7 +14,6 @@ import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeNameValuePair;
 import com.intellij.lang.javascript.psi.ecmal4.JSImportStatement;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
-import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.psi.PsiElement;
 import org.jetbrains.annotations.NonNls;
 import org.jetbrains.annotations.NotNull;
@@ -81,7 +80,7 @@ public class ActionScriptCompletionKeywordsContributor extends JSCompletionKeywo
       return false;
     }
     if (parent != null && grandParent != null &&
-        JSResolveUtil.isInPlaceWhereTypeCanBeDuringCompletion(parent) && ActionScriptResolveUtil.isPlaceWhereNsCanBe(grandParent)
+        ActionScriptResolveUtil.isInPlaceWhereTypeCanBeDuringCompletion(parent) && ActionScriptResolveUtil.isPlaceWhereNsCanBe(grandParent)
       ) {
       consumer.consume(JSLookupPriority.KEYWORDS_PRIORITY, false, JSKeywordsCompletionProvider.TYPE_LITERAL_VALUES);
       consumer.consume(JSLookupPriority.KEYWORDS_PRIORITY, false, FUNCTION);

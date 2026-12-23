@@ -6,7 +6,6 @@ import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.flex.JSResolveHelper;
 import com.intellij.lang.javascript.index.JSIndexKeys;
 import com.intellij.lang.javascript.index.JSIndexedRootProvider;
-import com.intellij.lang.javascript.index.JavaScriptIndex;
 import com.intellij.lang.javascript.library.JSCorePredefinedLibrariesConstants;
 import com.intellij.lang.javascript.psi.JSCommonTypeNames;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
@@ -61,10 +60,6 @@ public final class ActionScriptClassResolver extends JSClassResolver {
   private @Nullable PsiElement findClassByQName(final @NotNull String link,
                                                 final GlobalSearchScope searchScope,
                                                 @NotNull DialectOptionHolder dialect) {
-    if (searchScope instanceof JSResolveUtil.AllowFileLocalSymbols) {
-      return doFindClassByQName(link, searchScope, true);
-    }
-
     return doFindClassByQName(link, searchScope, false);
   }
 
@@ -85,11 +80,11 @@ public final class ActionScriptClassResolver extends JSClassResolver {
     return clazz instanceof JSClass ? Collections.singletonList((JSClass)clazz) : Collections.emptyList();
   }
 
-  public static PsiElement findClassByQName(final @NotNull String link, final JavaScriptIndex index, final Module module) {
+  public static PsiElement findClassByQName(final @NotNull String link, @NotNull Project project, final Module module) {
     GlobalSearchScope searchScope = JSInheritanceUtil.getEnforcedScope();
     if (searchScope == null) {
       searchScope =
-        module != null ? GlobalSearchScope.moduleWithDependenciesAndLibrariesScope(module) : GlobalSearchScope.allScope(index.getProject());
+        module != null ? GlobalSearchScope.moduleWithDependenciesAndLibrariesScope(module) : GlobalSearchScope.allScope(project);
     }
     return getInstance().findClassByQName(link, searchScope, DialectOptionHolder.ECMA_4);
   }
@@ -203,5 +198,14 @@ public final class ActionScriptClassResolver extends JSClassResolver {
     }
     return null;
   }
-}
 
+  private static long getResolveResultTimestamp(PsiElement candidate) {
+    for (JSResolveHelper helper : JSResolveHelper.EP_NAME.getExtensionList()) {
+      long result = helper.getResolveResultTimestamp(candidate);
+      if (result != -1) {
+        return result;
+      }
+    }
+    return -1;
+  }
+}

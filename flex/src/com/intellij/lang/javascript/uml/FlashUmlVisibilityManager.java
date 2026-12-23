@@ -6,7 +6,6 @@ import com.intellij.lang.javascript.flex.FlexBundle;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeListOwner;
 import com.intellij.lang.javascript.psi.util.JSUtils;
-import com.intellij.lang.javascript.refactoring.JSVisibilityUtil;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.psi.PsiElement;
 import com.intellij.util.ArrayUtil;
@@ -19,10 +18,14 @@ import java.util.List;
 
 public class FlashUmlVisibilityManager extends AbstractUmlVisibilityManager {
 
+  private static final JSAttributeList.AccessType[] ACCESS_TYPES =
+    {JSAttributeList.AccessType.PUBLIC, JSAttributeList.AccessType.PROTECTED, JSAttributeList.AccessType.PACKAGE_LOCAL,
+      JSAttributeList.AccessType.PRIVATE};
+
   private static final List<VisibilityLevel> predefinedLevels = new ArrayList<>();
 
   static {
-    for (JSAttributeList.AccessType accessType : JSVisibilityUtil.ACCESS_TYPES) {
+    for (JSAttributeList.AccessType accessType : ACCESS_TYPES) {
       predefinedLevels
         .add(new VisibilityLevel(accessType.name(), FlexBundle
           .message("javascript.uml.visibility." + StringUtil.toLowerCase(accessType.name()))));
@@ -55,7 +58,7 @@ public class FlashUmlVisibilityManager extends AbstractUmlVisibilityManager {
       JSAttributeList.AccessType accessType =
         attributeList != null ? attributeList.getAccessType() : JSUtils.getImplicitAccessType((PsiElement)element);
 
-      return predefinedLevels.get(ArrayUtil.indexOf(JSVisibilityUtil.ACCESS_TYPES, accessType));
+      return predefinedLevels.get(ArrayUtil.indexOf(ACCESS_TYPES, accessType));
     }
     return null;
   }

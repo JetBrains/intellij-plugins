@@ -8,6 +8,7 @@ import com.intellij.codeInsight.template.TemplateContextType;
 import com.intellij.codeInsight.template.TextResult;
 import com.intellij.lang.javascript.JavaScriptBundle;
 import com.intellij.lang.javascript.index.JSTypeEvaluateManager;
+import com.intellij.lang.javascript.psi.ActionScriptTypeUtils;
 import com.intellij.lang.javascript.psi.JSExpression;
 import com.intellij.lang.javascript.psi.impl.JSPsiElementFactory;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
@@ -43,7 +44,7 @@ public class JSComponentTypeOfMacro extends Macro {
           psiFile.putUserData(JSResolveUtil.contextKey, elementFromContext);
           final String expressionType = ActionScriptResolveUtil.getQualifiedExpressionType(collectionExpression, psiFile);
           if (JSTypeEvaluateManager.isArrayType(expressionType)) {
-            final String type = JSTypeEvaluateManager.getComponentType(psiFile.getProject(), expressionType);
+            final String type = ActionScriptTypeUtils.getComponentType(psiFile.getProject(), expressionType);
             return new TextResult(type);
           }
         }

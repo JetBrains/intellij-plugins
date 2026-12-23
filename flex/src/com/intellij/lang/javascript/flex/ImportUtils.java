@@ -32,7 +32,6 @@ import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClass;
 import com.intellij.lang.javascript.psi.impl.JSChangeUtil;
 import com.intellij.lang.javascript.psi.impl.JSPsiElementFactory;
 import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
-import com.intellij.lang.javascript.psi.impl.JSReferenceExpressionImpl;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSImportHandlingUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveResult;
@@ -141,7 +140,7 @@ public final class ImportUtils {
       JSReferenceExpression reference = PsiTreeUtil.getNonStrictParentOfType(subject, JSReferenceExpression.class);
       if (qualifyReferenceIfNeeded && reference != null && reference.getQualifier() == null) {
         String referencedName = reference.getReferencedName();
-        if (referencedName != null && JSResolveUtil.shortReferenceIsAmbiguousOrUnequal(referencedName, reference, fqn, null)) {
+        if (referencedName != null && ActionScriptResolveUtil.shortReferenceIsAmbiguousOrUnequal(referencedName, reference, fqn, null)) {
           subject = reference.replace(JSPsiElementFactory.createJSExpression(fqn, reference));
           reference = PsiTreeUtil.getNonStrictParentOfType(subject, JSReferenceExpression.class);
         }
@@ -433,7 +432,7 @@ public final class ImportUtils {
       }
     }
 
-    final ResolveResult[] results = JSReferenceExpressionImpl.resolveUnqualified(shortTypeName, context, Boolean.TRUE);
+    final ResolveResult[] results = ActionScriptResolveUtil.resolveUnqualified(shortTypeName, context, Boolean.TRUE);
     if (results.length == 0) {
       if (allowImport && resolvedTypeName.indexOf('.') != -1) {
         doImport(context, resolvedTypeName, false);
@@ -478,7 +477,7 @@ public final class ImportUtils {
 
     if (r == null) {
       if (shortTypeName.equals(qName)) {
-        final ResolveResult[] resolveResults = JSReferenceExpressionImpl.resolveUnqualified(shortTypeName, context, Boolean.TRUE);
+        final ResolveResult[] resolveResults = ActionScriptResolveUtil.resolveUnqualified(shortTypeName, context, Boolean.TRUE);
         if (resolveResults.length == 1) {
           elt = resolveResults[0].getElement();
         }

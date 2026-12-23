@@ -169,7 +169,7 @@ public class ActionScriptTypeChecker extends JSTypeChecker {
         JSCommonTypeNames.XML_LIST_CLASS_NAME.equals(typeOfImmediateTarget)) {
       return true;
     }
-    PsiElement proxyClass = ActionScriptClassResolver.findClassByQNameStatic(JSResolveUtil.FLASH_UTILS_PROXY, targetClass.getResolveScope());
+    PsiElement proxyClass = ActionScriptClassResolver.findClassByQNameStatic(ActionScriptResolveUtil.FLASH_UTILS_PROXY, targetClass.getResolveScope());
     return proxyClass instanceof JSClass && JSInheritanceUtil.isParentClass(targetClass, (JSClass)proxyClass, false);
   }
 

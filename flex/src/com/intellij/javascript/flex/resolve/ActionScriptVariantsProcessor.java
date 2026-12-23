@@ -89,7 +89,7 @@ public class ActionScriptVariantsProcessor extends ActionScriptBaseJSSymbolProce
         processor.evaluateQualifier(qualifier, originalQualifier);
       }
       else if (ActionScriptResolveUtil.isExprInTypeContext(refExpr) ||
-               JSResolveUtil.isInPlaceWhereTypeCanBeDuringCompletion(refExpr)) {
+               ActionScriptResolveUtil.isInPlaceWhereTypeCanBeDuringCompletion(refExpr)) {
         forceSetAddOnlyCompleteMatches();
         processOnlyTypes = true;
         addPackageScope(jsClass, refExpr);
@@ -262,8 +262,6 @@ public class ActionScriptVariantsProcessor extends ActionScriptBaseJSSymbolProce
   public @NotNull PsiFile getTargetFile() {
     return myTargetFile;
   }
-
-  @Override
   public @NotNull PrefixMatcher getPrefixMatcher() {
     return myPrefixMatcher;
   }

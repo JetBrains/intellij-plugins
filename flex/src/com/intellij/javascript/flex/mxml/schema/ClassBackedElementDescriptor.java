@@ -26,6 +26,7 @@ import com.intellij.lang.javascript.flex.XmlBackedJSClassImpl;
 import com.intellij.lang.javascript.flex.sdk.FlexSdkUtils;
 import com.intellij.lang.javascript.index.JSTypeEvaluateManager;
 import com.intellij.lang.javascript.inspections.actionscript.ActionScriptAnnotatingVisitor;
+import com.intellij.lang.javascript.psi.ActionScriptTypeUtils;
 import com.intellij.lang.javascript.psi.JSFile;
 import com.intellij.lang.javascript.psi.JSFunction;
 import com.intellij.lang.javascript.psi.JSFunctionItem;
@@ -651,7 +652,7 @@ public class ClassBackedElementDescriptor extends IconProvider implements XmlEle
             String arrayType = null;
 
             if(JSTypeEvaluateManager.isArrayType(propertyType)) {
-              arrayType = JSTypeEvaluateManager.getComponentType(jsNamedElement.getProject(), propertyType);
+              arrayType = ActionScriptTypeUtils.getComponentType(jsNamedElement.getProject(), propertyType);
             } else if (ARRAY_CLASS_NAME.equals(propertyType)) {
               if (attributeList != null) {
                 arrayType = JSPsiImplUtils.getTypeFromAnnotationParameter(attributeList, FlexAnnotationNames.INSPECTABLE, ARRAY_TYPE_ANNOTATION_PARAMETER);

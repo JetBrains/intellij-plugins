@@ -1,6 +1,9 @@
 package com.intellij.lang.javascript.psi.resolve;
 
+import com.intellij.codeInsight.completion.CompletionUtilCoreImpl;
+import com.intellij.javascript.flex.index.ActionScriptNameIndex;
 import com.intellij.javascript.flex.resolve.ActionScriptImportHandler;
+import com.intellij.javascript.flex.resolve.ActionScriptSinkResolveProcessor;
 import com.intellij.lang.ASTNode;
 import com.intellij.lang.actionscript.ActionScriptElementTypes;
 import com.intellij.lang.actionscript.ActionScriptTokenSets;
@@ -97,10 +100,12 @@ import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiCodeFragment;
 import com.intellij.psi.PsiElement;
+import com.intellij.psi.PsiErrorElement;
 import com.intellij.psi.PsiFile;
 import com.intellij.psi.PsiLanguageInjectionHost;
 import com.intellij.psi.PsiNamedElement;
 import com.intellij.psi.PsiWhiteSpace;
+import com.intellij.psi.ResolveResult;
 import com.intellij.psi.ResolveState;
 import com.intellij.psi.impl.source.PsiFileImpl;
 import com.intellij.psi.scope.PsiScopeProcessor;
@@ -131,13 +136,14 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static com.intellij.lang.javascript.documentation.JSDocumentationUtils.doCapitalizeCommentTypeIfNeeded;
-import static com.intellij.lang.javascript.documentation.JSDocumentationUtils.stripTypeDecorations;
 import static com.intellij.lang.javascript.psi.JSCommonTypeNames.ANY_TYPE;
 import static com.intellij.lang.javascript.psi.JSCommonTypeNames.ARGUMENTS_TYPE_NAME;
 import static com.intellij.lang.javascript.psi.JSCommonTypeNames.ARRAY_CLASS_NAME;
@@ -156,6 +162,16 @@ import static com.intellij.lang.javascript.psi.JSCommonTypeNames.XML_LIST_CLASS_
  * See com.intellij.javascript.flex.resolve.ActionScriptFlexResolveUtil
  */
 public final class ActionScriptResolveUtil {
+  public static final String EXCLUDE_CLASS_METADATA = "ExcludeClass";
+  public static final String FLASH_UTILS_PROXY = "flash.utils.Proxy";
+  private static final String BINDABLE_ATTR_NAME = "Bindable";
+
+  @ApiStatus.Internal
+  public enum AssignableTypeStatus {
+    OK,
+    LANG_IMPLICIT_COERCION,
+    COMPILE_TIME_FAIL
+  }
 
   public static boolean tryResolveImports(final PsiScopeProcessor processor, PsiNamedElement parent, @NotNull PsiElement place) {
     if (!isAdequatePlaceForImport(parent, place, processor)) return true;
@@ -342,7 +358,7 @@ public final class ActionScriptResolveUtil {
 
   public static boolean hasExcludeClassMetadata(final @NotNull JSAttributeListOwner attributeListOwner) {
     final JSAttributeList attributeList = attributeListOwner.getAttributeList();
-    return attributeList != null && attributeList.findAttributeByName(JSResolveUtil.EXCLUDE_CLASS_METADATA) != null;
+    return attributeList != null && attributeList.findAttributeByName(EXCLUDE_CLASS_METADATA) != null;
   }
 
   public static boolean processMetaAttributesForClass(final PsiElement jsClass,
@@ -456,9 +472,9 @@ public final class ActionScriptResolveUtil {
     JSAttributeList attributeList = var.getAttributeList();
     if (attributeList == null || attributeList.getAccessType() != JSAttributeList.AccessType.PUBLIC) return false;
 
-    if(attributeList.findAttributeByName(JSResolveUtil.BINDABLE_ATTR_NAME) == null) {
+    if(attributeList.findAttributeByName(BINDABLE_ATTR_NAME) == null) {
       JSAttributeList clazzAttributeList = clazz.getAttributeList();
-      if (clazzAttributeList == null || clazzAttributeList.findAttributeByName(JSResolveUtil.BINDABLE_ATTR_NAME) == null) return false;
+      if (clazzAttributeList == null || clazzAttributeList.findAttributeByName(BINDABLE_ATTR_NAME) == null) return false;
     }
 
     for(JSClass c: clazz.getImplementedInterfaces()) {
@@ -579,12 +595,11 @@ public final class ActionScriptResolveUtil {
   /** _expectedType = _type */
   @ApiStatus.Internal
   @Deprecated
-  public static JSResolveUtil.AssignableTypeStatus isAssignableTypeStatus(final @NonNls String _expectedType, @NonNls String _type, @Nullable PsiElement context) {
+  public static AssignableTypeStatus isAssignableTypeStatus(final @NonNls String _expectedType, @NonNls String _type, @Nullable PsiElement context) {
     final String expectedType = doCapitalizeCommentTypeIfNeeded(stripTypeDecorations(_expectedType));
     final String type = doCapitalizeCommentTypeIfNeeded(stripTypeDecorations(_type));
 
-    if ((expectedType != null && JSResolveUtil.hasMultipleOccurenceDelimiters(expectedType)) || (type != null && JSResolveUtil
-      .hasMultipleOccurenceDelimiters(type))) {
+    if ((expectedType != null && hasMultipleOccurenceDelimiters(expectedType)) || (type != null && hasMultipleOccurenceDelimiters(type))) {
       com.intellij.util.text.StringTokenizer
         expectedTypeIterator = new com.intellij.util.text.StringTokenizer(expectedType != null ? expectedType : "", JSType.COMMENT_DELIMITERS);
 
@@ -594,68 +609,68 @@ public final class ActionScriptResolveUtil {
 
         while(typeIterator.hasMoreElements()) {
           String primitiveType = typeIterator.nextToken().trim();
-          JSResolveUtil.AssignableTypeStatus state = isAssignableTypeStatus(primitiveExpectedType, primitiveType, context);
-          if (state != JSResolveUtil.AssignableTypeStatus.COMPILE_TIME_FAIL) {
+          AssignableTypeStatus state = isAssignableTypeStatus(primitiveExpectedType, primitiveType, context);
+          if (state != AssignableTypeStatus.COMPILE_TIME_FAIL) {
             return state;
           }
         }
       }
 
-      return JSResolveUtil.AssignableTypeStatus.COMPILE_TIME_FAIL;
+      return AssignableTypeStatus.COMPILE_TIME_FAIL;
     }
 
     if (expectedType == null || expectedType.equals(ANY_TYPE) || expectedType.equals(OBJECT_CLASS_NAME) /*|| expectedType.equals("Class")*/) {
-      return JSResolveUtil.AssignableTypeStatus.OK;
+      return AssignableTypeStatus.OK;
     }
-    if (expectedType.equals(type)) return JSResolveUtil.AssignableTypeStatus.OK;
+    if (expectedType.equals(type)) return AssignableTypeStatus.OK;
 
     final boolean nonecma = context != null && context.getContainingFile().getLanguage() != FlexSupportLoader.ECMA_SCRIPT_L4;
     if (nonecma && type != null && FUNCTION_CLASS_NAMES.contains(type) && expectedType.startsWith("function")) {
-      return JSResolveUtil.AssignableTypeStatus.OK; // TODO
+      return AssignableTypeStatus.OK; // TODO
     }
 
     JSResolveUtil.GenericSignature signature = JSResolveUtil.extractGenericSignature(type);
     JSResolveUtil.GenericSignature expectedSignature = JSResolveUtil.extractGenericSignature(expectedType);
     if (expectedSignature != null && signature != null) {
-      return isAssignableTypeStatus(expectedSignature.elementType, signature.elementType, context) == JSResolveUtil.AssignableTypeStatus.OK &&
-             expectedSignature.genericType.equals(signature.genericType) ? JSResolveUtil.AssignableTypeStatus.OK : JSResolveUtil.AssignableTypeStatus.COMPILE_TIME_FAIL;
+      return isAssignableTypeStatus(expectedSignature.elementType, signature.elementType, context) == AssignableTypeStatus.OK &&
+             expectedSignature.genericType.equals(signature.genericType) ? AssignableTypeStatus.OK : AssignableTypeStatus.COMPILE_TIME_FAIL;
     } else if (expectedSignature != null) {
-      if (nonecma && expectedSignature.elementType.equals(type)) return JSResolveUtil.AssignableTypeStatus.OK;
-      return ANY_TYPE.equals(type) ? JSResolveUtil.AssignableTypeStatus.OK : JSResolveUtil.AssignableTypeStatus.COMPILE_TIME_FAIL;
+      if (nonecma && expectedSignature.elementType.equals(type)) return AssignableTypeStatus.OK;
+      return ANY_TYPE.equals(type) ? AssignableTypeStatus.OK : AssignableTypeStatus.COMPILE_TIME_FAIL;
     } else if (signature != null) {
       return isAssignableTypeStatus(expectedType, signature.elementType, context);
     }
 
-    if (NUMBER_CLASS_NAME.equals(expectedType) && ("int".equals(type) || "uint".equals(type) )) return JSResolveUtil.AssignableTypeStatus.OK;
+    if (NUMBER_CLASS_NAME.equals(expectedType) && ("int".equals(type) || "uint".equals(type) )) return AssignableTypeStatus.OK;
     if ("int".equals(expectedType) &&
         (NUMBER_CLASS_NAME.equals(type) ||
          "uint".equals(type)
         )
        ) {
-      return JSResolveUtil.AssignableTypeStatus.OK; // compatibility
+      return AssignableTypeStatus.OK; // compatibility
     }
 
-    if ("uint".equals(expectedType) && ("int".equals(type) || NUMBER_CLASS_NAME.equals(type))) return JSResolveUtil.AssignableTypeStatus.OK;
+    if ("uint".equals(expectedType) && ("int".equals(type) || NUMBER_CLASS_NAME.equals(type))) return AssignableTypeStatus.OK;
     if (ARRAY_CLASS_NAME.equals(type)) {
       if(ARGUMENTS_TYPE_NAME.equals(expectedType) || expectedType.startsWith(ARRAY_CLASS_NAME) /*Array[*/ || JSTypeEvaluateManager
         .isArrayType(expectedType)) {
-        return JSResolveUtil.AssignableTypeStatus.OK;
+        return AssignableTypeStatus.OK;
       }
     }
 
     if (ARRAY_CLASS_NAME.equals(expectedType) && JSTypeEvaluateManager.isArrayType(type)) {
-      return JSResolveUtil.AssignableTypeStatus.OK;
+      return AssignableTypeStatus.OK;
     }
 
     if (STRING_CLASS_NAME.equalsIgnoreCase(expectedType)) {
       if (nonecma) {
-        if (NUMBER_CLASS_NAME.equalsIgnoreCase(type) || "int".equals(type) || BOOLEAN_CLASS_NAME.equalsIgnoreCase(type)) return JSResolveUtil.AssignableTypeStatus.OK;
+        if (NUMBER_CLASS_NAME.equalsIgnoreCase(type) || "int".equals(type) || BOOLEAN_CLASS_NAME.equalsIgnoreCase(type)) return AssignableTypeStatus.OK;
       } else {
-        if (XML_CLASS_NAME.equals(type) || XML_LIST_CLASS_NAME.equals(type)) return JSResolveUtil.AssignableTypeStatus.OK;
+        if (XML_CLASS_NAME.equals(type) || XML_LIST_CLASS_NAME.equals(type)) return AssignableTypeStatus.OK;
       }
     }
 
-    if (VOID_TYPE_NAME.equals(type)) return JSResolveUtil.AssignableTypeStatus.COMPILE_TIME_FAIL;
+    if (VOID_TYPE_NAME.equals(type)) return AssignableTypeStatus.COMPILE_TIME_FAIL;
 
     if (BOOLEAN_CLASS_NAME.equalsIgnoreCase(expectedType)) {
       // TODO: not all casts are safe and should produce warnings
@@ -667,16 +682,16 @@ public final class ActionScriptResolveUtil {
           STRING_CLASS_NAME.equals(type) ||
           "Vector".equals(type) ||
           "int".equals(type)) {*/
-      return JSResolveUtil.AssignableTypeStatus.LANG_IMPLICIT_COERCION;
+      return AssignableTypeStatus.LANG_IMPLICIT_COERCION;
       //}
     }
 
     if ((XML_CLASS_NAME.equals(expectedType) || XML_LIST_CLASS_NAME.equals(expectedType)) && OBJECT_CLASS_NAME.equals(type)) {
-      return JSResolveUtil.AssignableTypeStatus.OK;
+      return AssignableTypeStatus.OK;
     }
     //if (nonecma && BOOLEAN_CLASS_NAME.equals(expectedType) && ARRAY_CLASS_NAME.equals(type)) return true;
 
-    if (ANY_TYPE.equals(type)) return JSResolveUtil.AssignableTypeStatus.OK; // Dynamic cast
+    if (ANY_TYPE.equals(type)) return AssignableTypeStatus.OK; // Dynamic cast
 
     PsiElement typeClass = JSResolveUtil.findType(type, context, !nonecma);
 
@@ -695,21 +710,21 @@ public final class ActionScriptResolveUtil {
             return true;
           }
         );
-        if (!result) return JSResolveUtil.AssignableTypeStatus.OK;
+        if (!result) return AssignableTypeStatus.OK;
         return checkTypedef(context, expectedType, type);
       }
-      return JSResolveUtil.AssignableTypeStatus.COMPILE_TIME_FAIL;
+      return AssignableTypeStatus.COMPILE_TIME_FAIL;
     }
 
     boolean result = JSResolveUtil.processHierarchy((JSClass)typeClass, jsClass -> !jsClass.getQualifiedName().equals(expectedType), true);
 
-    if (!result) return JSResolveUtil.AssignableTypeStatus.OK;
+    if (!result) return AssignableTypeStatus.OK;
     return checkTypedef(context, expectedType, type);
   }
 
-  private static JSResolveUtil.AssignableTypeStatus checkTypedef(PsiElement context, String expectedType, String type) {
+  private static AssignableTypeStatus checkTypedef(PsiElement context, String expectedType, String type) {
     JSType typedefType = JSTypeEvaluateManager.getTypedefValue(context, expectedType);
-    return typedefType == null ? JSResolveUtil.AssignableTypeStatus.COMPILE_TIME_FAIL : isAssignableTypeStatus(typedefType.getTypeText(), type, context);
+    return typedefType == null ? AssignableTypeStatus.COMPILE_TIME_FAIL : isAssignableTypeStatus(typedefType.getTypeText(), type, context);
   }
 
   /**
@@ -718,7 +733,7 @@ public final class ActionScriptResolveUtil {
   @ApiStatus.Internal
   @Deprecated
   public static boolean isAssignableType(final @NonNls String expectedType, @NonNls String type, @Nullable PsiElement context) {
-    if (context == null) return isAssignableTypeStatus(expectedType, type, null) != JSResolveUtil.AssignableTypeStatus.COMPILE_TIME_FAIL;
+    if (context == null) return isAssignableTypeStatus(expectedType, type, null) != AssignableTypeStatus.COMPILE_TIME_FAIL;
 
     return JSResolveUtil.isAssignableType(expectedType, type, context);
   }
@@ -931,7 +946,7 @@ public final class ActionScriptResolveUtil {
 
       if (acceptOnlyClasses == GlobalSymbolsAcceptanceState.ACCEPT_ONLY_CLASSES &&
           processor.getName() == null &&
-          JSResolveUtil.isInsideArtificialAttrList((JSReferenceExpression)place)
+          isInsideArtificialAttrList((JSReferenceExpression)place)
         ) {
         acceptOnlyClasses = null;
       }
@@ -971,13 +986,13 @@ public final class ActionScriptResolveUtil {
     if (resolvedName == null) {
       if (processor.skipTopLevelItems()) return true;
 
-      for(String s: StubIndexSupport.getInstance().getAllKeys(JSIndexKeys.JS_NAME_INDEX_KEY, project)) {
+      for(String s: StubIndexSupport.getInstance().getAllKeys(ActionScriptNameIndex.KEY, project)) {
         if (!processor.needTopLevelClassName(s)) {
           continue;  // TODO skip this using JSPackageIndex
         }
 
         if (ARGUMENTS_TYPE_NAME.equals(s)) continue;
-        for(JSQualifiedNamedElement e:StubIndexSupport.getInstance().getElements(JSIndexKeys.JS_NAME_INDEX_KEY, s, project, scope, JSQualifiedNamedElement.class)) {
+        for(JSQualifiedNamedElement e:StubIndexSupport.getInstance().getElements(ActionScriptNameIndex.KEY, s, project, scope, JSQualifiedNamedElement.class)) {
 
           if (e instanceof JSAttributeListOwner && hasExcludeClassMetadata((JSAttributeListOwner)e)) continue;
 
@@ -1580,7 +1595,7 @@ public final class ActionScriptResolveUtil {
                                   context instanceof JSReferenceExpression reference && isExprInTypeContext(reference);
     final boolean whereTypeCanBe = inTypeContext ||
                                    qualifier == null && DialectDetector.isTypeScript(context) ||
-                                   completion && ecma && JSResolveUtil.isInPlaceWhereTypeCanBeDuringCompletion(context);
+                                   completion && ecma && isInPlaceWhereTypeCanBeDuringCompletion(context);
     PsiElement elToProcess = context;
     PsiElement scopeToStopAt = null;
 
@@ -1769,5 +1784,141 @@ public final class ActionScriptResolveUtil {
 
     final ASTNode starNode = node.findChildByType(JSTokenTypes.ANY_IDENTIFIER); // new <*>[]
     return starNode == null ? null : starNode.getPsi();
+  }
+
+  public static boolean isInPlaceWhereTypeCanBeDuringCompletion(PsiElement expr) {
+    final PsiElement parent = expr.getParent();
+    if (parent instanceof JSArgumentList || (parent instanceof JSVariable && ((JSVariable)parent).getInitializer() == expr)) {
+      if (expr instanceof JSReferenceExpression) {
+        JSExpression qualifier = ((JSReferenceExpression)expr).getQualifier();
+        return qualifier == null || qualifier instanceof JSReferenceExpression;
+      }
+      return true;
+    }
+    if( parent instanceof JSExpressionStatement ) {
+      if (expr instanceof JSReferenceExpression) {
+        return ((JSReferenceExpression)expr).getQualifier() == null;
+      }
+
+      return true;
+    }
+    return false;
+  }
+
+  public static boolean isInsideArtificialAttrList(JSReferenceExpression place) {
+    if(place.getParent() instanceof JSAttributeList) {
+      // <complete>\n
+      // var x;
+      PsiElement next = PsiTreeUtil.nextLeaf(place);
+      if (next instanceof PsiErrorElement) next = PsiTreeUtil.nextLeaf(next);
+      return next instanceof PsiWhiteSpace && next.textContains('\n');
+    }
+    return false;
+  }
+
+  public static boolean shortReferenceIsAmbiguousOrUnequal(@NotNull String shortName,
+                                                           PsiElement context,
+                                                           String expectedFqn,
+                                                           Boolean forceInTypeContext) {
+    final ResolveResult[] results = resolveUnqualified(shortName, context, forceInTypeContext);
+    if (results.length > 1) return true;
+    if (results.length == 0) return false;
+
+    PsiElement element = results[0].getElement();
+    if (context.getParent() instanceof JSNewExpression && element instanceof JSFunction && element.getParent() instanceof JSClass) {
+      element = element.getParent();
+    }
+
+    return element instanceof JSQualifiedNamedElement && !expectedFqn.equals(((JSQualifiedNamedElement)element).getQualifiedName());
+  }
+
+  private static boolean hasMultipleOccurenceDelimiters(String expectedType) {
+    final String commentDelimiters = JSType.COMMENT_DELIMITERS;
+
+    for(int i = 0; i < commentDelimiters.length(); ++i) {
+      if(expectedType.indexOf(commentDelimiters.charAt(i)) != -1) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  public static ResolveResult @NotNull [] resolveUnqualified(@NotNull String referenceName,
+                                                             @NotNull PsiElement context,
+                                                             @Nullable Boolean forceInTypeContext) {
+    // the incomplete sink keeps all declarations with the same short name, and the default sink merges some of them
+    ResolveResultSink sink = new ResolveResultSink(context, referenceName, false, true);
+    ActionScriptSinkResolveProcessor<?> resolveProcessor =
+      new ActionScriptSinkResolveProcessor<>(referenceName, context, sink) {
+        @Override
+        public boolean execute(@NotNull PsiElement element, @NotNull ResolveState state) {
+          if (!(element instanceof JSQualifiedNamedElement)) return true;
+          super.execute(element, state);
+          return true;
+        }
+      };
+    resolveProcessor.setNeedsAllVariants();
+    resolveProcessor.setForceImportsForPlace(!(context instanceof JSReferenceExpressionImpl));
+    doProcessLocalDeclarations(context, null, resolveProcessor, true, false, forceInTypeContext);
+    return uniqueResultsByQualifiedName(resolveProcessor.getResultsAsResolveResults());
+  }
+
+  private static ResolveResult @NotNull [] uniqueResultsByQualifiedName(ResolveResult @NotNull [] results) {
+    Map<String, ResolveResult> uniqueResults = new HashMap<>();
+    for (ResolveResult result : results) {
+      final String qname = ((JSQualifiedNamedElement)result.getElement()).getQualifiedName();
+      final ResolveResult existing = uniqueResults.get(qname);
+      if (existing == null) {
+        uniqueResults.put(qname, result);
+      }
+    }
+    return !uniqueResults.isEmpty() ?
+           uniqueResults.values().toArray(ResolveResult.EMPTY_ARRAY) :
+           ResolveResult.EMPTY_ARRAY;
+  }
+
+  private static @Nullable String stripTypeDecorations(@Nullable String textFragment) {
+    if (textFragment == null) return null;
+
+    textFragment = textFragment.trim();
+    // Google closure (http://code.google.com/closure/compiler/docs/js-for-compiler.html#types), ...VarArgType
+    textFragment = StringUtil.trimStart(textFragment, "...");
+    // Google closure, not null type !Type
+    textFragment = StringUtil.trimStart(textFragment, "!");
+
+    int i = textFragment.indexOf('?'); // Google closure: nullable type ?Type , old jsdoc Type?
+    if (i != -1) {
+      if (i == 0) {
+        textFragment = textFragment.substring(1);
+      }
+      else {
+        textFragment = textFragment.substring(0, i);
+      }
+    }
+    if (i < 1) { // Google closure, optional parameter: Type=
+      i = textFragment.indexOf('=');
+      if (i != -1) textFragment = textFragment.substring(0, i);
+    }
+
+    textFragment = StringUtil.trimEnd(textFragment, ".");
+
+    if (textFragment.startsWith("(") && textFragment.endsWith(")")) {
+      textFragment = textFragment.substring(1, textFragment.length() - 1);
+    }
+
+    int commaIndex = textFragment.indexOf(',');
+    if (commaIndex != -1 && textFragment.indexOf('{') == -1) {
+      textFragment = textFragment.substring(0, commaIndex).trim(); // Dojo: Integer, optional
+    }
+
+    return textFragment;
+  }
+
+  public static @Nullable PsiElement getScopeInOriginalTree(@NotNull PsiElement scope) {
+    if (scope instanceof ImplicitJSVariableImpl) return scope;
+    PsiElement originalElement = CompletionUtilCoreImpl.getOriginalElement(scope);
+    if (originalElement != null) return originalElement;
+    PsiElement someElementAtOriginalTree = scope.getContainingFile().getOriginalFile().findElementAt(scope.getTextRange().getStartOffset());
+    return someElementAtOriginalTree;
   }
 }

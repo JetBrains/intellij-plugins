@@ -14,7 +14,6 @@ import com.intellij.lang.javascript.documentation.JSDocumentationCommentGenerato
 import com.intellij.lang.javascript.documentation.JSDocumentationProvider;
 import com.intellij.lang.javascript.documentation.JSQuickNavigateBuilder;
 import com.intellij.lang.javascript.flex.XmlBackedJSClassImpl;
-import com.intellij.lang.javascript.index.JavaScriptIndex;
 import com.intellij.lang.javascript.psi.JSFile;
 import com.intellij.lang.javascript.psi.JSFunction;
 import com.intellij.lang.javascript.psi.JSNamedElement;
@@ -74,6 +73,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class FlexDocumentationProvider extends JSDocumentationProvider {
+  private static final String SEE_PLAIN_TEXT_CHARS = "\t \"-\\/<>*";
 
   private static final Pattern ourMainContentDiv = Pattern.compile("<div.*?class=\"MainContent\">", Pattern.CASE_INSENSITIVE);
   private static final Pattern ourDetailBodyDiv = Pattern.compile("<div.*?class=\"detailBody\">", Pattern.CASE_INSENSITIVE);
@@ -773,7 +773,7 @@ public final class FlexDocumentationProvider extends JSDocumentationProvider {
 
   private static @Nullable PsiElement getDocumentationElementForLinkStatic(final PsiManager psiManager, String link, final PsiElement context) {
     final int delimiterIndex = link.lastIndexOf(':');
-    final JavaScriptIndex index = JavaScriptIndex.getInstance(psiManager.getProject());
+    final Project project = psiManager.getProject();
 
     String attributeType = null;
     String attributeName = null;
@@ -790,17 +790,17 @@ public final class FlexDocumentationProvider extends JSDocumentationProvider {
       return resolveDocumentLink(psiManager, link, delimiterIndex);
     }
     else if (attributeType != null) {
-      PsiElement clazz = ActionScriptClassResolver.findClassByQName(link, index, context != null ? ModuleUtilCore.findModuleForPsiElement(context) : null);
+      PsiElement clazz = ActionScriptClassResolver.findClassByQName(link, project, context != null ? ModuleUtilCore.findModuleForPsiElement(context) : null);
       if (!(clazz instanceof JSClass)) {
         return null;
       }
       return findNamedAttribute((JSClass)clazz, attributeType, attributeName);
     }
     else {
-      PsiElement clazz = ActionScriptClassResolver.findClassByQName(link, index, context != null ? ModuleUtilCore.findModuleForPsiElement(context) : null);
+      PsiElement clazz = ActionScriptClassResolver.findClassByQName(link, project, context != null ? ModuleUtilCore.findModuleForPsiElement(context) : null);
       if (clazz == null && link.contains(".")) {
         String qname = link.substring(0, link.lastIndexOf('.'));
-        clazz = ActionScriptClassResolver.findClassByQName(qname, index, context != null ? ModuleUtilCore.findModuleForPsiElement(context) : null);
+        clazz = ActionScriptClassResolver.findClassByQName(qname, project, context != null ? ModuleUtilCore.findModuleForPsiElement(context) : null);
         if (clazz instanceof JSClass jsClass) {
           String member = link.substring(link.lastIndexOf('.') + 1);
 
@@ -832,7 +832,7 @@ public final class FlexDocumentationProvider extends JSDocumentationProvider {
 
       if (link.endsWith("()")) {
         link = link.substring(0, link.length() - 2);
-        clazz = ActionScriptClassResolver.findClassByQName(link, index, context != null ? ModuleUtilCore.findModuleForPsiElement(context) : null);
+        clazz = ActionScriptClassResolver.findClassByQName(link, project, context != null ? ModuleUtilCore.findModuleForPsiElement(context) : null);
         if (clazz instanceof JSFunction) {
           return clazz;
         }

@@ -51,6 +51,7 @@ import com.intellij.openapi.roots.LibraryOrSdkOrderEntry;
 import com.intellij.openapi.roots.OrderEntry;
 import com.intellij.openapi.roots.OrderRootType;
 import com.intellij.openapi.roots.ProjectFileIndex;
+import com.intellij.openapi.util.Comparing;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiComment;
@@ -60,12 +61,15 @@ import com.intellij.psi.impl.source.PsiFileImpl;
 import com.intellij.psi.search.GlobalSearchScope;
 import com.intellij.psi.tree.TokenSet;
 import com.intellij.psi.util.PsiTreeUtil;
+import com.intellij.psi.util.PsiUtilCore;
 import com.intellij.psi.xml.XmlFile;
 import com.intellij.util.Consumer;
 import com.intellij.util.IncorrectOperationException;
+import it.unimi.dsi.fastutil.Hash;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.IOException;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.Objects;
@@ -378,6 +382,85 @@ public final class ActionScriptPsiImplUtil {
         return null;
       }, (VirtualFile source) -> null);
   }
+
+  public static void doRenameParentDirectoryIfNeeded(VirtualFile file, String name, Object requestor) throws IOException {
+    VirtualFile directory = file.isDirectory() ? file : file.getParent();
+    if (!name.equals(directory.getName())) {
+      directory.rename(requestor, name);
+    }
+  }
+
+  /**
+   * @see #QUALIFIED_NAME_HASHING_STRATEGY
+   */
+  public static boolean isTheSameClass(PsiElement typeSource, JSQualifiedNamedElement jsClass) {
+    if (typeSource == jsClass) return true;
+    if (!(typeSource instanceof JSClass) || !(jsClass instanceof JSClass)) {
+      return false;
+    }
+
+    final String qName = ((JSClass)typeSource).getQualifiedName();
+    boolean sameQNames = qName != null && qName.equals(jsClass.getQualifiedName());
+
+    if (!sameQNames) {
+      return false;
+    }
+
+    typeSource = typeSource.getNavigationElement();
+    jsClass = (JSClass)jsClass.getNavigationElement();
+    VirtualFile virtualFile1 = PsiUtilCore.getVirtualFile(typeSource);
+    VirtualFile virtualFile2 = PsiUtilCore.getVirtualFile(jsClass);
+    if (virtualFile1 == null || virtualFile2 == null) {
+      return false;
+    }
+
+    if (Comparing.equal(virtualFile1, virtualFile2)) {
+      return true;
+    }
+
+    PsiFile psiFile1 = typeSource.getContainingFile().getOriginalFile();
+    PsiFile psiFile2 = jsClass.getContainingFile().getOriginalFile();
+
+    if (JSResolveUtil.isFromPredefinedFile(psiFile1) ||
+        JSResolveUtil.isFromPredefinedFile(psiFile2) ||
+        !virtualFile1.isValid() ||
+        !virtualFile2.isValid()) {
+      // we do not want to distinguish our supplied ECMAScript defs file from flash player ones
+      return true;
+    }
+
+    VirtualFile parent1 = virtualFile1.getParent();
+    VirtualFile parent2 = virtualFile2.getParent();
+    if (parent1 == null || parent2 == null) {
+      return true;
+    }
+
+    ProjectFileIndexSupport index = ProjectFileIndexSupport.getInstance(jsClass.getProject());
+    boolean parent1InModule = index.isInContent(parent1);
+    boolean parent2InModule = index.isInContent(parent2);
+    if (parent1InModule && parent2InModule) return false;
+
+    return (parent1InModule || index.isInLibrary(parent1)) && (parent2InModule || index.isInLibrary(parent2));
+  }
+
+  public static final Hash.Strategy<JSQualifiedNamedElement> QUALIFIED_NAME_HASHING_STRATEGY =
+    new Hash.Strategy<>() {
+      @Override
+      public int hashCode(@Nullable JSQualifiedNamedElement object) {
+        return object == null || object.getQualifiedName() == null ? 0 : object.getQualifiedName().hashCode();
+      }
+
+      @Override
+      public boolean equals(@Nullable JSQualifiedNamedElement o1, @Nullable JSQualifiedNamedElement o2) {
+        if (o1 == o2) {
+          return true;
+        }
+        if (o1 == null || o2 == null) {
+          return false;
+        }
+        return Objects.equals(o1.getQualifiedName(), o2.getQualifiedName());
+      }
+    };
 
   public static boolean isAttributeReference(@NotNull JSReferenceExpression expression) {
     return expression.getNode().findChildByType(JSTokenTypes.AT) != null;

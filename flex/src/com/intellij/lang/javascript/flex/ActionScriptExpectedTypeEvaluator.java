@@ -16,7 +16,6 @@ import com.intellij.lang.javascript.psi.JSParameter;
 import com.intellij.lang.javascript.psi.JSParameterItem;
 import com.intellij.lang.javascript.psi.JSReferenceExpression;
 import com.intellij.lang.javascript.psi.JSType;
-import com.intellij.lang.javascript.psi.JSTypeUtils;
 import com.intellij.lang.javascript.psi.JSVariable;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
@@ -38,16 +37,15 @@ public class ActionScriptExpectedTypeEvaluator extends ExpectedTypeEvaluator {
     super(parent, expectedTypeKind);
   }
 
-  @Override
-  protected void findRestParameterExpectedType(JSParameterItem parameterItem) {
+  private void findRestParameterExpectedType(JSParameterItem parameterItem) {
     if (!(parameterItem instanceof JSParameter param)) {
-      super.findRestParameterExpectedType(parameterItem);
+      setResult(createNamedType(JSCommonTypeNames.OBJECT_CLASS_NAME, myElement));
       return;
     }
 
     final JSFunction fun = param.getDeclaringFunction();
     if (fun == null) {
-      super.findRestParameterExpectedType(parameterItem);
+      setResult(createNamedType(JSCommonTypeNames.OBJECT_CLASS_NAME, myElement));
       return;
     }
     PsiElement element = ActionScriptResolveUtil.findParent(fun);
@@ -59,7 +57,7 @@ public class ActionScriptExpectedTypeEvaluator extends ExpectedTypeEvaluator {
       String name = fun.getName();
       JSType qualifiedExpressionType = null;
 
-      PsiElement originalElement = JSTypeUtils.getScopeInOriginalTree(myParent);
+      PsiElement originalElement = ActionScriptResolveUtil.getScopeInOriginalTree(myParent);
       if (originalElement == null) return;
       PsiElement originalElementParent = originalElement.getParent();
       if (!(originalElementParent instanceof JSCallExpression)) return;

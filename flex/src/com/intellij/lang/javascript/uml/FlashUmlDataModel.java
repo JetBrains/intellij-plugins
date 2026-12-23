@@ -14,6 +14,7 @@ import com.intellij.diagram.DiagramRelationships;
 import com.intellij.diagram.DiagramScopeManager;
 import com.intellij.javascript.flex.mxml.MxmlJSClass;
 import com.intellij.javascript.flex.resolve.ActionScriptClassResolver;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.flex.ECMAScriptImportOptimizer;
 import com.intellij.lang.javascript.flex.FlexBundle;
 import com.intellij.lang.javascript.flex.ImportUtils;
@@ -398,7 +399,7 @@ public final class FlashUmlDataModel extends DiagramDataModel<Object> {
     if (JSResolveUtil.isObjectClass(from) && JSResolveUtil.isObjectClass(to)) {
       return false;
     }
-    if (!options.contains(FlashUmlDependenciesSettingsOption.SELF) && JSPsiImplUtils.isTheSameClass(from, to)) {
+    if (!options.contains(FlashUmlDependenciesSettingsOption.SELF) && ActionScriptPsiImplUtil.isTheSameClass(from, to)) {
       return false;
     }
     if (!options.contains(FlashUmlDependenciesSettingsOption.ONE_TO_ONE) && relShip.getType() == FlashUmlRelationship.RelationshipType.ONE_TO_ONE) {

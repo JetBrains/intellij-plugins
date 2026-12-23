@@ -7,6 +7,7 @@ import com.intellij.lang.javascript.psi.JSLiteralExpression;
 import com.intellij.lang.javascript.psi.JSReferenceExpression;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSClassResolver;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.ResolveResultSink;
@@ -62,7 +63,7 @@ public final class ActionScriptQualifiedNameProvider extends JSQualifiedNameProv
     if (doQualify && file != null) {
       PsiElement context = InjectedLanguageUtil.findElementAtNoCommit(file, editor.getCaretModel().getOffset());
       adequatePlace = canQualifyInContext(context);
-      if (adequatePlace && !JSResolveUtil.shortReferenceIsAmbiguousOrUnequal(shortName, context, fqn, true)) {
+      if (adequatePlace && !ActionScriptResolveUtil.shortReferenceIsAmbiguousOrUnequal(shortName, context, fqn, true)) {
         useShortName = true;
       }
     }

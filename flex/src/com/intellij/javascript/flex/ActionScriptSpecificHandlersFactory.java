@@ -3,6 +3,7 @@ package com.intellij.javascript.flex;
 
 import com.intellij.javascript.flex.index.ActionScriptCustomIndexer;
 import com.intellij.javascript.flex.resolve.ActionScriptClassResolver;
+import com.intellij.javascript.flex.resolve.ActionScriptGenericTypesEvaluator;
 import com.intellij.javascript.flex.resolve.ActionScriptImportHandler;
 import com.intellij.javascript.flex.resolve.ActionScriptQualifiedItemProcessor;
 import com.intellij.javascript.flex.resolve.ActionScriptReferenceExpressionResolver;
@@ -37,12 +38,10 @@ import com.intellij.lang.javascript.psi.resolve.JSEvaluateContext;
 import com.intellij.lang.javascript.psi.resolve.JSGenericTypesEvaluator;
 import com.intellij.lang.javascript.psi.resolve.JSImportHandler;
 import com.intellij.lang.javascript.psi.resolve.JSResolveProcessorEx;
-import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSSinkResolveProcessor;
 import com.intellij.lang.javascript.psi.resolve.JSTypeGuardEvaluator;
 import com.intellij.lang.javascript.psi.resolve.JSTypeHelper;
 import com.intellij.lang.javascript.psi.resolve.QualifiedItemProcessor;
-import com.intellij.lang.javascript.psi.resolve.ResolveResultSink;
 import com.intellij.lang.javascript.psi.resolve.ResultSink;
 import com.intellij.lang.javascript.psi.resolve.complexity.JSEvaluationTask;
 import com.intellij.lang.javascript.psi.resolve.processors.JSQualifiedItemProcessor;
@@ -51,7 +50,6 @@ import com.intellij.lang.javascript.refactoring.JSVisibilityUtil;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
-import com.intellij.psi.ResolveResult;
 import com.intellij.psi.ResolveState;
 import com.intellij.psi.impl.source.resolve.ResolveCache;
 import org.jetbrains.annotations.NotNull;
@@ -135,27 +133,6 @@ public final class ActionScriptSpecificHandlersFactory extends JSDialectSpecific
   }
 
   @Override
-  public ResolveResult @NotNull [] resolveUnqualified(@NotNull String referenceName,
-                                                      @NotNull PsiElement context,
-                                                      @Nullable Boolean forceInTypeContext) {
-    // the incomplete sink keeps all declarations with the same short name, and the default sink merges some of them
-    ResolveResultSink sink = new ResolveResultSink(context, referenceName, false, true);
-    ActionScriptSinkResolveProcessor<?> resolveProcessor =
-      new ActionScriptSinkResolveProcessor<>(referenceName, context, sink) {
-        @Override
-        public boolean execute(@NotNull PsiElement element, @NotNull ResolveState state) {
-          if (!(element instanceof JSQualifiedNamedElement)) return true;
-          super.execute(element, state);
-          return true;
-        }
-      };
-    resolveProcessor.setNeedsAllVariants();
-    resolveProcessor.setForceImportsForPlace(!(context instanceof JSReferenceExpressionImpl));
-    ActionScriptResolveUtil.doProcessLocalDeclarations(context, null, resolveProcessor, true, false, forceInTypeContext);
-    return uniqueResultsByQualifiedName(resolveProcessor.getResultsAsResolveResults());
-  }
-
-  @Override
   public <T extends ResultSink> QualifiedItemProcessor<T> createQualifiedItemProcessor(@NotNull T sink, @NotNull PsiElement place) {
     return super.createQualifiedItemProcessor(sink, place);
   }
@@ -167,7 +144,7 @@ public final class ActionScriptSpecificHandlersFactory extends JSDialectSpecific
 
   @Override
   public @NotNull JSGenericTypesEvaluator getGenericTypeEvaluator() {
-    return JSGenericTypesEvaluator.NO_OP;
+    return ActionScriptGenericTypesEvaluator.INSTANCE;
   }
 
   @Override

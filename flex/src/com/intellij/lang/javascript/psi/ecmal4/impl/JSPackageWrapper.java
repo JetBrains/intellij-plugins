@@ -2,6 +2,7 @@ package com.intellij.lang.javascript.psi.ecmal4.impl;
 
 import com.intellij.lang.ASTNode;
 import com.intellij.lang.Language;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.dialects.JSDialectSpecificHandlersFactory;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.index.JSPackageIndexInfo;
@@ -104,7 +105,7 @@ public final class JSPackageWrapper extends PsiElementBase implements JSPackage 
 
     for (VirtualFile file : filesToUpdate) {
       try {
-        JSPsiImplUtils.doRenameParentDirectoryIfNeeded(file, newName, this);
+        ActionScriptPsiImplUtil.doRenameParentDirectoryIfNeeded(file, newName, this);
       }
       catch (IOException ex) {
         throw new IncorrectOperationException("rename of js package failed", ex);

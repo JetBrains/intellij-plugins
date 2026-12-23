@@ -1,10 +1,10 @@
 package com.intellij.lang.actionscript.psi.stubs.impl;
 
+import com.intellij.javascript.flex.index.ActionScriptNameIndex;
 import com.intellij.lang.actionscript.ActionScriptElementTypes;
 import com.intellij.lang.actionscript.ActionScriptTokenSets;
 import com.intellij.lang.actionscript.psi.impl.ActionScriptFunctionImpl;
 import com.intellij.lang.actionscript.psi.stubs.ActionScriptFunctionStub;
-import com.intellij.lang.javascript.index.JSIndexKeys;
 import com.intellij.lang.javascript.index.flags.BooleanStructureElement;
 import com.intellij.lang.javascript.index.flags.FlagsStructure;
 import com.intellij.lang.javascript.psi.JSFunction;
@@ -114,7 +114,7 @@ public final class ActionScriptFunctionStubImpl
     super.index(sink);
     String name = getName();
     if (name != null && doIndexName()) {
-      sink.occurrence(JSIndexKeys.JS_NAME_INDEX_KEY, name);
+      sink.occurrence(ActionScriptNameIndex.KEY, name);
     }
   }
 

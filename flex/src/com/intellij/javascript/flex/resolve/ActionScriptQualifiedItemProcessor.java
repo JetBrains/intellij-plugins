@@ -1,6 +1,7 @@
 // Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.javascript.flex.resolve;
 
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.psi.JSCallExpression;
 import com.intellij.lang.javascript.psi.JSExpression;
 import com.intellij.lang.javascript.psi.JSFunction;
@@ -16,10 +17,8 @@ import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
 import com.intellij.lang.javascript.psi.ecmal4.JSReferenceListMember;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClass;
 import com.intellij.lang.javascript.psi.impl.JSOffsetBasedImplicitElement;
-import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
 import com.intellij.lang.javascript.psi.impl.JSReferenceExpressionImpl;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
-import com.intellij.lang.javascript.psi.resolve.JSClassResolver;
 import com.intellij.lang.javascript.psi.resolve.JSEvaluateContext;
 import com.intellij.lang.javascript.psi.resolve.QualifiedItemProcessor.TypeResolveState;
 import com.intellij.lang.javascript.psi.resolve.ResultSink;
@@ -152,7 +151,7 @@ public class ActionScriptQualifiedItemProcessor<T extends ResultSink> extends Ac
 
     boolean statics = false;
     JSReferenceExpression evaluateQualifier;
-    if (JSPsiImplUtils.isTheSameClass(typeSource, jsClass) &&
+    if (ActionScriptPsiImplUtil.isTheSameClass(typeSource, jsClass) &&
         (evaluateQualifier = evaluateContext.getProcessedExpression()) != null) {
       //  AAA(), (AAA)(), ((AAA))()  is not static context
       JSExpression placeQualifier = evaluateQualifier.getQualifier();

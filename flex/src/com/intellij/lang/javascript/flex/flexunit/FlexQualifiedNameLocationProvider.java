@@ -5,7 +5,6 @@ import com.intellij.execution.Location;
 import com.intellij.execution.PsiLocation;
 import com.intellij.execution.testframework.sm.runner.SMTestLocator;
 import com.intellij.javascript.flex.resolve.ActionScriptClassResolver;
-import com.intellij.lang.javascript.index.JavaScriptIndex;
 import com.intellij.lang.javascript.psi.JSElement;
 import com.intellij.lang.javascript.psi.JSFunction;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
@@ -42,15 +41,14 @@ public class FlexQualifiedNameLocationProvider implements SMTestLocator {
     Module module = ModuleManager.getInstance(project).findModuleByName(moduleName);
     link = link.substring(link.indexOf(":") + 1);
 
-    final JavaScriptIndex index = JavaScriptIndex.getInstance(project);
-    PsiElement element = ActionScriptClassResolver.findClassByQName(link, index, module);
+    PsiElement element = ActionScriptClassResolver.findClassByQName(link, project, module);
     if (element instanceof JSClass) {
       return (JSElement)element;
     }
 
     if (element == null && link.contains(".") && link.endsWith("()")) {
       String qname = link.substring(0, link.lastIndexOf('.'));
-      element = ActionScriptClassResolver.findClassByQName(qname, index, module);
+      element = ActionScriptClassResolver.findClassByQName(qname, project, module);
       if (element instanceof JSClass) {
         String methodName = link.substring(link.lastIndexOf('.') + 1, link.length() - 2);
         return ((JSClass)element).findFunctionByNameAndKind(methodName, JSFunction.FunctionKind.SIMPLE);

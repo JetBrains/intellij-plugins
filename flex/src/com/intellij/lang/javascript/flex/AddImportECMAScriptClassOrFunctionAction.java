@@ -9,6 +9,7 @@ import com.intellij.codeInspection.LocalQuickFix;
 import com.intellij.codeInspection.ProblemDescriptor;
 import com.intellij.injected.editor.VirtualFileWindow;
 import com.intellij.javascript.flex.index.ActionScriptElementFinder;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.injection.InjectedLanguageManager;
 import com.intellij.lang.javascript.JavaScriptBundle;
 import com.intellij.lang.javascript.psi.JSFunction;
@@ -18,7 +19,6 @@ import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeListOwner;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
-import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.command.CommandProcessor;
@@ -143,7 +143,7 @@ public final class AddImportECMAScriptClassOrFunctionAction implements HintActio
     if (myReference instanceof JSReferenceExpression && ((JSReferenceExpression)myReference).getQualifier() == null) {
       Collection<JSQualifiedNamedElement> c = getCandidates(file, myReference.getCanonicalText());
       filterCandidates(c);
-      candidates = new ObjectOpenCustomHashSet<>(c, JSPsiImplUtils.QUALIFIED_NAME_HASHING_STRATEGY);
+      candidates = new ObjectOpenCustomHashSet<>(c, ActionScriptPsiImplUtil.QUALIFIED_NAME_HASHING_STRATEGY);
     }
     else {
       JSQualifiedNamedElement invalidResult = null;

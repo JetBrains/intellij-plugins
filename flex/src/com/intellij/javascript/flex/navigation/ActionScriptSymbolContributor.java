@@ -2,8 +2,8 @@
 package com.intellij.javascript.flex.navigation;
 
 import com.intellij.javascript.flex.index.ActionScriptElementFinder;
+import com.intellij.javascript.flex.index.ActionScriptNameIndex;
 import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
-import com.intellij.lang.javascript.index.JSIndexKeys;
 import com.intellij.lang.javascript.navigation.DumbAwareChooseByNameContributor;
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
 import com.intellij.navigation.ChooseByNameContributorEx;
@@ -23,7 +23,7 @@ import java.util.Iterator;
 public final class ActionScriptSymbolContributor extends DumbAwareChooseByNameContributor implements ChooseByNameContributorEx, DumbAware {
   @Override
   protected void doProcessNames(@NotNull Processor<? super String> processor, @NotNull GlobalSearchScope scope, @Nullable IdFilter filter) {
-    StubIndex.getInstance().processAllKeys(JSIndexKeys.JS_NAME_INDEX_KEY, processor, scope, filter);
+    StubIndex.getInstance().processAllKeys(ActionScriptNameIndex.KEY, processor, scope, filter);
   }
 
   @Override

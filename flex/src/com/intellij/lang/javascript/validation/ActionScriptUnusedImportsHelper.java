@@ -18,7 +18,6 @@ import com.intellij.lang.javascript.psi.ecmal4.JSPackageStatement;
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClass;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory;
-import com.intellij.lang.javascript.psi.impl.JSReferenceExpressionImpl;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSImportedElementResolveResult;
 import com.intellij.lang.javascript.psi.resolve.JSResolveResult;
@@ -290,7 +289,7 @@ public final class ActionScriptUnusedImportsHelper {
       final Collection<String> qnames = new HashSet<>();
       String referencedName = qualifiedReference.getReferencedName();
       if (referencedName != null) {
-        for (ResolveResult result : JSReferenceExpressionImpl.resolveUnqualified(referencedName, qualifiedReference, null)) {
+        for (ResolveResult result : ActionScriptResolveUtil.resolveUnqualified(referencedName, qualifiedReference, null)) {
           if (result instanceof JSResolveResult) {
             if (!myUnused.contains(ActionScriptResolveUtil.getActionScriptImport((JSResolveResult)result))) {
               PsiElement element = (result).getElement();
