@@ -120,6 +120,11 @@ abstract class PbGroupDefinitionMixin extends PbStubbedSymbolOwnerBase<PbGroupDe
     }
 
     @Override
+    public @Nullable PbGroupDefinition getGroupDefinition() {
+      return PbGroupDefinitionMixin.this;
+    }
+
+    @Override
     public @NotNull List<PbOptionExpression> getOptions() {
       // Return the group's option list.
       PbGroupOptionContainer optionContainer = getGroupOptionContainer();
