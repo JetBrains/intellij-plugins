@@ -128,6 +128,8 @@
     <moduleType id="Flex" implementationClass="com.intellij.lang.javascript.flex.FlexModuleType"/>
     <xmlStructureViewBuilderProvider implementation="com.intellij.lang.javascript.flex.presentation.FlexStructureViewProvider"/>
     <xmlStructureViewElementProvider implementation="com.intellij.lang.javascript.structureView.MxmlScriptStructureViewElementProvider"/>
+    <codeInsight.parameterNameHints language="ECMA Script Level 4"
+                                    implementationClass="com.intellij.lang.actionscript.editing.ActionScriptInlayParameterHintsProvider"/>
     <extendWordSelectionHandler implementation="com.intellij.lang.actionscript.editing.ActionScriptClassBodySelectioner"/>
     <statementUpDownMover implementation="com.intellij.lang.actionscript.editing.ActionScriptPackageContentMover" order="before js"/>
     <lang.psiStructureViewFactory language="ECMA Script Level 4"
