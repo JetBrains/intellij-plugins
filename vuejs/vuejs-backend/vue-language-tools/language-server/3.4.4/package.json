@@ -1,9 +1,9 @@
 {
   "name": "@vue/language-server",
-  "version": "3.4.3",
+  "version": "3.4.4",
   "private": true,
   "devDependencies": {
-    "@vue/language-server": "3.4.3",
+    "@vue/language-server": "3.4.4",
     "rolldown": "latest"
   },
   "scripts": {
