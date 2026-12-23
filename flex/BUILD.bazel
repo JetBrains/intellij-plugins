@@ -30,8 +30,13 @@ dist_plugin(
     },
     descriptor = "resources/META-INF/plugin.xml",
     main_module = "intellij.flex",
-    mode_refused_content_modules = {"frontend": ["intellij.flex.css"]},
     module_labels = {"intellij.flex": "//contrib/flex"},
+    required_content_modules = [
+        # do not sort,
+        "intellij.flex.jps",
+        "intellij.flex.shared",
+    ],
+    stamp_class_modes = ["frontend"],
 )
 
 dev_plugin(
