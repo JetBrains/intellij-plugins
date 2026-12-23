@@ -27,8 +27,10 @@ import com.intellij.lang.javascript.index.JSTypeEvaluateManager;
 import com.intellij.lang.javascript.inspections.JSClosureCompilerSyntaxInspection;
 import com.intellij.lang.javascript.inspections.actionscript.fixes.ActionScriptConstructorChecker;
 import com.intellij.lang.javascript.presentable.JSFormatUtil;
+import com.intellij.lang.javascript.psi.JSBinaryExpression;
 import com.intellij.lang.javascript.psi.JSCallExpression;
 import com.intellij.lang.javascript.psi.JSCommonTypeNames;
+import com.intellij.lang.javascript.psi.JSConditionalExpression;
 import com.intellij.lang.javascript.psi.JSElement;
 import com.intellij.lang.javascript.psi.JSExecutionScope;
 import com.intellij.lang.javascript.psi.JSExpression;
@@ -41,6 +43,8 @@ import com.intellij.lang.javascript.psi.JSObjectLiteralExpression;
 import com.intellij.lang.javascript.psi.JSParameter;
 import com.intellij.lang.javascript.psi.JSParameterList;
 import com.intellij.lang.javascript.psi.JSParameterListElement;
+import com.intellij.lang.javascript.psi.JSPostfixExpression;
+import com.intellij.lang.javascript.psi.JSPrefixExpression;
 import com.intellij.lang.javascript.psi.JSPsiElementBase;
 import com.intellij.lang.javascript.psi.JSReferenceExpression;
 import com.intellij.lang.javascript.psi.JSReturnStatement;
@@ -1229,7 +1233,35 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
                                 @NotNull JSFunction getter,
                                 JSParameterListElement param) {
     super.validateSetter(setter, getter, param);
+    checkSetterType(setter, getter, param);
     checkAccessorAccessTypeMatch(setter, getter, "actionscript.validation.message.set.method.access.type.is.different.from.getter");
+  }
+
+  /**
+   * Checks an accessor pair with an {@code Object} type or without a type. The JavaScript inspection checks the other pairs.
+   */
+  private void checkSetterType(@NotNull JSFunction setter, @NotNull JSFunction getter, @NotNull JSParameterListElement param) {
+    JSType setterType = param.getJSType();
+    JSType getterType = getter.getReturnType();
+    if (JSTypeUtils.isRestrictiveType(setterType) && JSTypeUtils.isRestrictiveType(getterType) ||
+        setterType instanceof JSAnyType ||
+        getterType instanceof JSAnyType ||
+        areAccessorTypesCompatible(setterType, getterType, setter)) {
+      return;
+    }
+    PsiElement typeElement = param.getTypeElement();
+    myProblemReporter.registerGenericError(
+      typeElement != null ? typeElement : param,
+      JavaScriptBundle.message("javascript.validation.message.set.method.type.is.different.from.getter",
+                               getterType != null ? getterType.getTypeText(JSType.TypeTextFormat.PRESENTABLE) : "empty"));
+  }
+
+  /**
+   * The types of an ActionScript accessor pair must be equal. A declaration without a type has the type {@code *}.
+   */
+  private static boolean areAccessorTypesCompatible(@Nullable JSType type1, @Nullable JSType type2, @NotNull PsiElement context) {
+    return JSTypeUtils.areTypesCompatible(type1 != null ? type1 : JSAnyType.get(context),
+                                          type2 != null ? type2 : JSAnyType.get(context), null, null);
   }
 
   @Override
@@ -1253,7 +1285,7 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
           if (setterParameters.length == 1 &&
               !((setterType = setterParameters[0].getJSType()) instanceof JSAnyType) &&
               !(type instanceof JSAnyType) &&
-              !JSTypeUtils.areTypesCompatible(setterType, type,  null, getter)) {
+              !areAccessorTypesCompatible(setterType, type, getter)) {
             PsiElement typeElement = getter.getReturnTypeElement();
 
             myHolder.newAnnotation(HighlightSeverity.ERROR,
@@ -1340,6 +1372,40 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
          myHolder.newAnnotation(HighlightSeverity.ERROR, message).range(returnedExpr).create();
        }
     }
+  }
+
+  @Override
+  public void visitJSBinaryExpression(@NotNull JSBinaryExpression node) {
+    super.visitJSBinaryExpression(node);
+    createOperandTypeChecker().checkBinaryExpression(node);
+  }
+
+  @Override
+  public void visitJSPrefixExpression(@NotNull JSPrefixExpression node) {
+    super.visitJSPrefixExpression(node);
+    createOperandTypeChecker().checkUnaryOperand(node.getOperationSign(), node.getExpression());
+  }
+
+  @Override
+  public void visitJSPostfixExpression(@NotNull JSPostfixExpression node) {
+    super.visitJSPostfixExpression(node);
+    createOperandTypeChecker().checkUnaryOperand(node.getOperationSign(), node.getExpression());
+  }
+
+  @Override
+  public void visitJSConditionalExpression(@NotNull JSConditionalExpression node) {
+    super.visitJSConditionalExpression(node);
+    createOperandTypeChecker().checkConditionalExpression(node);
+  }
+
+  @Override
+  public void visitJSCallExpression(@NotNull JSCallExpression node) {
+    super.visitJSCallExpression(node);
+    createOperandTypeChecker().checkCallExpression(node);
+  }
+
+  private @NotNull ActionScriptOperandTypeChecker createOperandTypeChecker() {
+    return new ActionScriptOperandTypeChecker(myProblemReporter);
   }
 
   @Override

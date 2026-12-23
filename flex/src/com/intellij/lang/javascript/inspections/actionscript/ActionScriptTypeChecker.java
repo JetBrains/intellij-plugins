@@ -35,6 +35,7 @@ import com.intellij.lang.javascript.psi.resolve.JSInheritanceUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.types.JSAnyType;
 import com.intellij.lang.javascript.psi.types.JSContext;
+import com.intellij.lang.javascript.psi.types.JSGenericTypeImpl;
 import com.intellij.lang.javascript.psi.types.JSNamedType;
 import com.intellij.lang.javascript.validation.JSProblemReporter;
 import com.intellij.lang.javascript.validation.JSTypeChecker;
@@ -92,31 +93,47 @@ public class ActionScriptTypeChecker extends JSTypeChecker {
                                                                  @NotNull String problemKey,
                                                                  @Nullable ProcessingContext context,
                                                                  @Nullable JSType expressionJSType) {
-    if (expressionJSType != null && !skipByExpressionType(expr, expressionJSType)) {
-      boolean isStatic = expressionJSType instanceof JSNamedType namedType && namedType.isStaticOrInstance() == JSContext.STATIC;
-      if (!isStatic) {
-        if (JSResolveUtil.isAssignableJSType(jsType, expressionJSType, context)) {
-          if (jsType != null && checkIfNullIsAssignedToNumeric(expr, jsType, expressionJSType)) {
-            registerProblem(
-              expr,
-              JavaScriptBundle.message("javascript.expression.type.implicitly.coerced.to.unrelated.type", jsType.getTypeText(JSType.TypeTextFormat.PRESENTABLE),
-                                       expressionJSType.getTypeText(JSType.TypeTextFormat.PRESENTABLE)),
-              ProblemHighlightType.GENERIC_ERROR_OR_WARNING,
-              getFixes(expr, jsType, typeOwner, expressionJSType, context, DialectDetector.dialectOfElement(expr))
-                .toArray(LocalQuickFix.EMPTY_ARRAY)
-            );
-            return false;
-          }
-        }
-        else if (isTargetOfDynamicType(expr)) {
-          return true;
-        }
-      }
+    if (jsType == null || expressionJSType == null || skipByExpressionType(expr, expressionJSType)) return true;
+    if (expressionJSType instanceof JSNamedType namedType && namedType.isStaticOrInstance() == JSContext.STATIC) return true;
+
+    DialectOptionHolder holder = DialectDetector.dialectOfElement(expr);
+    if (!isRawVectorAssignedToGenericVector(jsType, expressionJSType) && JSResolveUtil.isAssignableJSType(jsType, expressionJSType, context)) {
+      if (!checkIfNullIsAssignedToNumeric(expr, jsType, expressionJSType)) return true;
+      registerProblem(
+        expr,
+        JavaScriptBundle.message("javascript.expression.type.implicitly.coerced.to.unrelated.type",
+                                 jsType.getTypeText(JSType.TypeTextFormat.PRESENTABLE),
+                                 expressionJSType.getTypeText(JSType.TypeTextFormat.PRESENTABLE)),
+        ProblemHighlightType.GENERIC_ERROR_OR_WARNING,
+        getFixes(expr, jsType, typeOwner, expressionJSType, context, holder).toArray(LocalQuickFix.EMPTY_ARRAY)
+      );
+      return false;
     }
-    return super.checkExpressionIsAssignableToTypeAndReportError(expr, jsType, typeOwner, problemKey, context, expressionJSType);
+    if (isTargetOfDynamicType(expr)) return true;
+
+    // the message has no details about the assignability: they describe the structural types of TypeScript
+    registerProblem(
+      expr,
+      JavaScriptBundle.message(problemKey,
+                               jsType.getTypeText(JSType.TypeTextFormat.PRESENTABLE),
+                               expressionJSType.getTypeText(JSType.TypeTextFormat.PRESENTABLE)),
+      ProblemHighlightType.GENERIC_ERROR,
+      getFixes(expr, jsType, typeOwner, expressionJSType, context, holder).toArray(LocalQuickFix.EMPTY_ARRAY)
+    );
+    return false;
   }
 
-  private static boolean checkIfNullIsAssignedToNumeric(JSExpression expr, JSType type, JSType expressionType) {
+  /**
+   * {@code Vector} without a type parameter is not assignable to {@code Vector.<T>}. The JavaScript generic types accept it.
+   */
+  private static boolean isRawVectorAssignedToGenericVector(@NotNull JSType type, @NotNull JSType expressionType) {
+    return type instanceof JSGenericTypeImpl genericType &&
+           genericType.getArguments().size() == 1 &&
+           JSNamedType.isNamedTypeWithName(genericType.getType(), JSCommonTypeNames.VECTOR_CLASS_NAME) &&
+           JSNamedType.isNamedTypeWithName(expressionType, JSCommonTypeNames.VECTOR_CLASS_NAME);
+  }
+
+  static boolean checkIfNullIsAssignedToNumeric(JSExpression expr, JSType type, JSType expressionType) {
     return expressionType instanceof JSAnyType &&
            expr instanceof JSLiteralExpression &&
            expr.getFirstChild().getNode().getElementType() == JSTokenTypes.NULL_KEYWORD &&

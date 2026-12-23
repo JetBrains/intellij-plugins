@@ -192,6 +192,8 @@
                                implementationClass="com.intellij.lang.javascript.inspections.actionscript.ActionScriptDuplicatedDeclarationSuppressor"/>
     <lang.inspectionSuppressor language="ECMA Script Level 4"
                                implementationClass="com.intellij.lang.javascript.inspections.actionscript.ActionScriptUnusedLocalSymbolsSuppressor"/>
+    <lang.inspectionSuppressor language="ECMA Script Level 4"
+                               implementationClass="com.intellij.lang.javascript.inspections.actionscript.ActionScriptReplacedProblemSuppressor"/>
 
     <psi.referenceContributor language="XML" implementation="com.intellij.javascript.flex.FlexConfigXmlReferenceContributor"/>
     <psi.referenceContributor language="ECMA Script Level 4" implementation="com.intellij.javascript.flex.ActionScriptReferenceContributor"/>
