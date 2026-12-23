@@ -6,6 +6,7 @@ import com.intellij.lang.javascript.findUsages.JSSuperMemberUtil;
 import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
 import com.intellij.lang.javascript.psi.JSFile;
 import com.intellij.lang.javascript.psi.JSFunction;
+import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.resolve.JSInheritanceUtil;
 import com.intellij.openapi.editor.Editor;
 import com.intellij.psi.PsiElement;
@@ -60,7 +61,9 @@ public final class FlexRenameHandler extends RenamePsiElementProcessor implement
    * @param askUser false takes the default answer, the super method, for a rename with no user
    */
   private PsiElement substituteElementToRename(@NotNull PsiElement element, @Nullable Editor editor, boolean askUser) {
-    if (element instanceof JSFunction) {
+    if (element instanceof JSFunction function) {
+      // a method without the override modifier does not override a method of a class, but it can implement a method of an interface
+      if (!isOverride(function) && JSInheritanceUtil.findImplementedMethods(function).isEmpty()) return element;
       return JSSuperMemberUtil.checkSuperMember((JSFunction)element, RefactoringBundle.message("rename.title"),
                                                 RefactoringBundle.message("to.rename"), askUser);
     }
@@ -84,5 +87,10 @@ public final class FlexRenameHandler extends RenamePsiElementProcessor implement
         return true;
       }
     }, true); // check override modifier to keep consistency with current logic
+  }
+
+  private static boolean isOverride(@NotNull JSFunction function) {
+    JSAttributeList attributeList = function.getAttributeList();
+    return attributeList != null && attributeList.hasModifier(JSAttributeList.ModifierType.OVERRIDE);
   }
 }

@@ -88,7 +88,7 @@ public class FlexHeadlessRenameTest {
       }
 
       class YYY2 extends yyy.XXX {
-          public function test() {
+          public function test2() {
               super.test2();
           }
       }
