@@ -156,6 +156,7 @@
     <headlessRenamePsiElementProcessor implementation="com.intellij.javascript.flex.FlexRenameHandler"
                                        order="after ActionScriptPropertyFunctionRenameProcessor, before JSMemberRenameProcessor, before JSRenamePsiFileProcessor"/>
     <referencesSearch implementation="com.intellij.javascript.flex.ActionScriptFileReferencesSearcher"/>
+    <useScopeOptimizer implementation="com.intellij.javascript.flex.ActionScriptUseScopeOptimizer"/>
     <updateAddedFileProcessor implementation="com.intellij.javascript.flex.FlexUpdateAddedFileHandler"/>
     <moveFileHandler implementation="com.intellij.javascript.flex.FlexMoveFileHandler"/>
     <fileType name="SWF" implementationClass="com.intellij.javascript.flex.SwfFileType" fieldName="SWF_FILE_TYPE" extensions="swf"/>
