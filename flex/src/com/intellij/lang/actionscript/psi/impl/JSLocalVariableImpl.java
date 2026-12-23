@@ -33,6 +33,14 @@ public final class JSLocalVariableImpl extends JSVariableBaseImpl<JSVariableStub
     super(node);
   }
 
+  /**
+   * A constant has the same scope as a variable in ActionScript, unlike in JavaScript.
+   */
+  @Override
+  public boolean hasBlockScope() {
+    return false;
+  }
+
   @Override
   public JSAttributeList getAttributeList() {
     PsiElement parent = getParent();

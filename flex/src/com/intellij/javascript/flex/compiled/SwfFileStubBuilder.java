@@ -24,7 +24,7 @@ import java.io.ByteArrayInputStream;
  * @author Maxim.Mossienko
  */
 public final class SwfFileStubBuilder implements BinaryFileStubBuilder {
-  private static final int VERSION = 3;
+  private static final int VERSION = 4;
 
   @Override
   public boolean acceptsFile(final @NotNull VirtualFile file) {

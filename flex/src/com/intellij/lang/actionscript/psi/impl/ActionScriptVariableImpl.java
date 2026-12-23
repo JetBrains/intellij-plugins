@@ -7,6 +7,7 @@ import com.intellij.lang.actionscript.ActionScriptTokenSets;
 import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.actionscript.psi.ActionScriptUseScopeProvider;
 import com.intellij.lang.actionscript.psi.stubs.ActionScriptVariableStub;
+import com.intellij.lang.javascript.JSTokenTypes;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.psi.JSField;
 import com.intellij.lang.javascript.psi.JSNamespace;
@@ -48,6 +49,14 @@ public final class ActionScriptVariableImpl
 
   public ActionScriptVariableImpl(ActionScriptVariableStub stub) {
     super(stub, ActionScriptElementTypes.ACTIONSCRIPT_VARIABLE);
+  }
+
+  /**
+   * A constant has the same scope as a variable in ActionScript, unlike in JavaScript.
+   */
+  @Override
+  public boolean hasBlockScope() {
+    return false;
   }
 
   @Override
@@ -96,6 +105,13 @@ public final class ActionScriptVariableImpl
 
     final PsiElement identifier = getNameIdentifier();
     return identifier instanceof JSReferenceExpression && ((JSReferenceExpression)identifier).getQualifier() != null;
+  }
+
+  @Override
+  public boolean isConst() {
+    ActionScriptVariableStub stub = getGreenStub();
+    if (stub != null) return stub.isConst();
+    return getParent() instanceof JSVarStatementBase varStatement && varStatement.getNode().findChildByType(JSTokenTypes.CONST_KEYWORD) != null;
   }
 
   @Override
