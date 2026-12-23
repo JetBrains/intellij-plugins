@@ -1,6 +1,6 @@
 package com.intellij.lang.javascript.psi.ecmal4.impl;
 
-import icons.JavaScriptPsiIcons;
+import icons.FlexIcons;
 import org.jetbrains.annotations.NotNull;
 
 import javax.swing.Icon;
@@ -10,11 +10,11 @@ public final class ActionScriptIconProvider extends JSIconProvider {
 
   @Override
   public @NotNull Icon getClassIcon() {
-    return JavaScriptPsiIcons.Classes.ActionScriptClass;
+    return FlexIcons.Classes.ActionScriptClass;
   }
 
   @Override
   public @NotNull Icon getInterfaceIcon() {
-    return JavaScriptPsiIcons.Classes.ActionScriptInterface;
+    return FlexIcons.Classes.ActionScriptInterface;
   }
 }

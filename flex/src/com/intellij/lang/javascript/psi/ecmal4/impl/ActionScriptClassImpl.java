@@ -37,7 +37,7 @@ import com.intellij.psi.codeStyle.CodeStyleManager;
 import com.intellij.psi.scope.PsiScopeProcessor;
 import com.intellij.psi.search.SearchScope;
 import com.intellij.util.IncorrectOperationException;
-import icons.JavaScriptPsiIcons;
+import icons.FlexIcons;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -58,9 +58,9 @@ public class ActionScriptClassImpl extends ActionScriptClassBase<JSClassStub<JSC
 
   // Used in StructureViewTestUtil via reflection
   @SuppressWarnings("UnusedDeclaration")
-  public static final Icon CLASS_ICON = JavaScriptPsiIcons.Classes.ActionScriptClass;
+  public static final Icon CLASS_ICON = FlexIcons.Classes.ActionScriptClass;
   @SuppressWarnings("UnusedDeclaration")
-  public static final Icon INTERFACE_ICON = JavaScriptPsiIcons.Classes.ActionScriptInterface;
+  public static final Icon INTERFACE_ICON = FlexIcons.Classes.ActionScriptInterface;
 
   public ActionScriptClassImpl(final ASTNode node) {
     super(node);

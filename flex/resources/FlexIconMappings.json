@@ -3,6 +3,14 @@
     "expui": {
       "build": {
         "mavenFlex.svg": "images/flex/sdk/mavenFlex.svg"
+      },
+      "classes": {
+        "actionScriptClass.svg": "images/classes/ActionScriptClass.svg",
+        "actionScriptInterface.svg": [
+          "images/classes/ActionScriptInterface.svg",
+          "images/classes/ActionScriptInterface@2x.svg"
+        ],
+        "xmlBackedClass.svg": "images/classes/XmlBackedClass.svg"
       }
     }
   }

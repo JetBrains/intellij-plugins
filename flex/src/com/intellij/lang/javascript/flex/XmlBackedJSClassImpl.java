@@ -65,7 +65,7 @@ import com.intellij.util.IncorrectOperationException;
 import com.intellij.util.Processor;
 import com.intellij.util.containers.ContainerUtil;
 import com.intellij.xml.XmlElementDescriptor;
-import icons.JavaScriptPsiIcons;
+import icons.FlexIcons;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NonNls;
 import org.jetbrains.annotations.NotNull;
@@ -143,7 +143,7 @@ public class XmlBackedJSClassImpl extends ActionScriptClassBase<JSClassStub<?>> 
 
   @Override
   protected Icon getBaseIcon() {
-    return JavaScriptPsiIcons.Classes.XmlBackedClass;
+    return FlexIcons.Classes.XmlBackedClass;
   }
 
   @Override

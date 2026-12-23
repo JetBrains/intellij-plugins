@@ -36,7 +36,7 @@ import com.intellij.psi.PsiFile;
 import com.intellij.psi.SmartPsiElementPointer;
 import com.intellij.psi.xml.XmlFile;
 import com.intellij.ui.SimpleTextAttributes;
-import icons.JavaScriptPsiIcons;
+import icons.FlexIcons;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -142,7 +142,7 @@ public final class FlexTreeStructureProvider implements TreeStructureProvider, D
         VirtualFile file = value.getVirtualFile();
         if (file != null && ProjectRootManager.getInstance(myProject).getFileIndex().getSourceRootForFile(file) != null) {
           className = file.getNameWithoutExtension();
-          icon = JavaScriptPsiIcons.Classes.XmlBackedClass;
+          icon = FlexIcons.Classes.XmlBackedClass;
         }
       }
 
