@@ -1,6 +1,7 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.lang.javascript.psi.resolve;
 
+import com.intellij.javascript.flex.resolve.ActionScriptResolveProcessor;
 import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.psi.JSField;
 import com.intellij.lang.javascript.psi.JSFile;
@@ -24,7 +25,7 @@ import static com.intellij.lang.javascript.psi.impl.JSPsiImplUtils.isGetterOrSet
  * The ActionScript variant of {@code JSSuperMemberResolveProcessor}. It finds a member of a super class that a member overrides.
  * A member overrides only a member with the same namespace, and an internal member only from the same package.
  */
-final class ActionScriptSuperMemberResolveProcessor extends ResolveProcessor {
+final class ActionScriptSuperMemberResolveProcessor extends ActionScriptResolveProcessor {
   private final PsiElement myContext;
   private final boolean myOnlyFunctions;
   private final String myNamespace;
@@ -50,6 +51,7 @@ final class ActionScriptSuperMemberResolveProcessor extends ResolveProcessor {
 
     setLocalResolve(true);
     setToProcessHierarchy(true);
+    setToProcessActionScriptImplicits(false);
   }
 
   @NotNull
