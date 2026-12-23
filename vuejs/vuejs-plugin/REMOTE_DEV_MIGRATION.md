@@ -19,7 +19,7 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
 - Root descriptor state: both root descriptors hold only metadata, plugin dependencies, content and `dependencySupport`.
 - Content modules: basic plugin `intellij.vuejs.common`. Full plugin `intellij.vuejs.free`, `intellij.vuejs.free.trialPromotion`, `intellij.vuejs.backend`, `intellij.vuejs.prettier`, `intellij.vuejs.copyright`, `intellij.vuejs.debugger`, `intellij.vuejs.markdown`, `intellij.vuejs.eslint`, `intellij.vuejs.webpack`.
 - Split modules: none. The action customizations of Vue are in `intellij.javascript.frontend.split` of the JavaScript plugin, together with those of Angular. The unregistered `intellij.vuejs.frontend.split` with an empty descriptor is gone.
-- Evidence: `remote-dev/cwm-guest/resources/META-INF/intellij.platform.frontend.split/product-modules.xml`; `JetBrainsLightBasicPluginExtensionsTest`; `VueBasicPluginProxiedServicesTest`.
+- Evidence: `remote-dev/cwm-guest/resources/META-INF/intellij.platform.frontend.split/product-modules.xml`; `UnifiedIdeBasicPluginExtensionsTest`; `VueBasicPluginProxiedServicesTest`.
 
 ## Refactoring Overview
 
@@ -135,13 +135,13 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
   - Current owner: none for `Vue`; the HTML `XmlFoldingBuilder` registration applies through the base language. Upstream WEB-80635 moved it from `intellij.xml.analysis.impl` (backend-only) to `intellij.xml.common`, which loads on the frontend.
   - State: split-native
   - Next worker: code-placement (V4)
-  - Evidence: `JetBrainsLightBasicPluginExtensionsTest` lists the gap
+  - Evidence: `UnifiedIdeBasicPluginExtensionsTest` lists the gap
 - Feature: comments
   - Entry points: `multiLangCommenter` (`VueCommenterProvider`)
   - Current owner: `intellij.vuejs.common`
   - State: split-native. JetBrains Focus, which has only the basic plugin, has the Vue commenter too.
   - Next worker: code-placement (V3)
-  - Evidence: `JetBrainsLightBasicPluginExtensionsTest` lists the gap
+  - Evidence: `UnifiedIdeBasicPluginExtensionsTest` lists the gap
 - Feature: split-mode action customizations
   - Entry points: `rdclient.editorActionHandlerStrategyCustomizer`, `rdclient.actionCustomization`
   - Current owner after V5: `intellij.javascript.frontend.split`. The HTML customizers of `intellij.xml.frontend.split` accept only `HtmlFileType`, so they skip `.vue` files.
