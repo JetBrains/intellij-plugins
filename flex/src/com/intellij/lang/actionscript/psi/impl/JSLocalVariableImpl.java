@@ -50,7 +50,7 @@ public final class JSLocalVariableImpl extends JSVariableBaseImpl<JSVariableStub
   @Override
   public void accept(@NotNull PsiElementVisitor visitor) {
     if (visitor instanceof JSElementVisitor) {
-      ((JSElementVisitor)visitor).visitJSLocalVariable(this);
+      ((JSElementVisitor)visitor).visitJSVariable(this);
     }
     else {
       visitor.visitElement(this);

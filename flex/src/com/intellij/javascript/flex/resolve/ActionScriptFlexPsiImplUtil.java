@@ -33,7 +33,7 @@ public final class ActionScriptFlexPsiImplUtil {
       startFrom = ActionScriptResolveUtil.findParent(element.getParent());
     }
     else if (element instanceof JSReferenceExpression) {
-      JSReferenceExpression namespaceElement = ((JSReferenceExpression)element).getNamespaceElement();
+      JSReferenceExpression namespaceElement = ActionScriptPsiImplUtil.getNamespaceElement((JSReferenceExpression)element);
       if (namespaceElement == null) return null;
       nsName = namespaceElement.getReferenceName();
     }

@@ -26,6 +26,7 @@ import com.intellij.lang.javascript.psi.JSType;
 import com.intellij.lang.javascript.psi.JSVarStatement;
 import com.intellij.lang.javascript.psi.JSVariable;
 import com.intellij.lang.javascript.psi.StubUnsafe;
+import com.intellij.lang.javascript.psi.e4x.JSE4XNamespaceReference;
 import com.intellij.lang.javascript.psi.ecma6.TypeScriptModule;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttribute;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
@@ -376,5 +377,23 @@ public final class ActionScriptPsiImplUtil {
 
         return null;
       }, (VirtualFile source) -> null);
+  }
+
+  public static boolean isAttributeReference(@NotNull JSReferenceExpression expression) {
+    return expression.getNode().findChildByType(JSTokenTypes.AT) != null;
+  }
+
+  public static @Nullable JSReferenceExpression getNamespaceElement(@NotNull JSReferenceExpression expression) {
+    ASTNode node = expression.getNode().findChildByType(JSElementTypes.E4X_NAMESPACE_REFERENCE);
+    return node == null ? null : getNamespaceReference((JSE4XNamespaceReference)node.getPsi());
+  }
+
+  public static @Nullable JSReferenceExpression getNamespaceReference(@NotNull JSReferenceExpression expression) {
+    return expression.getParent() instanceof JSE4XNamespaceReference parent ? getNamespaceReference(parent) : getNamespaceElement(expression);
+  }
+
+  public static @Nullable JSReferenceExpression getNamespaceReference(@NotNull JSE4XNamespaceReference reference) {
+    ASTNode node = reference.getNode().findChildByType(JSElementTypes.REFERENCE_EXPRESSION);
+    return node == null ? null : (JSReferenceExpression)node.getPsi();
   }
 }

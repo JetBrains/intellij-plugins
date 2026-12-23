@@ -8,6 +8,7 @@ import com.intellij.codeInsight.lookup.LookupElementBuilder
 import com.intellij.javascript.flex.resolve.ActionScriptQualifiedItemProcessor
 import com.intellij.javascript.flex.resolve.ActionScriptSinkResolveProcessor
 import com.intellij.javascript.flex.resolve.ActionScriptVariantsProcessor
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil
 import com.intellij.lang.javascript.completion.JSCompletionUtil
 import com.intellij.lang.javascript.completion.JSLookupPriority
 import com.intellij.lang.javascript.flex.build.JSConditionalCompilationDefinitionsProviderImpl
@@ -15,7 +16,6 @@ import com.intellij.lang.javascript.psi.JSElvisOwner
 import com.intellij.lang.javascript.psi.JSIndexedPropertyAccessExpression
 import com.intellij.lang.javascript.psi.JSReferenceExpression
 import com.intellij.lang.javascript.psi.ecmal4.JSSuperExpression
-import com.intellij.lang.javascript.psi.impl.JSReferenceExpressionImpl
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil
 import com.intellij.lang.javascript.psi.resolve.BaseJSSymbolProcessor
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil
@@ -24,6 +24,7 @@ import com.intellij.openapi.module.ModuleUtilCore
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.util.application
+
 
 
 object ActionScriptReferenceCompletionUtil {
@@ -136,7 +137,7 @@ object ActionScriptReferenceCompletionUtil {
 
 
   private fun conditionalCompilationVars(expression: JSReferenceExpression): List<LookupElement> {
-    val namespaceReference = JSReferenceExpressionImpl.getNamespaceReference(expression)
+    val namespaceReference = ActionScriptPsiImplUtil.getNamespaceReference(expression)
     return if (namespaceReference != null && namespaceReference.resolve() === namespaceReference)
       getConditionalCompilationConstantNamesForNamespace(expression, namespaceReference.getReferenceName())
     else

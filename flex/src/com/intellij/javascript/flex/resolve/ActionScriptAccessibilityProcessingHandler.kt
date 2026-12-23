@@ -29,6 +29,7 @@ import com.intellij.psi.xml.XmlTag
 import it.unimi.dsi.fastutil.Hash
 import it.unimi.dsi.fastutil.objects.ObjectOpenCustomHashSet
 
+
 class ActionScriptAccessibilityProcessingHandler(_place: PsiElement?, skipNsResolving: Boolean) {
   var isProcessStatics: Boolean = false
   protected var allowUnqualifiedStaticsFromInstance: Boolean = false
@@ -70,7 +71,7 @@ class ActionScriptAccessibilityProcessingHandler(_place: PsiElement?, skipNsReso
   init {
     allowUnqualifiedStaticsFromInstance = place is JSReferenceExpression && (place as JSReferenceExpression).getQualifier() == null
     if (place is JSReferenceExpression) {
-      val namespace = (place as JSReferenceExpression).getNamespaceElement()
+      val namespace = ActionScriptPsiImplUtil.getNamespaceElement(place as JSReferenceExpression)
 
       // TODO: e.g. protected is also ns
       if (namespace != null) {

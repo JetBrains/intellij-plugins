@@ -41,10 +41,8 @@ public final class JSImplicitlyInternalDeclarationInspection extends JSInspectio
         process(aClass, holder);
       }
 
-      @Override
-      public void visitJSLocalVariable(@NotNull JSLocalVariable var) {}
-
       @Override public void visitJSVariable(final @NotNull JSVariable node) {
+        if (node instanceof JSLocalVariable) return;
         process(node, holder);
       }
 

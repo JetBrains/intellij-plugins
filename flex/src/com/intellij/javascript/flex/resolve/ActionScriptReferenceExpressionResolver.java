@@ -1,6 +1,7 @@
 // Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.javascript.flex.resolve;
 
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.JSElementTypes;
 import com.intellij.lang.javascript.JSTokenTypes;
 import com.intellij.lang.javascript.flex.XmlBackedJSClassImpl;
@@ -98,7 +99,7 @@ public class ActionScriptReferenceExpressionResolver
       }
     }
 
-    if (myRef.isAttributeReference()) {
+    if (ActionScriptPsiImplUtil.isAttributeReference(myRef)) {
       return dummyResult(myRef);
     }
 
@@ -147,7 +148,7 @@ public class ActionScriptReferenceExpressionResolver
       }
 
       if (myQualifier == null) {
-        final JSReferenceExpression namespaceReference = JSReferenceExpressionImpl.getNamespaceReference(myRef);
+        final JSReferenceExpression namespaceReference = ActionScriptPsiImplUtil.getNamespaceReference(myRef);
         ResolveResult[] resolveResultsAsConditionalCompilationVariable = null;
 
         if (namespaceReference != null && (namespaceReference == myRef || namespaceReference.resolve() == namespaceReference)) {
@@ -209,7 +210,7 @@ public class ActionScriptReferenceExpressionResolver
       boolean haveEncounteredDynamics = false;
       final JSExpression originalQualifier = refExpr.getQualifier();
       final JSExpression qualifier = ActionScriptResolveUtil.getRealRefExprQualifier(refExpr);
-      if (originalQualifier == null && qualifier != null && refExpr.isAttributeReference()) {
+      if (originalQualifier == null && qualifier != null && ActionScriptPsiImplUtil.isAttributeReference(refExpr)) {
         haveEncounteredDynamics = true;
       }
       else if (qualifier instanceof JSThisExpression) {
@@ -324,7 +325,7 @@ public class ActionScriptReferenceExpressionResolver
 
   private static boolean isConditionalVariableReference(PsiElement currentParent, JSReferenceExpressionImpl thisElement) {
     if(currentParent instanceof JSConditionalCompileVariableReference) {
-      return JSReferenceExpressionImpl.getNamespaceReference(thisElement) != null;
+      return ActionScriptPsiImplUtil.getNamespaceReference(thisElement) != null;
     }
     return false;
   }
@@ -336,7 +337,7 @@ public class ActionScriptReferenceExpressionResolver
 
     final PsiElement parent = jsReferenceExpression.getParent();
     if (parent instanceof JSE4XNamespaceReference) {
-      final PsiElement namespaceReference = ((JSE4XNamespaceReference)parent).getNamespaceReference();
+      final PsiElement namespaceReference = ActionScriptPsiImplUtil.getNamespaceReference((JSE4XNamespaceReference)parent);
       final PsiElement parentParent = parent.getParent();
       PsiElement sibling = parent.getNextSibling();
       while (sibling instanceof PsiWhiteSpace) {
@@ -357,7 +358,7 @@ public class ActionScriptReferenceExpressionResolver
     }
     else {
       final JSE4XNamespaceReference namespaceElement = PsiTreeUtil.getChildOfType(jsReferenceExpression, JSE4XNamespaceReference.class);
-      final PsiElement namespaceReference = namespaceElement == null ? null : namespaceElement.getNamespaceReference();
+      final PsiElement namespaceReference = namespaceElement == null ? null : ActionScriptPsiImplUtil.getNamespaceReference(namespaceElement);
       PsiElement sibling = namespaceElement == null ? null : namespaceElement.getNextSibling();
       while (sibling instanceof PsiWhiteSpace) {
         sibling = sibling.getNextSibling();
