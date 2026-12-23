@@ -8,7 +8,6 @@ import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.ecmal4.JSNamespaceDeclaration;
 import com.intellij.lang.javascript.psi.ecmal4.JSUseNamespaceDirective;
 import com.intellij.lang.javascript.psi.ecmal4.impl.ActionScriptAttributeListImpl;
-import com.intellij.lang.javascript.psi.ecmal4.impl.JSPackageStatementImpl;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.ResolveProcessor;
@@ -69,7 +68,7 @@ public final class ActionScriptFlexPsiImplUtil {
             nsValue = var.getLiteralOrReferenceInitializerText();
           }
           else {
-            nsValue = JSAttributeList.UNKNOWN_NAMESPACE;
+            nsValue = ActionScriptAttributeListImpl.UNKNOWN_NAMESPACE;
           }
         }
 
@@ -85,7 +84,7 @@ public final class ActionScriptFlexPsiImplUtil {
     ActionScriptFlexResolveUtil.walkOverStructure(context, processor);
 
     String result = nsValueCalculated.get();
-    if (JSAttributeList.UNKNOWN_NAMESPACE.equals(result)) {
+    if (ActionScriptAttributeListImpl.UNKNOWN_NAMESPACE.equals(result)) {
       return null;
     }
 
