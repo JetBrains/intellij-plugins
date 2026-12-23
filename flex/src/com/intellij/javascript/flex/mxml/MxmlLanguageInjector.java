@@ -6,7 +6,6 @@ import com.intellij.lang.ASTNode;
 import com.intellij.lang.Language;
 import com.intellij.lang.injection.MultiHostInjector;
 import com.intellij.lang.injection.MultiHostRegistrar;
-import com.intellij.lang.javascript.JSTargetedInjector;
 import com.intellij.lang.javascript.flex.AnnotationBackedDescriptor;
 import com.intellij.lang.javascript.flex.FlexSupportLoader;
 import com.intellij.lang.javascript.flex.FlexUtils;
@@ -33,7 +32,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Arrays;
 import java.util.List;
 
-public final class MxmlLanguageInjector implements MultiHostInjector, JSTargetedInjector {
+public final class MxmlLanguageInjector implements MultiHostInjector {
   public static final String PRIVATE_TAG_NAME = "Private";
   private static final String FUNCTION_CALL_PREFIX = "(function (... _){}) (";
   private static final String FUNCTION_CALL_SUFFIX = ");";
