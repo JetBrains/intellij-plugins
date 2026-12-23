@@ -1,10 +1,10 @@
 <?xml version="1.0"?>
 <mx:Application xmlns:mx="http://www.adobe.com/2006/mxml">
     <mx:Script><![CDATA[
-        [Bindable] var _i:int;
+        [Bindable] var i:int;
 
         function foo() {
-            _i = 1;
+            i = 1;
         }
         ]]></mx:Script>
 </mx:Application>

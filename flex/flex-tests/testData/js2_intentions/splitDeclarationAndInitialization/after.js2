@@ -1,4 +1,4 @@
-var xml:XML;
+var xml;
 xml = <user>
     <name>Nick</name>
     <address>

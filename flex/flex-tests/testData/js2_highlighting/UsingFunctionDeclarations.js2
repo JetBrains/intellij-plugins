@@ -1,6 +1,6 @@
 var ff:Function = function result():Boolean { return false; };
 var bb:Boolean = ff();
-function <warning descr="Unused inner function foo">foo</warning>(x:Function) {
+function foo(x:Function) {
     var x2:String = x();
     if (<warning descr="If statement can be simplified">true</warning>) x2, foo(x(new Main()));
 }

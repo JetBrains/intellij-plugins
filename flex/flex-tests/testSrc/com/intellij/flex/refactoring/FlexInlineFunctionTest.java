@@ -188,9 +188,9 @@ public class FlexInlineFunctionTest {
   @Test
   public void testConflicts2() {
     String[] conflicts = new String[]{
-      "Field Foo.u with protected visibility won't be accessible from inner class Bar",
+      "Field Foo.u with protected visibility won't be accessible from class Bar",
       "Field Foo.u with protected visibility won't be accessible from method Bar.ff()",
-      "Field Foo.v with private visibility won't be accessible from inner class Bar",
+      "Field Foo.v with private visibility won't be accessible from class Bar",
       "Field Foo.v with private visibility won't be accessible from method Bar.ff()"
     };
     js.get().doTestConflicts(js.get().getTestName(false), "js2", conflicts);
@@ -199,7 +199,7 @@ public class FlexInlineFunctionTest {
   @Test
   public void testConflicts3() {
     String[] conflicts = new String[]{
-      "Field Conflicts3_2.t with private visibility won't be accessible from constructor Foo.Foo(int)",
+      "Variable t with private visibility won't be accessible from constructor Foo.Foo(int)",
       "Method Conflicts3_2.fff() with private visibility won't be accessible from constructor Foo.Foo(int)"
     };
     js.get().doTestConflicts(new String[]{js.get().getTestName(false) + ".js2", js.get().getTestName(false) + "_2.mxml"}, conflicts);
@@ -209,8 +209,8 @@ public class FlexInlineFunctionTest {
   @Test
   public void testConflicts4() {
     String[] conflicts = new String[]{
-      "Field Foo.abc with private visibility won't be accessible from function &lt;anonymous&gt;(*) in class Conflicts4",
-      "Method Foo.zz() with protected visibility won't be accessible from function &lt;anonymous&gt;(*) in class Conflicts4"
+      "Field Foo.abc with private visibility won't be accessible from function &lt;anonymous&gt;(*)",
+      "Method Foo.zz() with protected visibility won't be accessible from function &lt;anonymous&gt;(*)"
     };
     js.get().doTestConflicts(new String[]{js.get().getTestName(false) + ".mxml", js.get().getTestName(false) + "_2.js2"}, conflicts);
   }

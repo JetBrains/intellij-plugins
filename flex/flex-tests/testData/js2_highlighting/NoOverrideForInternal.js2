@@ -1,6 +1,6 @@
 package <error descr="Package name 'bar' does not correspond to file path ''">bar</error> {
 public class <lineMarker descr="Has subclasses"><error descr="Class 'ClassB' should be defined in file 'ClassB.js2'">ClassB</error></lineMarker> {
-    function foo() {}
+    function <lineMarker descr="Is overridden">foo</lineMarker>() {}
 }
 }
 
@@ -8,7 +8,7 @@ public class <lineMarker descr="Has subclasses"><error descr="Class 'ClassB' sho
 import bar.ClassB;
 
 public class <error descr="Class 'ClassA' should be defined in file 'ClassA.js2'">ClassA</error> extends ClassB {
-    function foo() {}
+    function <lineMarker descr="Overrides method 'foo' in bar.ClassB">foo</lineMarker>() {}
     <lineMarker></lineMarker>function foo2() {}
 }
 }

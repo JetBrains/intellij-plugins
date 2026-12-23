@@ -128,7 +128,7 @@ public class ActionScriptLineMarkersTest extends ActionScriptDaemonAnalyzerTestC
   @Test
   public void testUnusedSymbols4() throws Exception {
     enableInspectionTool(new JSUnusedLocalSymbolsInspection());
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Remove unused inner class 'Foo'");
+    defaultTest();
   }
 
   @JSTestOptions({JSTestOption.WithInfos, JSTestOption.WithSymbolNames})

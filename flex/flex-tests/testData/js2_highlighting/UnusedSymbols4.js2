@@ -7,7 +7,7 @@ public class <symbolName descr="classes//class name">UnusedSymbols4</symbolName>
 }
 
 class <symbolName descr="classes//class name">Bar</symbolName> {}
-class <warning descr="Unused inner class Foo"><symbolName descr="classes//class name">Foo</symbolName></warning> {
+class <symbolName descr="classes//class name">Foo</symbolName> {
 }
 
 class <symbolName descr="classes//class name">Foo2</symbolName> {

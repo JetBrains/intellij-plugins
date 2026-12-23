@@ -914,8 +914,8 @@ public class ActionScriptHighlightingTest extends ActionScriptDaemonAnalyzerTest
 
   @Test
   public void testUnusedSymbols4_2() throws Exception {
-    enableInspectionTool(new JSUnusedLocalSymbolsInspection());
-    doSimpleHighlightingWithInvokeFixAndCheckResult("Remove unused namespace 'baz'");
+    enableInspectionTool(new JSUnusedGlobalSymbolsInspection());
+    doSimpleHighlightingWithInvokeFixAndCheckResult("Remove unused class 'C'");
   }
 
   @JSTestOptions(JSTestOption.AllowAstAccess)

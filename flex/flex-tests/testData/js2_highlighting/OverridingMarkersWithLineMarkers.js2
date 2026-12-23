@@ -9,5 +9,5 @@ class BBB extends AAA {
   override function <lineMarker descr="Overrides method 'bbb' in AAA">bbb</lineMarker>() {}
   override function <lineMarker descr="Overrides method 'bbb2' in AAA">bbb2</lineMarker>(x) {  }
   function bbb3() {}
-  public static function instance() {}
+  public static function <lineMarker descr="Overrides method 'instance' in AAA">instance</lineMarker>() {}
 }

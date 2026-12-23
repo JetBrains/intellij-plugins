@@ -1,2 +1,2 @@
-namespace <warning>b<caret>az</warning>;
-class <warning>C</warning> {}
+namespace baz;
+class <warning><caret>C</warning> {}

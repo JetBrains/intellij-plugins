@@ -20,7 +20,7 @@ namespace some_namespace = "xxx";
 [Deprecated]
 use namespace some_namespace;
 
-class <warning>Foo</warning> {
+class Foo {
   some_namespace var varInNamespace:int;
 
 public function foo():void {

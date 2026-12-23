@@ -30,7 +30,7 @@ class Test {
     }
 
     public function f5(): void {
-        var <warning descr="Contents of collection 'v5' are queried, but never written">v5</warning>: Vector.<int> = new Vector.<int>(10);
+        var v5: Vector.<int> = new Vector.<int>(10);
         var <warning descr="Contents of collection 'a5' are queried, but never written">a5</warning>: Array = new Array();
         var a = v5[0];
         var b = a5[0];

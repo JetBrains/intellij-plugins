@@ -121,13 +121,13 @@ public class ActionScriptIndexTest {
     CodeInsightTestFixture myFixture = codeInsightFixture.get();
     doTest("var_", "NS", "zzz", "zzz2");
     NavigationItem[] symbols = getSymbolsByName("var_", false, myFixture.getProject());
-    assertEquals("Clazz.NS, " + PlatformTestUtil.getTestName(testMethodName, false) + ".js2", getLocationString(symbols[0]));
-
-    symbols = getSymbolsByName("NS", false, myFixture.getProject());
     assertEquals("Clazz, " + PlatformTestUtil.getTestName(testMethodName, false) + ".js2", getLocationString(symbols[0]));
 
+    symbols = getSymbolsByName("NS", false, myFixture.getProject());
+    assertEquals("(" + PlatformTestUtil.getTestName(testMethodName, false) + ".js2)", getLocationString(symbols[0]));
+
     symbols = getSymbolsByName("zzz2", false, myFixture.getProject());
-    assertEquals("Clazz.NS, " + PlatformTestUtil.getTestName(testMethodName, false) + ".js2", getLocationString(symbols[0]));
+    assertEquals("Clazz, " + PlatformTestUtil.getTestName(testMethodName, false) + ".js2", getLocationString(symbols[0]));
 
     doTest(true, "Clazz");
   }

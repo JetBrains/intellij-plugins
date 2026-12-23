@@ -9,12 +9,10 @@ package bar {
 public class A{}
 }
 package {
-import bar.A;
-
 import foo.A;
 class Test {
     function a() {
-        var v:bar.A;
+        var v;
         v = A.func();
     }
 }
