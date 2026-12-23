@@ -6,6 +6,7 @@ import com.intellij.codeInsight.completion.CompletionResultSet;
 import com.intellij.codeInsight.completion.CompletionUtil;
 import com.intellij.codeInsight.completion.PrefixMatcher;
 import com.intellij.codeInsight.lookup.LookupElement;
+import com.intellij.javascript.flex.completion.ActionScriptCompletionResultSink;
 import com.intellij.lang.javascript.completion.JSCompletionUtil;
 import com.intellij.lang.javascript.completion.JSLookupPriority;
 import com.intellij.lang.javascript.completion.JSVariantsProcessorMerger;
@@ -33,6 +34,7 @@ import com.intellij.openapi.util.IntRef;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
 import com.intellij.psi.util.PsiTreeUtil;
+import com.intellij.util.containers.ContainerUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -144,7 +146,8 @@ public class ActionScriptVariantsProcessor extends ActionScriptBaseJSSymbolProce
   }
 
   public @NotNull Collection<LookupElement> getFinalResults() {
-    return myVariantsProcessorMerger.values();
+    return ContainerUtil.map(myVariantsProcessorMerger.values(),
+                             item -> ActionScriptCompletionResultSink.withClassLocation(item, item.getPsiElement()));
   }
 
   @Override

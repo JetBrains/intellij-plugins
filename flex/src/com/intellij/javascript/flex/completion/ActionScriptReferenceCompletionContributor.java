@@ -72,8 +72,6 @@ public final class ActionScriptReferenceCompletionContributor extends Completion
   private static void addReferenceVariants(@NotNull CompletionParameters parameters,
                                            @NotNull JSReferenceExpression referenceExpression,
                                            @NotNull CompletionResultSet result) {
-    if (JSReferenceCompletionProvider.skipReferenceCompletionByContext(parameters.getPosition())) return;
-
     List<LookupElement> smartVariants = getSmartVariants(referenceExpression);
     Set<String> populatedSmartVariants = new HashSet<>();
     if (smartVariants != null) {

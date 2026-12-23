@@ -794,8 +794,8 @@ public class ActionScriptCompletionTest {
     js.get().doTest("");
     assertNotNull(myFixture.getLookupElements());
     assertEquals(2, myFixture.getLookupElements().length);
-    assertLookupElement(myFixture.getLookupElements()[0], "ClassA", " (com.foo)", "CompleteAmbiguousClass.js2");
-    assertLookupElement(myFixture.getLookupElements()[1], "ClassA", " (com.bar)", "CompleteAmbiguousClass.js2");
+    assertLookupElement(myFixture.getLookupElements()[0], "ClassA", " (com.foo, CompleteAmbiguousClass.js2)", "CompleteAmbiguousClass.js2");
+    assertLookupElement(myFixture.getLookupElements()[1], "ClassA", " (com.bar, CompleteAmbiguousClass.js2)", "CompleteAmbiguousClass.js2");
 
     EdtTestUtil.runInEdtAndWait(() -> myFixture.getLookup().setCurrentItem(myFixture.getLookupElements()[0]));
     myFixture.type('\n');
@@ -808,8 +808,8 @@ public class ActionScriptCompletionTest {
     js.get().doTest("");
     assertNotNull(myFixture.getLookupElements());
     assertEquals(2, myFixture.getLookupElements().length);
-    assertLookupElement(myFixture.getLookupElements()[0], "getXXX", "() (test)", "Class");
-    assertLookupElement(myFixture.getLookupElements()[1], "getYYY", "() (test2)", "Class");
+    assertLookupElement(myFixture.getLookupElements()[0], "getXXX", "() (test, CompleteStaticFunction.js2)", "Class");
+    assertLookupElement(myFixture.getLookupElements()[1], "getYYY", "() (test2, CompleteStaticFunction.js2)", "Class");
   }
 
   @Test
@@ -844,8 +844,8 @@ public class ActionScriptCompletionTest {
 
     assertNotNull(myFixture.getLookupElements());
     assertEquals(2, myFixture.getLookupElements().length);
-    assertLookupElement(myFixture.getLookupElements()[0], "MyClass", " (bar)", "AmbiguousConstructor.js2");
-    assertLookupElement(myFixture.getLookupElements()[1], "MyClass", " (foo)", "AmbiguousConstructor.js2");
+    assertLookupElement(myFixture.getLookupElements()[0], "MyClass", " (bar, AmbiguousConstructor.js2)", "AmbiguousConstructor.js2");
+    assertLookupElement(myFixture.getLookupElements()[1], "MyClass", " (foo, AmbiguousConstructor.js2)", "AmbiguousConstructor.js2");
 
     EdtTestUtil.runInEdtAndWait(() -> myFixture.getLookup().setCurrentItem(myFixture.getLookupElements()[0]));
     myFixture.type('\n');

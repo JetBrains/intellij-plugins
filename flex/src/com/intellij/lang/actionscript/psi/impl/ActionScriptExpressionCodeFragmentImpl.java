@@ -38,7 +38,10 @@ public final class ActionScriptExpressionCodeFragmentImpl extends JSExpressionCo
                                      @Nullable PsiElement lastParent,
                                      @NotNull PsiElement place) {
     if (!super.processDeclarations(processor, state, lastParent, place)) return false;
-    if (lastParent == null || getContext() != null) return true;
+    if (lastParent == null) return true;
+    // finds the MXML classes
+    if (!ActionScriptResolveUtil.tryResolveImports(processor, this, place)) return false;
+    if (getContext() != null) return true;
     return ActionScriptResolveUtil.processGlobalActionScriptThings(processor, state, place, this);
   }
 }

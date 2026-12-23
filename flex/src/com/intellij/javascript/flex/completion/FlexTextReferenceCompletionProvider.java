@@ -24,6 +24,7 @@ import com.intellij.util.containers.ContainerUtil;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 
@@ -43,7 +44,8 @@ public final class FlexTextReferenceCompletionProvider extends CompletionContrib
     final PsiElement element = reference.getElement();
     final PsiFile containingFile = element.getContainingFile();
 
-    CompletionResultSink resultSink = new CompletionResultSink(containingFile, resultSet.getPrefixMatcher());
+    CompletionResultSink resultSink =
+      new ActionScriptCompletionResultSink(containingFile, resultSet.getPrefixMatcher(), Collections.emptySet(), false, false);
 
     String[] baseClassFqns = reference.getBaseClassFqns();
     if (baseClassFqns.length > 0) {
@@ -95,7 +97,9 @@ public final class FlexTextReferenceCompletionProvider extends CompletionContrib
 
     if (isOnlyFqns && reference.isPrimary()) {
       for (LookupElement result : results) {
-        JSLookupUtilImpl.setForceQualify(result);
+        JSLookupUtilImpl.setForceQualify(result instanceof ActionScriptCompletionResultSink.ClassLocationDecorator decorator
+                                         ? decorator.getDelegate()
+                                         : result);
       }
     }
   }
