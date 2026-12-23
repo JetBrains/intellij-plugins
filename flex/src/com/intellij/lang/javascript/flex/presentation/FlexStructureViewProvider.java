@@ -16,6 +16,7 @@ import com.intellij.lang.javascript.flex.XmlBackedJSClassImpl;
 import com.intellij.lang.javascript.psi.JSQualifiedName;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.resolve.JSResolveProcessorEx;
+import com.intellij.lang.javascript.structureView.ActionScriptStructureViewElement;
 import com.intellij.lang.javascript.structureView.JSStructureViewElement;
 import com.intellij.lang.javascript.structureView.JSStructureViewElementBase;
 import com.intellij.openapi.editor.Editor;
@@ -79,7 +80,7 @@ final class FlexStructureViewProvider implements XmlStructureViewBuilderProvider
       JSResolveProcessorEx processor = new ActionScriptResolveProcessor(null) {
         @Override
         public boolean execute(final @NotNull PsiElement element, final @NotNull ResolveState state) {
-          result.add(new JSStructureViewElement(element, true));
+          result.add(new ActionScriptStructureViewElement(element));
           return true;
         }
       };
@@ -111,7 +112,7 @@ final class FlexStructureViewProvider implements XmlStructureViewBuilderProvider
         return new FlexStructureViewClassElement((JSClass)element);
       }
       else {
-        return super.createStructureViewElement(element);
+        return new ActionScriptStructureViewElement(element);
       }
     }
   }

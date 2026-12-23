@@ -127,6 +127,9 @@
     <xdebugger.breakpointType implementation="com.intellij.lang.javascript.flex.debug.FlexBreakpointType"/>
     <moduleType id="Flex" implementationClass="com.intellij.lang.javascript.flex.FlexModuleType"/>
     <xmlStructureViewBuilderProvider implementation="com.intellij.lang.javascript.flex.presentation.FlexStructureViewProvider"/>
+    <xmlStructureViewElementProvider implementation="com.intellij.lang.javascript.structureView.MxmlScriptStructureViewElementProvider"/>
+    <lang.psiStructureViewFactory language="ECMA Script Level 4"
+                                  implementationClass="com.intellij.lang.javascript.structureView.ActionScriptStructureViewBuilderFactory"/>
     <referenceImporter implementation="com.intellij.lang.javascript.flex.FlexReferenceImporter"/>
     <autoImportOptionsProvider instance="com.intellij.lang.javascript.flex.ActionScriptAutoImportOptionsProvider"/>
     <sdkType implementation="com.intellij.lang.javascript.flex.sdk.FlexSdkType2"/>

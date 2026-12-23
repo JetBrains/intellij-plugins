@@ -21,6 +21,7 @@ import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory;
 import com.intellij.lang.javascript.psi.impl.JSFileImpl;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
+import com.intellij.lang.javascript.structureView.ActionScriptStructureViewElement;
 import com.intellij.lang.javascript.structureView.JSStructureViewElement;
 import com.intellij.navigation.ItemPresentation;
 import com.intellij.openapi.project.DumbAware;
@@ -57,7 +58,7 @@ public final class FlexTreeStructureProvider implements TreeStructureProvider, D
         JSStructureViewElement elementNode =
           psiParent instanceof XmlBackedJSClassImpl ?
           new FlexStructureViewProvider.FlexStructureViewClassElement(((XmlBackedJSClassImpl)psiParent)) :
-          new JSStructureViewElement(psiParent, true);
+          new ActionScriptStructureViewElement(psiParent);
         StructureViewTreeElement[] structureViewChildren = elementNode.getChildren();
         for (StructureViewTreeElement structureViewChild : structureViewChildren) {
           if (structureViewChild instanceof JSStructureViewElement) {
