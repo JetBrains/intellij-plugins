@@ -237,6 +237,8 @@
     <gotoSymbolContributor implementation="com.intellij.javascript.flex.mxml.FlexXmlBackedSymbolContributor"/>
     <gotoSymbolContributor implementation="com.intellij.javascript.flex.navigation.ActionScriptSymbolContributor"/>
     <gotoClassContributor implementation="com.intellij.javascript.flex.navigation.ActionScriptClassContributor"/>
+    <annotator language="ECMA Script Level 4"
+               implementationClass="com.intellij.lang.javascript.inspections.actionscript.ActionScriptReservedWordAnnotator"/>
     <annotator language="Mxml" implementationClass="com.intellij.javascript.flex.mxml.FlexMxmlColorAnnotator"/>
     <multiHostInjector implementation="com.intellij.javascript.flex.mxml.MxmlLanguageInjector"/>
 
