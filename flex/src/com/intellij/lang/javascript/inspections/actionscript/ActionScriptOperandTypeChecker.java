@@ -131,8 +131,8 @@ final class ActionScriptOperandTypeChecker {
     ActionScriptTypeChecker checker = createTypeChecker(JSCheckFunctionSignaturesInspection.class);
     for (JSExpression element : arrayLiteral.getExpressions()) {
       if (element == null) continue;
-      checker.checkExpressionIsAssignableToTypeAndReportError(element, typeName, "javascript.vector.literal.element.type.mismatch", null,
-                                                              true);
+      ActionScriptTypeChecker.checkExpressionIsAssignableToType(checker, element, typeName,
+                                                                "javascript.vector.literal.element.type.mismatch", true);
     }
   }
 

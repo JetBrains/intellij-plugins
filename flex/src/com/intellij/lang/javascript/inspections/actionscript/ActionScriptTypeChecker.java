@@ -30,13 +30,14 @@ import com.intellij.lang.javascript.psi.JSVarStatement;
 import com.intellij.lang.javascript.psi.JSVariable;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
-import com.intellij.lang.javascript.psi.resolve.JSClassResolver;
 import com.intellij.lang.javascript.psi.resolve.JSInheritanceUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
 import com.intellij.lang.javascript.psi.types.JSAnyType;
 import com.intellij.lang.javascript.psi.types.JSContext;
 import com.intellij.lang.javascript.psi.types.JSGenericTypeImpl;
 import com.intellij.lang.javascript.psi.types.JSNamedType;
+import com.intellij.lang.javascript.psi.types.JSTypeParser;
+import com.intellij.lang.javascript.psi.types.JSTypeSourceFactory;
 import com.intellij.lang.javascript.validation.JSProblemReporter;
 import com.intellij.lang.javascript.validation.JSTypeChecker;
 import com.intellij.lang.javascript.validation.ValidateTypesUtil;
@@ -422,5 +423,15 @@ public class ActionScriptTypeChecker extends JSTypeChecker {
       myReporter.registerProblem(rOperand, null, FlexBundle.message("actionscript.binary.operand.type.mismatch", "Class", expressionType),
                                  getHighlightTypeForTypeOrSignatureProblem(rOperand));
     }
+  }
+
+  static void checkExpressionIsAssignableToType(@NotNull JSTypeChecker checker,
+                                                @NotNull JSExpression expression,
+                                                @NotNull String type,
+                                                @NotNull String problemKey,
+                                                boolean widenLiteralTypes) {
+    if ("*".equals(type)) return;
+    JSType jsType = JSTypeParser.createType(expression.getProject(), type, JSTypeSourceFactory.createTypeSource(expression));
+    checker.checkExpressionIsAssignableToTypeAndReportError(expression, jsType, problemKey, null, widenLiteralTypes);
   }
 }

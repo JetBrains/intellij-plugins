@@ -38,7 +38,7 @@ public abstract class ActionScriptImplementedMethodProcessor extends JSCollectMe
 
       @Override
       protected void addNonImplementedFunction(final JSFunction function) {
-        if (alreadyUsedMethods.hasFunctionWithTheSameKind(function.getName(), function.getKind())) return;
+        if (alreadyUsedMethods.findFunctionWithTheSameKind(function.getName(), function.getKind()) != null) return;
         alreadyUsedMethods.add(function);
       }
     };

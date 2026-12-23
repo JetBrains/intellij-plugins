@@ -120,7 +120,6 @@ public class ActionScriptAttributeListWrapper extends JSAttributeListWrapper {
     myModifiers.put(modifierType, exists);
   }
 
-  @Override
   public void addAttribute(String name, String valueName, String value) {
     myAdditionalAttributes.add(new Attribute(name, Collections.singletonList(Pair.create(valueName, value))));
   }

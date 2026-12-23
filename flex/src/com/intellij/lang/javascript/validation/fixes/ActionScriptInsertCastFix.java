@@ -10,12 +10,15 @@ import org.jetbrains.annotations.NotNull;
  * Inserts an ActionScript cast and imports the cast type.
  */
 public final class ActionScriptInsertCastFix extends JSInsertCastFix {
+  private final String myType;
+
   public ActionScriptInsertCastFix(String type, @NotNull JSExpression expression) {
     super(type, expression);
+    myType = type;
   }
 
   @Override
   protected String getShortestType(@NotNull PsiElement context) {
-    return ImportUtils.importAndShortenReference(getType(), context, true, true).first;
+    return ImportUtils.importAndShortenReference(myType, context, true, true).first;
   }
 }

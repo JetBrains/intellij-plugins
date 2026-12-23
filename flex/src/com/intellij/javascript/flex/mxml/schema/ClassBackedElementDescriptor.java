@@ -45,7 +45,6 @@ import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSImportHandlingUtil;
 import com.intellij.lang.javascript.psi.resolve.JSInheritanceUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
-import com.intellij.lang.javascript.validation.JSAnnotatingVisitor;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.Pair;
 import com.intellij.openapi.util.Ref;
@@ -874,7 +873,7 @@ public class ClassBackedElementDescriptor extends IconProvider implements XmlEle
             reportingClient.reportError(
               refToImplementsNode(tag), // TODO: list is artificial node without context, cannot bind to it
               JavaScriptBundle.message("javascript.validation.message.circular.dependency"),
-              JSAnnotatingVisitor.ErrorReportingClient.ProblemKind.ERROR);
+              ActionScriptAnnotatingVisitor.ErrorReportingClient.ProblemKind.ERROR);
             continue;
           }
 
@@ -882,7 +881,7 @@ public class ClassBackedElementDescriptor extends IconProvider implements XmlEle
             reportingClient.reportError(
               refToImplementsNode(tag),
               JavaScriptBundle.message("javascript.validation.message.interface.name.expected.here"),
-              JSAnnotatingVisitor.ErrorReportingClient.ProblemKind.ERROR);
+              ActionScriptAnnotatingVisitor.ErrorReportingClient.ProblemKind.ERROR);
           }
         }
       }
@@ -892,7 +891,7 @@ public class ClassBackedElementDescriptor extends IconProvider implements XmlEle
         reportingClient.reportError(
           tag.getNode(),
           JavaScriptBundle.message("javascript.validation.message.circular.dependency"),
-          JSAnnotatingVisitor.ErrorReportingClient.ProblemKind.ERROR);
+          ActionScriptAnnotatingVisitor.ErrorReportingClient.ProblemKind.ERROR);
       }
 
       ActionScriptAnnotatingVisitor.checkFileUnderSourceRoot(jsClass, reportingClient);
@@ -1132,7 +1131,7 @@ public class ClassBackedElementDescriptor extends IconProvider implements XmlEle
     return type != null ? type.substring(type.lastIndexOf('.') + 1):null;
   }
 
-  private static class MxmlErrorReportingClient implements JSAnnotatingVisitor.ErrorReportingClient {
+  private static class MxmlErrorReportingClient implements ActionScriptAnnotatingVisitor.ErrorReportingClient {
     private final Validator.ValidationHost myHost;
 
     MxmlErrorReportingClient(final Validator.ValidationHost host) {

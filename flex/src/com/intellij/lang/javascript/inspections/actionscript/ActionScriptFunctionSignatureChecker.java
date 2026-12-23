@@ -144,8 +144,10 @@ public class ActionScriptFunctionSignatureChecker extends JSFunctionSignatureChe
     return false;
   }
 
-  @Override
-  protected boolean processMethodExpressionResolveResult(JSCallExpression callExpression, JSReferenceExpression methodExpression, PsiElement resolveResult, JSType type) {
+  boolean processMethodExpressionResolveResult(JSCallExpression callExpression,
+                                               JSReferenceExpression methodExpression,
+                                               PsiElement resolveResult,
+                                               JSType type) {
     if (callExpression instanceof JSNewExpression) {
       if (JSResolveUtil.isConstructorFunction(resolveResult)) {
         resolveResult = resolveResult.getParent(); // TODO: there is no need once our stubs for interface will lose constructors for interfaces
@@ -184,11 +186,14 @@ public class ActionScriptFunctionSignatureChecker extends JSFunctionSignatureChe
     JSExpression[] arguments = argumentList.getArguments();
 
     if (arguments.length >= 1) {
-      myTypeChecker.checkExpressionIsAssignableToTypeAndReportError(
-        arguments[0],
-        BOOLEAN_CLASS_NAME,
-        "javascript.argument.type.mismatch",
-        null, false);
+      ActionScriptTypeChecker.checkExpressionIsAssignableToType(myTypeChecker, arguments[0], BOOLEAN_CLASS_NAME,
+                                                                "javascript.argument.type.mismatch", false);
+    }
+  }
+
+  private void reportProblemIfNotExpectedCountOfParameters(JSCallExpression node, int count, String n) {
+    if (node.getArguments().length != count) {
+      registerProblem(node, JavaScriptBundle.message("javascript.invalid.number.of.parameters", n));
     }
   }
 }

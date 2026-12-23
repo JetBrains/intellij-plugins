@@ -6,6 +6,7 @@ import com.intellij.codeInsight.daemon.impl.quickfix.RenameFileModCommand;
 import com.intellij.codeInsight.intention.IntentionAction;
 import com.intellij.codeInspection.LocalQuickFix;
 import com.intellij.codeInspection.ProblemHighlightType;
+import com.intellij.codeInspection.util.InspectionMessage;
 import com.intellij.javascript.flex.resolve.ActionScriptClassResolver;
 import com.intellij.lang.ASTNode;
 import com.intellij.lang.actionscript.highlighting.ActionScriptSemanticHighlightingUtil;
@@ -13,7 +14,6 @@ import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.annotation.AnnotationBuilder;
 import com.intellij.lang.annotation.AnnotationHolder;
 import com.intellij.lang.annotation.HighlightSeverity;
-import com.intellij.lang.javascript.DialectOptionHolder;
 import com.intellij.lang.javascript.JSElementTypes;
 import com.intellij.lang.javascript.JSTokenTypes;
 import com.intellij.lang.javascript.JavaScriptBundle;
@@ -381,8 +381,8 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
   }
 
   @Override
-  protected void checkImplementedMethods(@NotNull JSClass jsClass, ErrorReportingClient reportingClient) {
-    checkActionScriptImplementedMethods(jsClass, reportingClient);
+  protected void checkImplementedMethods(@NotNull JSClass jsClass) {
+    checkActionScriptImplementedMethods(jsClass, new SimpleErrorReportingClient());
   }
 
   @Override
@@ -431,7 +431,6 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
             JSFunction value = (JSFunction)elements.iterator().next();
             set.set(value);
 
-            DialectOptionHolder holder= myHighlighter.getDialectOptionsHolder();
             if ("Object".equals(className)) {
               if (hasOverride && !attributeList.hasModifier(JSAttributeList.ModifierType.NATIVE)) { /*native modifier is written always*/
                 final ASTNode astNode = attributeList.getNode().findChildByType(JSTokenTypes.OVERRIDE_KEYWORD);
@@ -444,7 +443,7 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
               }
               return false;
             }
-            else if (!hasOverride && holder.isECMA4) {
+            else if (!hasOverride) {
               myHolder.newAnnotation(HighlightSeverity.ERROR, JavaScriptBundle.message(
                 "javascript.validation.message.function.override.without.override.modifier", className))
                 .range(nameIdentifier)
@@ -1443,5 +1442,48 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
   @Override
   protected ProblemHighlightType getHighlightTypeForTypeOrSignatureProblem(@NotNull PsiElement node) {
     return ProblemHighlightType.GENERIC_ERROR;
+  }
+
+  private static ASTNode findElementForAccessModifierError(final @NotNull JSFunction o, final JSAttributeList attributeList) {
+    if (attributeList != null) {
+      final PsiElement accessTypeElement = attributeList.findAccessTypeElement();
+      if (accessTypeElement != null) return accessTypeElement.getNode();
+    }
+    return o.findNameIdentifier();
+  }
+
+  protected enum SignatureMatchResult {
+    PARAMETERS_DIFFERS,
+    RETURN_TYPE_DIFFERS,
+    FUNCTION_KIND_DIFFERS,
+    COMPATIBLE_SIGNATURE
+  }
+
+  public interface ErrorReportingClient {
+    enum ProblemKind {ERROR, WARNING}
+
+    void reportError(ASTNode nameIdentifier,
+                     @NotNull @InspectionMessage String message,
+                     ProblemKind kind,
+                     IntentionAction @NotNull ... fixes);
+  }
+
+  private class SimpleErrorReportingClient implements ErrorReportingClient {
+
+    @Override
+    public void reportError(ASTNode nameIdentifier,
+                            @NotNull @InspectionMessage String message,
+                            ProblemKind kind,
+                            final IntentionAction @NotNull ... fixes) {
+      if (kind == ProblemKind.ERROR) {
+        myProblemReporter.registerGenericError(nameIdentifier, message, fixes);
+      }
+      else {
+        myProblemReporter
+          .registerProblem(nameIdentifier.getPsi(), null, message, ProblemHighlightType.GENERIC_ERROR_OR_WARNING, null,
+                           LocalQuickFix.EMPTY_ARRAY,
+                           fixes);
+      }
+    }
   }
 }
