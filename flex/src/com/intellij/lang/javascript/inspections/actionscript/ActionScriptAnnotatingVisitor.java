@@ -385,6 +385,7 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
     super.visitJSFunctionDeclaration(node);
 
     checkPackageElement(node);
+    ActionScriptMethodCanBeStaticChecker.check(node, myProblemReporter);
 
     final ASTNode nameIdentifier = node.findNameIdentifier();
     if (nameIdentifier == null) return;
