@@ -3,6 +3,7 @@ package com.intellij.lang.javascript.flex;
 
 import com.intellij.lang.javascript.dialects.JSDialectSpecificHandlersFactory;
 import com.intellij.lang.javascript.psi.ecmal4.JSImportStatement;
+import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSImportedElementResolveResult;
 import com.intellij.lang.javascript.psi.resolve.JSResolveProcessorEx;
 import com.intellij.lang.javascript.psi.resolve.JSResolveResult;
@@ -67,7 +68,7 @@ public abstract class ScopedImportSet {
   }
 
   public boolean tryResolveImportedClass(PsiNamedElement scope, JSResolveProcessorEx resolveProcessor) {
-    final String qname = resolveProcessor.getQualifiedNameToImport();
+    final String qname = ActionScriptResolveUtil.getQualifiedNameToImport(resolveProcessor);
     final Object result = process(resolveProcessor.getName(), qname, scope, new ImportProcessor<>() {
       @Override
       public Object process(@NotNull String referenceName, @NotNull ImportInfo info, @NotNull PsiNamedElement scope) {

@@ -368,7 +368,7 @@ public class XmlBackedJSClassImpl extends ActionScriptClassBase<JSClassStub<?>> 
         if (clazz != null) return processor.execute(clazz, ResolveState.initial());
       }
       else {
-        String qualifiedNameToImport = processor.getQualifiedNameToImport();
+        String qualifiedNameToImport = ActionScriptResolveUtil.getQualifiedNameToImport(processor);
         if (qualifiedNameToImport != null) {
           PsiElement clazz = JSDialectSpecificHandlersFactory.forLanguage(getClassLanguage()).getClassResolver().findClassByQName(
             qualifiedNameToImport, this);

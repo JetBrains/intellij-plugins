@@ -26,12 +26,14 @@ import com.intellij.lang.javascript.psi.JSParameterItem;
 import com.intellij.lang.javascript.psi.JSReferenceExpression;
 import com.intellij.lang.javascript.psi.JSType;
 import com.intellij.lang.javascript.psi.JSTypeUtils;
+import com.intellij.lang.javascript.psi.JSVariable;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.JSPackage;
 import com.intellij.lang.javascript.psi.ecmal4.JSPackageStatement;
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
 import com.intellij.lang.javascript.psi.ecmal4.JSReferenceListMember;
 import com.intellij.lang.javascript.psi.ecmal4.impl.ActionScriptClassBase;
+import com.intellij.lang.javascript.psi.impl.JSFunctionImpl;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.BaseJSSymbolProcessor;
 import com.intellij.lang.javascript.psi.resolve.CompletionResultSink;
@@ -43,8 +45,10 @@ import com.intellij.lang.javascript.psi.types.JSTypeSubstitutor;
 import com.intellij.lang.javascript.psi.types.primitives.JSPrimitiveFunctionType;
 import com.intellij.lang.javascript.refactoring.JSNamesValidation;
 import com.intellij.openapi.util.Condition;
+import com.intellij.psi.PsiCodeFragment;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.ResolveState;
+import com.intellij.util.ProcessingContext;
 import com.intellij.util.containers.ContainerUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -64,6 +68,7 @@ import java.util.Set;
 public final class ActionScriptCompletionResultSink extends CompletionResultSink {
   private @Nullable JSType mySmartCompletionExpectedType;
   private boolean mySmartCompletionExpectedTypeComputed;
+  private ProcessingContext mySmartCompletionInheritanceProcessingContext;
   private final @Nullable PrefixMatcher myMatcher;
   private boolean myOnlyClasses;
 
@@ -150,7 +155,7 @@ public final class ActionScriptCompletionResultSink extends CompletionResultSink
                expectedType.isDirectlyAssignableType(returnType, mySmartCompletionInheritanceProcessingContext);
       }
     }
-    return JSSmartCompletionVariantsHandler.isAcceptableVariant(element, expectedType, mySmartCompletionInheritanceProcessingContext);
+    return isAcceptableVariant(element, expectedType, mySmartCompletionInheritanceProcessingContext);
   }
 
   private @Nullable JSType getSmartCompletionExpectedType() {
@@ -302,5 +307,45 @@ public final class ActionScriptCompletionResultSink extends CompletionResultSink
         }
       };
     }
+  }
+
+  public static boolean isAcceptableVariant(PsiElement element, @NotNull JSType expectedType, ProcessingContext processingContext) {
+    if (expectedType instanceof JSPrimitiveFunctionType &&
+        element instanceof JSFunction &&
+        !((JSFunction)element).isGetProperty()
+       ) {
+      return true;
+    }
+
+    JSType elementType =
+      element instanceof JSVariable
+      ? ((JSVariable)element).getJSType()
+      : element instanceof JSFunction
+      ? JSFunctionImpl.evaluateReturnTypeFromHierarchy((JSFunction)element)
+      : null;
+
+    if (elementType == null) return false;
+
+    String typeText = elementType.getTypeText();
+    Boolean aBoolean = (Boolean)processingContext.get(typeText);
+    if (aBoolean == Boolean.TRUE) return true;
+    if (aBoolean == Boolean.FALSE) return false;
+
+    boolean result = JSTypeUtils.typeCanBeAssignedWithoutCoercion(expectedType, elementType) && expectedType.isDirectlyAssignableType(elementType, processingContext);
+
+    processingContext.put(typeText, result ? Boolean.TRUE: Boolean.FALSE); // TODO: we might cache type instances to avoid confusion with the same short name
+    return result;
+  }
+
+  public boolean skipTopLevelItems() {
+    return place instanceof JSReferenceExpression &&
+           !ActionScriptResolveUtil.isExprInTypeContext((JSReferenceExpression)place) &&
+           myMatcher != null &&
+           myMatcher.getPrefix().isEmpty() &&
+           !(place.getContainingFile() instanceof PsiCodeFragment);
+  }
+
+  public boolean needTopLevelClassName(String name) {
+    return myMatcher == null || myMatcher.prefixMatches(name);
   }
 }

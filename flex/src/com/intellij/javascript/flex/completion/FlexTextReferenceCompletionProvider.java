@@ -5,9 +5,11 @@ import com.intellij.codeInsight.completion.CompletionContributor;
 import com.intellij.codeInsight.completion.CompletionParameters;
 import com.intellij.codeInsight.completion.CompletionResultSet;
 import com.intellij.codeInsight.completion.LegacyCompletionContributor;
+import com.intellij.codeInsight.completion.PrioritizedLookupElement;
 import com.intellij.codeInsight.lookup.LookupElement;
+import com.intellij.codeInsight.lookup.LookupElementBuilder;
 import com.intellij.lang.actionscript.ActionScriptTextReferenceResolver;
-import com.intellij.lang.javascript.completion.JSLookupUtilImpl;
+import com.intellij.lang.javascript.completion.JSLookupElementInsertHandler;
 import com.intellij.lang.javascript.completion.JSTextReferenceCompletionProvider;
 import com.intellij.lang.javascript.psi.JSLiteralExpression;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
@@ -97,10 +99,17 @@ public final class FlexTextReferenceCompletionProvider extends CompletionContrib
 
     if (isOnlyFqns && reference.isPrimary()) {
       for (LookupElement result : results) {
-        JSLookupUtilImpl.setForceQualify(result instanceof ActionScriptCompletionResultSink.ClassLocationDecorator decorator
-                                         ? decorator.getDelegate()
-                                         : result);
+        forceQualify(result instanceof ActionScriptCompletionResultSink.ClassLocationDecorator decorator ? decorator.getDelegate() : result);
       }
+    }
+  }
+
+  private static void forceQualify(LookupElement element) {
+    if (element instanceof PrioritizedLookupElement<?> prioritized) {
+      element = prioritized.getDelegate();
+    }
+    if (element instanceof LookupElementBuilder builder && builder.getInsertHandler() instanceof JSLookupElementInsertHandler handler) {
+      handler.setForceQualify(true);
     }
   }
 }

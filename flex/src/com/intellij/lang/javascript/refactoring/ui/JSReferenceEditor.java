@@ -1,6 +1,7 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.lang.javascript.refactoring.ui;
 
+import com.intellij.javascript.flex.resolve.ActionScriptProcessingOptions;
 import com.intellij.lang.actionscript.psi.impl.ActionScriptExpressionCodeFragmentImpl;
 import com.intellij.lang.javascript.JavaScriptBundle;
 import com.intellij.lang.javascript.dialects.JSDialectSpecificHandlersFactory;
@@ -127,7 +128,7 @@ public abstract class JSReferenceEditor extends ComponentWithBrowseButton<JCompo
     final ActionScriptExpressionCodeFragmentImpl fragment = new ActionScriptExpressionCodeFragmentImpl(project, text, typeContext);
     fragment.forceResolveScope(scope);
     fragment.putUserData(JSResolveUtil.contextKey, context);
-    fragment.putUserData(ResolveProcessor.PROCESSING_OPTIONS, new ResolveProcessor.ProcessingOptions() {
+    fragment.putUserData(ResolveProcessor.PROCESSING_OPTIONS, new ActionScriptProcessingOptions() {
       @Override
       public boolean needPackages() {
         return needPackages;

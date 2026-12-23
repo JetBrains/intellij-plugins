@@ -13,7 +13,6 @@ import com.intellij.lang.javascript.psi.ecmal4.JSPackageStatement;
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
-import com.intellij.lang.javascript.psi.resolve.JSClassResolver;
 import com.intellij.lang.javascript.psi.resolve.JSImportHandler;
 import com.intellij.lang.javascript.psi.resolve.JSImportedElementResolveResult;
 import com.intellij.lang.javascript.psi.resolve.JSResolveProcessorEx;
@@ -267,11 +266,11 @@ public class ActionScriptImportHandler extends JSImportHandler {
   @Override
   public boolean importClass(final PsiScopeProcessor processor, final PsiNamedElement parent) {
     JSResolveProcessorEx resolveProcessor = (JSResolveProcessorEx)processor;
-    if(resolveProcessor.isLocalResolve() || resolveProcessor.needPackages()) return true;
+    if(resolveProcessor.isLocalResolve() || ActionScriptResolveUtil.needPackages(resolveProcessor)) return true;
     final String s = resolveProcessor.getName();
 
     if (s != null) {
-      if (resolveProcessor.needsAllVariants()) {
+      if (ActionScriptResolveUtil.needsAllVariants(resolveProcessor)) {
         return resolveTypeNameUsingImportsInner(resolveProcessor, parent);
       }
 

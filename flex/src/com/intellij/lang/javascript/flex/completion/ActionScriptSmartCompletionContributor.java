@@ -5,9 +5,11 @@ import com.intellij.codeInsight.completion.CompletionUtil;
 import com.intellij.codeInsight.lookup.LookupElement;
 import com.intellij.javascript.flex.ActionScriptSpecificHandlersFactory;
 import com.intellij.javascript.flex.FlexPredefinedTagNames;
+import com.intellij.javascript.flex.completion.ActionScriptCompletionResultSink;
 import com.intellij.javascript.flex.mxml.FlexCommonTypeNames;
 import com.intellij.javascript.flex.mxml.MxmlJSClass;
 import com.intellij.javascript.flex.resolve.ActionScriptClassResolver;
+import com.intellij.javascript.flex.resolve.ActionScriptResolveProcessor;
 import com.intellij.javascript.flex.resolve.ActionScriptSinkResolveProcessor;
 import com.intellij.lang.javascript.JSTokenTypes;
 import com.intellij.lang.javascript.completion.JSCompletionContributor;
@@ -48,7 +50,6 @@ import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.CompletionResultSink;
 import com.intellij.lang.javascript.psi.resolve.JSResolveProcessorEx;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
-import com.intellij.lang.javascript.psi.resolve.JSSinkResolveProcessor;
 import com.intellij.lang.javascript.psi.resolve.ResolveProcessor;
 import com.intellij.lang.javascript.psi.types.JSAnyType;
 import com.intellij.lang.javascript.psi.types.JSContext;
@@ -68,6 +69,7 @@ import com.intellij.psi.util.PsiUtilCore;
 import com.intellij.psi.xml.XmlDocument;
 import com.intellij.psi.xml.XmlFile;
 import com.intellij.psi.xml.XmlTag;
+import com.intellij.util.ProcessingContext;
 import com.intellij.util.Query;
 import org.jetbrains.annotations.NonNls;
 import org.jetbrains.annotations.NotNull;
@@ -237,7 +239,7 @@ public final class ActionScriptSmartCompletionContributor extends JSSmartComplet
 
     final PsiElement parentInOriginalTree = CompletionUtil.getOriginalOrSelf(parent);
 
-    JSSinkResolveProcessor processor = createProcessor(expectedType, parentInOriginalTree);
+    ActionScriptSinkResolveProcessor<?> processor = createProcessor(expectedType, parentInOriginalTree);
 
     JSClass ourClass = ActionScriptResolveUtil.getClassOfContext(parentInOriginalTree);
     processVariantsIfDoingSmartCompletion(expectedType, variants, parentInOriginalTree, processor, ourClass);
@@ -264,7 +266,7 @@ public final class ActionScriptSmartCompletionContributor extends JSSmartComplet
         String name = namedElement.getName();
         String additionalPrefix = null;
 
-        if ((namedElement instanceof JSVariable || namedElement instanceof JSFunction) && needToQualify(qualifiedStaticVariantsStart, i)) {
+        if ((namedElement instanceof JSVariable || namedElement instanceof JSFunction) && qualifiedStaticVariantsStart <= i) {
           PsiElement element = ActionScriptResolveUtil.findParent(namedElement);
           if (element instanceof JSClass) {
             additionalPrefix = name;
@@ -276,7 +278,9 @@ public final class ActionScriptSmartCompletionContributor extends JSSmartComplet
           if (i < qualifiedStaticVariantsStart) --qualifiedStaticVariantsStart;
           continue;
         }
-        final JSLookupPriority priority = JSLookupPriority.getSmartVariantPriority(name.equals(referencedParameterName));
+        final JSLookupPriority priority = name.equals(referencedParameterName)
+                                          ? JSLookupPriority.SMART_MATCHED_PARAMETER_NAME
+                                          : JSLookupPriority.MAX_PRIORITY;
         LookupElement prioritizedLookupItem = JSLookupUtilImpl.createPrioritizedLookupItem(
           namedElement, name, priority, false, new JSLookupContext(location), false, additionalPrefix);
         variants.add(prioritizedLookupItem);
@@ -288,7 +292,7 @@ public final class ActionScriptSmartCompletionContributor extends JSSmartComplet
   private void processVariantsIfDoingSmartCompletion(@NotNull JSType expectedType,
                                                      @NotNull List<LookupElement> variants,
                                                      PsiElement parentInOriginalTree,
-                                                     @NotNull JSResolveProcessorEx processor,
+                                                     @NotNull ActionScriptResolveProcessor processor,
                                                      JSClass ourClass) {
     if (JSCompletionContributor.getInstance().isDoingSmartCodeCompleteAction()) {          // to avoid duplicates in plain completion
       processor.setToProcessHierarchy(true);
@@ -307,19 +311,21 @@ public final class ActionScriptSmartCompletionContributor extends JSSmartComplet
     }
   }
 
-  private @NotNull JSSinkResolveProcessor createProcessor(JSType expectedType, PsiElement parentInOriginalTree) {
-    final CompletionResultSink resultSink = new CompletionResultSink(parentInOriginalTree, null);
-    resultSink.setSmartCompletionInheritanceProcessingContext(
-      JSSmartCompletionVariantsHandler.initProcessingContext(parentInOriginalTree)
-    );
-    JSSinkResolveProcessor processor = createSinkResolveProcessor(expectedType, resultSink);
+  private static @NotNull ActionScriptSinkResolveProcessor<?> createProcessor(JSType expectedType, PsiElement parentInOriginalTree) {
+    ProcessingContext processingContext = JSSmartCompletionVariantsHandler.initProcessingContext(parentInOriginalTree);
+    ActionScriptSinkResolveProcessor<?> processor = new ActionScriptSinkResolveProcessor<>(new CompletionResultSink(parentInOriginalTree, null)) {
+      @Override
+      public boolean execute(@NotNull PsiElement element, @NotNull ResolveState state) {
+        return !ActionScriptCompletionResultSink.isAcceptableVariant(element, expectedType, processingContext) ||
+               super.execute(element, state);
+      }
+    };
     processor.setAllowUnqualifiedStaticsFromInstance(true);
     processor.setLocalResolve(true);
     return processor;
   }
 
-  @Override
-  protected void processClasses(PsiElement parentInOriginalTree, JSResolveProcessorEx processor) {
+  private static void processClasses(PsiElement parentInOriginalTree, JSResolveProcessorEx processor) {
     final Project project = parentInOriginalTree.getProject();
     final GlobalSearchScope resolveScope = JSResolveUtil.getResolveScope(parentInOriginalTree);
     final LinkedHashSet<String> qualifiedNames = new LinkedHashSet<>();
@@ -444,17 +450,17 @@ public final class ActionScriptSmartCompletionContributor extends JSSmartComplet
     return eventsMap;
   }
 
-  @Override
-  protected int processContextClass(@NotNull JSReferenceExpression location,
-                                    JSType expectedType,
-                                    PsiElement parent,
-                                    List<LookupElement> variants,
-                                    int qualifiedStaticVariantsStart,
-                                    @NotNull JSSinkResolveProcessor processor,
-                                    JSClass ourClass) {
+  private static int processContextClass(@NotNull JSReferenceExpression location,
+                                         JSType expectedType,
+                                         PsiElement parent,
+                                         List<LookupElement> variants,
+                                         int qualifiedStaticVariantsStart,
+                                         @NotNull ActionScriptSinkResolveProcessor<?> processor,
+                                         JSClass ourClass) {
     JSClass clazz = expectedType.resolveClass();
     if (clazz != null && !clazz.isEquivalentTo(ourClass)) {
-      qualifiedStaticVariantsStart = processor.getResultSink().getResultCount();
+      List<PsiElement> results = processor.getResults();
+      qualifiedStaticVariantsStart = results != null ? results.size() : 0;
       processStaticsOf(clazz, processor, ourClass);
     }
 
@@ -569,24 +575,12 @@ public final class ActionScriptSmartCompletionContributor extends JSSmartComplet
     }
   }
 
-  private static void processStaticsOf(@NotNull JSClass parameterClass, JSResolveProcessorEx processor, @Nullable JSClass contextClass) {
+  private static void processStaticsOf(@NotNull JSClass parameterClass, ActionScriptResolveProcessor processor, @Nullable JSClass contextClass) {
     processor.configureClassScope(contextClass);
 
     processWithStatic(processor, true, () -> {
       processor.setTypeName(parameterClass.getQualifiedName());
       return parameterClass.processDeclarations(processor, ResolveState.initial(), parameterClass, parameterClass);
     });
-  }
-
-  private @NotNull JSSinkResolveProcessor createSinkResolveProcessor(JSType expectedType, CompletionResultSink resultSink) {
-    return new ActionScriptSinkResolveProcessor<>(resultSink) {
-
-      @Override
-      public boolean execute(@NotNull PsiElement element, @NotNull ResolveState state) {
-        return !JSSmartCompletionVariantsHandler.isAcceptableVariant(element, expectedType,
-                                                                     resultSink.getSmartCompletionInheritanceProcessingContext()) ||
-               super.execute(element, state);
-      }
-    };
   }
 }

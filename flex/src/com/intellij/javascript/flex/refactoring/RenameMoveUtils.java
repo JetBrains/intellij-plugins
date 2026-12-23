@@ -1,8 +1,8 @@
 // Copyright 2000-2020 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license that can be found in the LICENSE file.
 package com.intellij.javascript.flex.refactoring;
 
+import com.intellij.javascript.flex.resolve.ActionScriptResolveProcessor;
 import com.intellij.lang.ASTNode;
-import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.injection.InjectedLanguageManager;
 import com.intellij.lang.javascript.JSLanguageDialect;
 import com.intellij.lang.javascript.JSTokenTypes;
@@ -16,7 +16,6 @@ import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement;
 import com.intellij.lang.javascript.psi.impl.JSChangeUtil;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
-import com.intellij.lang.javascript.psi.resolve.ResolveProcessor;
 import com.intellij.openapi.roots.ProjectRootManager;
 import com.intellij.openapi.util.Key;
 import com.intellij.openapi.util.Ref;
@@ -134,11 +133,11 @@ public final class RenameMoveUtils {
         if (hasReferencesToOldPackage.get().booleanValue()) return;
         for(PsiReference el:element.getReferences()) {
           if (el instanceof PsiPolyVariantReference) {
-            ResolveProcessor.setSkipPackageLocalCheck(element, true);
+            ActionScriptResolveProcessor.setSkipPackageLocalCheck(element, true);
             for(ResolveResult r:((PsiPolyVariantReference)el).multiResolve(false)) {
               checkIfResolveBelongsToPackage(r.getElement(), hasReferencesToOldPackage);
             }
-            ResolveProcessor.setSkipPackageLocalCheck(element, false);
+            ActionScriptResolveProcessor.setSkipPackageLocalCheck(element, false);
           } else {
             PsiElement resolve = el.resolve();
             if (resolve != null) checkIfResolveBelongsToPackage(resolve, hasReferencesToOldPackage);

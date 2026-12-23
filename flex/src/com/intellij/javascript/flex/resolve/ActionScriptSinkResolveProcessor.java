@@ -1,6 +1,7 @@
 // Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.javascript.flex.resolve;
 
+import com.intellij.javascript.flex.completion.ActionScriptCompletionResultSink;
 import com.intellij.lang.ecmascript6.psi.ES6ExportDefaultAssignment;
 import com.intellij.lang.javascript.DialectDetector;
 import com.intellij.lang.javascript.flex.ActionScriptDialectDetector;
@@ -274,13 +275,9 @@ public class ActionScriptSinkResolveProcessor<T extends ResultSink> extends Acti
 
   @Override
   public boolean skipTopLevelItems() {
-    return myResultSink.skipTopLevelItems();
+    return myResultSink instanceof ActionScriptCompletionResultSink sink && sink.skipTopLevelItems();
   }
 
-  /**
-   * ActionScript only
-   */
-  @Override
   public boolean processingEncounteredAnyTypeAccess() {
     return encounteredFunctionExpression || encounteredXmlLiteral;
   }
@@ -324,6 +321,6 @@ public class ActionScriptSinkResolveProcessor<T extends ResultSink> extends Acti
 
   @Override
   public boolean needTopLevelClassName(String name) {
-    return myResultSink.needTopLevelClassName(name);
+    return !(myResultSink instanceof ActionScriptCompletionResultSink sink) || sink.needTopLevelClassName(name);
   }
 }

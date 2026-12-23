@@ -33,7 +33,6 @@ import com.intellij.lang.javascript.psi.resolve.JSIndexBasedResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSReferenceExpressionResolver;
 import com.intellij.lang.javascript.psi.resolve.JSResolveResult;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
-import com.intellij.lang.javascript.psi.resolve.JSSinkResolveProcessor;
 import com.intellij.lang.javascript.psi.resolve.QualifiedItemProcessor;
 import com.intellij.lang.javascript.psi.resolve.ResolveResultSink;
 import com.intellij.openapi.application.ApplicationManager;
@@ -202,7 +201,7 @@ public class ActionScriptReferenceExpressionResolver
     return results;
   }
 
-  protected boolean prepareProcessor(ActionScriptWalkUpResolveProcessor processor, @NotNull JSSinkResolveProcessor localProcessor) {
+  protected boolean prepareProcessor(ActionScriptWalkUpResolveProcessor processor, @NotNull ActionScriptSinkResolveProcessor<?> localProcessor) {
     boolean allowOnlyCompleteMatches = false;
 
     PsiElement context = processor.getContext();
@@ -249,7 +248,7 @@ public class ActionScriptReferenceExpressionResolver
     return new ResolveResult[] { new JSResolveResult(myParent) };
   }
 
-  protected ResolveResult[] resolveFromIndices(@NotNull JSSinkResolveProcessor localProcessor) {
+  protected ResolveResult[] resolveFromIndices(@NotNull ActionScriptSinkResolveProcessor<?> localProcessor) {
     assert myReferencedName != null;
     final ActionScriptWalkUpResolveProcessor processor = new ActionScriptWalkUpResolveProcessor(myReferencedName, myContainingFile, myRef);
 

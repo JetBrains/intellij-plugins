@@ -259,9 +259,6 @@ public class ActionScriptVariantsProcessor extends ActionScriptBaseJSSymbolProce
   }
 
   @Override
-  public @NotNull PsiFile getTargetFile() {
-    return myTargetFile;
-  }
   public @NotNull PrefixMatcher getPrefixMatcher() {
     return myPrefixMatcher;
   }

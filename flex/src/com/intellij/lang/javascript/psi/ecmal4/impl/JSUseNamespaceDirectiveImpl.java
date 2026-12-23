@@ -15,6 +15,7 @@
  */
 package com.intellij.lang.javascript.psi.ecmal4.impl;
 
+import com.intellij.javascript.flex.resolve.ActionScriptResolveProcessor;
 import com.intellij.lang.ASTNode;
 import com.intellij.lang.actionscript.ActionScriptElementTypes;
 import com.intellij.lang.javascript.JSElementTypes;
@@ -23,7 +24,6 @@ import com.intellij.lang.javascript.psi.JSReferenceExpression;
 import com.intellij.lang.javascript.psi.ecmal4.ActionScriptElementVisitor;
 import com.intellij.lang.javascript.psi.ecmal4.JSUseNamespaceDirective;
 import com.intellij.lang.javascript.psi.impl.JSStubbedStatementImpl;
-import com.intellij.lang.javascript.psi.resolve.JSResolveProcessorEx;
 import com.intellij.lang.javascript.psi.stubs.JSUseNamespaceDirectiveStub;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiElementVisitor;
@@ -78,7 +78,7 @@ public final class JSUseNamespaceDirectiveImpl extends JSStubbedStatementImpl<JS
                                      @NotNull ResolveState state,
                                      PsiElement lastParent,
                                      @NotNull PsiElement place) {
-    if (processor instanceof JSResolveProcessorEx processorEx && processorEx.lookingForUseNamespaces()) {
+    if (processor instanceof ActionScriptResolveProcessor asProcessor && asProcessor.lookingForUseNamespaces()) {
       return processor.execute(this, state);
     }
     return true;

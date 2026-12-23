@@ -3,6 +3,7 @@ package com.intellij.lang.javascript.psi.resolve;
 import com.intellij.codeInsight.completion.CompletionUtilCoreImpl;
 import com.intellij.javascript.flex.index.ActionScriptNameIndex;
 import com.intellij.javascript.flex.resolve.ActionScriptImportHandler;
+import com.intellij.javascript.flex.resolve.ActionScriptResolveProcessor;
 import com.intellij.javascript.flex.resolve.ActionScriptSinkResolveProcessor;
 import com.intellij.lang.ASTNode;
 import com.intellij.lang.actionscript.ActionScriptElementTypes;
@@ -869,7 +870,7 @@ public final class ActionScriptResolveUtil {
   }
 
   private static boolean processTopPackages(JSResolveProcessorEx processor, ResolveState state, Project project, GlobalSearchScope scope) {
-    if (processor.skipTopLevelItems()) return true;
+    if (processor instanceof ActionScriptResolveProcessor asProcessor && asProcessor.skipTopLevelItems()) return true;
     return JSPackageIndexSupport.getInstance().processElementsInScope(
       "", processor.getName(),
       (file, name, kind, isPublic) -> {
@@ -881,6 +882,19 @@ public final class ActionScriptResolveUtil {
     );
   }
 
+  // A JavaScript processor can also visit the ActionScript PSI, and it has none of the ActionScript options.
+  public static boolean needsAllVariants(@NotNull PsiScopeProcessor processor) {
+    return processor instanceof ActionScriptResolveProcessor asProcessor && asProcessor.needsAllVariants();
+  }
+
+  public static boolean needPackages(@NotNull PsiScopeProcessor processor) {
+    return processor instanceof ActionScriptResolveProcessor asProcessor && asProcessor.needPackages();
+  }
+
+  public static @Nullable String getQualifiedNameToImport(@NotNull PsiScopeProcessor processor) {
+    return processor instanceof ActionScriptResolveProcessor asProcessor ? asProcessor.getQualifiedNameToImport() : null;
+  }
+
   public static boolean shouldProcessTopLevelGlobalContext(@NotNull PsiElement place, @NotNull PsiScopeProcessor processor) {
     PsiElement placeParent;
 
@@ -888,7 +902,7 @@ public final class ActionScriptResolveUtil {
              (!((placeParent = place.getParent()) instanceof JSCallExpression) ||
                 ( place instanceof JSReferenceExpression &&
                   ((JSReferenceExpression)place).getQualifier() != null &&
-                  ((JSResolveProcessorEx)processor).needsAllVariants()
+                  needsAllVariants(processor)
                 ) ||
                 placeParent instanceof JSNewExpression);
   }
@@ -897,7 +911,7 @@ public final class ActionScriptResolveUtil {
     if (!(processor instanceof JSResolveProcessorEx) || ((JSResolveProcessorEx)processor).isLocalResolve()) return false;
     return (!(place instanceof JSReferenceExpression) ||
            ((JSReferenceExpression)place).getQualifier() == null ||
-           ((JSResolveProcessorEx)processor).needsAllVariants()
+           needsAllVariants(processor)
     );
   }
 
@@ -931,13 +945,13 @@ public final class ActionScriptResolveUtil {
       if (!(place instanceof JSReferenceExpression) ||
           placeParent instanceof JSReferenceExpression ||
           placeParent instanceof JSNamedElement && ActionScriptFunctionImpl.getNamespaceReference((JSNamedElement)placeParent) == place ||
-          processor.needPackages() ||
+          needPackages(processor) ||
           processor.getName() == null ) {
         result = processTopPackages(processor, state, project, scope);
       }
     }
 
-    if (result && !processor.needPackages()) {
+    if (result && !needPackages(processor)) {
       boolean refExpr = place instanceof JSReferenceExpression;
       GlobalSymbolsAcceptanceState acceptOnlyClasses = null;
       if(refExpr && isExprInTypeContext((JSReferenceExpression)place)) {
@@ -982,12 +996,14 @@ public final class ActionScriptResolveUtil {
                                                boolean acceptQualifiedElements) {
     boolean result = true;
     final String resolvedName = processor.getName();
+    ActionScriptResolveProcessor asProcessor = processor instanceof ActionScriptResolveProcessor p ? p : null;
+    PsiElement resolvePlace = asProcessor != null ? asProcessor.getPlace() : null;
 
     if (resolvedName == null) {
-      if (processor.skipTopLevelItems()) return true;
+      if (asProcessor != null && asProcessor.skipTopLevelItems()) return true;
 
       for(String s: StubIndexSupport.getInstance().getAllKeys(ActionScriptNameIndex.KEY, project)) {
-        if (!processor.needTopLevelClassName(s)) {
+        if (asProcessor != null && !asProcessor.needTopLevelClassName(s)) {
           continue;  // TODO skip this using JSPackageIndex
         }
 
@@ -996,7 +1012,7 @@ public final class ActionScriptResolveUtil {
 
           if (e instanceof JSAttributeListOwner && hasExcludeClassMetadata((JSAttributeListOwner)e)) continue;
 
-          if (!acceptableSymbol(e, acceptOnlyClasses, acceptQualifiedElements, processor.getPlace())) continue;
+          if (!acceptableSymbol(e, acceptOnlyClasses, acceptQualifiedElements, resolvePlace)) continue;
           result &= processor.execute(e, state);
         }
       }
@@ -1006,7 +1022,7 @@ public final class ActionScriptResolveUtil {
                                                                                 JSQualifiedNamedElement.class)) {
         if (!StringUtil.equals(e.getName(), resolvedName)) continue;
 
-        if (!acceptableSymbol(e, acceptOnlyClasses, acceptQualifiedElements, processor.getPlace())) continue;
+        if (!acceptableSymbol(e, acceptOnlyClasses, acceptQualifiedElements, resolvePlace)) continue;
         result = processor.execute(e, state);
         if (!result) break;
       }
@@ -1085,7 +1101,7 @@ public final class ActionScriptResolveUtil {
     if (!isAccessibleFromActionScriptPackage(element, packageName2)) {
       return (getPackageName(element).isEmpty() || packageName2.isEmpty()) &&
              ((isFileLocalSymbol(element) && isFileLocalSymbolAccessible(element, place)) ||
-              ResolveProcessor.toSkipPackageLocalCheck(place));
+              ActionScriptResolveProcessor.toSkipPackageLocalCheck(place));
     }
     return true;
   }

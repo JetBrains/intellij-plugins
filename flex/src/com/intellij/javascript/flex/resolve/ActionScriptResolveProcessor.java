@@ -23,6 +23,7 @@ import java.util.Set;
 public abstract class ActionScriptResolveProcessor extends JSResolveProcessorBase implements JSResolveProcessorEx {
   public static final Key<String> ASKING_FOR_QUALIFIED_IMPORT = Key.create("asking.for.import.of.qname");
   public static final Key<Boolean> LOOKING_FOR_USE_NAMESPACES = Key.create("looking.for.use.directive");
+  private static final Key<Boolean> SKIP_PACKAGE_LOCAL_CHECK = Key.create("skip.package.local.check");
   private final Set<JSClass> visitedClasses = new HashSet<>();
   private final Set<JSClass> visitedClassesStatic = new HashSet<>();
 
@@ -200,34 +201,30 @@ public abstract class ActionScriptResolveProcessor extends JSResolveProcessorBas
     return getUserData(ASKING_FOR_QUALIFIED_IMPORT) != null;
   }
 
-  @Override
   public String getQualifiedNameToImport() {
     return getUserData(ASKING_FOR_QUALIFIED_IMPORT);
   }
 
-  @Override
   public boolean lookingForUseNamespaces() {
     return getUserData(LOOKING_FOR_USE_NAMESPACES) != null;
   }
 
-  @Override
   public boolean isEncounteredDynamicClasses() {
     return encounteredDynamicClasses;
   }
 
   public static void setSkipPackageLocalCheck(PsiElement el, boolean state) {
-    el.putUserData(ResolveProcessor.skipResolveKey, state ? Boolean.TRUE : null);
+    el.putUserData(SKIP_PACKAGE_LOCAL_CHECK, state ? Boolean.TRUE : null);
   }
 
   public static boolean toSkipPackageLocalCheck(PsiElement el) {
-    return el.getUserData(ResolveProcessor.skipResolveKey) != null;
+    return el.getUserData(SKIP_PACKAGE_LOCAL_CHECK) != null;
   }
 
   public void setNeedsAllVariants() {
     myNeedsAllVariants = true;
   }
 
-  @Override
   public boolean needsAllVariants() {
     return myNeedsAllVariants || specificallyAskingToResolveQualifiedNames();
   }
@@ -242,9 +239,8 @@ public abstract class ActionScriptResolveProcessor extends JSResolveProcessorBas
   }
 
 
-  @Override
   public boolean needPackages() {
-    return myProcessingOptions.needPackages();
+    return myProcessingOptions instanceof ActionScriptProcessingOptions options && options.needPackages();
   }
 
   private ResolveProcessor.ProcessingOptions myProcessingOptions = ResolveProcessor.DEFAULT_RESOLVE;
@@ -270,23 +266,19 @@ public abstract class ActionScriptResolveProcessor extends JSResolveProcessorBas
     accessibilityProcessingHandler.configureClassScope(clazzOfContext);
   }
 
-  @Override
   public void setAllowUnqualifiedStaticsFromInstance(boolean b) {
     accessibilityProcessingHandler.setAllowUnqualifiedStaticsFromInstance(b);
   }
 
-  @Override
   public void setTypeName(String qualifiedName) {
     accessibilityProcessingHandler.setTypeName(qualifiedName);
   }
 
-  @Override
   public boolean skipTopLevelItems() {
     assert myName != null || place == null;    // if name=null and place!=null, the completion should go through CompletionResultSink
     return false;
   }
 
-  @Override
   public boolean needTopLevelClassName(String name) {
     assert myName != null || place == null;    // if name=null and place!=null, the completion should go through CompletionResultSink
     return true;
@@ -302,7 +294,6 @@ public abstract class ActionScriptResolveProcessor extends JSResolveProcessorBas
     getAccessibilityProcessingHandler().setProcessStatics(value);
   }
 
-  @Override
   public @Nullable PsiElement getPlace() {
     return place;
   }
