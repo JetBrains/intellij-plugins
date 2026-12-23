@@ -1258,9 +1258,18 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
   protected void validateSetter(@NotNull JSFunction setter,
                                 @NotNull JSFunction getter,
                                 JSParameterListElement param) {
+    if (isInBindableClass(setter)) return;
     super.validateSetter(setter, getter, param);
     checkSetterType(setter, getter, param);
     checkAccessorAccessTypeMatch(setter, getter, "actionscript.validation.message.set.method.access.type.is.different.from.getter");
+  }
+
+  /**
+   * The compiler generates accessors for a bindable class, so its accessor pairs can differ.
+   */
+  private static boolean isInBindableClass(@NotNull JSFunction function) {
+    return ActionScriptResolveUtil.findParent(function) instanceof JSClass jsClass &&
+           ActionScriptResolveUtil.isImplicitlyDeclaringEventDispatcher(jsClass.getAttributeList());
   }
 
   /**
@@ -1291,7 +1300,8 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
   }
 
   @Override
-  protected void validateGetter(@NotNull JSFunction getter, JSFunction setter) {
+  protected void validateGetter(@NotNull JSFunction getter, @Nullable JSFunction setter) {
+    if (isInBindableClass(getter)) setter = null;
     JSType type = getter.getReturnType();
     if (type instanceof JSVoidType) {
       // TODO: fix!
@@ -1436,7 +1446,8 @@ public class ActionScriptAnnotatingVisitor extends TypedJSAnnotatingVisitor impl
 
   @Override
   protected boolean isConstNeedInitializer(JSVariable var) {
-    return true;
+    JSAttributeList attributeList = var.getAttributeList();
+    return attributeList == null || attributeList.getAttributesByName("Embed").length == 0;
   }
 
   @Override

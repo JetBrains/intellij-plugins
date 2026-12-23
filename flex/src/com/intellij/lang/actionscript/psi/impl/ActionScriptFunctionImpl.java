@@ -244,6 +244,11 @@ public final class ActionScriptFunctionImpl extends JSFunctionImpl<ActionScriptF
   }
 
   @Override
+  protected @Nullable JSType getTypeFromReturnTypeElement(@NotNull PsiElement typeElement) {
+    return ActionScriptPsiImplUtil.getTypeFromElement(typeElement, this);
+  }
+
+  @Override
   protected @Nullable JSType getReturnTypeFromDeclaration() {
     ActionScriptFunctionStub stub = getGreenStub();
     return stub != null ? stub.getDeclaredReturnType(this) : null;

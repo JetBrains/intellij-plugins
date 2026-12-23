@@ -434,4 +434,12 @@ public class ActionScriptTypeChecker extends JSTypeChecker {
     JSType jsType = JSTypeParser.createType(expression.getProject(), type, JSTypeSourceFactory.createTypeSource(expression));
     checker.checkExpressionIsAssignableToTypeAndReportError(expression, jsType, problemKey, null, widenLiteralTypes);
   }
+
+  /**
+   * The compiler generates accessors for a bindable class, so its accessor pairs can differ.
+   */
+  @Override
+  public boolean canCompareAccessorTypes(@NotNull JSClass jsClass) {
+    return !ActionScriptResolveUtil.isImplicitlyDeclaringEventDispatcher(jsClass.getAttributeList());
+  }
 }

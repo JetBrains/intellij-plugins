@@ -322,6 +322,29 @@ public final class FlexDocumentationProvider extends JSDocumentationProvider {
   }
 
   @Override
+  protected @Nullable PsiElement findElementWithDocComment(@NotNull PsiElement element, @Nullable PsiElement originalElement) {
+    if (element instanceof JSAttributeNameValuePair && element.getParent() instanceof JSAttribute attribute) {
+      PsiElement attributeList = attribute.getParent();
+      if (attributeList.getFirstChild() != attribute) return attribute;
+      PsiElement owner = attributeList.getParent();
+      return owner instanceof JSFile ? attributeList : owner;
+    }
+    return super.findElementWithDocComment(element, originalElement);
+  }
+
+  @Override
+  protected @Nullable PsiElement getDocCommentContext(@NotNull PsiElement element, @Nullable PsiElement originalElement) {
+    return element instanceof JSAttributeNameValuePair ? originalElement : null;
+  }
+
+  @Override
+  protected @NotNull PsiElement findTargetElement(@NotNull PsiElement element,
+                                                  @NotNull PsiElement elementWithComment,
+                                                  @Nullable PsiElement originalTarget) {
+    return element instanceof JSAttributeNameValuePair ? element : super.findTargetElement(element, elementWithComment, originalTarget);
+  }
+
+  @Override
   protected @NotNull JSDocumentationBuilder createDocumentationBuilder(@NotNull PsiElement element, PsiElement contextElement) {
     return new FlexDocumentationBuilder(element, null, this);
   }

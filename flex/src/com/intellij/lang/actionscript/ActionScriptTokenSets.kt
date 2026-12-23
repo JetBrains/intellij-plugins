@@ -58,6 +58,7 @@ object ActionScriptTokenSets {
     TokenSet.create(
       ActionScriptElementTypes.ACTIONSCRIPT_FUNCTION,
       ActionScriptElementTypes.ACTIONSCRIPT_ATTRIBUTE_LIST,
+      JSElementTypes.ATTRIBUTE,
       ActionScriptElementTypes.INCLUDE_DIRECTIVE,
       ActionScriptElementTypes.PACKAGE_STATEMENT,
     ),

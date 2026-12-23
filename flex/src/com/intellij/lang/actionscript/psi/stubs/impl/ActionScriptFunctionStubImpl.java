@@ -3,6 +3,7 @@ package com.intellij.lang.actionscript.psi.stubs.impl;
 import com.intellij.javascript.flex.index.ActionScriptNameIndex;
 import com.intellij.lang.actionscript.ActionScriptElementTypes;
 import com.intellij.lang.actionscript.ActionScriptTokenSets;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.actionscript.psi.impl.ActionScriptFunctionImpl;
 import com.intellij.lang.actionscript.psi.stubs.ActionScriptFunctionStub;
 import com.intellij.lang.javascript.index.flags.BooleanStructureElement;
@@ -11,7 +12,6 @@ import com.intellij.lang.javascript.psi.JSFunction;
 import com.intellij.lang.javascript.psi.JSType;
 import com.intellij.lang.javascript.psi.JSTypeUtils;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
-import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
 import com.intellij.lang.javascript.psi.stubs.impl.ActionScriptQualifiedObjectStubBase;
 import com.intellij.lang.javascript.psi.stubs.impl.JSFunctionStubBaseImpl;
 import com.intellij.lang.javascript.psi.types.JSContext;
@@ -64,7 +64,7 @@ public final class ActionScriptFunctionStubImpl
   private static @Nullable String serializeDeclaredReturnType(@NotNull ActionScriptFunctionImpl function) {
     PsiElement typeElement = function.getReturnTypeElement();
     if (typeElement == null) return null;
-    JSType type = JSPsiImplUtils.getTypeFromElement(typeElement, function);
+    JSType type = ActionScriptPsiImplUtil.getTypeFromElement(typeElement, function);
     return type != null ? JSTypeUtils.serializeType(type) : null;
   }
 

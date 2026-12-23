@@ -10,11 +10,13 @@ import com.intellij.lang.javascript.psi.JSExpressionStatement;
 import com.intellij.lang.javascript.psi.JSFile;
 import com.intellij.lang.javascript.psi.JSFunction;
 import com.intellij.lang.javascript.psi.JSReferenceExpression;
+import com.intellij.lang.javascript.psi.ecmal4.JSAttribute;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeNameValuePair;
 import com.intellij.lang.javascript.psi.ecmal4.JSImportStatement;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.psi.PsiElement;
+import com.intellij.psi.util.PsiTreeUtil;
 import org.jetbrains.annotations.NonNls;
 import org.jetbrains.annotations.NotNull;
 
@@ -54,6 +56,7 @@ public class ActionScriptCompletionKeywordsContributor extends JSCompletionKeywo
   @Override
   public boolean process(@NotNull KeywordCompletionConsumer consumer, @NotNull PsiElement context) {
     if (JSCompletionContributor.getInstance().isDoingSmartCodeCompleteAction()) return false;
+    if (PsiTreeUtil.getNonStrictParentOfType(context, JSAttribute.class) != null) return false;
     final PsiElement parent = context.getParent();
     final PsiElement grandParent = parent != null ? parent.getParent() : null;
     final PsiElement grandGrandParent = grandParent != null ? grandParent.getParent() : null;

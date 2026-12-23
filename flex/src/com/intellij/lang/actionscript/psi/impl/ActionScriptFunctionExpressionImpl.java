@@ -83,6 +83,11 @@ public final class ActionScriptFunctionExpressionImpl extends JSFunctionExpressi
   }
 
   @Override
+  protected @Nullable JSType getTypeFromReturnTypeElement(@NotNull PsiElement typeElement) {
+    return ActionScriptPsiImplUtil.getTypeFromElement(typeElement, this);
+  }
+
+  @Override
   protected @Nullable JSType getReturnTypeFromDeclaration() {
     return null;
   }

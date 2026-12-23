@@ -2,7 +2,7 @@
 package com.intellij.flex.editor;
 
 import com.intellij.flex.util.FlexTestUtils;
-import com.intellij.javascript.JSAnnotationParameterInfoHandler;
+import com.intellij.javascript.flex.JSAnnotationParameterInfoHandler;
 import com.intellij.lang.javascript.JSFixtureOptions;
 import com.intellij.lang.javascript.JSParameterInfoFixture;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttribute;
@@ -49,7 +49,7 @@ public final class ActionScriptParameterInfoTest {
   @Test
   public void testAnnotationParameters() {
     CodeInsightTestFixture myFixture = js.get().getFixture();
-    Object[] objects = js.get().doTest("js2", true, js.get().getTestName(false) + ".js2");
+    Object[] objects = js.get().doTest("js2", new JSAnnotationParameterInfoHandler(), js.get().getTestName(false) + ".js2");
     assertEquals(1, objects.length);
     assertTrue(objects[0] instanceof XmlElementDescriptor);
 

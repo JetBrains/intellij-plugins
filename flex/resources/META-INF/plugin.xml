@@ -189,6 +189,10 @@
                          implementationClass="com.intellij.lang.javascript.refactoring.ECMAL4NamesValidator"/>
     <lang.findUsagesProvider language="ECMA Script Level 4"
                              implementationClass="com.intellij.lang.actionscript.ActionScriptFindUsagesProvider"/>
+    <elementDescriptionProvider implementation="com.intellij.lang.actionscript.ActionScriptAttributeDescriptionProvider" order="first"/>
+    <codeInsight.parameterInfo language="ECMA Script Level 4" implementationClass="com.intellij.javascript.flex.JSAnnotationParameterInfoHandler"/>
+    <lang.elementManipulator forClass="com.intellij.lang.javascript.psi.ecmal4.JSAttributeNameValuePair"
+                             implementationClass="com.intellij.lang.javascript.psi.manipulators.JSAttributeNameValuePairManipulator"/>
     <lang.elementManipulator forClass="com.intellij.lang.javascript.psi.ecmal4.impl.JSIncludeDirectiveImpl"
                              implementationClass="com.intellij.lang.javascript.psi.manipulators.JSIncludeDirectiveManipulator"/>
     <fileType.fileViewProviderFactory filetype="SWF"

@@ -11,7 +11,6 @@ import com.intellij.lang.javascript.psi.JSParameterTypeDecorator;
 import com.intellij.lang.javascript.psi.JSType;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.impl.JSParameterImpl;
-import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
 import com.intellij.lang.javascript.psi.types.JSParameterTypeDecoratorImpl;
 import com.intellij.psi.PsiElement;
 import org.jetbrains.annotations.NotNull;
@@ -97,7 +96,7 @@ public final class ActionScriptParameterImpl extends JSParameterImpl {
 
   @Override
   public @Nullable JSType doGetExplicitlyDeclaredType() {
-    JSType type = JSPsiImplUtils.getTypeFromElement(getTypeElement(), this);
+    JSType type = ActionScriptPsiImplUtil.getTypeFromElement(getTypeElement(), this);
     return type != null ? type : super.doGetExplicitlyDeclaredType();
   }
 

@@ -31,6 +31,7 @@ import com.intellij.lang.javascript.psi.ecma6.TypeScriptModule;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttribute;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeList;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeListOwner;
+import com.intellij.lang.javascript.psi.ecmal4.JSAttributeNameValuePair;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.JSConditionalCompileVariableReference;
 import com.intellij.lang.javascript.psi.ecmal4.JSNamespaceDeclaration;
@@ -44,7 +45,12 @@ import com.intellij.lang.javascript.psi.impl.JSUseScopeProvider;
 import com.intellij.lang.javascript.psi.jsdoc.JSDocComment;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
+import com.intellij.lang.javascript.psi.types.JSArrayType;
+import com.intellij.lang.javascript.psi.types.JSArrayTypeImpl;
 import com.intellij.lang.javascript.psi.types.JSNamedTypeFactory;
+import com.intellij.lang.javascript.psi.types.JSTypeParser;
+import com.intellij.lang.javascript.psi.types.JSTypeSource;
+import com.intellij.lang.javascript.psi.types.JSTypeSourceFactory;
 import com.intellij.lang.javascript.psi.util.JSStubBasedPsiTreeUtil;
 import com.intellij.openapi.project.DumbService;
 import com.intellij.openapi.roots.LibraryOrSdkOrderEntry;
@@ -172,14 +178,14 @@ public final class ActionScriptPsiImplUtil {
    * Returns the type of the AS type element after the colon.
    */
   public static @Nullable JSType getTypeFromDeclaration(@NotNull JSElement element) {
-    return JSPsiImplUtils.getTypeFromElement(getTypeElementFromDeclaration(element), element);
+    return getTypeFromElement(getTypeElementFromDeclaration(element), element);
   }
 
   /**
    * Returns the type of the AS type element after the colon, else the type from the JSDoc comment.
    */
   public static @Nullable JSType getExplicitlyDeclaredType(@NotNull JSVariable variable) {
-    JSType type = JSPsiImplUtils.getTypeFromElement(getTypeElementFromDeclaration(variable), variable);
+    JSType type = getTypeFromElement(getTypeElementFromDeclaration(variable), variable);
     if (type != null) return type;
     return JSDocumentationUtils.findTypeFromComments(variable);
   }
@@ -478,5 +484,37 @@ public final class ActionScriptPsiImplUtil {
   public static @Nullable JSReferenceExpression getNamespaceReference(@NotNull JSE4XNamespaceReference reference) {
     ASTNode node = reference.getNode().findChildByType(JSElementTypes.REFERENCE_EXPRESSION);
     return node == null ? null : (JSReferenceExpression)node.getPsi();
+  }
+
+  /**
+   * Returns the type of an AS type element. The type {@code Array} takes its element type from the {@code ArrayElementType} metadata tag.
+   */
+  public static @Nullable JSType getTypeFromElement(@Nullable PsiElement typeElement, @NotNull JSElement element) {
+    JSType type = JSPsiImplUtils.getTypeFromElement(typeElement, element);
+    if (type instanceof JSArrayType arrayType && arrayType.isPrimitive() &&
+        element instanceof JSAttributeListOwner owner && owner.getAttributeList() != null) {
+      String elementType = getArrayElementTypeFromAnnotation(owner.getAttributeList());
+      if (!StringUtil.isEmpty(elementType)) {
+        JSTypeSource typeSource = JSTypeSourceFactory.createTypeSource(element, true);
+        return new JSArrayTypeImpl(JSTypeParser.createType(element.getProject(), elementType, typeSource), typeSource);
+      }
+    }
+    return type;
+  }
+
+  public static @Nullable String getArrayElementTypeFromAnnotation(@NotNull JSAttributeList attributeList) {
+    String type = getTypeFromAnnotationParameter(attributeList, "ArrayElementType", null);
+    return type != null ? type : getTypeFromAnnotationParameter(attributeList, "ArrayElementType", "elementType");
+  }
+
+  public static @Nullable String getTypeFromAnnotationParameter(@NotNull JSAttributeList attributeList, @NotNull String annotationName,
+                                                                @Nullable String annotationParameter) {
+    String arrayType = null;
+    final JSAttribute[] byName = attributeList.getAttributesByName(annotationName);
+    if (byName.length > 0) {
+      final JSAttributeNameValuePair jsAttributeNameValuePair = byName[0].getValueByName(annotationParameter);
+      arrayType = jsAttributeNameValuePair != null ? jsAttributeNameValuePair.getSimpleValue() : null;
+    }
+    return arrayType;
   }
 }

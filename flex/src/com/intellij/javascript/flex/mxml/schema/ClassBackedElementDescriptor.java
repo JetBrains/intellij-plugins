@@ -16,6 +16,7 @@ import com.intellij.javascript.flex.mxml.MxmlJSClass;
 import com.intellij.javascript.flex.resolve.ActionScriptClassResolver;
 import com.intellij.lang.ASTNode;
 import com.intellij.lang.LanguageNamesValidation;
+import com.intellij.lang.actionscript.psi.ActionScriptPsiImplUtil;
 import com.intellij.lang.javascript.JavaScriptBundle;
 import com.intellij.lang.javascript.JavascriptLanguage;
 import com.intellij.lang.javascript.flex.AnnotationBackedDescriptor;
@@ -41,7 +42,6 @@ import com.intellij.lang.javascript.psi.ecmal4.JSAttributeNameValuePair;
 import com.intellij.lang.javascript.psi.ecmal4.JSClass;
 import com.intellij.lang.javascript.psi.ecmal4.JSReferenceList;
 import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory;
-import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
 import com.intellij.lang.javascript.psi.resolve.JSImportHandlingUtil;
 import com.intellij.lang.javascript.psi.resolve.JSInheritanceUtil;
@@ -637,7 +637,7 @@ public class ClassBackedElementDescriptor extends IconProvider implements XmlEle
           final JSAttributeList attributeList = ((JSAttributeListOwner)jsNamedElement).getAttributeList();
 
           if (attributeList != null) {
-            String instanceType = JSPsiImplUtils.getTypeFromAnnotationParameter(attributeList, "InstanceType", null);
+            String instanceType = ActionScriptPsiImplUtil.getTypeFromAnnotationParameter(attributeList, "InstanceType", null);
             if (instanceType != null) {
               deferredInstance = true;
               propertyType = instanceType;
@@ -655,9 +655,9 @@ public class ClassBackedElementDescriptor extends IconProvider implements XmlEle
               arrayType = ActionScriptTypeUtils.getComponentType(jsNamedElement.getProject(), propertyType);
             } else if (ARRAY_CLASS_NAME.equals(propertyType)) {
               if (attributeList != null) {
-                arrayType = JSPsiImplUtils.getTypeFromAnnotationParameter(attributeList, FlexAnnotationNames.INSPECTABLE, ARRAY_TYPE_ANNOTATION_PARAMETER);
+                arrayType = ActionScriptPsiImplUtil.getTypeFromAnnotationParameter(attributeList, FlexAnnotationNames.INSPECTABLE, ARRAY_TYPE_ANNOTATION_PARAMETER);
                 if (arrayType == null) {
-                  arrayType = JSPsiImplUtils.getArrayElementTypeFromAnnotation(attributeList);
+                  arrayType = ActionScriptPsiImplUtil.getArrayElementTypeFromAnnotation(attributeList);
                 }
               }
 
@@ -670,10 +670,10 @@ public class ClassBackedElementDescriptor extends IconProvider implements XmlEle
                   ((JSClass)jsClass).findFunctionByNameAndKind(jsNamedElement.getName(), JSFunction.FunctionKind.GETTER);
                 final JSAttributeList getterAttributeList = getter == null ? null : getter.getAttributeList();
                 if (getterAttributeList != null) {
-                  arrayType = JSPsiImplUtils
+                  arrayType = ActionScriptPsiImplUtil
                     .getTypeFromAnnotationParameter(getterAttributeList, FlexAnnotationNames.INSPECTABLE, ARRAY_TYPE_ANNOTATION_PARAMETER);
                   if (arrayType == null) {
-                    arrayType = JSPsiImplUtils.getArrayElementTypeFromAnnotation(getterAttributeList);
+                    arrayType = ActionScriptPsiImplUtil.getArrayElementTypeFromAnnotation(getterAttributeList);
                   }
                 }
               }

@@ -2,6 +2,8 @@ package com.intellij.javascript.flex;
 
 import com.intellij.javascript.flex.css.FlexCssSupport;
 import com.intellij.javascript.flex.css.FlexCssUtil;
+import com.intellij.lang.ASTNode;
+import com.intellij.lang.javascript.JSKeywordSets;
 import com.intellij.lang.javascript.flex.FlexModuleType;
 import com.intellij.lang.javascript.psi.JSArgumentList;
 import com.intellij.lang.javascript.psi.JSAssignmentExpression;
@@ -10,13 +12,16 @@ import com.intellij.lang.javascript.psi.JSDefinitionExpression;
 import com.intellij.lang.javascript.psi.JSExpression;
 import com.intellij.lang.javascript.psi.JSLiteralExpression;
 import com.intellij.lang.javascript.psi.JSReferenceExpression;
+import com.intellij.lang.javascript.psi.ecmal4.JSAttribute;
 import com.intellij.lang.javascript.psi.ecmal4.JSAttributeNameValuePair;
 import com.intellij.lang.javascript.psi.ecmal4.impl.ActionScriptReferenceSet;
+import com.intellij.lang.javascript.psi.ecmal4.impl.JSAttributeImpl;
 import com.intellij.lang.javascript.psi.impl.JSLiteralExpressionImpl;
 import com.intellij.lang.javascript.psi.jsdoc.JSDocTagNamepath;
 import com.intellij.lang.javascript.psi.jsdoc.JSDocTagType;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.module.ModuleType;
+import com.intellij.openapi.util.TextRange;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiReference;
 import com.intellij.psi.PsiReferenceContributor;
@@ -36,6 +41,9 @@ public final class ActionScriptReferenceContributor extends PsiReferenceContribu
 
   @Override
   public void registerReferenceProviders(final @NotNull PsiReferenceRegistrar registrar) {
+    registrar.registerReferenceProvider(psiElement(JSAttribute.class), new JSAttributeReferenceProvider(),
+                                        PsiReferenceRegistrar.LOWER_PRIORITY);
+
     registrar.registerReferenceProvider(psiElement(JSLiteralExpression.class).and(new FilterPattern(new ElementFilter() {
       @Override
       public boolean isAcceptable(Object element, PsiElement context) {
@@ -168,5 +176,24 @@ public final class ActionScriptReferenceContributor extends PsiReferenceContribu
     ActionScriptDocReferenceProvider docReferenceProvider = new ActionScriptDocReferenceProvider();
     registrar.registerReferenceProvider(psiElement(JSDocTagNamepath.class), docReferenceProvider);
     registrar.registerReferenceProvider(psiElement(JSDocTagType.class), docReferenceProvider);
+  }
+
+  private static class JSAttributeReferenceProvider extends PsiReferenceProvider {
+    @Override
+    public boolean acceptsTarget(@NotNull PsiElement target) {
+      return target instanceof JSAttribute;
+    }
+
+    @Override
+    public PsiReference @NotNull [] getReferencesByElement(@NotNull PsiElement element, @NotNull ProcessingContext context) {
+      final ASTNode node = element.getNode().findChildByType(JSKeywordSets.IDENTIFIER_TOKENS_SET);
+      if (node != null) {
+        final int startOffsetInParent = node.getPsi().getStartOffsetInParent();
+        final TextRange range = new TextRange(startOffsetInParent, startOffsetInParent + node.getTextLength());
+
+        return new PsiReference[]{new JSAttributeImpl.AttrNameReference((JSAttribute)element, range)};
+      }
+      return PsiReference.EMPTY_ARRAY;
+    }
   }
 }
