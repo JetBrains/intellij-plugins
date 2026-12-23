@@ -27,6 +27,7 @@
     <module name="intellij.platform.projectModel"/>
     <module name="intellij.platform.refactoring"/>
     <module name="intellij.platform.util.ui"/>
+    <module name="intellij.postcss.common"/>
     <module name="intellij.xml.common"/>
     <module name="intellij.xml.parser"/>
     <module name="intellij.xml.psi"/>
@@ -40,9 +41,6 @@
     <polySymbols.contextPackage packageManager="node-packages" name="vue" rescanOnChange="true"/>
     <applicationService serviceInterface="org.jetbrains.vuejs.lang.VuePsiResolveSupport"
                         serviceImplementation="org.jetbrains.vuejs.lang.VueDefaultPsiResolveSupport"
-                        open="true"/>
-    <applicationService serviceInterface="org.jetbrains.vuejs.lang.html.lexer.VueStyleLanguageSupport"
-                        serviceImplementation="org.jetbrains.vuejs.lang.html.lexer.VueDefaultStyleLanguageSupport"
                         open="true"/>
 
     <metaLanguageProvider implementation="org.jetbrains.vuejs.lang.expr.VueExprMetaLanguage$Provider"/>
@@ -69,6 +67,7 @@
     <css.embeddedCssProvider implementation="org.jetbrains.vuejs.css.VueEmbeddedCssProvider"/>
     <lang.syntaxHighlighterFactory language="VueJS"
                                    implementationClass="org.jetbrains.vuejs.lang.expr.highlighting.VueJSHighlighterFactory"/>
+    <multiLangCommenter implementation="org.jetbrains.vuejs.editor.VueCommenterProvider"/>
     <typedHandler implementation="org.jetbrains.vuejs.editor.VueJSBracesInterpolationTypedHandler"/>
     <editorNotificationProvider implementation="org.jetbrains.vuejs.editor.VuePluginEditorNotificationProvider"/>
     <defaultHighlightingSettingProvider implementation="org.jetbrains.vuejs.editor.VueBasicHighlightingSettingProvider"/>

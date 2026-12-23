@@ -1,5 +1,5 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
-package com.intellij.vuejs.postcss
+package org.jetbrains.vuejs.editor
 
 import com.intellij.application.options.CodeStyle
 import com.intellij.codeInsight.generation.IndentedCommenter

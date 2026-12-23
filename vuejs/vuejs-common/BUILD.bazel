@@ -39,6 +39,7 @@ jvm_library(
         "@community//platform/editor-ui-api:editor-ui",
         "//plugins/css",
         "//plugins/css/common/psi",
+        "//contrib/postcss/common",
         "//plugins/JavaScriptLanguage/javascript-common",
         "@community//xml/xml-common:common",
         "@community//platform/analysis-api:analysis",

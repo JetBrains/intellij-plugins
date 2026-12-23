@@ -26,13 +26,13 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
 - Goal: in split mode, the frontend parses and highlights `.vue` files with the same PSI as the backend, and runs the typing, comment, selection and folding behavior locally. Resolve, indexes, inspections, completion and the TypeScript service stay on the backend.
 - Target architecture: as for Angular, the frontend product bundles the full Vue plugin, and the basic plugin stays its dependency.
   - Editor behavior without a model or PostCSS dependency goes to `intellij.vuejs.common`, so JetBrains Focus gets it too.
-  - The Vue parts that need PostCSS (the `<style>` language and the commenter) go to a new shared content module `intellij.vuejs.postcss` of the full plugin.
+  - The Vue parts that need PostCSS (the `<style>` language and the commenter) are in `intellij.vuejs.common` since WEB-81250, which depends on `intellij.postcss.common`.
   - The rdclient action customizations are in `intellij.javascript.frontend.split`, shared with Angular. `VueLanguage.runsEditorActionsOnFrontend` turns them on.
   - The PostCSS plugin gets a split of its own, tracked in [WEB-80998](https://youtrack.jetbrains.com/issue/WEB-80998): the language core moves to a new shared content module `intellij.postcss.common`, and the frontend product bundles the PostCSS plugin. `intellij.postcss.paid` keeps the rest and loads only on the backend.
 - Language selection: `.vue` files have their own file type. An HTML file in a Vue context gets the Vue language from `WebFrameworkHtmlLanguageSubstitutor` on the backend, and `FrontendLanguageSubstitutor` gives it to the frontend.
 - PolyContext: the Vue model reads it on the backend only (`VueFileContextProvider`, `VueContext.kt`). The Vue common code does not read it. The generic `PolyContextCustomDataSynchronizer` (WEB-80007) covers the frontend. No Vue work.
 - Package versions: `VueContext.kt` and `NuxtApplicationImpl` read the `vue`, `vue-class-component`, `nuxt` and `nuxt3` versions through `PolyContext.getPackageVersion` (WEB-81032). `intellij.vuejs.common` registers `vue` with `rescanOnChange`, because the package selects the language of HTML files. `PolyContextCustomDataSynchronizer` sends the version of each package that the backend registers. The frontend reads `rescanOnChange` from its own registration, so a change of the `vue` version reparses the open files there.
-- Scope boundaries: no RPC. No frontend resolve. No basic PostCSS plugin for JetBrains Focus.
+- Scope boundaries: no RPC. No frontend resolve.
 - Planned milestone checklist:
   - [ ] V6. Manual split-mode check with the testing checklist of the language split guide.
 - Current milestone: V6.
@@ -64,7 +64,7 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
 
 - The developer decided to align the layout with Angular: the frontend product bundles the full Vue plugin.
 - The developer decided to split PostCSS in this task, so that the frontend parses a `<style>` tag as the backend does.
-- `VuePsiResolveSupport` and `VueStyleLanguageSupport` are open application services in common with defaults; the full plugin overrides them. This exists since WEB-80635.
+- `VuePsiResolveSupport` is an open application service in common with a default; the full plugin overrides it. This exists since WEB-80635.
 - Custom interpolation delimiters from the Vue configuration stay on the backend. The frontend uses `{{ }}`. Since WEB-80007.
 
 ## Module And Descriptor Inventory
@@ -76,8 +76,8 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
   - Evidence: the frontend product and JetBrains Focus bundle it
 - Module or descriptor: `intellij.vuejs.common`
   - Effective kind: shared
-  - Runtime role: languages, file type, lexers, parsers, PSI, highlighters, formatter, rearranger, brace matcher, quote handler, braces typed handler
-  - Compile/runtime dependencies: the basic JavaScript and CSS modules, XML, `intellij.javascript.web.common`, platform
+  - Runtime role: languages, file type, lexers, parsers, PSI, highlighters, formatter, rearranger, brace matcher, quote handler, braces typed handler, commenter
+  - Compile/runtime dependencies: the basic JavaScript, CSS and PostCSS modules, XML, `intellij.javascript.web.common`, platform
   - Evidence: the generated descriptor dependencies; `VueBasicPluginProxiedServicesTest`
 - Module or descriptor: `intellij.vuejs.plugin`
   - Effective kind: shared
@@ -93,11 +93,6 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
   - Runtime role: free tier notification
   - Compile/runtime dependencies: `intellij.vuejs.common`, `intellij.platform.trialPromotion.common`
   - Evidence: optional in the plugin descriptor, so it loads only where the trial promotion module is available
-- Module or descriptor: `intellij.vuejs.postcss`
-  - Effective kind: shared
-  - Runtime role: the PostCSS `<style>` language (`VuePostCssStyleLanguageSupport`) and the Vue commenter
-  - Compile/runtime dependencies: `intellij.vuejs.common`, `intellij.postcss.common`, CSS, XML
-  - Evidence: plugin-model-tool finds no path to `intellij.platform.backend`; the packaging test
 - Module or descriptor: `intellij.vuejs.backend`
   - Effective kind: backend
   - Runtime role: model, resolve, indexes, stubs, inspections, completion, injections, TypeScript service, project wizards
@@ -123,9 +118,8 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
   - Next worker: language-plugin (V2)
   - Evidence: local inference from `VueI18nEmbeddedContentSupport`, which only checks `lexer is VueLexer`
 - Feature: `<style>` language
-  - Entry points: `VueStyleLanguageSupport`
-  - Current owner: default in common (CSS); override in `intellij.vuejs.backend` (`VueBackendStyleLanguageSupport`, PostCSS)
-  - Current owner after V3: the override is in `intellij.vuejs.postcss`
+  - Entry points: `styleLanguage`
+  - Current owner: `intellij.vuejs.common`
   - State: split-native. Before V3, The backend gives PostCSS to a `<style>` tag without `lang` or with an unknown `lang`; the frontend gives CSS. The PostCSS plugin is backend-only (`intellij.postcss.paid` depends on `intellij.css.backend`), and the frontend product does not bundle it.
   - Next worker: language-plugin (P1, P2, V3)
   - Evidence: `styleLanguageOrPostCss`; the PostCSS descriptor dependencies; the frontend product modules
@@ -144,9 +138,8 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
   - Evidence: `JetBrainsLightBasicPluginExtensionsTest` lists the gap
 - Feature: comments
   - Entry points: `multiLangCommenter` (`VueCommenterProvider`)
-  - Current owner: `intellij.vuejs.backend`
-  - Current owner after V3: `intellij.vuejs.postcss`
-  - State: split-native. JetBrains Focus, which has only the basic plugin, still has no Vue commenter. The class calls `PostCssCommentProvider` directly, and the basic plugin has no PostCSS dependency.
+  - Current owner: `intellij.vuejs.common`
+  - State: split-native. JetBrains Focus, which has only the basic plugin, has the Vue commenter too.
   - Next worker: code-placement (V3)
   - Evidence: `JetBrainsLightBasicPluginExtensionsTest` lists the gap
 - Feature: split-mode action customizations
@@ -197,3 +190,4 @@ Issue: [WEB-76545](https://youtrack.jetbrains.com/issue/WEB-76545). Earlier step
 - 2026-12-11: V5 done; V6 waits for the manual check.
 - 2026-12-11: the action customizations moved to `intellij.javascript.frontend.split`. `intellij.vuejs.postcss` and `intellij.postcss.common` depend on `com.intellij.modules.ultimate`, so IDEA Free does not load them. The GoLand frontend excludes the full Vue and the PostCSS plugins. `VueXmlExtension` stays on the backend, see the residual risk.
 - 2026-12-14: the Vue and Nuxt version checks read the package versions from PolyContext (WEB-81032).
+- 2026-12-23: `intellij.vuejs.postcss` merged into `intellij.vuejs.common`, after WEB-81250 added the basic PostCSS plugin. The service `VueStyleLanguageSupport` is gone, because `intellij.vuejs.common` reads the PostCSS language directly.
