@@ -115,7 +115,7 @@ public final class ActionScriptAttributeListImpl extends JSAttributeListImpl {
       synchronized (this) {
         if (myAttributes == null) {
           // TODO: get attrs from include!
-          myAttributes = getStubOrPsiChildren(JSElementTypes.ATTRIBUTE, ATTRIBUTE_ARRAY_FACTORY);
+          myAttributes = getStubOrPsiChildren(ActionScriptElementTypes.ATTRIBUTE, ATTRIBUTE_ARRAY_FACTORY);
         }
       }
     }

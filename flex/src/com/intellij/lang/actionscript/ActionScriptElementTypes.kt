@@ -9,6 +9,8 @@ import com.intellij.lang.javascript.JSCompositeElementType
 import com.intellij.lang.javascript.psi.JSElementType
 import com.intellij.lang.javascript.psi.JSFunctionExpression
 import com.intellij.lang.javascript.psi.JSParameter
+import com.intellij.lang.javascript.psi.ecmal4.JSAttribute
+import com.intellij.lang.javascript.psi.ecmal4.JSAttributeNameValuePair
 import com.intellij.lang.javascript.psi.ecmal4.JSImportStatement
 import com.intellij.lang.javascript.psi.ecmal4.JSIncludeDirective
 import com.intellij.lang.javascript.psi.ecmal4.JSNamespaceDeclaration
@@ -19,7 +21,9 @@ import com.intellij.lang.javascript.psi.ecmal4.impl.JSGenericSignatureImpl
 import com.intellij.lang.javascript.types.ActionScriptAttributeListElementType
 import com.intellij.lang.javascript.types.ActionScriptBlockStatementElementType
 import com.intellij.lang.javascript.types.ActionScriptClassElementType
+import com.intellij.lang.javascript.types.JSAttributeElementType
 import com.intellij.lang.javascript.types.JSAttributeListElementType
+import com.intellij.lang.javascript.types.JSAttributeNameValuePairType
 import com.intellij.lang.javascript.types.JSImportStatementElementType
 import com.intellij.lang.javascript.types.JSIncludeDirectiveElementType
 import com.intellij.lang.javascript.types.JSNamespaceDeclarationElementType
@@ -59,6 +63,14 @@ object ActionScriptElementTypes {
   @JvmField
   val ACTIONSCRIPT_ATTRIBUTE_LIST: JSAttributeListElementType =
     ActionScriptAttributeListElementType()
+
+  @JvmField
+  val ATTRIBUTE: JSElementType<JSAttribute> =
+    JSAttributeElementType()
+
+  @JvmField
+  val ATTRIBUTE_NAME_VALUE_PAIR: JSElementType<JSAttributeNameValuePair> =
+    JSAttributeNameValuePairType()
 
   @JvmField
   val ACTIONSCRIPT_CLASS: ActionScriptClassElementType =

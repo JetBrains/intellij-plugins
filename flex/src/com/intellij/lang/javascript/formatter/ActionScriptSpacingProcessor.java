@@ -92,7 +92,7 @@ public class ActionScriptSpacingProcessor extends JSSpacingProcessor {
 
   @Override
   public void visitAttributeList(ASTNode node) {
-    if (type1 == JSElementTypes.ATTRIBUTE || type2 == JSElementTypes.ATTRIBUTE) {
+    if (type1 == ActionScriptElementTypes.ATTRIBUTE || type2 == ActionScriptElementTypes.ATTRIBUTE) {
       myResult = Spacing.createSpacing(0, 0, 1, myCommonSettings.KEEP_LINE_BREAKS, myCommonSettings.KEEP_BLANK_LINES_IN_CODE);
     }
     else {
@@ -138,7 +138,7 @@ public class ActionScriptSpacingProcessor extends JSSpacingProcessor {
         setSingleSpace(myCommonSettings.SPACE_AROUND_ASSIGNMENT_OPERATORS);
       }
     }
-    else if (type == JSElementTypes.ATTRIBUTE) {
+    else if (type == ActionScriptElementTypes.ATTRIBUTE) {
       if (type1 == JSTokenTypes.COMMA) {
         setSingleSpace(myCommonSettings.SPACE_AFTER_COMMA);
       }
@@ -149,7 +149,7 @@ public class ActionScriptSpacingProcessor extends JSSpacingProcessor {
         forceSingleSpace(false);
       }
     }
-    else if (type == JSElementTypes.ATTRIBUTE_NAME_VALUE_PAIR) {
+    else if (type == ActionScriptElementTypes.ATTRIBUTE_NAME_VALUE_PAIR) {
       forceSingleSpace(false);
     }
     else {

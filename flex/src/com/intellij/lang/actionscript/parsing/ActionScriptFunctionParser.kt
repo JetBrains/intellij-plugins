@@ -302,14 +302,14 @@ class ActionScriptFunctionParser internal constructor(parser: ActionScriptParser
             parseAttributeBody()
 
             if (builder.eof()) {
-              attribute.done(JSElementTypes.ATTRIBUTE)
+              attribute.done(ActionScriptElementTypes.ATTRIBUTE)
               builder.error(message("javascript.parser.message.expected.rbracket"))
               return true
             }
           }
 
           builder.advanceLexer()
-          attribute.done(JSElementTypes.ATTRIBUTE)
+          attribute.done(ActionScriptElementTypes.ATTRIBUTE)
           hasSomethingInAttrList = true
         }
 
@@ -444,7 +444,7 @@ class ActionScriptFunctionParser internal constructor(parser: ActionScriptParser
         }
       }
 
-      attributeNameValuePair.done(JSElementTypes.ATTRIBUTE_NAME_VALUE_PAIR)
+      attributeNameValuePair.done(ActionScriptElementTypes.ATTRIBUTE_NAME_VALUE_PAIR)
       if (builder.getTokenType() !== JSTokenTypes.COMMA) break
       builder.advanceLexer()
 

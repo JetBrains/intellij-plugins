@@ -31,4 +31,12 @@ public interface ActionScriptElementVisitor {
   default void visitJSGenericSignature(@NotNull JSGenericSignature signature) {
     if (this instanceof JSElementVisitor visitor) visitor.visitJSElement(signature);
   }
+
+  default void visitJSAttribute(@NotNull JSAttribute attribute) {
+    if (this instanceof JSElementVisitor visitor) visitor.visitJSElement(attribute);
+  }
+
+  default void visitJSAttributeNameValuePair(@NotNull JSAttributeNameValuePair attributeNameValuePair) {
+    if (this instanceof JSElementVisitor visitor) visitor.visitJSElement(attributeNameValuePair);
+  }
 }

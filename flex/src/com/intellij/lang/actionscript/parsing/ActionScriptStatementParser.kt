@@ -714,7 +714,7 @@ class ActionScriptStatementParser internal constructor(parser: ActionScriptParse
       return
     }
     parser.functionParser.parseAttributeBody()
-    attribute.done(JSElementTypes.ATTRIBUTE)
+    attribute.done(ActionScriptElementTypes.ATTRIBUTE)
   }
 
   /** advances lexer  */
