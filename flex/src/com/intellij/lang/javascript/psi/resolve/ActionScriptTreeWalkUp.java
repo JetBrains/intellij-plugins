@@ -10,6 +10,7 @@ import com.intellij.lang.javascript.psi.JSElement;
 import com.intellij.lang.javascript.psi.JSExecutionScope;
 import com.intellij.lang.javascript.psi.JSExpressionCodeFragment;
 import com.intellij.lang.javascript.psi.JSFile;
+import com.intellij.lang.javascript.psi.JSFunction;
 import com.intellij.lang.javascript.psi.JSIfStatement;
 import com.intellij.lang.javascript.psi.JSNamedElement;
 import com.intellij.lang.javascript.psi.JSObjectLiteralExpression;
@@ -83,7 +84,8 @@ public final class ActionScriptTreeWalkUp {
       if (elt == null || elt instanceof PsiDirectory) return;
       if (elt instanceof JSExecutionScope) isExecutionScopeChanged = true;
 
-      PsiElement parentElement = elt.getContext();
+      // the context of a method in an MXML script is the MXML class, but the walk must visit the file with the import statements
+      PsiElement parentElement = elt instanceof JSFunction && elt.getParent() instanceof JSFile file ? file : elt.getContext();
 
       Result result =
         processSiblingsForElement(processor, elt, lastParent, place, terminatingParent, parentElement, isExecutionScopeChanged);

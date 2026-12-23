@@ -81,13 +81,10 @@ public final class ActionScriptDuplicatesCheckUtil {
 
   private static @Nullable Duplicate checkForDuplicateDeclaration(@NotNull String name, @NotNull PsiElement decl) {
     if (JSPsiImplUtils.isCatchParameter(decl) || decl instanceof JSFunctionExpression) return null;
-    JSElement exportScope = ES6PsiUtil.getExportScope(decl);
-    if (exportScope == null) return null;
-
     PsiElement scope = PsiTreeUtil.getParentOfType(decl, JSExecutionScope.class, JSClass.class, JSObjectLiteralExpression.class,
                                                    JSPackageStatement.class, PsiFile.class);
     if (scope instanceof JSPackageStatement) return null; // a dedicated check
-    if (scope instanceof JSEmbeddedContent && scope != exportScope) return null;
+    if (scope instanceof JSEmbeddedContent && scope != ES6PsiUtil.getExportScope(decl)) return null;
     if (scope instanceof JSFile && scope.getContext() != null) {
       scope = scope.getContext().getContainingFile();
     }

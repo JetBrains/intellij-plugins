@@ -77,6 +77,16 @@ public final class ActionScriptFunctionImpl extends JSFunctionImpl<ActionScriptF
     return super.isConstructor();
   }
 
+  /**
+   * Returns the MXML class for a method of an MXML script, so the shared JavaScript code finds the class of the method.
+   */
+  @Override
+  public PsiElement getContext() {
+    PsiElement context = super.getContext();
+    JSClass xmlBackedClass = context instanceof JSFile file ? ActionScriptResolveUtil.getXmlBackedClass(file) : null;
+    return xmlBackedClass != null ? xmlBackedClass : context;
+  }
+
   @Override
   public @Nullable JSAttributeList getAttributeList() {
     return ActionScriptTokenSets.getAttributeList(this);

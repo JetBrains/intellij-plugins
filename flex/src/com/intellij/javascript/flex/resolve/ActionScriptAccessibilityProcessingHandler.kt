@@ -95,7 +95,9 @@ class ActionScriptAccessibilityProcessingHandler(_place: PsiElement?, skipNsReso
     if (element !is JSAttributeListOwner) return true
     val attributeList = (element as JSAttributeListOwner).getAttributeList()
 
-    if (ActionScriptResolveUtil.getClassOfContext(place) !== ActionScriptResolveUtil.getClassOfContext(element)) {
+    // a file that an MXML script includes has no PSI context, but its members are members of the MXML class
+    val elementClass = ActionScriptResolveUtil.getClassOfContext(element) ?: ActionScriptResolveUtil.findParent(element) as? JSClass
+    if (ActionScriptResolveUtil.getClassOfContext(place) !== elementClass) {
       if (!acceptPrivateMembers) {
         if (attributeList != null && attributeList.getAccessType() == JSAttributeList.AccessType.PRIVATE) {
           resolveProcessor.addPossibleCandidateResult(element, JSResolveResult.ProblemKind.PRIVATE_MEMBER_IS_NOT_ACCESSIBLE)

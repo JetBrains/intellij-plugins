@@ -25,7 +25,6 @@ import com.intellij.lang.javascript.psi.resolve.ResolveResultSink;
 import com.intellij.lang.javascript.psi.resolve.ResultSink;
 import com.intellij.lang.javascript.psi.resolve.accessibility.JSPropertyAccessorChecker;
 import com.intellij.lang.javascript.psi.resolve.processors.JSCandidateResultProcessor;
-import com.intellij.lang.javascript.psi.util.JSUtils;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiNamedElement;
 import com.intellij.psi.ResolveResult;
@@ -213,7 +212,7 @@ public class ActionScriptSinkResolveProcessor<T extends ResultSink> extends Acti
 
   private static boolean isField(@Nullable PsiElement element) {
     return element instanceof JSField &&
-           (!ActionScriptDialectDetector.isActionScript(element) || JSUtils.getMemberContainingClass(element) != null);
+           (!ActionScriptDialectDetector.isActionScript(element) || ActionScriptResolveUtil.getMemberContainingClass(element) != null);
   }
 
   protected @Nullable PsiElement getConstructor(@NotNull PsiElement element) {
@@ -224,7 +223,7 @@ public class ActionScriptSinkResolveProcessor<T extends ResultSink> extends Acti
   protected boolean isElementClassConstructor(@NotNull PsiElement element) {
     return element instanceof JSFunction &&
            ((JSFunction)element).isConstructor() &&
-           JSUtils.getMemberContainingClass(element) != null;
+           ActionScriptResolveUtil.getMemberContainingClass(element) != null;
   }
 
   protected boolean isPlaceConstructorCall() {
