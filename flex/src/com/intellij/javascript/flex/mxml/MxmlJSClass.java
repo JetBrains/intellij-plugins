@@ -42,6 +42,7 @@ import java.util.Map;
 
 
 public class MxmlJSClass extends XmlBackedJSClassImpl {
+  public static final String OUTER_DOCUMENT_FIELD_NAME = "outerDocument";
   public static final @NonNls String XML_TAG_NAME = "XML";
   public static final @NonNls String XMLLIST_TAG_NAME = "XMLList";
   public static final @NonNls String PRIVATE_TAG_NAME = MxmlLanguageInjector.PRIVATE_TAG_NAME;
@@ -225,7 +226,7 @@ public class MxmlJSClass extends XmlBackedJSClassImpl {
     XmlFile file = (XmlFile)getContainingFile();
     ImplicitJSFieldImpl field = CachedValuesManager.getProjectPsiDependentCache(file, _ -> {
       JSClass cls = XmlBackedJSClassFactory.getXmlBackedClass(file);
-      return new ImplicitJSFieldImpl("outerDocument", cls.getQualifiedName(), JSAttributeList.AccessType.PRIVATE, file);
+      return new ImplicitJSFieldImpl(OUTER_DOCUMENT_FIELD_NAME, cls.getQualifiedName(), JSAttributeList.AccessType.PRIVATE, file);
     });
     return processor.execute(field, ResolveState.initial());
   }

@@ -27,11 +27,9 @@ import com.intellij.lang.javascript.psi.jsdoc.JSDocTagNamepath;
 import com.intellij.lang.javascript.psi.jsdoc.JSDocTagType;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptTreeWalkUp;
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil;
-import com.intellij.lang.javascript.psi.resolve.BaseJSSymbolProcessor;
 import com.intellij.lang.javascript.psi.resolve.JSClassResolver;
 import com.intellij.lang.javascript.psi.resolve.JSImportHandlingUtil;
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil;
-import com.intellij.lang.javascript.psi.resolve.JSTagContextBuilder;
 import com.intellij.lang.javascript.psi.resolve.ResolveResultSink;
 import com.intellij.lang.javascript.psi.resolve.ResultSink;
 import com.intellij.lang.javascript.psi.stubs.JSImplicitElement;
@@ -120,9 +118,7 @@ public final class ActionScriptTextReferenceResolver {
         psiElement = ((JSOffsetBasedImplicitElement)psiElement).getElementAtOffset();
       }
       if (psiElement instanceof XmlToken) {
-        final JSTagContextBuilder
-          builder = new JSTagContextBuilder(psiElement, BaseJSSymbolProcessor.HTML_ELEMENT_TYPE_NAME);
-        psiElement = builder.element;
+        psiElement = ActionScriptResolveUtil.getClassFromTagNameInMxml(psiElement);
       }
       if (psiElement != null) {
         JSType type = null;

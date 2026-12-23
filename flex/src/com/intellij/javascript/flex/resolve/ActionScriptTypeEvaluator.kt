@@ -1,6 +1,7 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.javascript.flex.resolve
 
+import com.intellij.javascript.flex.mxml.MxmlJSClass
 import com.intellij.lang.javascript.DialectDetector
 import com.intellij.lang.javascript.JSElementTypes
 import com.intellij.lang.javascript.JSTokenTypes
@@ -40,15 +41,15 @@ import com.intellij.lang.javascript.psi.ecmal4.JSClass
 import com.intellij.lang.javascript.psi.ecmal4.JSPackage
 import com.intellij.lang.javascript.psi.ecmal4.JSQualifiedNamedElement
 import com.intellij.lang.javascript.psi.ecmal4.JSSuperExpression
-import com.intellij.lang.javascript.psi.ecmal4.impl.ActionScriptClassImpl
+import com.intellij.lang.javascript.psi.ecmal4.XmlBackedJSClassFactory
 import com.intellij.lang.javascript.psi.impl.JSLiteralExpressionImpl
 import com.intellij.lang.javascript.psi.impl.JSOffsetBasedImplicitElement
 import com.intellij.lang.javascript.psi.impl.JSPsiImplUtils
 import com.intellij.lang.javascript.psi.resolve.ActionScriptResolveUtil
+import com.intellij.lang.javascript.psi.resolve.ImplicitJSFieldImpl
 import com.intellij.lang.javascript.psi.resolve.JSEvaluateContext
 import com.intellij.lang.javascript.psi.resolve.JSImportHandlingUtil
 import com.intellij.lang.javascript.psi.resolve.JSResolveUtil
-import com.intellij.lang.javascript.psi.resolve.JSTagContextBuilder
 import com.intellij.lang.javascript.psi.resolve.complexity.JSEvaluationResultElement
 import com.intellij.lang.javascript.psi.resolve.complexity.JSEvaluationTask
 import com.intellij.lang.javascript.psi.resolve.complexity.JSEvaluationTasks
@@ -78,6 +79,7 @@ import com.intellij.psi.ResolveResult
 import com.intellij.psi.impl.source.tree.TreeElement
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.xml.XmlAttribute
+import com.intellij.psi.xml.XmlFile
 import com.intellij.psi.xml.XmlTag
 import com.intellij.psi.xml.XmlToken
 import com.intellij.psi.xml.XmlTokenType
@@ -183,7 +185,7 @@ internal class ActionScriptTypeEvaluator private constructor(private var context
     private fun isInsideRepeaterTag(xmlTag: XmlTag): Boolean {
       var parent: PsiElement? = xmlTag.parent
       while (parent is XmlTag) {
-        if (REPEATER_CLASS_FQN == JSTagContextBuilder(parent, "").typeName) return true
+        if (REPEATER_CLASS_FQN == ActionScriptResolveUtil.getClassFromTagNameInMxml(parent)?.qualifiedName) return true
         parent = parent.parent
       }
       return false
@@ -323,6 +325,11 @@ internal class ActionScriptTypeEvaluator private constructor(private var context
   }
 
   private fun evaluateVariable(variable: JSFieldVariable) {
+    if (variable is ImplicitJSFieldImpl && variable.name == MxmlJSClass.OUTER_DOCUMENT_FIELD_NAME) {
+      evaluateOuterDocument(variable)
+      return
+    }
+
     var type = variable.jsType
     if (variable is JSParameter && variable.isRest) {
       val typeSource = if (type?.sourceElement != null) {
@@ -356,6 +363,15 @@ internal class ActionScriptTypeEvaluator private constructor(private var context
   }
 
   /**
+   * The source of the type is the MXML class, because an ActionScript file can contain a class with the same qualified name.
+   */
+  private fun evaluateOuterDocument(field: ImplicitJSFieldImpl) {
+    val mxmlClass = (field.containingFile as? XmlFile)?.let { XmlBackedJSClassFactory.getXmlBackedClass(it) } ?: return
+    val name = mxmlClass.qualifiedName ?: return
+    addType(JSNamedTypeFactory.createType(name, JSTypeSourceFactory.createTypeSource(mxmlClass, false), JSContext.INSTANCE))
+  }
+
+  /**
    * Adds the namespace of a variable without a static type.
    * The members that the code assigns to the variable then resolve.
    */
@@ -372,7 +388,7 @@ internal class ActionScriptTypeEvaluator private constructor(private var context
         tag != null &&
         isInsideRepeaterTag(tag)) {
       if (ActionScriptClassResolver.findClassByQNameStatic(JSCommonTypeNames.ARRAY_CLASS_NAME, token) == null) return
-      val itemTypeName = JSTagContextBuilder(token, null).typeName
+      val itemTypeName = ActionScriptResolveUtil.getClassFromTagNameInMxml(tag)?.qualifiedName
       val source = JSTypeSourceFactory.createTypeSource(token)
       if (itemTypeName != null) {
         addType(JSArrayTypeImpl(JSNamedType.createType(itemTypeName, source, JSContext.INSTANCE), source))
@@ -442,7 +458,7 @@ internal class ActionScriptTypeEvaluator private constructor(private var context
     }
 
     val resolved = methodExpression.resolve()
-    if (resolved is ActionScriptClassImpl) {
+    if (resolved is JSClass) {
       // a type cast: Foo(x)
       addType(ActionScriptResolveUtil.getTypeFromClass(methodExpression, resolved))
       return
@@ -575,6 +591,9 @@ internal class ActionScriptTypeEvaluator private constructor(private var context
 
   private fun evaluateThisExpression(expression: JSThisExpression) {
     val jsClass = expression.resolve() as? JSClass
+                  // the code of an MXML script outside a function runs in the instance of the MXML class
+                  ?: if (PsiTreeUtil.getParentOfType(expression, JSFunction::class.java) == null) ActionScriptResolveUtil.getClassOfContext(expression)
+                  else null
     if (jsClass == null) {
       addUnknown(expression)
       return

@@ -109,7 +109,9 @@ public class ActionScriptQualifiedItemProcessor<T extends ResultSink> extends Ac
 
     final PsiElement placeParent = place.getParent();
     boolean setTypeContext = placeParent instanceof JSReferenceListMember;
-    PsiElement clazz = ActionScriptResolveUtil.findClassFromNamespace(typeString, place);
+    PsiElement clazz = type.getSourceElement() instanceof XmlBackedJSClass sourceClass && typeString.equals(sourceClass.getQualifiedName())
+                       ? sourceClass
+                       : ActionScriptResolveUtil.findClassFromNamespace(typeString, place);
     if (!(clazz instanceof XmlBackedJSClass)) {
       JSClass resolvedFromType = type.resolveClass();
       if (clazz == null || resolvedFromType instanceof XmlBackedJSClass) {
