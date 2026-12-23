@@ -113,8 +113,13 @@ object Angular2LangUtil {
   fun isAngular2SvgFileType(fileType: FileType?): Boolean =
     fileType is LanguageFileType && fileType.language.let { it is Angular2HtmlDialect && it.svgDialect }
 
-  private const val TEMPLATE_SYNTAX_CONTEXT_KIND = "angular-template-syntax"
-  private const val VERSION_CONTEXT_KIND = "angular-version"
+  /**
+   * The context kind that turns the Angular service off with the value `false`. Another value turns the service on.
+   */
+  const val SERVICE_SUPPORT_CONTEXT_KIND: String = "angular-service-support"
+
+  internal const val TEMPLATE_SYNTAX_CONTEXT_KIND: String = "angular-template-syntax"
+  internal const val VERSION_CONTEXT_KIND: String = "angular-version"
 
   private fun isAtLeastAngularVersion(
     version: AngularVersion,

@@ -14,5 +14,7 @@ internal class NextJsContextRulesProvider : StaticPolyContextRulesProvider({
         ideLibraries(listOf("next"))
       }
     }
+    // `isNextJsProject` also accepts this name from a `.jb-context` file.
+    contextName("nextjs") {}
   }
 })

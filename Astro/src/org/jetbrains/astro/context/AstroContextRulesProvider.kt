@@ -25,5 +25,7 @@ internal class AstroContextRulesProvider : StaticPolyContextRulesProvider({
         fileExtensions(listOf("astro"))
       }
     }
+    // `isAstroProject` also accepts this name from a `.jb-context` file.
+    contextName("astro") {}
   }
 })

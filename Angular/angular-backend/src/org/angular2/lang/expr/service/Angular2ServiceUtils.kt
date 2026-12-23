@@ -188,7 +188,7 @@ private fun acceptElementToRepositionHint(element: PsiElement): Boolean =
  * The `angular-version` context has no effect here.
  */
 private fun isAngularServiceSupport(project: Project, context: VirtualFile): Boolean {
-  PolyContext.get("angular-service-support", context, project)?.let { return it != "false" }
+  PolyContext.get(Angular2LangUtil.SERVICE_SUPPORT_CONTEXT_KIND, context, project)?.let { return it != "false" }
   val version = PolyContext.getPackageVersion(Angular2LangUtil.ANGULAR_CORE, context, project)
   return version == null || version.semVer == null || !version.isAtLeast(2) || version.isAtLeast(10)
 }
