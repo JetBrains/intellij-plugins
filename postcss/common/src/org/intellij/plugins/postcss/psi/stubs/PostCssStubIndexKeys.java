@@ -7,7 +7,7 @@ import org.intellij.plugins.postcss.psi.PostCssCustomSelector;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * The keys of the PostCSS stub indexes. The stub element types write the keys, and the backend registers the indexes.
+ * The keys of the PostCSS stub indexes. The full plugin writes the keys and registers the indexes.
  */
 @ApiStatus.Internal
 public final class PostCssStubIndexKeys {

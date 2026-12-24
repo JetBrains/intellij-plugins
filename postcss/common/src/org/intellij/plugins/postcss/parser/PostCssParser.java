@@ -9,7 +9,6 @@ import com.intellij.psi.tree.IElementType;
 import com.intellij.psi.tree.TokenSet;
 import com.intellij.util.ArrayUtil;
 import org.intellij.plugins.postcss.PostCssElementTypes;
-import org.intellij.plugins.postcss.PostCssStubElementTypes;
 import org.intellij.plugins.postcss.lexer.PostCssTokenTypes;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -33,7 +32,7 @@ public final class PostCssParser extends CssParser2 {
 
   @Override
   protected IElementType getStylesheetElementType() {
-    return PostCssStubElementTypes.POST_CSS_STYLESHEET;
+    return PostCssElementTypes.POST_CSS_STYLESHEET;
   }
 
   @Override
@@ -149,7 +148,7 @@ public final class PostCssParser extends CssParser2 {
     if (isIdent()) {
       PsiBuilder.Marker customMedia = createCompositeElement();
       addSingleToken();
-      customMedia.done(PostCssStubElementTypes.POST_CSS_CUSTOM_MEDIA);
+      customMedia.done(PostCssElementTypes.POST_CSS_CUSTOM_MEDIA);
     }
     else {
       createErrorElement(CssBundle.message("parsing.error.identifier.expected"));
@@ -185,7 +184,7 @@ public final class PostCssParser extends CssParser2 {
     if (getTokenType() == CssElementTypes.CSS_IDENT) {
       addSingleToken();
     }
-    customSelectorName.done(PostCssStubElementTypes.POST_CSS_CUSTOM_SELECTOR);
+    customSelectorName.done(PostCssElementTypes.POST_CSS_CUSTOM_SELECTOR);
   }
 
   private boolean parseAtRuleNesting() {

@@ -17,7 +17,7 @@ import com.intellij.psi.css.impl.util.completion.provider.PropertyNamesCompletio
 import com.intellij.psi.css.impl.util.completion.provider.TagsCompletionProvider;
 import com.intellij.psi.css.util.CssCompletionUtil;
 import com.intellij.psi.tree.IElementType;
-import org.intellij.plugins.postcss.PostCssStubElementTypes;
+import org.intellij.plugins.postcss.PostCssElementTypes;
 import org.intellij.plugins.postcss.completion.handler.PostCssOneLineAtRuleInsertHandler;
 import org.intellij.plugins.postcss.psi.PostCssPsiUtil;
 import org.jetbrains.annotations.NotNull;
@@ -47,7 +47,7 @@ public final class PostCssDumbAwareCompletionContributor extends CompletionContr
   }
 
   private static PsiElementPattern.Capture<PsiElement> inPostCssFile(@NotNull IElementType type) {
-    return PlatformPatterns.psiElement(type).inside(PlatformPatterns.psiElement(PostCssStubElementTypes.POST_CSS_STYLESHEET));
+    return PlatformPatterns.psiElement(type).inside(PlatformPatterns.psiElement(PostCssElementTypes.POST_CSS_STYLESHEET));
   }
 
   @Override

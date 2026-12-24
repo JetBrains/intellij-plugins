@@ -8,7 +8,7 @@ import com.intellij.psi.PsiElement;
 import com.intellij.psi.css.impl.CssNamedItemPresentation;
 import com.intellij.psi.css.impl.stubs.base.CssNamedStub;
 import com.intellij.psi.css.impl.stubs.base.CssNamedStubElement;
-import com.intellij.psi.css.impl.stubs.base.CssNamedStubElementType;
+import com.intellij.psi.tree.IElementType;
 import com.intellij.util.IncorrectOperationException;
 import org.intellij.plugins.postcss.PostCssIcons;
 import org.intellij.plugins.postcss.psi.PostCssCustomMedia;
@@ -19,7 +19,7 @@ import org.jetbrains.annotations.Nullable;
 import javax.swing.Icon;
 
 public class PostCssCustomMediaImpl extends CssNamedStubElement<CssNamedStub<PostCssCustomMedia>> implements PostCssCustomMedia {
-  public PostCssCustomMediaImpl(@NotNull CssNamedStub<PostCssCustomMedia> stub, @NotNull CssNamedStubElementType nodeType) {
+  public PostCssCustomMediaImpl(@NotNull CssNamedStub<PostCssCustomMedia> stub, @NotNull IElementType nodeType) {
     super(stub, nodeType);
   }
 

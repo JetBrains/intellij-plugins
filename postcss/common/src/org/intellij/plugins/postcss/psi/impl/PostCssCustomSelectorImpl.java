@@ -10,7 +10,7 @@ import com.intellij.psi.css.impl.CssElementTypes;
 import com.intellij.psi.css.impl.CssNamedItemPresentation;
 import com.intellij.psi.css.impl.stubs.base.CssNamedStub;
 import com.intellij.psi.css.impl.stubs.base.CssNamedStubElement;
-import com.intellij.psi.css.impl.stubs.base.CssNamedStubElementType;
+import com.intellij.psi.tree.IElementType;
 import com.intellij.util.IncorrectOperationException;
 import org.intellij.plugins.postcss.PostCssIcons;
 import org.intellij.plugins.postcss.psi.PostCssCustomSelector;
@@ -22,7 +22,7 @@ import javax.swing.Icon;
 
 public class PostCssCustomSelectorImpl extends CssNamedStubElement<CssNamedStub<PostCssCustomSelector>> implements PostCssCustomSelector {
 
-  public PostCssCustomSelectorImpl(@NotNull CssNamedStub<PostCssCustomSelector> stub, @NotNull CssNamedStubElementType nodeType) {
+  public PostCssCustomSelectorImpl(@NotNull CssNamedStub<PostCssCustomSelector> stub, @NotNull IElementType nodeType) {
     super(stub, nodeType);
   }
 
