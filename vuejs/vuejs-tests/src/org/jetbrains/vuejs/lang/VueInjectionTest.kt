@@ -33,6 +33,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.jetbrains.vuejs.context.isVueContext
 import org.jetbrains.vuejs.lang.expr.VueJSLanguage
 import org.jetbrains.vuejs.lang.html.VueLanguage
+import org.jetbrains.vuejs.web.VueFramework
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
@@ -330,10 +331,10 @@ Vue.options.delimiters = ['<%', '%>']
         PolyContextProviderExtensionPoint(
           KIND_FRAMEWORK,
           object : PolyContextProvider {
-            override fun isForbidden(
+            override fun getForbiddenNames(
               contextFile: VirtualFile,
               project: Project,
-            ): Boolean = forbid
+            ): Set<String> = if (forbid) setOf(VueFramework.ID) else emptySet()
           }), disposable)
     try {
       reloadFileOnVueContextChange(HTMLLanguage.INSTANCE)
