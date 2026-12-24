@@ -18,7 +18,7 @@ dist_plugin_products(
     name = "intellij.prisma",
     additional = [
         "MARKETPLACE_IDES",
-        "Light",
+        "UnifiedIde",
     ],
 )
 ### auto-generated section `products intellij.prisma` end

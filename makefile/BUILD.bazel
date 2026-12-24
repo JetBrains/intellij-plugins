@@ -8,10 +8,10 @@ dist_plugin_products(
     name = "intellij.makefile",
     additional = [
         "DataGrip",
-        "Light",
         "Python",
         "Ruby",
         "RustRover",
+        "UnifiedIde",
         "WebStorm",
         "idea",
     ],

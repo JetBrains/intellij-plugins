@@ -9,7 +9,7 @@ dist_plugin_products(
     additional = [
         "DataGrip",
         "GoLand",
-        "Light",
+        "UnifiedIde",
     ],
     bundled = [
         "IDEA_FRONTENDS",

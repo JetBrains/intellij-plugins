@@ -8,11 +8,11 @@ dist_plugin_products(
     name = "intellij.protoeditor",
     additional = [
         "DataGrip",
-        "Light",
         "PhpStorm",
         "Python",
         "Ruby",
         "RustRover",
+        "UnifiedIde",
         "WebStorm",
         "idea",
     ],

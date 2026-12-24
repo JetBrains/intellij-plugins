@@ -6,7 +6,7 @@ load("@rules_jvm//:jvm.bzl", "jvm_library")
 ### auto-generated section `products intellij.postcss.plugin` start
 dist_plugin_products(
     name = "intellij.postcss.plugin",
-    additional = ["Light"],
+    additional = ["UnifiedIde"],
     bundled = [
         "IDEA_FRONTENDS",
         "RIDER_FRONTENDS",

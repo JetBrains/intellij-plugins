@@ -6,7 +6,7 @@ load("@community//platform/build-scripts/bazel-rules:ij_plugin_module.bzl", "ij_
 ### auto-generated section `products intellij.vuejs.plugin` start
 dist_plugin_products(
     name = "intellij.vuejs.plugin",
-    additional = ["Light"],
+    additional = ["UnifiedIde"],
     bundled = [
         "IDEA_FRONTENDS",
         "RIDER_FRONTENDS",

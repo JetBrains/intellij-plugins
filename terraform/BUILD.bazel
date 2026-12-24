@@ -10,11 +10,11 @@ dist_plugin_products(
     name = "intellij.terraform",
     additional = [
         "DataGrip",
-        "Light",
         "PhpStorm",
         "Python",
         "Ruby",
         "RustRover",
+        "UnifiedIde",
         "WebStorm",
         "idea",
     ],

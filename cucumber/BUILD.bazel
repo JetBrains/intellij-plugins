@@ -10,9 +10,9 @@ dist_plugin_products(
     additional = [
         "DataGrip",
         "GoLand",
-        "Light",
         "Python",
         "RustRover",
+        "UnifiedIde",
         "idea",
     ],
     bundled = [

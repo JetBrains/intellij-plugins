@@ -10,11 +10,11 @@ dist_plugin_products(
     additional = [
         "DataGrip",
         "GoLand",
-        "Light",
         "PhpStorm",
         "Python",
         "Ruby",
         "RustRover",
+        "UnifiedIde",
         "idea",
     ],
     bundled = [

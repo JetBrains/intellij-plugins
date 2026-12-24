@@ -26,11 +26,11 @@ pkg_files(
 dist_plugin_products(
     name = "intellij.astro",
     additional = [
-        "Light",
         "PhpStorm",
         "Python",
         "Ruby",
         "RustRover",
+        "UnifiedIde",
         "WebStorm",
         "idea",
     ],
