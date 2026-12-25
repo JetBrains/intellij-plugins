@@ -237,6 +237,15 @@ export default {<caret>}
 """)
   }
 
+  @Test
+  fun testLineCommentBeforeJsxSpread(): Unit = timeoutRunBlocking(timeout = 2.minutes, context = Dispatchers.EDT) {
+    for (lang in listOf("jsx", "tsx")) {
+      myFixture.configureByText(VueFileType, "<script lang=\"$lang\">\nconst a = <div\n  <caret>{...props}\n/>\n</script>")
+      myFixture.type("//")
+      myFixture.checkResult("<script lang=\"$lang\">\nconst a = <div\n  //<caret>{...props}\n/>\n</script>")
+    }
+  }
+
   private fun doInterpolationBracesCompleterTest(start: String,
                                                  end: String,
                                                  typed: Char, addSpace: Boolean) {
