@@ -7,7 +7,10 @@ load("@rules_jvm//:jvm.bzl", "jvm_library")
 ### auto-generated section `products intellij.webassembly` start
 dist_plugin_products(
     name = "intellij.webassembly",
-    additional = ["MARKETPLACE_IDES"],
+    additional = [
+        "MARKETPLACE_IDES",
+        "CLion",
+    ],
 )
 ### auto-generated section `products intellij.webassembly` end
 

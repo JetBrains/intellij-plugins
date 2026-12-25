@@ -8,6 +8,7 @@ load("@rules_jvm//:jvm.bzl", "jvm_library", "resourcegroup")
 dist_plugin_products(
     name = "intellij.gherkin",
     additional = [
+        "CLion",
         "DataGrip",
         "GoLand",
         "Python",

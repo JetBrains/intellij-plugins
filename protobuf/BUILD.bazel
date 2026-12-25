@@ -7,6 +7,7 @@ load("@rules_jvm//:jvm.bzl", "jvm_library")
 dist_plugin_products(
     name = "intellij.protoeditor",
     additional = [
+        "CLion",
         "DataGrip",
         "PhpStorm",
         "Python",

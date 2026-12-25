@@ -26,6 +26,7 @@ pkg_files(
 dist_plugin_products(
     name = "intellij.astro",
     additional = [
+        "CLion",
         "PhpStorm",
         "Python",
         "Ruby",

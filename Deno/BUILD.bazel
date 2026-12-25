@@ -18,6 +18,7 @@ dist_plugin_products(
     name = "intellij.deno",
     additional = [
         "MARKETPLACE_IDES",
+        "CLion",
         "UnifiedIde",
     ],
 )

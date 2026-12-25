@@ -7,7 +7,10 @@ load("@rules_jvm//:jvm.bzl", "jvm_library", "resourcegroup")
 ### auto-generated section `products intellij.meteor` start
 dist_plugin_products(
     name = "intellij.meteor",
-    additional = ["MARKETPLACE_IDES"],
+    additional = [
+        "MARKETPLACE_IDES",
+        "CLion",
+    ],
 )
 ### auto-generated section `products intellij.meteor` end
 

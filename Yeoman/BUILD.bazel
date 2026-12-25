@@ -16,7 +16,10 @@ pkg_files(
 ### auto-generated section `products intellij.yeoman` start
 dist_plugin_products(
     name = "intellij.yeoman",
-    additional = ["MARKETPLACE_IDES"],
+    additional = [
+        "MARKETPLACE_IDES",
+        "CLion",
+    ],
 )
 ### auto-generated section `products intellij.yeoman` end
 
