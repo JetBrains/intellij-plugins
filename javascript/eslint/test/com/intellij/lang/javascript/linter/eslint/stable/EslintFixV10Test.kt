@@ -197,6 +197,10 @@ class EslintFixV10Test {
     doQuickFixTestForDirectory("Suppress 'react/jsx-curly-brace-presence' for current line", "test", ".jsx")
 
   @Test
+  fun testSuppressForLineInJSXTagAttributesNewComment(): Unit =
+    doQuickFixTestForDirectory("Suppress 'react/jsx-curly-brace-presence' for current line", "test", ".jsx")
+
+  @Test
   fun testFixFileInVue() {
     assertNotNull(Language.findLanguageByID("Vue"), "This test must be run with intellij.vuejs module in classpath")
     doQuickFixTestForDirectory("ESLint: Fix current file", "test", ".vue")
