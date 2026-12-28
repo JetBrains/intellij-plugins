@@ -7,7 +7,6 @@ import com.intellij.execution.process.ProcessHandler
 import com.intellij.execution.process.ProcessListener
 import com.intellij.execution.process.ProcessOutputType
 import com.intellij.idea.AppMode
-import com.intellij.javascript.nodejs.execution.NodeTargetRun.Companion.shouldEnableRemoteDevelopmentUsingTargetsApi
 import com.intellij.javascript.nodejs.execution.eel.NodeEelRun
 import com.intellij.javascript.nodejs.library.yarn.pnp.YarnPnpNodePackage
 import com.intellij.javascript.nodejs.util.NodePackage
@@ -236,14 +235,13 @@ abstract class ESLintBasedLanguageService<TStoredState : JSNpmLinterState<TStore
   }
 
   override suspend fun createLanguageServiceQueue(): JSLanguageServiceQueue? {
-    var processConnector: ProcessConnector? = null
-    if (shouldEnableRemoteDevelopmentUsingTargetsApi()) {
-      // Start ESLint service under progress. It will show run target initialization progress, e.g. useful for SSH.
-      processConnector = object : ProcessConnector {
-        override fun connectToProcessHandler(handler: ProcessHandler) {}
+    // A non-null connector makes JSLanguageServiceExecutorImpl start
+    // the service process under a progress.
+    // TODO Replace the empty connector with a better API
+    val processConnector = object : ProcessConnector {
+      override fun connectToProcessHandler(handler: ProcessHandler) {}
 
-        override fun disconnectFromProcessHandler(closeAssociatedConsoleView: Boolean) {}
-      }
+      override fun disconnectFromProcessHandler(closeAssociatedConsoleView: Boolean) {}
     }
     return JSLanguageServiceQueueImpl(
       myProject,
