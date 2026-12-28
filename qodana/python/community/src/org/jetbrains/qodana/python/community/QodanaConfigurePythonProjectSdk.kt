@@ -35,6 +35,8 @@ internal class QodanaConfigurePythonProjectSdk : QodanaWorkflowExtension {
           logger.warn("Failed to configure Python SDK for module '${module.name}': ${result.reason}")
         is InterpreterConfigurationResult.ToolNotInstalled ->
           logger.warn("Failed to configure Python SDK for module '${module.name}': ${result.tool}")
+        is InterpreterConfigurationResult.ToolBroken ->
+          logger.warn("Failed to configure Python SDK for module '${module.name}': ${result.tool.reason}")
         is InterpreterConfigurationResult.ParentHasNoInterpreter ->
           logger.warn("Failed to configure Python SDK for module '${module.name}': ${result.reason}")
       }
