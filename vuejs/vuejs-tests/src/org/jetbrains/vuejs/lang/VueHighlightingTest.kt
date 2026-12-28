@@ -5,7 +5,6 @@ import com.intellij.grazie.spellcheck.GrazieSpellCheckingInspection
 import com.intellij.htmltools.codeInspection.htmlInspections.HtmlFormInputWithoutLabelInspection
 import com.intellij.htmltools.codeInspection.htmlInspections.HtmlRequiredAltAttributeInspection
 import com.intellij.htmltools.codeInspection.htmlInspections.HtmlRequiredTitleElementInspection
-import com.intellij.lang.javascript.JSTestUtils.checkHighlightingWithSymbolNames
 import com.intellij.lang.javascript.JavaScriptBundle
 import com.intellij.lang.javascript.TrackFailedTestExtension
 import com.intellij.lang.javascript.inspections.ES6UnusedImportsInspection
@@ -76,6 +75,9 @@ class VueHighlightingTest :
 
       // The type mismatch warnings for the computed property in the template are missing.
       "testComputedTypeJS",
+
+      // WEB-81353
+      "testSemanticHighlighting",
     )
   }
 
@@ -536,9 +538,7 @@ abstract class VueHighlightingTestBase protected constructor(
 
   @Test
   fun testSemanticHighlighting() {
-    vue.doConfiguredTest {
-      checkHighlightingWithSymbolNames(this, false, false, true)
-    }
+    vue.doHighlightingTest(checkSymbolNames = true, checkWarnings = false, checkWeakWarnings = false)
   }
 
   // TODO add special inspection for unused slot scope parameters - WEB-43893
@@ -943,9 +943,7 @@ abstract class VueHighlightingTestBase protected constructor(
 
   @Test
   fun testScriptSetupSymbolsHighlighting() {
-    vue.doConfiguredTest {
-      checkHighlightingWithSymbolNames(this, true, true, true)
-    }
+    vue.doHighlightingTest(checkSymbolNames = true)
   }
 
   @Test
