@@ -2,7 +2,7 @@
      IjPluginDistributionEquivalenceTest checks that both build methods produce the same distribution. See MRI-4743. -->
 <idea-plugin allow-bundled-update="true">
   <id>intellij.javascript.eslint</id>
-  <name>ESLint</name>
+  <name>ESLint Code Quality</name>
   <description><![CDATA[
     <p>Provides <a href="https://eslint.org/">ESLint</a> and <a href="https://standardjs.com/">StandardJS</a> linter integration for JavaScript and TypeScript.</p>
   ]]></description>
