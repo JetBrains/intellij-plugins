@@ -75,9 +75,6 @@ class VueHighlightingTest :
 
       // The type mismatch warnings for the computed property in the template are missing.
       "testComputedTypeJS",
-
-      // WEB-81353
-      "testSemanticHighlighting",
     )
   }
 
