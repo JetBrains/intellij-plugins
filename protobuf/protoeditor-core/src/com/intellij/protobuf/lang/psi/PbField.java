@@ -97,4 +97,9 @@ public interface PbField extends PbNamedElement, PbOptionOwner {
   default boolean isExtension() {
     return getExtendee() != null;
   }
+
+  /** Returns the group that generates this field, or <code>null</code> for a normal field. */
+  default @Nullable PbGroupDefinition getGroupDefinition() {
+    return null;
+  }
 }

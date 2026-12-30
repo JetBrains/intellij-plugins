@@ -152,6 +152,11 @@ public class PbTextReferenceTest {
     assertIsField(resolve(), "foo.bar.OptionType.MyGroupOption.zz");
   }
 
+  @Test
+  public void testTextRegularFieldOfGroupTypeOption() {
+    assertIsField(resolve(), "foo.bar.OptionType.plain");
+  }
+
   private static void assertIsField(PsiElement target, String name) {
     assertInstanceOf(PbField.class, target);
     QualifiedName qualifiedName = ReadAction.computeBlocking(() -> ((PbField) target).getQualifiedName());

@@ -26,11 +26,8 @@ import com.intellij.protobuf.lang.psi.PbSymbol;
 import com.intellij.protobuf.lang.psi.PbTextFieldName;
 import com.intellij.protobuf.lang.psi.PbTextMessage;
 import com.intellij.protobuf.lang.psi.PbTypeName;
-import com.intellij.protobuf.lang.psi.util.PbPsiUtil;
 import com.intellij.psi.PsiElement;
-import com.intellij.psi.PsiReference;
 import com.intellij.psi.PsiReferenceBase;
-import com.intellij.psi.impl.source.resolve.ResolveCache;
 import com.intellij.psi.impl.source.tree.LeafElement;
 import com.intellij.psi.util.PsiTreeUtil;
 import com.intellij.util.containers.ContainerUtil;
@@ -55,18 +52,17 @@ public class PbTextFieldNameReference extends PsiReferenceBase<PbTextFieldName> 
 
   @Override
   public @Nullable PsiElement resolve() {
-    ResolveCache cache = ResolveCache.getInstance(myElement.getProject());
-    return cache.resolveWithCaching(
-        this, Resolver.INSTANCE, /* needToPreventRecursion= */ false, /* incompleteCode= */ false);
+    return myElement.getDeclaredField();
   }
 
-  private PbField resolveNoCache() {
-    PsiElement identifier = myElement.getNameIdentifier();
+  /** Finds the declared field for a plain (non-extension) text field name. */
+  public static @Nullable PbField resolveField(@NotNull PbTextFieldName fieldName) {
+    PsiElement identifier = fieldName.getNameIdentifier();
     if (identifier == null) {
       return null;
     }
     String name = identifier.getText();
-    return resolveNamedFieldInType(name, getContainingMessage(myElement));
+    return resolveNamedFieldInType(name, getContainingMessage(fieldName));
   }
 
   private static PbMessageType getContainingMessage(PbTextFieldName name) {
@@ -106,8 +102,7 @@ public class PbTextFieldNameReference extends PsiReferenceBase<PbTextFieldName> 
 
       // Make sure that group fields use the capitalized type name rather than the lowercase field
       // name.
-      PbGroupDefinition group =
-          PbPsiUtil.resolveRefToType(fieldType.getEffectiveReference(), PbGroupDefinition.class);
+      PbGroupDefinition group = field.getGroupDefinition();
       if (group != null && !name.equals(group.getName())) {
         return null;
       }
@@ -138,8 +133,7 @@ public class PbTextFieldNameReference extends PsiReferenceBase<PbTextFieldName> 
       if (fieldType == null) {
         continue;
       }
-      PbGroupDefinition group =
-          PbPsiUtil.resolveRefToType(fieldType.getEffectiveReference(), PbGroupDefinition.class);
+      PbGroupDefinition group = field.getGroupDefinition();
       if (group != null) {
         variants.add(PbSymbolLookupElement.forGroupDefinitionAsField(group, occurrence));
       } else {
@@ -172,14 +166,5 @@ public class PbTextFieldNameReference extends PsiReferenceBase<PbTextFieldName> 
       return null;
     }
     return tracker.getOccurrence(parent);
-  }
-
-  private static class Resolver implements ResolveCache.Resolver {
-    private static final Resolver INSTANCE = new Resolver();
-
-    @Override
-    public @Nullable PsiElement resolve(@NotNull PsiReference ref, boolean incompleteCode) {
-      return ((PbTextFieldNameReference) ref).resolveNoCache();
-    }
   }
 }
